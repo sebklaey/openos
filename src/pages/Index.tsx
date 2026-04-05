@@ -32,6 +32,33 @@ export default function Index() {
         </div>
       </header>
 
+      {/* Chladni Identity - always visible */}
+      <div className="border-b border-border px-4 py-4 lg:hidden">
+        <div className="mx-auto max-w-6xl">
+          <div className="rounded-lg border border-border bg-card p-4 border-glow">
+            <div className="flex items-center gap-2 mb-3">
+              <Shield size={14} className="text-accent text-glow-accent" />
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
+                Deine Kymatik-Identität
+              </span>
+            </div>
+            <div className="flex justify-center">
+              <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={260} />
+            </div>
+            <div className="mt-3 text-center">
+              <span className="font-mono text-[10px] text-muted-foreground">
+                Schwingungsmuster aus {proof?.events ?? 0} Verhaltens-Events
+              </span>
+            </div>
+            {proof?.hash && (
+              <div className="mt-2 rounded bg-secondary/50 px-2 py-1 text-center font-mono text-[10px] text-accent">
+                {proof.hash}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
       <div className="mx-auto max-w-6xl flex">
         {/* Main Feed */}
         <main className="flex-1 border-r border-border">
@@ -70,7 +97,7 @@ export default function Index() {
           ))}
         </main>
 
-        {/* Right Sidebar */}
+        {/* Right Sidebar - large screens */}
         <aside className="hidden lg:block w-80 px-4 py-4 space-y-4">
           {/* Chladni Identity */}
           <div className="rounded-lg border border-border bg-card p-4 border-glow">
