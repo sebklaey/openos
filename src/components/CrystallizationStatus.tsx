@@ -17,12 +17,12 @@ export default function CrystallizationStatus({ phase, requirements, stability }
   const color = PHASE_COLORS[phase];
 
   const checks = [
-    { label: `Zeit ≥ ${MIN_TIME_SEC}s`, met: requirements.time, value: `${requirements.timeSec}s` },
+    { label: `Time ≥ ${MIN_TIME_SEC}s`, met: requirements.time, value: `${requirements.timeSec}s` },
     { label: `Events ≥ ${MIN_EVENTS}`, met: requirements.events, value: requirements.eventCount },
-    { label: `Aktive Signale ≥ ${MIN_ACTIVE_SIGNALS}`, met: requirements.activeSignals, value: requirements.activeCount },
-    { label: `Core Signale ≥ ${MIN_CORE_SIGNALS}`, met: requirements.coreSignals, value: requirements.coreCount },
-    { label: `Ø Konfidenz ≥ ${Math.round(MIN_MEAN_CONFIDENCE * 100)}%`, met: requirements.meanConf, value: `${requirements.meanConfValue}%` },
-    { label: `Stabilität (${STABILITY_SNAPSHOTS}× ≥ ${Math.round(STABILITY_THRESHOLD * 100)}%)`, met: requirements.stable, value: `${requirements.stableCount}/${STABILITY_SNAPSHOTS}` },
+    { label: `Active Signals ≥ ${MIN_ACTIVE_SIGNALS}`, met: requirements.activeSignals, value: requirements.activeCount },
+    { label: `Core Signals ≥ ${MIN_CORE_SIGNALS}`, met: requirements.coreSignals, value: requirements.coreCount },
+    { label: `Avg Confidence ≥ ${Math.round(MIN_MEAN_CONFIDENCE * 100)}%`, met: requirements.meanConf, value: `${requirements.meanConfValue}%` },
+    { label: `Stability (${STABILITY_SNAPSHOTS}× ≥ ${Math.round(STABILITY_THRESHOLD * 100)}%)`, met: requirements.stable, value: `${requirements.stableCount}/${STABILITY_SNAPSHOTS}` },
   ];
 
   return (
@@ -34,7 +34,7 @@ export default function CrystallizationStatus({ phase, requirements, stability }
             style={{ backgroundColor: color, boxShadow: `0 0 10px ${color}66`, animation: phase !== "crystallized" ? "pulse 1.5s ease infinite" : "none" }}
           />
           <span className="font-mono text-[10px] font-bold tracking-[3px] uppercase" style={{ color }}>
-            {phase === "collecting" ? "SAMMELN" : phase === "forming" ? "FORMEN" : phase === "stabilizing" ? "STABILISIEREN" : "KRISTALLISIERT"}
+            {phase === "collecting" ? "COLLECTING" : phase === "forming" ? "FORMING" : phase === "stabilizing" ? "STABILIZING" : "CRYSTALLIZED"}
           </span>
         </div>
         <span className="font-mono text-[9px] text-muted-foreground">
@@ -59,7 +59,7 @@ export default function CrystallizationStatus({ phase, requirements, stability }
       {phase === "stabilizing" && (
         <div className="mt-3 pt-3 border-t border-border">
           <div className="font-mono text-[9px] tracking-widest mb-1.5" style={{ color: "hsl(210, 70%, 65%)" }}>
-            PATTERN KONVERGENZ
+            PATTERN CONVERGENCE
           </div>
           <div className="flex gap-1">
             {Array.from({ length: STABILITY_SNAPSHOTS }).map((_, i) => (
@@ -72,8 +72,8 @@ export default function CrystallizationStatus({ phase, requirements, stability }
           </div>
           <div className="font-mono text-[9px] text-muted-foreground mt-1.5 text-center">
             {stability < STABILITY_SNAPSHOTS
-              ? `Muster muss noch ${STABILITY_SNAPSHOTS - stability} Snapshots stabil bleiben…`
-              : "Pattern gesperrt — bereit zur Kristallisation"}
+              ? `Pattern must remain stable for ${STABILITY_SNAPSHOTS - stability} more snapshots…`
+              : "Pattern locked — ready to crystallize"}
           </div>
         </div>
       )}

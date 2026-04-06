@@ -6,15 +6,14 @@ import SignalGrid from "@/components/SignalGrid";
 import PostCard from "@/components/PostCard";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
 import IdentityBanner from "@/components/IdentityBanner";
-import { Shield, Fingerprint, Zap, Hash } from "lucide-react";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 
 const MOCK_POSTS = [
-  { id: 1, author: "cypher_anon", handle: "@cyph3r", content: "Dezentrale Identität braucht keine Passwörter. Dein Verhalten IST dein Schlüssel. EDNA beweist es.", time: "2m", likes: 42, replies: 7, reposts: 12, humanScore: 0.95 },
-  { id: 2, author: "zero_trace", handle: "@0xtrace", content: "Gerade mein Chladni-Muster erzeugt. Faszinierend wie einzigartig die Schwingungen sind — wie ein digitaler Fingerabdruck aus reinem Verhalten.", time: "8m", likes: 28, replies: 3, reposts: 5, humanScore: 0.87 },
-  { id: 3, author: "node_runner", handle: "@noderun", content: "Bots werden immer besser. Aber sie können eines nicht: echtes menschliches Zögern, die kleinen Pausen zwischen den Gedanken. EDNA sieht das.", time: "15m", likes: 63, replies: 11, reposts: 19, humanScore: 0.92 },
-  { id: 4, author: "data_ghost", handle: "@d4t4gh0st", content: "Privacy first. Keine Daten verlassen dein Gerät. Die Analyse passiert lokal. So muss es sein.", time: "23m", likes: 17, replies: 2, reposts: 4, humanScore: 0.78 },
-  { id: 5, author: "signal_flux", handle: "@sigflux", content: "Wer glaubt CAPTCHAs wären die Zukunft hat noch nie Chladni-Resonanz gesehen. Mathematik > Bilderrätsel.", time: "31m", likes: 91, replies: 14, reposts: 31, humanScore: 0.88 },
+  { id: 1, author: "cypher_anon", handle: "@cyph3r", content: "Decentralized identity needs no passwords. Your behavior IS your key. EDNA proves it.", time: "2m", likes: 42, replies: 7, reposts: 12, humanScore: 0.95 },
+  { id: 2, author: "zero_trace", handle: "@0xtrace", content: "Just generated my Chladni pattern. Fascinating how unique the vibrations are — like a digital fingerprint from pure behavior.", time: "8m", likes: 28, replies: 3, reposts: 5, humanScore: 0.87 },
+  { id: 3, author: "node_runner", handle: "@noderun", content: "Bots are getting better. But they can't do one thing: genuine human hesitation, the small pauses between thoughts. EDNA sees that.", time: "15m", likes: 63, replies: 11, reposts: 19, humanScore: 0.92 },
+  { id: 4, author: "data_ghost", handle: "@d4t4gh0st", content: "Privacy first. No data leaves your device. Analysis happens locally. That's how it should be.", time: "23m", likes: 17, replies: 2, reposts: 4, humanScore: 0.78 },
+  { id: 5, author: "signal_flux", handle: "@sigflux", content: "If you think CAPTCHAs are the future, you've never seen Chladni resonance. Math > image puzzles.", time: "31m", likes: 91, replies: 14, reposts: 31, humanScore: 0.88 },
   { id: 6, author: "suspect_entity", handle: "@s_ent1ty", content: "Buy followers now! Best prices! DM for details!!!", time: "45m", likes: 0, replies: 0, reposts: 0, humanScore: 0.12 },
 ];
 
@@ -73,7 +72,7 @@ export default function Index() {
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: phaseColor, animation: isCrystallized ? "none" : "pulse 1.5s ease infinite" }}
               />
-              {phase === "collecting" ? "SAMMELN" : phase === "forming" ? "FORMEN" : phase === "stabilizing" ? "STABILISIEREN" : "✦ KRISTALLISIERT"}
+              {phase === "collecting" ? "COLLECTING" : phase === "forming" ? "FORMING" : phase === "stabilizing" ? "STABILIZING" : "✦ CRYSTALLIZED"}
             </div>
           </div>
         </div>
@@ -136,8 +135,8 @@ export default function Index() {
                 onChange={e => setCompose(e.target.value)}
                 placeholder={
                   isCrystallized && identityState === "recognized"
-                    ? `Poste als ${userName}…`
-                    : "Interagiere natürlich — deine Verhaltens-DNA formt sich…"
+                    ? `Post as ${userName}…`
+                    : "Interact naturally — your behavioral DNA is forming…"
                 }
                 rows={3}
                 className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
@@ -155,7 +154,7 @@ export default function Index() {
                     cursor: isCrystallized ? "pointer" : "default",
                   }}
                 >
-                  {isCrystallized ? `Poste als ${userName} ✦` : "Identität formt sich…"}
+                  {isCrystallized ? `Post as ${userName} ✦` : "Identity forming…"}
                 </button>
               </div>
             </div>
@@ -177,8 +176,8 @@ export default function Index() {
                 )}
                 <div className="font-mono text-[10px] text-muted-foreground mt-0.5">
                   {isCrystallized && identityState === "recognized" ? `✦ ${userName} — I know you`
-                    : isCrystallized && identityState === "new" ? `✦ ${userName} — Identität geboren`
-                    : "Pattern evolving — interagiere natürlich"}
+                    : isCrystallized && identityState === "new" ? `✦ ${userName} — Identity born`
+                    : "Pattern evolving — interact naturally"}
                 </div>
               </div>
             </div>
@@ -188,10 +187,10 @@ export default function Index() {
             ))}
 
             <div className="text-center py-8 text-muted-foreground font-mono text-[11px] leading-loose border-t border-border mt-3">
-              <p>Deine Verhaltens-DNA braucht Zeit zum Kristallisieren.</p>
-              <p>Scrolle. Lies. Tippe. Like. Pausiere. Denke.</p>
-              <p>Das System beobachtet deinen Rhythmus, nicht deinen Inhalt.</p>
-              <p>Wenn dein Muster stabil wird — wirst du unverwechselbar.</p>
+              <p>Your behavioral DNA needs time to crystallize.</p>
+              <p>Scroll. Read. Type. Like. Pause. Think.</p>
+              <p>The system observes your rhythm, not your content.</p>
+              <p>When your pattern stabilizes — you become unmistakable.</p>
             </div>
           </div>
         )}
@@ -264,7 +263,7 @@ export default function Index() {
                 <div className="flex items-center gap-2">
                   <span className="text-xl">✦</span>
                   <span className="font-mono text-sm font-bold tracking-wider" style={{ color: identityState === "recognized" ? "hsl(142, 70%, 55%)" : "hsl(45, 90%, 55%)" }}>
-                    {identityState === "recognized" ? `HALLO ${userName.toUpperCase()}` : `WILLKOMMEN ${userName.toUpperCase()}`}
+                    {identityState === "recognized" ? `HELLO ${userName.toUpperCase()}` : `WELCOME ${userName.toUpperCase()}`}
                   </span>
                 </div>
                 {identityState === "recognized" && (
@@ -283,8 +282,8 @@ export default function Index() {
               {[
                 { label: "Events", value: proof?.events ?? 0, color: "hsl(var(--muted-foreground))" },
                 { label: "Signals", value: proof?.signalCount ?? 0, color: "hsl(45, 90%, 55%)" },
-                { label: "Stabilität", value: `${Math.min(stableCount, STABILITY_SNAPSHOTS)}/${STABILITY_SNAPSHOTS}`, color: stableCount >= STABILITY_SNAPSHOTS ? "hsl(142, 70%, 55%)" : "hsl(210, 70%, 65%)" },
-                { label: "Zeit", value: `${Math.floor(proof?.elapsed ?? 0)}s`, color: "hsl(var(--muted-foreground))" },
+                { label: "Stability", value: `${Math.min(stableCount, STABILITY_SNAPSHOTS)}/${STABILITY_SNAPSHOTS}`, color: stableCount >= STABILITY_SNAPSHOTS ? "hsl(142, 70%, 55%)" : "hsl(210, 70%, 65%)" },
+                { label: "Time", value: `${Math.floor(proof?.elapsed ?? 0)}s`, color: "hsl(var(--muted-foreground))" },
               ].map((s, i) => (
                 <div key={i} className="text-center">
                   <div className="font-mono text-lg font-bold" style={{ color: s.color }}>{s.value}</div>
@@ -297,7 +296,7 @@ export default function Index() {
             <div className="w-full rounded-xl border border-border bg-card/50 p-4">
               <div className="flex items-center justify-between mb-3">
                 <span className="font-mono text-[11px] font-semibold tracking-wider uppercase" style={{ color: "hsl(30, 30%, 70%)" }}>
-                  Live Signal-Analyse
+                  Live Signal Analysis
                 </span>
                 <span className="font-mono text-[9px] text-muted-foreground">● CORE · ○ device</span>
               </div>
@@ -306,7 +305,7 @@ export default function Index() {
 
             <input
               type="text"
-              placeholder="Tippe um dein Muster zu formen…"
+              placeholder="Type to shape your pattern…"
               className="w-full max-w-[360px] mt-4 bg-card/30 border border-border rounded-xl text-sm px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent/30"
             />
           </div>
@@ -315,7 +314,7 @@ export default function Index() {
 
       {/* Footer */}
       <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-xl border-t border-border py-2.5 text-center font-mono text-[9px] tracking-widest text-muted-foreground">
-        Human Proof by @sebklaey · EDNA-1 Behavioral Kymatik · {knownCount} im Vault
+        Human Proof by @sebklaey · EDNA-1 Behavioral Cymatics · {knownCount} in Vault
       </div>
     </div>
   );

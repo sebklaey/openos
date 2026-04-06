@@ -27,7 +27,7 @@ export default function SignalGrid({ signals }: Props) {
   if (!entries.length) {
     return (
       <div className="font-mono text-xs text-muted-foreground text-center py-4">
-        Sammle Verhaltens-Signale…
+        Collecting behavioral signals…
       </div>
     );
   }

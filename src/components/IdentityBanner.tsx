@@ -31,7 +31,7 @@ export default function IdentityBanner({ identityState, userName, matchScore, ma
             style={{ backgroundColor: accentColor, boxShadow: `0 0 8px ${accentColor}44` }}
           />
           <span className="font-mono text-[9px] tracking-[4px] uppercase" style={{ color: isNew ? "hsl(30, 30%, 65%)" : "hsl(142, 70%, 55%)" }}>
-            {isNew ? "IDENTITÄT KRISTALLISIERT" : "IDENTITÄT ERKANNT"}
+            {isNew ? "IDENTITY CRYSTALLIZED" : "IDENTITY RECOGNIZED"}
           </span>
           {matchType === "cross-device" && (
             <span className="font-mono text-[8px] px-1.5 py-0.5 rounded border" style={{ borderColor: "hsla(210, 70%, 65%, 0.2)", background: "hsla(210, 70%, 65%, 0.12)", color: "hsl(210, 70%, 65%)" }}>
@@ -42,18 +42,18 @@ export default function IdentityBanner({ identityState, userName, matchScore, ma
 
         {isNew ? (
           <>
-            <p className="text-xs text-muted-foreground mb-2">Deine Verhaltens-DNA hat sich kristallisiert. Dein Name:</p>
+            <p className="text-xs text-muted-foreground mb-2">Your behavioral DNA has crystallized. Your name:</p>
             <div className="font-mono text-2xl font-extrabold tracking-wider mb-2.5" style={{ color: accentColor, textShadow: `0 0 40px ${accentColor}33` }}>
               {userName}
             </div>
             <p className="font-mono text-[11px] text-muted-foreground leading-relaxed">
-              Dieser Name ist permanent aus deinem Verhaltensmuster abgeleitet.
-              <br />Er kann nicht gefälscht werden. Er kann nicht kopiert werden. Er bist du.
+              This name is permanently derived from your behavioral pattern.
+              <br />It cannot be forged. It cannot be copied. It is you.
             </p>
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground mb-1.5">Hallo:</p>
+            <p className="text-sm text-muted-foreground mb-1.5">Hello:</p>
             <div className="font-mono text-3xl font-extrabold tracking-wider mb-2" style={{ color: accentColor, textShadow: `0 0 40px ${accentColor}33` }}>
               {userName}
             </div>
@@ -61,16 +61,16 @@ export default function IdentityBanner({ identityState, userName, matchScore, ma
               I know you.
             </p>
             <p className="font-mono text-[11px] text-muted-foreground">
-              Behavioral Match: {Math.round(matchScore * 100)}% Ähnlichkeit
-              {matchType === "cross-device" ? " — geräteübergreifend erkannt" : ""}
+              Behavioral Match: {Math.round(matchScore * 100)}% similarity
+              {matchType === "cross-device" ? " — recognized across devices" : ""}
             </p>
           </>
         )}
 
         <div className="mt-3 pt-2.5 flex items-center justify-between font-mono text-[10px] text-muted-foreground" style={{ borderTop: `1px solid ${isNew ? "hsla(45, 90%, 55%, 0.08)" : "hsla(142, 70%, 55%, 0.08)"}` }}>
-          <span>{knownCount} {knownCount === 1 ? "Identität" : "Identitäten"} im Vault</span>
+          <span>{knownCount} {knownCount === 1 ? "identity" : "identities"} in vault</span>
           <span style={{ color: accentColor }}>
-            {isNew ? "★ Erste Kristallisation" : "☆ Wiederkehrend"}
+            {isNew ? "★ First crystallization" : "☆ Returning"}
           </span>
         </div>
       </div>
