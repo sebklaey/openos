@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { useEdna } from "@/hooks/useEdna";
 import ChladniVisualizer from "@/components/ChladniVisualizer";
 import HumanProofBadge from "@/components/HumanProofBadge";
 import SignalGrid from "@/components/SignalGrid";
 import PostCard from "@/components/PostCard";
+import CrystallizationStatus from "@/components/CrystallizationStatus";
+import IdentityBanner from "@/components/IdentityBanner";
 import { Shield, Fingerprint, Zap, Hash } from "lucide-react";
+import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 
 const MOCK_POSTS = [
   { id: 1, author: "cypher_anon", handle: "@cyph3r", content: "Dezentrale Identität braucht keine Passwörter. Dein Verhalten IST dein Schlüssel. EDNA beweist es.", time: "2m", likes: 42, replies: 7, reposts: 12, humanScore: 0.95 },
@@ -14,137 +18,304 @@ const MOCK_POSTS = [
   { id: 6, author: "suspect_entity", handle: "@s_ent1ty", content: "Buy followers now! Best prices! DM for details!!!", time: "45m", likes: 0, replies: 0, reposts: 0, humanScore: 0.12 },
 ];
 
+const PHASE_COLORS = {
+  collecting: "hsl(0, 70%, 55%)",
+  forming: "hsl(45, 90%, 55%)",
+  stabilizing: "hsl(210, 70%, 65%)",
+  crystallized: "hsl(142, 70%, 55%)",
+};
+
 export default function Index() {
-  const { proof, modes, field, getClassColor } = useEdna();
+  const {
+    proof, modes, field, getClassColor,
+    phase, requirements, stableCount,
+    identityState, userName, matchScore, matchType, knownCount,
+  } = useEdna();
   const confidence = proof?.confidence ?? 0;
+  const [tab, setTab] = useState<"feed" | "identity">("feed");
+  const [compose, setCompose] = useState("");
+
+  const phaseColor = PHASE_COLORS[phase];
+  const isCrystallized = phase === "crystallized";
 
   return (
-    <div className="min-h-screen bg-background scanline">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Fingerprint size={20} className="text-primary text-glow" />
-            <span className="font-mono text-sm font-bold tracking-wider text-primary text-glow">EDNA</span>
-            <span className="font-mono text-[10px] text-muted-foreground ml-1">v2.0</span>
+      <header className="sticky top-0 z-50 border-b border-border bg-background/92 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
+          <div>
+            <div className="font-mono text-[8px] tracking-[5px] text-muted-foreground mb-0.5">EDNA-1 PROTOCOL</div>
+            <div className="font-mono text-base font-bold tracking-wide" style={{ color: "hsl(45, 90%, 55%)" }}>Social Proof</div>
           </div>
-          <HumanProofBadge proof={proof} getClassColor={getClassColor} />
+          <div className="flex items-center gap-2">
+            {isCrystallized && identityState !== "scanning" && (
+              <div
+                className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border max-w-[130px] truncate"
+                style={{
+                  background: "hsla(142, 70%, 55%, 0.06)",
+                  borderColor: "hsla(142, 70%, 55%, 0.15)",
+                  color: "hsl(142, 70%, 55%)",
+                }}
+              >
+                {userName}
+              </div>
+            )}
+            <div
+              className="font-mono text-[10px] font-semibold tracking-wider px-3 py-1.5 rounded-full border flex items-center gap-1.5"
+              style={{
+                background: `${phaseColor}11`,
+                borderColor: `${phaseColor}33`,
+                color: phaseColor,
+                animation: isCrystallized ? "pulse 2s ease-in-out infinite" : "none",
+              }}
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: phaseColor, animation: isCrystallized ? "none" : "pulse 1.5s ease infinite" }}
+              />
+              {phase === "collecting" ? "SAMMELN" : phase === "forming" ? "FORMEN" : phase === "stabilizing" ? "STABILISIEREN" : "✦ KRISTALLISIERT"}
+            </div>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="mx-auto max-w-xl flex">
+          {(["feed", "identity"] as const).map(t => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className="flex-1 py-2 font-mono text-xs font-semibold tracking-wider uppercase transition-all border-b-2"
+              style={{
+                color: tab === t ? "hsl(45, 90%, 55%)" : "hsl(var(--muted-foreground))",
+                borderBottomColor: tab === t ? "hsl(45, 90%, 55%)" : "transparent",
+              }}
+            >
+              {t === "feed" ? "Feed" : "E-Identity"}
+            </button>
+          ))}
         </div>
       </header>
 
-      {/* Chladni Identity - always visible */}
-      <div className="border-b border-border px-4 py-4 lg:hidden">
-        <div className="mx-auto max-w-6xl">
-          <div className="rounded-lg border border-border bg-card p-4 border-glow">
-            <div className="flex items-center gap-2 mb-3">
-              <Shield size={14} className="text-accent text-glow-accent" />
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
-                Deine Kymatik-Identität
-              </span>
-            </div>
-            <div className="flex justify-center">
-              <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={260} />
-            </div>
-            <div className="mt-3 text-center">
-              <span className="font-mono text-[10px] text-muted-foreground">
-                Schwingungsmuster aus {proof?.events ?? 0} Verhaltens-Events
-              </span>
-            </div>
-            {proof?.hash && (
-              <div className="mt-2 rounded bg-secondary/50 px-2 py-1 text-center font-mono text-[10px] text-accent">
-                {proof.hash}
-              </div>
-            )}
-          </div>
+      {/* Phase progress bar */}
+      <div className="mx-auto max-w-xl px-4">
+        <div className="h-0.5 bg-muted rounded-full overflow-hidden">
+          <div
+            className="h-full rounded-full transition-all duration-700"
+            style={{
+              width: phase === "collecting" ? "15%" : phase === "forming" ? "35%" : phase === "stabilizing" ? `${35 + Math.min(65, stableCount / STABILITY_SNAPSHOTS * 65)}%` : "100%",
+              background: `linear-gradient(90deg, ${phaseColor}88, ${phaseColor})`,
+              boxShadow: `0 0 12px ${phaseColor}44`,
+            }}
+          />
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl flex">
-        {/* Main Feed */}
-        <main className="flex-1 border-r border-border">
-          {/* Compose */}
-          <div className="border-b border-border px-4 py-3">
-            <div className="flex gap-3">
-              <div className="h-10 w-10 shrink-0 rounded-full border border-primary/30 flex items-center justify-center">
-                <Zap size={16} className="text-primary" />
+      <div className="mx-auto max-w-xl px-4 py-3 pb-24">
+        {/* Identity Banner */}
+        {isCrystallized && (
+          <IdentityBanner
+            identityState={identityState}
+            userName={userName}
+            matchScore={matchScore}
+            matchType={matchType}
+            knownCount={knownCount}
+          />
+        )}
+
+        {/* FEED TAB */}
+        {tab === "feed" && (
+          <div>
+            {!isCrystallized && (
+              <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
+            )}
+
+            {/* Compose */}
+            <div className="rounded-xl border border-border bg-card/50 p-4 mb-3">
+              <textarea
+                value={compose}
+                onChange={e => setCompose(e.target.value)}
+                placeholder={
+                  isCrystallized && identityState === "recognized"
+                    ? `Poste als ${userName}…`
+                    : "Interagiere natürlich — deine Verhaltens-DNA formt sich…"
+                }
+                rows={3}
+                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
+              />
+              <div className="flex items-center justify-between mt-2">
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  {proof?.events ?? 0} events · {proof?.signalCount ?? 0} signals · {Math.floor(proof?.elapsed ?? 0)}s
+                </span>
+                <button
+                  className="font-mono text-xs font-semibold rounded-lg px-5 py-1.5 transition-all"
+                  style={{
+                    background: isCrystallized ? "linear-gradient(135deg, hsl(45, 90%, 55%), hsl(45, 80%, 60%))" : "hsl(var(--muted))",
+                    color: isCrystallized ? "hsl(220, 20%, 4%)" : "hsl(var(--muted-foreground))",
+                    opacity: isCrystallized ? 1 : 0.5,
+                    cursor: isCrystallized ? "pointer" : "default",
+                  }}
+                >
+                  {isCrystallized ? `Poste als ${userName} ✦` : "Identität formt sich…"}
+                </button>
               </div>
-              <div className="flex-1">
-                <textarea
-                  placeholder="Was passiert im Netzwerk?"
-                  className="w-full resize-none bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-                  rows={2}
-                />
-                <div className="flex items-center justify-between mt-2">
-                  <div className="flex items-center gap-1.5">
-                    <HumanProofBadge proof={proof} getClassColor={getClassColor} compact />
-                    {proof?.hash && (
-                      <span className="font-mono text-[9px] text-muted-foreground">
-                        <Hash size={8} className="inline" />{proof.hash.slice(5, 13)}
-                      </span>
-                    )}
+            </div>
+
+            {/* Mini Chladni in feed */}
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-card/30 p-3 mb-3" style={{ borderColor: "hsla(45, 90%, 55%, 0.06)" }}>
+              <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={56} />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-semibold" style={{ color: "hsl(30, 30%, 70%)" }}>E-DNA Pattern</span>
+                  <span className="font-mono text-[10px] font-semibold tracking-wider" style={{ color: phaseColor }}>
+                    {phase.toUpperCase()}
+                  </span>
+                </div>
+                {proof?.hash && (
+                  <div className="font-mono text-[11px] tracking-wider mt-0.5" style={{ color: "hsl(45, 90%, 55%)", opacity: 0.8 }}>
+                    {proof.hash}
                   </div>
-                  <button className="rounded-md bg-primary px-4 py-1.5 font-mono text-xs font-semibold text-primary-foreground transition-all hover:shadow-[var(--glow-primary)]">
-                    Senden
-                  </button>
+                )}
+                <div className="font-mono text-[10px] text-muted-foreground mt-0.5">
+                  {isCrystallized && identityState === "recognized" ? `✦ ${userName} — I know you`
+                    : isCrystallized && identityState === "new" ? `✦ ${userName} — Identität geboren`
+                    : "Pattern evolving — interagiere natürlich"}
                 </div>
               </div>
             </div>
+
+            {MOCK_POSTS.map(post => (
+              <PostCard key={post.id} post={post} getClassColor={getClassColor} />
+            ))}
+
+            <div className="text-center py-8 text-muted-foreground font-mono text-[11px] leading-loose border-t border-border mt-3">
+              <p>Deine Verhaltens-DNA braucht Zeit zum Kristallisieren.</p>
+              <p>Scrolle. Lies. Tippe. Like. Pausiere. Denke.</p>
+              <p>Das System beobachtet deinen Rhythmus, nicht deinen Inhalt.</p>
+              <p>Wenn dein Muster stabil wird — wirst du unverwechselbar.</p>
+            </div>
           </div>
+        )}
 
-          {/* Posts */}
-          {MOCK_POSTS.map(post => (
-            <PostCard key={post.id} post={post} getClassColor={getClassColor} />
-          ))}
-        </main>
+        {/* IDENTITY TAB */}
+        {tab === "identity" && (
+          <div className="flex flex-col items-center pt-3">
+            <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
 
-        {/* Right Sidebar - large screens */}
-        <aside className="hidden lg:block w-80 px-4 py-4 space-y-4">
-          {/* Chladni Identity */}
-          <div className="rounded-lg border border-border bg-card p-4 border-glow">
-            <div className="flex items-center gap-2 mb-3">
-              <Shield size={14} className="text-accent text-glow-accent" />
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
-                Deine Kymatik-Identität
-              </span>
+            {/* Large Chladni */}
+            <div className="relative my-4">
+              <div
+                className="rounded-xl overflow-hidden relative"
+                style={{
+                  border: `1px solid ${phaseColor}${isCrystallized ? "40" : "15"}`,
+                  boxShadow: isCrystallized ? `0 0 30px ${phaseColor}15` : "none",
+                  transition: "all 1s",
+                }}
+              >
+                <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={300} />
+                {!isCrystallized && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div
+                      className="w-full h-[40%]"
+                      style={{
+                        background: `linear-gradient(transparent, ${phaseColor}08, transparent)`,
+                        animation: "scanline 3s linear infinite",
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+              {proof?.hash && (
+                <div className="absolute bottom-2.5 left-0 right-0 text-center">
+                  <span className="bg-background/90 px-3 py-1 rounded-lg font-mono text-[11px] tracking-widest" style={{ color: "hsl(45, 90%, 55%)" }}>
+                    {proof.hash}
+                  </span>
+                </div>
+              )}
+              {/* Corner brackets */}
+              {[
+                { left: 0, top: 0, bT: true, bL: true },
+                { right: 0, top: 0, bT: true, bR: true },
+                { left: 0, bottom: 0, bB: true, bL: true },
+                { right: 0, bottom: 0, bB: true, bR: true },
+              ].map((c, i) => (
+                <div
+                  key={i}
+                  className="absolute w-3.5 h-3.5"
+                  style={{
+                    left: c.left, right: c.right, top: c.top, bottom: c.bottom,
+                    borderTop: c.bT ? `2px solid ${phaseColor}40` : "none",
+                    borderBottom: c.bB ? `2px solid ${phaseColor}40` : "none",
+                    borderLeft: c.bL ? `2px solid ${phaseColor}40` : "none",
+                    borderRight: c.bR ? `2px solid ${phaseColor}40` : "none",
+                  }}
+                />
+              ))}
             </div>
-            <div className="flex justify-center">
-              <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={260} />
-            </div>
-            <div className="mt-3 text-center">
-              <span className="font-mono text-[10px] text-muted-foreground">
-                Schwingungsmuster aus {proof?.events ?? 0} Verhaltens-Events
-              </span>
-            </div>
-            {proof?.hash && (
-              <div className="mt-2 rounded bg-secondary/50 px-2 py-1 text-center font-mono text-[10px] text-accent">
-                {proof.hash}
+
+            {/* Crystallized badge */}
+            {isCrystallized && identityState !== "scanning" && (
+              <div
+                className="flex flex-col items-center gap-1 px-7 py-3 rounded-2xl mb-4 border"
+                style={{
+                  background: identityState === "recognized" ? "hsla(142, 70%, 55%, 0.08)" : "hsla(45, 90%, 55%, 0.08)",
+                  borderColor: identityState === "recognized" ? "hsla(142, 70%, 55%, 0.2)" : "hsla(45, 90%, 55%, 0.2)",
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">✦</span>
+                  <span className="font-mono text-sm font-bold tracking-wider" style={{ color: identityState === "recognized" ? "hsl(142, 70%, 55%)" : "hsl(45, 90%, 55%)" }}>
+                    {identityState === "recognized" ? `HALLO ${userName.toUpperCase()}` : `WILLKOMMEN ${userName.toUpperCase()}`}
+                  </span>
+                </div>
+                {identityState === "recognized" && (
+                  <span className="text-xs font-semibold italic" style={{ color: "hsl(142, 70%, 55%)" }}>I know you.</span>
+                )}
+                {matchType === "cross-device" && (
+                  <span className="font-mono text-[9px] tracking-wider" style={{ color: "hsl(210, 70%, 65%)" }}>
+                    CROSS-DEVICE · {Math.round(matchScore * 100)}%
+                  </span>
+                )}
               </div>
             )}
-          </div>
 
-          {/* Signal Analysis */}
-          <div className="rounded-lg border border-border bg-card p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Zap size={14} className="text-primary" />
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-                Signal-Analyse
-              </span>
+            {/* Stats */}
+            <div className="flex justify-center gap-6 mb-5">
+              {[
+                { label: "Events", value: proof?.events ?? 0, color: "hsl(var(--muted-foreground))" },
+                { label: "Signals", value: proof?.signalCount ?? 0, color: "hsl(45, 90%, 55%)" },
+                { label: "Stabilität", value: `${Math.min(stableCount, STABILITY_SNAPSHOTS)}/${STABILITY_SNAPSHOTS}`, color: stableCount >= STABILITY_SNAPSHOTS ? "hsl(142, 70%, 55%)" : "hsl(210, 70%, 65%)" },
+                { label: "Zeit", value: `${Math.floor(proof?.elapsed ?? 0)}s`, color: "hsl(var(--muted-foreground))" },
+              ].map((s, i) => (
+                <div key={i} className="text-center">
+                  <div className="font-mono text-lg font-bold" style={{ color: s.color }}>{s.value}</div>
+                  <div className="font-mono text-[9px] tracking-wider uppercase text-muted-foreground mt-0.5">{s.label}</div>
+                </div>
+              ))}
             </div>
-            <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
-          </div>
 
-          {/* Info */}
-          <div className="rounded-lg border border-border bg-card p-3">
-            <p className="font-mono text-[10px] text-muted-foreground leading-relaxed">
-              EDNA erkennt menschliches Verhalten durch 16 Echtzeit-Signale. 
-              Keine Daten verlassen dein Gerät. Deine Interaktionen erzeugen 
-              ein einzigartiges Chladni-Schwingungsmuster — dein kryptographischer Beweis.
-            </p>
-            <div className="mt-2 flex items-center gap-1">
-              <span className="font-mono text-[9px] text-muted-foreground">Bewege dich, tippe, scrolle — beobachte dein Muster.</span>
+            {/* Signal analysis */}
+            <div className="w-full rounded-xl border border-border bg-card/50 p-4">
+              <div className="flex items-center justify-between mb-3">
+                <span className="font-mono text-[11px] font-semibold tracking-wider uppercase" style={{ color: "hsl(30, 30%, 70%)" }}>
+                  Live Signal-Analyse
+                </span>
+                <span className="font-mono text-[9px] text-muted-foreground">● CORE · ○ device</span>
+              </div>
+              <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
             </div>
+
+            <input
+              type="text"
+              placeholder="Tippe um dein Muster zu formen…"
+              className="w-full max-w-[360px] mt-4 bg-card/30 border border-border rounded-xl text-sm px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent/30"
+            />
           </div>
-        </aside>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-xl border-t border-border py-2.5 text-center font-mono text-[9px] tracking-widest text-muted-foreground">
+        Human Proof by @sebklaey · EDNA-1 Behavioral Kymatik · {knownCount} im Vault
       </div>
     </div>
   );
