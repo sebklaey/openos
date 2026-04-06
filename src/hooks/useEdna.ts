@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import {
+  Phase, IdentityState, Requirements, INITIAL_REQUIREMENTS,
+  CORE_KEYS, MIN_TIME_SEC, MIN_EVENTS, MIN_ACTIVE_SIGNALS,
+  MIN_CORE_SIGNALS, MIN_MEAN_CONFIDENCE, STABILITY_SNAPSHOTS,
+  STABILITY_THRESHOLD, getWeightedVector, cosSim, resolveIdentity, loadVault,
+} from "@/lib/identity";
 
 export function useEdna() {
   const ednaRef = useRef<EDNAInstance | null>(null);
@@ -6,6 +12,24 @@ export function useEdna() {
   const [modes, setModes] = useState<EDNAMode[]>([]);
   const [field, setField] = useState<EDNAForceField | null>(null);
   const [ready, setReady] = useState(false);
+
+  // Crystallization state
+  const [phase, setPhase] = useState<Phase>("collecting");
+  const [requirements, setRequirements] = useState<Requirements>(INITIAL_REQUIREMENTS);
+  const [stableCount, setStableCount] = useState(0);
+  const snapshotsRef = useRef<number[][]>([]);
+  const identityLockedRef = useRef(false);
+
+  // Identity state
+  const [identityState, setIdentityState] = useState<IdentityState>("scanning");
+  const [userName, setUserName] = useState("");
+  const [matchScore, setMatchScore] = useState(0);
+  const [matchType, setMatchType] = useState("");
+  const [knownCount, setKnownCount] = useState(0);
+
+  useEffect(() => {
+    setKnownCount(loadVault().length);
+  }, []);
 
   useEffect(() => {
     const script = document.createElement("script");
@@ -17,11 +41,64 @@ export function useEdna() {
       setReady(true);
     };
     document.head.appendChild(script);
+    return () => { ednaRef.current?.destroy(); script.remove(); };
+  }, []);
 
-    return () => {
-      ednaRef.current?.destroy();
-      script.remove();
-    };
+  const evaluateCrystallization = useCallback((sig: EDNASignals, elapsed: number, totalEvents: number) => {
+    if (identityLockedRef.current) return;
+
+    const sigVals = Object.values(sig).filter((v): v is number => typeof v === "number");
+    const activeCount = sigVals.filter(v => v > 0.35).length;
+    const coreCount = CORE_KEYS.filter(k => typeof sig[k] === "number" && sig[k]! > 0.45).length;
+    const meanConfVal = sigVals.length ? Math.round((sigVals.reduce((a, b) => a + b, 0) / sigVals.length) * 100) : 0;
+
+    const weighted = getWeightedVector(sig);
+    const snaps = snapshotsRef.current;
+    snaps.push(weighted);
+    if (snaps.length > 30) snaps.shift();
+
+    let consecutive = 0;
+    if (snaps.length >= 2) {
+      for (let i = snaps.length - 1; i >= 1; i--) {
+        if (cosSim(snaps[i], snaps[i - 1]) >= STABILITY_THRESHOLD) consecutive++;
+        else break;
+      }
+    }
+    setStableCount(consecutive);
+
+    const elSec = Math.floor(elapsed);
+    const reqTime = elSec >= MIN_TIME_SEC;
+    const reqEvents = totalEvents >= MIN_EVENTS;
+    const reqActive = activeCount >= MIN_ACTIVE_SIGNALS;
+    const reqCore = coreCount >= MIN_CORE_SIGNALS;
+    const reqMean = meanConfVal >= Math.round(MIN_MEAN_CONFIDENCE * 100);
+    const reqStable = consecutive >= STABILITY_SNAPSHOTS;
+
+    setRequirements({
+      time: reqTime, timeSec: elSec,
+      events: reqEvents, eventCount: totalEvents,
+      activeSignals: reqActive, activeCount,
+      coreSignals: reqCore, coreCount,
+      meanConf: reqMean, meanConfValue: meanConfVal,
+      stable: reqStable, stableCount: consecutive,
+    });
+
+    if (reqTime && reqEvents && reqActive && reqCore && reqMean && reqStable) {
+      setPhase("crystallized");
+      identityLockedRef.current = true;
+      const result = resolveIdentity(sig, weighted);
+      setIdentityState(result.state);
+      setUserName(result.name);
+      setMatchScore(result.matchScore);
+      setMatchType(result.matchType);
+      setKnownCount(result.knownCount);
+    } else if (reqTime && reqEvents && reqActive) {
+      setPhase("stabilizing");
+    } else if (totalEvents >= 50 && Object.keys(sig).length >= 4) {
+      setPhase("forming");
+    } else {
+      setPhase("collecting");
+    }
   }, []);
 
   useEffect(() => {
@@ -34,9 +111,10 @@ export function useEdna() {
       setProof(p);
       setModes(m);
       setField(f);
-    }, 600);
+      evaluateCrystallization(p.signals, p.elapsed, p.events);
+    }, 500);
     return () => clearInterval(iv);
-  }, [ready]);
+  }, [ready, evaluateCrystallization]);
 
   const getClassColor = useCallback((classification: string) => {
     switch (classification) {
@@ -49,5 +127,9 @@ export function useEdna() {
     }
   }, []);
 
-  return { proof, modes, field, ready, getClassColor };
+  return {
+    proof, modes, field, ready, getClassColor,
+    phase, requirements, stableCount,
+    identityState, userName, matchScore, matchType, knownCount,
+  };
 }
