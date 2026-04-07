@@ -304,15 +304,33 @@ export default function Index() {
               </div>
             )}
 
-            {MOCK_POSTS.map(post => (
-              <PostCard key={post.id} post={post} getClassColor={getClassColor} />
-            ))}
+            {/* On-Chain Feed */}
+            {loadingFeed ? (
+              <div className="text-center py-12">
+                <div className="font-mono text-xs text-muted-foreground animate-pulse">
+                  Loading on-chain feed from Base…
+                </div>
+              </div>
+            ) : posts.length === 0 ? (
+              <div className="text-center py-12 border border-dashed border-border rounded-xl">
+                <div className="text-2xl mb-2">✦</div>
+                <div className="font-mono text-xs text-muted-foreground">
+                  No posts yet. Be the first human to post on-chain.
+                </div>
+                <div className="font-mono text-[9px] text-muted-foreground mt-1">
+                  Contract: {SOCIAL_CONTRACT}
+                </div>
+              </div>
+            ) : (
+              posts.map(post => (
+                <PostCard key={post.id} post={post} getClassColor={getClassColor} />
+              ))
+            )}
 
             <div className="text-center py-8 text-muted-foreground font-mono text-[11px] leading-loose border-t border-border mt-3">
-              <p>Your behavioral DNA crystallizes through interaction.</p>
-              <p>Scroll. Read. Type. Like. Pause. Think.</p>
-              <p>The system observes your rhythm, not your content.</p>
-              <p>When your pattern stabilizes — you become unmistakable.</p>
+              <p>Every post is stored permanently on Base blockchain.</p>
+              <p>No servers. No databases. Pure on-chain text storage.</p>
+              <p>Contract: {SOCIAL_CONTRACT.slice(0, 10)}…{SOCIAL_CONTRACT.slice(-6)}</p>
             </div>
           </div>
         )}
