@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
@@ -11,15 +11,7 @@ import CrystallizationStatus from "@/components/CrystallizationStatus";
 import SessionMining from "@/components/SessionMining";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
-
-const MOCK_POSTS = [
-  { id: 1, author: "cypher_anon", handle: "@cyph3r", content: "Decentralized identity needs no passwords. Your behavior IS your key. EDNA proves it.", time: "2m", likes: 42, replies: 7, reposts: 12, humanScore: 0.95 },
-  { id: 2, author: "zero_trace", handle: "@0xtrace", content: "Just generated my Chladni pattern. Fascinating how unique the vibrations are — like a digital fingerprint from pure behavior.", time: "8m", likes: 28, replies: 3, reposts: 5, humanScore: 0.87 },
-  { id: 3, author: "node_runner", handle: "@noderun", content: "Bots are getting better. But they can't do one thing: genuine human hesitation, the small pauses between thoughts. EDNA sees that.", time: "15m", likes: 63, replies: 11, reposts: 19, humanScore: 0.92 },
-  { id: 4, author: "data_ghost", handle: "@d4t4gh0st", content: "Privacy first. No data leaves your device. Analysis happens locally. That's how it should be.", time: "23m", likes: 17, replies: 2, reposts: 4, humanScore: 0.78 },
-  { id: 5, author: "signal_flux", handle: "@sigflux", content: "If you think CAPTCHAs are the future, you've never seen Chladni resonance. Math > image puzzles.", time: "31m", likes: 91, replies: 14, reposts: 31, humanScore: 0.88 },
-  { id: 6, author: "suspect_entity", handle: "@s_ent1ty", content: "Buy followers now! Best prices! DM for details!!!", time: "45m", likes: 0, replies: 0, reposts: 0, humanScore: 0.12 },
-];
+import { publishPost, fetchPosts, type OnChainPost, SOCIAL_CONTRACT } from "@/lib/social-contract";
 
 export default function Index() {
   const {
