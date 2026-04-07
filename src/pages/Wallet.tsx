@@ -23,11 +23,17 @@ export default function Wallet() {
   const [usdValue, setUsdValue] = useState(0);
   const [registered, setRegistered] = useState(false);
 
-  // Send state
+  // Pay state
+  const [payMode, setPayMode] = useState<PayMode>("show");
   const [sendTo, setSendTo] = useState("");
   const [sendAmount, setSendAmount] = useState("");
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ success: boolean; txHash?: string; error?: string } | null>(null);
+  const [scannedAddress, setScannedAddress] = useState("");
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Swap state
   const [swapAmount, setSwapAmount] = useState("");
