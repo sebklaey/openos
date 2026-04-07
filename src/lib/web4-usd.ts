@@ -88,26 +88,29 @@ export async function getWeb4UsdPrice(): Promise<{ priceEth: number; priceUsd: n
  * Polls the last N blocks for Transfer events.
  */
 export async function checkUsdcPayment(
-  fromAddress: string,
+  _fromAddress: string,
   expectedAmountUsdc: number,
-  blocksBack: number = 100
-): Promise<{ found: boolean; txHash?: string; amount?: number }> {
+  blocksBack: number = 500
+): Promise<{ found: boolean; txHash?: string; amount?: number; from?: string }> {
   try {
     const provider = getProvider();
     const usdc = new ethers.Contract(USDC_BASE, USDC_ABI, provider);
     const currentBlock = await provider.getBlockNumber();
     const fromBlock = Math.max(0, currentBlock - blocksBack);
 
-    const filter = usdc.filters.Transfer(fromAddress, USDC_RECEIVER);
+    // Search for ANY transfer TO the receiver (user sends from external wallet)
+    const filter = usdc.filters.Transfer(null, USDC_RECEIVER);
     const events = await usdc.queryFilter(filter, fromBlock, currentBlock);
+    console.log(`[Web4USD] Found ${events.length} USDC transfers to receiver in last ${blocksBack} blocks`);
 
     if (events.length === 0) return { found: false };
 
     // Find matching or most recent transfer
     for (const evt of events.reverse()) {
       const amount = parseFloat(ethers.utils.formatUnits(evt.args?.value || 0, 6));
-      if (amount >= expectedAmountUsdc * 0.99) {
-        return { found: true, txHash: evt.transactionHash, amount };
+      console.log(`[Web4USD] Transfer: ${amount} USDC from ${evt.args?.from}`);
+      if (amount >= expectedAmountUsdc * 0.95) {
+        return { found: true, txHash: evt.transactionHash, amount, from: evt.args?.from };
       }
     }
 

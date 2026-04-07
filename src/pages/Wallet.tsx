@@ -101,7 +101,7 @@ export default function Wallet() {
 
     // Poll every 8s for USDC transfer
     pollRef.current = setInterval(async () => {
-      const result = await checkUsdcPayment(chain.userWalletAddress, amt, 200);
+      const result = await checkUsdcPayment(chain.userWalletAddress, amt, 500);
       if (result.found) {
         if (pollRef.current) clearInterval(pollRef.current);
         setOnrampStatus("detected");
