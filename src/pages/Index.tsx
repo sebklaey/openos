@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
@@ -11,15 +11,7 @@ import CrystallizationStatus from "@/components/CrystallizationStatus";
 import SessionMining from "@/components/SessionMining";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
-
-const MOCK_POSTS = [
-  { id: 1, author: "cypher_anon", handle: "@cyph3r", content: "Decentralized identity needs no passwords. Your behavior IS your key. EDNA proves it.", time: "2m", likes: 42, replies: 7, reposts: 12, humanScore: 0.95 },
-  { id: 2, author: "zero_trace", handle: "@0xtrace", content: "Just generated my Chladni pattern. Fascinating how unique the vibrations are — like a digital fingerprint from pure behavior.", time: "8m", likes: 28, replies: 3, reposts: 5, humanScore: 0.87 },
-  { id: 3, author: "node_runner", handle: "@noderun", content: "Bots are getting better. But they can't do one thing: genuine human hesitation, the small pauses between thoughts. EDNA sees that.", time: "15m", likes: 63, replies: 11, reposts: 19, humanScore: 0.92 },
-  { id: 4, author: "data_ghost", handle: "@d4t4gh0st", content: "Privacy first. No data leaves your device. Analysis happens locally. That's how it should be.", time: "23m", likes: 17, replies: 2, reposts: 4, humanScore: 0.78 },
-  { id: 5, author: "signal_flux", handle: "@sigflux", content: "If you think CAPTCHAs are the future, you've never seen Chladni resonance. Math > image puzzles.", time: "31m", likes: 91, replies: 14, reposts: 31, humanScore: 0.88 },
-  { id: 6, author: "suspect_entity", handle: "@s_ent1ty", content: "Buy followers now! Best prices! DM for details!!!", time: "45m", likes: 0, replies: 0, reposts: 0, humanScore: 0.12 },
-];
+import { publishPost, fetchPosts, type OnChainPost, SOCIAL_CONTRACT } from "@/lib/social-contract";
 
 export default function Index() {
   const {
@@ -32,6 +24,69 @@ export default function Index() {
   const confidence = proof?.confidence ?? 0;
   const [tab, setTab] = useState<"feed" | "identity">("feed");
   const [compose, setCompose] = useState("");
+  const [posts, setPosts] = useState<OnChainPost[]>([]);
+  const [isPosting, setIsPosting] = useState(false);
+  const [loadingFeed, setLoadingFeed] = useState(true);
+  const [postError, setPostError] = useState<string | null>(null);
+
+  // ── Load posts from chain ──
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const onChainPosts = await fetchPosts();
+        if (!cancelled) {
+          setPosts(onChainPosts);
+          setLoadingFeed(false);
+        }
+      } catch {
+        if (!cancelled) setLoadingFeed(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  // ── Refresh feed every 15s ──
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const onChainPosts = await fetchPosts();
+        setPosts(onChainPosts);
+      } catch {}
+    }, 15000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // ── Publish post on-chain ──
+  const handlePost = useCallback(async () => {
+    if (!compose.trim() || !isRecognized || isPosting) return;
+    setIsPosting(true);
+    setPostError(null);
+
+    try {
+      const result = await publishPost(
+        chain.displayId,
+        chain.userWalletAddress,
+        compose.trim(),
+        confidence
+      );
+
+      if (result.success) {
+        setCompose("");
+        // Refresh feed after short delay for chain propagation
+        setTimeout(async () => {
+          const updated = await fetchPosts();
+          setPosts(updated);
+        }, 3000);
+      } else {
+        setPostError(result.error || "Post failed");
+      }
+    } catch (err: any) {
+      setPostError(err.message || "Post failed");
+    } finally {
+      setIsPosting(false);
+    }
+  }, [compose, chain.phase, isPosting, chain.displayId, chain.userWalletAddress, confidence]);
 
   const isRecognized = chain.phase === "recognized";
   const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
@@ -184,22 +239,27 @@ export default function Index() {
                 rows={3}
                 className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
               />
+              {postError && (
+                <div className="text-xs font-mono mb-2" style={{ color: "hsl(var(--destructive))" }}>
+                  ⚠ {postError}
+                </div>
+              )}
               <div className="flex items-center justify-between mt-2">
                 <span className="font-mono text-[10px] text-muted-foreground">
-                  {proof?.events ?? 0} events · {proof?.signalCount ?? 0} signals · {Math.floor(proof?.elapsed ?? 0)}s
+                  {compose.length}/280 · On-chain via {SOCIAL_CONTRACT.slice(0, 8)}…
                 </span>
                 <button
-                  className="font-mono text-xs font-semibold rounded-lg px-5 py-1.5 transition-all"
+                  onClick={handlePost}
+                  disabled={!isRecognized || isPosting || !compose.trim() || compose.length > 280}
+                  className="font-mono text-xs font-semibold rounded-lg px-5 py-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                   style={{
-                    background: isRecognized
+                    background: isRecognized && compose.trim()
                       ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))"
                       : "hsl(var(--muted))",
-                    color: isRecognized ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
-                    opacity: isRecognized ? 1 : 0.5,
-                    cursor: isRecognized ? "pointer" : "default",
+                    color: isRecognized && compose.trim() ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
                   }}
                 >
-                  {isRecognized ? `Post ✦ ${chain.displayId}` : "Identity forming…"}
+                  {isPosting ? "Posting…" : isRecognized ? `Post ✦ ${chain.displayId}` : "Identity forming…"}
                 </button>
               </div>
             </div>
@@ -244,15 +304,33 @@ export default function Index() {
               </div>
             )}
 
-            {MOCK_POSTS.map(post => (
-              <PostCard key={post.id} post={post} getClassColor={getClassColor} />
-            ))}
+            {/* On-Chain Feed */}
+            {loadingFeed ? (
+              <div className="text-center py-12">
+                <div className="font-mono text-xs text-muted-foreground animate-pulse">
+                  Loading on-chain feed from Base…
+                </div>
+              </div>
+            ) : posts.length === 0 ? (
+              <div className="text-center py-12 border border-dashed border-border rounded-xl">
+                <div className="text-2xl mb-2">✦</div>
+                <div className="font-mono text-xs text-muted-foreground">
+                  No posts yet. Be the first human to post on-chain.
+                </div>
+                <div className="font-mono text-[9px] text-muted-foreground mt-1">
+                  Contract: {SOCIAL_CONTRACT}
+                </div>
+              </div>
+            ) : (
+              posts.map(post => (
+                <PostCard key={post.id} post={post} getClassColor={getClassColor} />
+              ))
+            )}
 
             <div className="text-center py-8 text-muted-foreground font-mono text-[11px] leading-loose border-t border-border mt-3">
-              <p>Your behavioral DNA crystallizes through interaction.</p>
-              <p>Scroll. Read. Type. Like. Pause. Think.</p>
-              <p>The system observes your rhythm, not your content.</p>
-              <p>When your pattern stabilizes — you become unmistakable.</p>
+              <p>Every post is stored permanently on Base blockchain.</p>
+              <p>No servers. No databases. Pure on-chain text storage.</p>
+              <p>Contract: {SOCIAL_CONTRACT.slice(0, 10)}…{SOCIAL_CONTRACT.slice(-6)}</p>
             </div>
           </div>
         )}
