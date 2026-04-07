@@ -97,6 +97,7 @@ export default function Index() {
           blockNumber: 0,
           contentHash: "",
         };
+        addOptimisticPost(optimisticPost);
         setPosts(prev => [optimisticPost, ...prev]);
         setCompose("");
         // Also refresh from chain after propagation
