@@ -130,8 +130,7 @@ export default function Wallet() {
   useEffect(() => {
     return () => stopCamera();
   }, [stopCamera]);
-
-
+  const handleSend = useCallback(async () => {
     if (sending || !sendTo || !sendAmount) return;
     setSending(true);
     setSendResult(null);
