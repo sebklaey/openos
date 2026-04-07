@@ -28,6 +28,7 @@ export default function Index() {
   } = useEdna();
 
   const chain = useBlockchainIdentity();
+  const navigate = useNavigate();
   const confidence = proof?.confidence ?? 0;
   const [tab, setTab] = useState<"feed" | "identity">("feed");
   const [compose, setCompose] = useState("");
