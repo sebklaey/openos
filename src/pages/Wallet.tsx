@@ -6,7 +6,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
-import { getUserActivity, shortenAddress, formatTimestamp, type WalletTransaction } from "@/lib/wallet-activity";
+
 
 import { QRCodeSVG } from "qrcode.react";
 
@@ -34,8 +34,6 @@ export default function Wallet() {
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ success: boolean; txHash?: string; error?: string } | null>(null);
   const [scannedAddress, setScannedAddress] = useState("");
-  const [activity, setActivity] = useState<WalletTransaction[]>([]);
-  const [activityLoading, setActivityLoading] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
