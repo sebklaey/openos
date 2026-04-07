@@ -11,7 +11,7 @@ import CrystallizationStatus from "@/components/CrystallizationStatus";
 import SessionMining from "@/components/SessionMining";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
-import { publishPost, fetchPosts, type OnChainPost, SOCIAL_CONTRACT } from "@/lib/social-contract";
+import { publishPost, fetchPosts, addOptimisticPost, type OnChainPost, SOCIAL_CONTRACT } from "@/lib/social-contract";
 
 export default function Index() {
   const {
