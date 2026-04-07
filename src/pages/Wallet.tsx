@@ -1,5 +1,5 @@
 /**
- * Wallet Page — E-ME on-chain balance, send tokens, swap, bonding curve chart.
+ * Wallet Page — E-ME on-chain balance, pay (QR), swap, bonding curve chart.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -7,8 +7,10 @@ import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
 import TradingChart from "@/components/TradingChart";
+import { QRCodeSVG } from "qrcode.react";
 
-type WalletTab = "balance" | "send" | "swap" | "chart";
+type WalletTab = "balance" | "pay" | "swap" | "chart";
+type PayMode = "show" | "scan" | "confirm";
 
 export default function Wallet() {
   const chain = useBlockchainIdentity();
