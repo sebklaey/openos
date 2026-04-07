@@ -127,13 +127,33 @@ export async function publishPost(
 // ── Persistent cache via localStorage ──
 
 const CACHE_KEY = "openos_social_posts";
-const CACHE_BLOCK_KEY = "openos_social_lastblock";
+const CACHE_BLOCK_KEY = "openos_social_lastblock"; // legacy key
+const SYNC_STATE_KEY = "openos_social_sync_state_v2";
+const INPUT_DATA_OFFSET = 74;
+const LOG_CHUNK_SIZE = 50_000;
+const MIN_LOG_CHUNK_SIZE = 2_000;
+
+interface SocialSyncState {
+  deploymentBlock: number | null;
+  historyComplete: boolean;
+  lastSyncedBlock: number;
+}
+
+function createInitialSyncState(): SocialSyncState {
+  return {
+    deploymentBlock: null,
+    historyComplete: false,
+    lastSyncedBlock: 0,
+  };
+}
 
 function loadCachedPosts(): OnChainPost[] {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     return raw ? JSON.parse(raw) : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 function saveCachedPosts(posts: OnChainPost[]) {
@@ -142,56 +162,118 @@ function saveCachedPosts(posts: OnChainPost[]) {
   } catch {}
 }
 
-function loadLastBlock(): number {
+function loadSyncState(): SocialSyncState {
   try {
-    const v = localStorage.getItem(CACHE_BLOCK_KEY);
-    return v ? parseInt(v, 10) : 0;
-  } catch { return 0; }
+    const raw = localStorage.getItem(SYNC_STATE_KEY);
+    if (!raw) return createInitialSyncState();
+
+    const parsed = JSON.parse(raw) as Partial<SocialSyncState>;
+    return {
+      deploymentBlock: typeof parsed.deploymentBlock === "number" ? parsed.deploymentBlock : null,
+      historyComplete: parsed.historyComplete === true,
+      lastSyncedBlock: typeof parsed.lastSyncedBlock === "number" ? parsed.lastSyncedBlock : 0,
+    };
+  } catch {
+    return createInitialSyncState();
+  }
 }
 
-function saveLastBlock(block: number) {
+function saveSyncState(state: SocialSyncState) {
   try {
-    localStorage.setItem(CACHE_BLOCK_KEY, String(block));
+    localStorage.setItem(SYNC_STATE_KEY, JSON.stringify(state));
   } catch {}
 }
 
-let _postCache: OnChainPost[] = loadCachedPosts();
-let _lastBlock = loadLastBlock();
+function sortPosts(posts: OnChainPost[]): OnChainPost[] {
+  return posts.sort((a, b) => b.timestamp - a.timestamp || b.blockNumber - a.blockNumber);
+}
 
-export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
-  try {
-    const provider = getProvider();
-    const currentBlock = await provider.getBlockNumber();
+function getCachedPosts(maxPosts?: number): OnChainPost[] {
+  const sortedPosts = sortPosts([..._postCache]);
+  return typeof maxPosts === "number" ? sortedPosts.slice(0, maxPosts) : sortedPosts;
+}
 
-    const fromBlock = _lastBlock > 0
-      ? _lastBlock + 1
-      : Math.max(0, currentBlock - 2000); // ~7 min on Base, within RPC limits
+function upsertPosts(posts: OnChainPost[]) {
+  const postMap = new Map<string, OnChainPost>();
 
-    if (fromBlock > currentBlock) {
-      return _postCache;
+  for (const cachedPost of _postCache) {
+    postMap.set(cachedPost.id, cachedPost);
+  }
+
+  for (const post of posts) {
+    const existingPost = postMap.get(post.id);
+    if (!existingPost || existingPost.blockNumber === 0 || post.blockNumber >= existingPost.blockNumber) {
+      postMap.set(post.id, post);
     }
+  }
 
-    const logs = await provider.getLogs({
-      address: SOCIAL_CONTRACT,
-      topics: [EVENT_SIG],
-      fromBlock,
-      toBlock: currentBlock,
-    });
+  _postCache = sortPosts(Array.from(postMap.values()));
+  saveCachedPosts(_postCache);
+}
 
-    const newPosts: OnChainPost[] = [];
+let _postCache: OnChainPost[] = sortPosts(loadCachedPosts());
+let _syncState = loadSyncState();
 
-    for (const log of logs) {
+async function discoverDeploymentBlock(
+  provider: ethers.providers.JsonRpcProvider,
+  latestBlock: number
+): Promise<number> {
+  if (typeof _syncState.deploymentBlock === "number") {
+    return _syncState.deploymentBlock;
+  }
+
+  let low = 0;
+  let high = latestBlock;
+  let deploymentBlock = latestBlock;
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) / 2);
+    const code = await provider.getCode(SOCIAL_CONTRACT, mid);
+
+    if (code && code !== "0x") {
+      deploymentBlock = mid;
+      high = mid - 1;
+    } else {
+      low = mid + 1;
+    }
+  }
+
+  _syncState = { ..._syncState, deploymentBlock };
+  saveSyncState(_syncState);
+  return deploymentBlock;
+}
+
+async function decodeLogsToPosts(
+  provider: ethers.providers.JsonRpcProvider,
+  logs: ethers.providers.Log[]
+): Promise<OnChainPost[]> {
+  const txRequests = new Map<string, Promise<ethers.providers.TransactionResponse | null>>();
+  const blockRequests = new Map<number, Promise<ethers.providers.Block>>();
+
+  const decodedPosts = await Promise.all(
+    logs.map(async (log) => {
       try {
-        const tx = await provider.getTransaction(log.transactionHash);
-        if (!tx || !tx.data || tx.data.length <= 70) continue;
+        if (!txRequests.has(log.transactionHash)) {
+          txRequests.set(log.transactionHash, provider.getTransaction(log.transactionHash));
+        }
+        if (!blockRequests.has(log.blockNumber)) {
+          blockRequests.set(log.blockNumber, provider.getBlock(log.blockNumber));
+        }
 
-        const extraData = "0x" + tx.data.slice(70);
+        const [tx, block] = await Promise.all([
+          txRequests.get(log.transactionHash)!,
+          blockRequests.get(log.blockNumber)!,
+        ]);
+
+        if (!tx?.data || tx.data.length <= INPUT_DATA_OFFSET) {
+          return null;
+        }
+
+        const extraData = `0x${tx.data.slice(INPUT_DATA_OFFSET)}`;
         const jsonStr = ethers.utils.toUtf8String(extraData);
-        const payload: PostPayload = JSON.parse(jsonStr);
+        const payload = JSON.parse(jsonStr) as PostPayload;
 
-        const block = await provider.getBlock(log.blockNumber);
-
-        newPosts.push({
+        return {
           id: log.transactionHash,
           author: payload.a,
           authorAddress: payload.w,
@@ -201,36 +283,90 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
           humanScore: (payload.s || 0) / 100,
           txHash: log.transactionHash,
           blockNumber: log.blockNumber,
-          contentHash: log.topics[1] || ethers.utils.keccak256(extraData),
-        });
+          contentHash: log.topics[1] ?? ethers.utils.keccak256(ethers.utils.toUtf8Bytes(jsonStr)),
+        };
       } catch (decodeErr) {
         console.warn("[Social] Skip malformed post:", log.transactionHash, decodeErr);
+        return null;
       }
-    }
+    })
+  );
 
-    _lastBlock = currentBlock;
-    saveLastBlock(_lastBlock);
+  return decodedPosts.filter((post): post is OnChainPost => post !== null);
+}
 
-    const existing = new Set(_postCache.map(p => p.id));
-    for (const p of newPosts) {
-      if (!existing.has(p.id)) {
-        _postCache.push(p);
+async function syncPostsRange(
+  provider: ethers.providers.JsonRpcProvider,
+  fromBlock: number,
+  toBlock: number
+): Promise<void> {
+  if (fromBlock > toBlock) return;
+
+  let cursor = fromBlock;
+  let chunkSize = LOG_CHUNK_SIZE;
+
+  while (cursor <= toBlock) {
+    const chunkEnd = Math.min(cursor + chunkSize - 1, toBlock);
+
+    try {
+      const logs = await provider.getLogs({
+        address: SOCIAL_CONTRACT,
+        topics: [EVENT_SIG],
+        fromBlock: cursor,
+        toBlock: chunkEnd,
+      });
+
+      const decodedPosts = await decodeLogsToPosts(provider, logs);
+      upsertPosts(decodedPosts);
+
+      _syncState = { ..._syncState, lastSyncedBlock: chunkEnd };
+      saveSyncState(_syncState);
+      cursor = chunkEnd + 1;
+    } catch (err) {
+      if (chunkSize <= MIN_LOG_CHUNK_SIZE) {
+        throw err;
       }
+      chunkSize = Math.max(MIN_LOG_CHUNK_SIZE, Math.floor(chunkSize / 2));
+    }
+  }
+}
+
+export async function fetchPosts(maxPosts?: number): Promise<OnChainPost[]> {
+  try {
+    const provider = getProvider();
+    const currentBlock = await provider.getBlockNumber();
+
+    if (!_syncState.historyComplete) {
+      const deploymentBlock = await discoverDeploymentBlock(provider, currentBlock);
+      const historyStartBlock = _syncState.lastSyncedBlock > 0
+        ? Math.max(deploymentBlock, _syncState.lastSyncedBlock + 1)
+        : deploymentBlock;
+
+      await syncPostsRange(provider, historyStartBlock, currentBlock);
+
+      _syncState = {
+        ..._syncState,
+        deploymentBlock,
+        historyComplete: true,
+        lastSyncedBlock: currentBlock,
+      };
+      saveSyncState(_syncState);
+
+      return getCachedPosts(maxPosts);
     }
 
-    _postCache.sort((a, b) => b.timestamp - a.timestamp);
-
-    if (_postCache.length > maxPosts) {
-      _postCache = _postCache.slice(0, maxPosts);
+    const fromBlock = _syncState.lastSyncedBlock + 1;
+    if (fromBlock <= currentBlock) {
+      await syncPostsRange(provider, fromBlock, currentBlock);
+      _syncState = { ..._syncState, lastSyncedBlock: currentBlock };
+      saveSyncState(_syncState);
     }
 
-    saveCachedPosts(_postCache);
-
-    return _postCache;
+    return getCachedPosts(maxPosts);
   } catch (err) {
     console.warn("[Social] Fetch posts failed:", err);
     rotateProvider();
-    return _postCache;
+    return getCachedPosts(maxPosts);
   }
 }
 
@@ -238,8 +374,7 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
  * Add a post directly to local cache (optimistic insert)
  */
 export function addOptimisticPost(post: OnChainPost) {
-  _postCache = [post, ..._postCache];
-  saveCachedPosts(_postCache);
+  upsertPosts([post]);
 }
 
 /**
@@ -247,10 +382,11 @@ export function addOptimisticPost(post: OnChainPost) {
  */
 export function clearPostCache() {
   _postCache = [];
-  _lastBlock = 0;
+  _syncState = createInitialSyncState();
   try {
     localStorage.removeItem(CACHE_KEY);
     localStorage.removeItem(CACHE_BLOCK_KEY);
+    localStorage.removeItem(SYNC_STATE_KEY);
   } catch {}
 }
 

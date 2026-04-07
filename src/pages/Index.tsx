@@ -103,7 +103,7 @@ export default function Index() {
         // Also refresh from chain after propagation
         setTimeout(async () => {
           const updated = await fetchPosts();
-          setPosts(updated);
+          mergePosts(updated);
         }, 3000);
       } else {
         setPostError(result.error || "Post failed");
