@@ -133,16 +133,14 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
     const provider = getProvider();
     const currentBlock = await provider.getBlockNumber();
 
-    // On first load, search from contract creation. After that, only new blocks.
     const fromBlock = _lastBlock > 0
       ? _lastBlock + 1
-      : Math.max(0, currentBlock - 100000); // ~4 days on Base
+      : Math.max(0, currentBlock - 2000); // ~7 min on Base, within RPC limits
 
     if (fromBlock > currentBlock) {
       return _postCache;
     }
 
-    // Fetch event logs
     const logs = await provider.getLogs({
       address: SOCIAL_CONTRACT,
       topics: [EVENT_SIG],
@@ -150,15 +148,13 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
       toBlock: currentBlock,
     });
 
-    // Decode each log's transaction to extract post data
     const newPosts: OnChainPost[] = [];
 
     for (const log of logs) {
       try {
         const tx = await provider.getTransaction(log.transactionHash);
-        if (!tx || !tx.data || tx.data.length <= 70) continue; // 4 + 32 bytes minimum
+        if (!tx || !tx.data || tx.data.length <= 70) continue;
 
-        // Extract JSON bytes after the 36-byte function call (4 selector + 32 param = 68 hex chars + 0x = 70)
         const extraData = "0x" + tx.data.slice(70);
         const jsonStr = ethers.utils.toUtf8String(extraData);
         const payload: PostPayload = JSON.parse(jsonStr);
@@ -178,14 +174,12 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
           contentHash: log.topics[1] || ethers.utils.keccak256(extraData),
         });
       } catch (decodeErr) {
-        // Skip malformed entries
         console.warn("[Social] Skip malformed post:", log.transactionHash, decodeErr);
       }
     }
 
     _lastBlock = currentBlock;
 
-    // Merge with cache, deduplicate by tx hash
     const existing = new Set(_postCache.map(p => p.id));
     for (const p of newPosts) {
       if (!existing.has(p.id)) {
@@ -193,10 +187,8 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
       }
     }
 
-    // Sort newest first
     _postCache.sort((a, b) => b.timestamp - a.timestamp);
 
-    // Trim
     if (_postCache.length > maxPosts) {
       _postCache = _postCache.slice(0, maxPosts);
     }
@@ -204,13 +196,9 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
     return _postCache;
   } catch (err) {
     console.warn("[Social] Fetch posts failed:", err);
-    try {
-      rotateProvider();
-      _lastBlock = 0; // Reset to retry full range
-      return _postCache; // Return cached for now
-    } catch {
-      return _postCache;
-    }
+    rotateProvider();
+    // Return existing cache — never wipe posts on error
+    return _postCache;
   }
 }
 
