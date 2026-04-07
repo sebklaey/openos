@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { useFarcaster } from "@/hooks/useFarcaster";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import ChladniVisualizer from "@/components/ChladniVisualizer";
