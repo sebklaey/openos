@@ -181,17 +181,17 @@ export default function Wallet() {
 
         {/* Tabs */}
         <div className="mx-auto max-w-xl flex">
-          {(["balance", "send", "swap", "chart"] as const).map(t => (
+          {(["balance", "send", "onramp", "swap", "chart"] as const).map(t => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className="flex-1 py-2 font-mono text-[10px] font-semibold tracking-wider uppercase transition-all border-b-2"
+              className="flex-1 py-2 font-mono text-[9px] font-semibold tracking-wider uppercase transition-all border-b-2"
               style={{
                 color: tab === t ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))",
                 borderBottomColor: tab === t ? "hsl(var(--bloom-cyan))" : "transparent",
               }}
             >
-              {t === "balance" ? "💰 Balance" : t === "send" ? "↗ Send" : t === "swap" ? "⇄ Swap" : "📈 Chart"}
+              {t === "balance" ? "💰 Balance" : t === "send" ? "↗ Send" : t === "onramp" ? "💵 Onramp" : t === "swap" ? "⇄ Swap" : "📈 Chart"}
             </button>
           ))}
         </div>
