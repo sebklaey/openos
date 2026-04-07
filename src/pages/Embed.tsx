@@ -67,18 +67,18 @@ export default function Embed() {
             Pay with KLAEY Pay
           </div>
           <p className="font-mono text-xs text-muted-foreground max-w-md mx-auto">
-            Füge einen Zahlungsbutton auf deiner Webseite ein. Deine Besucher können dir direkt HASH-Token (1:1 USD) senden.
+            Add a payment button to your website. Your visitors can send you HASH tokens (1:1 USD) directly.
           </p>
         </div>
 
         {/* Config */}
         <div className="rounded-xl border p-5 space-y-4" style={{ borderColor: "hsl(var(--border))" }}>
           <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground">
-            ⚙️ KONFIGURATION
+            ⚙️ CONFIGURATION
           </div>
 
           <div>
-            <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Deine Wallet-Adresse</label>
+            <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Your Wallet Address</label>
             <div
               className="font-mono text-[11px] break-all rounded-lg px-3 py-2 border"
               style={{
@@ -93,7 +93,7 @@ export default function Embed() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Betrag (HASH)</label>
+              <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Amount (HASH)</label>
               <input
                 type="number"
                 value={amount}
@@ -118,7 +118,7 @@ export default function Embed() {
         {/* Preview */}
         <div className="rounded-xl border p-5 space-y-3" style={{ borderColor: "hsl(var(--border))" }}>
           <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground">
-            👁️ VORSCHAU
+            👁️ PREVIEW
           </div>
           <div className="flex justify-center py-4">
             <div className="inline-block">
@@ -158,7 +158,7 @@ export default function Embed() {
                 color: "hsl(var(--bloom-cyan))",
               }}
             >
-              {copied === "html" ? "✓ KOPIERT" : "KOPIEREN"}
+              {copied === "html" ? "✓ COPIED" : "COPY"}
             </button>
           </div>
           <pre
@@ -188,7 +188,7 @@ export default function Embed() {
                 color: "hsl(var(--bloom-pink))",
               }}
             >
-              {copied === "js" ? "✓ KOPIERT" : "KOPIEREN"}
+              {copied === "js" ? "✓ COPIED" : "COPY"}
             </button>
           </div>
           <pre
@@ -210,12 +210,12 @@ export default function Embed() {
           </div>
           <div className="grid grid-cols-2 gap-2">
             {[
-              { icon: "🔗", text: "On-Chain auf Base" },
+              { icon: "🔗", text: "On-Chain on Base" },
               { icon: "💵", text: "1:1 USD Stablecoin" },
-              { icon: "📱", text: "QR-Code & Kamera" },
-              { icon: "⚡", text: "Sofortige Zahlung" },
-              { icon: "🌍", text: "Weltweit nutzbar" },
-              { icon: "🔒", text: "Keine Registrierung" },
+              { icon: "📱", text: "QR Code & Camera" },
+              { icon: "⚡", text: "Instant Payment" },
+              { icon: "🌍", text: "Available Worldwide" },
+              { icon: "🔒", text: "No Registration" },
             ].map((f) => (
               <div
                 key={f.text}
