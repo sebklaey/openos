@@ -59,7 +59,7 @@ export default function PostCard({ post, getClassColor }: Props) {
               }}
             >
               <Send size={9} />
-              SEND $
+              KLAEY PAY
             </button>
             <span className="font-mono text-[9px] px-1.5 py-0.5 rounded border" style={{
               borderColor: "hsl(var(--bloom-cyan) / 0.15)",

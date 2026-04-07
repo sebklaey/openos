@@ -7,6 +7,7 @@ import Index from "./pages/Index.tsx";
 import Wallet from "./pages/Wallet.tsx";
 import Pool from "./pages/Pool.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import Embed from "./pages/Embed.tsx";
 
 const queryClient = new QueryClient();
 
@@ -20,6 +21,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/wallet" element={<Wallet />} />
           <Route path="/pool" element={<Pool />} />
+          <Route path="/embed" element={<Embed />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

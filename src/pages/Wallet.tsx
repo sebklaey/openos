@@ -19,6 +19,7 @@ export default function Wallet() {
   const [searchParams] = useSearchParams();
 
   const prefillTo = searchParams.get("to") || "";
+  const prefillAmount = searchParams.get("amount") || "";
 
   const [tab, setTab] = useState<WalletTab>(prefillTo ? "pay" : "balance");
   const [balance, setBalance] = useState("0.0");
@@ -29,7 +30,7 @@ export default function Wallet() {
   // Pay state
   const [payMode, setPayMode] = useState<PayMode>(prefillTo ? "confirm" : "show");
   const [sendTo, setSendTo] = useState(prefillTo);
-  const [sendAmount, setSendAmount] = useState("");
+  const [sendAmount, setSendAmount] = useState(prefillAmount);
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ success: boolean; txHash?: string; error?: string } | null>(null);
   const [scannedAddress, setScannedAddress] = useState("");
@@ -181,6 +182,17 @@ export default function Wallet() {
             >
               🌊 Pool
             </button>
+            <button
+              onClick={() => navigate("/embed")}
+              className="font-mono text-[9px] font-bold px-2 py-1 rounded-lg border transition-all hover:opacity-80"
+              style={{
+                borderColor: "hsl(var(--bloom-gold) / 0.3)",
+                color: "hsl(var(--bloom-gold))",
+                background: "hsl(var(--bloom-gold) / 0.08)",
+              }}
+            >
+              🔌 Embed
+            </button>
             <div className="font-mono text-[10px] px-2 py-1 rounded-lg border"
               style={{
                 borderColor: "hsl(var(--bloom-cyan) / 0.2)",
@@ -205,7 +217,7 @@ export default function Wallet() {
                 borderBottomColor: tab === t ? "hsl(var(--bloom-cyan))" : "transparent",
               }}
             >
-              {t === "balance" ? "💰 Balance" : "📱 Pay"}
+              {t === "balance" ? "💰 Balance" : "💳 KLAEY Pay"}
             </button>
           ))}
         </div>
