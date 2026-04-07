@@ -177,11 +177,71 @@ export default function Wallet() {
             </div>
 
             {/* Wallet details */}
-            <div className="rounded-xl border p-4 space-y-2" style={{ borderColor: "hsl(var(--border))" }}>
+            <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "hsl(var(--border))" }}>
               <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-2">WALLET DETAILS</div>
+              
+              {/* Full address with copy */}
+              <div>
+                <div className="font-mono text-[10px] text-muted-foreground mb-1">Address</div>
+                <div className="flex items-center gap-2">
+                  <div
+                    className="flex-1 font-mono text-[11px] break-all select-all rounded-lg px-3 py-2 border"
+                    style={{
+                      borderColor: "hsl(var(--bloom-cyan) / 0.15)",
+                      background: "hsl(var(--bloom-cyan) / 0.04)",
+                      color: "hsl(var(--bloom-cyan))",
+                    }}
+                  >
+                    {chain.userWalletAddress || "—"}
+                  </div>
+                  <button
+                    onClick={() => {
+                      if (chain.userWalletAddress) {
+                        navigator.clipboard.writeText(chain.userWalletAddress);
+                      }
+                    }}
+                    className="shrink-0 font-mono text-[9px] font-bold px-3 py-2 rounded-lg border transition-all active:scale-95"
+                    style={{
+                      borderColor: "hsl(var(--bloom-cyan) / 0.3)",
+                      background: "hsl(var(--bloom-cyan) / 0.1)",
+                      color: "hsl(var(--bloom-cyan))",
+                    }}
+                  >
+                    COPY
+                  </button>
+                </div>
+              </div>
+
+              {/* Contract address with copy */}
+              <div>
+                <div className="font-mono text-[10px] text-muted-foreground mb-1">Contract</div>
+                <div className="flex items-center gap-2">
+                  <div
+                    className="flex-1 font-mono text-[11px] break-all select-all rounded-lg px-3 py-2 border"
+                    style={{
+                      borderColor: "hsl(var(--bloom-pink) / 0.15)",
+                      background: "hsl(var(--bloom-pink) / 0.04)",
+                      color: "hsl(var(--bloom-pink) / 0.8)",
+                    }}
+                  >
+                    {MINING_CONTRACT_ADDRESS}
+                  </div>
+                  <button
+                    onClick={() => navigator.clipboard.writeText(MINING_CONTRACT_ADDRESS)}
+                    className="shrink-0 font-mono text-[9px] font-bold px-3 py-2 rounded-lg border transition-all active:scale-95"
+                    style={{
+                      borderColor: "hsl(var(--bloom-pink) / 0.3)",
+                      background: "hsl(var(--bloom-pink) / 0.1)",
+                      color: "hsl(var(--bloom-pink))",
+                    }}
+                  >
+                    COPY
+                  </button>
+                </div>
+              </div>
+
+              {/* Other details */}
               {[
-                { label: "Address", value: chain.userWalletAddress ? `${chain.userWalletAddress.slice(0, 12)}…${chain.userWalletAddress.slice(-8)}` : "—" },
-                { label: "Contract", value: `${MINING_CONTRACT_ADDRESS.slice(0, 12)}…${MINING_CONTRACT_ADDRESS.slice(-8)}` },
                 { label: "Network", value: "Base Mainnet" },
                 { label: "Satoshi Month", value: chain.satoshiMonth || "—" },
               ].map(r => (
@@ -190,6 +250,7 @@ export default function Wallet() {
                   <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan) / 0.8)" }}>{r.value}</span>
                 </div>
               ))}
+
               {chain.userWalletAddress && (
                 <a
                   href={`https://basescan.org/address/${chain.userWalletAddress}`}
