@@ -14,11 +14,11 @@
  */
 import { ethers } from "ethers";
 
-// Contract constants (from Web4SovereignOS source)
-const INITIAL_PRICE = 0.01;     // ETH
-const PRICE_STEP = 0.0000001;   // ETH per token in supply
+// E-ME is a 1:1 USD stablecoin
+const INITIAL_PRICE = 1;        // USD (stablecoin peg)
+const PRICE_STEP = 0;           // No bonding curve — fixed price
 const BASE_DAILY_EMISSION = 333; // tokens/day per human
-const ETH_USD = 2100;
+const TOKEN_USD = 1;            // 1 Token = $1
 
 // Population model
 const WORLD_POP_2024 = 8_100_000_000;
