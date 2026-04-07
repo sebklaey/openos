@@ -78,7 +78,60 @@ export default function Wallet() {
 
 
 
-  const handleSend = useCallback(async () => {
+  // ── Camera QR scanner ──
+  const stopCamera = useCallback(() => {
+    if (scanIntervalRef.current) {
+      clearInterval(scanIntervalRef.current);
+      scanIntervalRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+  }, []);
+
+  const startCamera = useCallback(async () => {
+    stopCamera();
+    setScannedAddress("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 640 } },
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+
+      // Poll for QR codes using BarcodeDetector (available in Chrome/Edge/Safari)
+      if ("BarcodeDetector" in window) {
+        const detector = new (window as any).BarcodeDetector({ formats: ["qr_code"] });
+        scanIntervalRef.current = setInterval(async () => {
+          if (!videoRef.current || videoRef.current.readyState < 2) return;
+          try {
+            const barcodes = await detector.detect(videoRef.current);
+            for (const barcode of barcodes) {
+              const raw: string = barcode.rawValue || "";
+              // Extract ethereum address from QR (supports "ethereum:0x..." or plain "0x...")
+              const match = raw.match(/(?:ethereum:)?(0x[a-fA-F0-9]{40})/);
+              if (match) {
+                setScannedAddress(match[1]);
+                break;
+              }
+            }
+          } catch {}
+        }, 500);
+      }
+    } catch (err) {
+      console.warn("[Pay] Camera access failed:", err);
+    }
+  }, [stopCamera]);
+
+  // Cleanup camera on unmount or tab change
+  useEffect(() => {
+    return () => stopCamera();
+  }, [stopCamera]);
+
+
     if (sending || !sendTo || !sendAmount) return;
     setSending(true);
     setSendResult(null);
