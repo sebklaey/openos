@@ -19,6 +19,7 @@ export default function Wallet() {
   const [searchParams] = useSearchParams();
 
   const prefillTo = searchParams.get("to") || "";
+  const prefillAmount = searchParams.get("amount") || "";
 
   const [tab, setTab] = useState<WalletTab>(prefillTo ? "pay" : "balance");
   const [balance, setBalance] = useState("0.0");
@@ -29,7 +30,7 @@ export default function Wallet() {
   // Pay state
   const [payMode, setPayMode] = useState<PayMode>(prefillTo ? "confirm" : "show");
   const [sendTo, setSendTo] = useState(prefillTo);
-  const [sendAmount, setSendAmount] = useState("");
+  const [sendAmount, setSendAmount] = useState(prefillAmount);
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ success: boolean; txHash?: string; error?: string } | null>(null);
   const [scannedAddress, setScannedAddress] = useState("");
