@@ -205,7 +205,7 @@ export default function Wallet() {
                 borderBottomColor: tab === t ? "hsl(var(--bloom-cyan))" : "transparent",
               }}
             >
-              {t === "balance" ? "💰 Balance" : "📱 Pay"}
+              {t === "balance" ? "💰 Balance" : "💳 KLAEY Pay"}
             </button>
           ))}
         </div>
