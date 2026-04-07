@@ -16,6 +16,7 @@ export default {
       fontFamily: {
         mono: ["JetBrains Mono", "monospace"],
         sans: ["Space Grotesk", "sans-serif"],
+        display: ["Orbitron", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -50,6 +51,13 @@ export default {
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
+        },
+        bloom: {
+          pink: "hsl(var(--bloom-pink))",
+          cyan: "hsl(var(--bloom-cyan))",
+          dark: "hsl(var(--bloom-dark))",
+          surface: "hsl(var(--bloom-surface))",
+          gold: "hsl(var(--bloom-gold))",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
