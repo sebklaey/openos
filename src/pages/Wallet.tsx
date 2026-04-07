@@ -4,8 +4,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
-import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS } from "@/lib/mining-contract";
-import { transferTokens, getUsdEstimate, getTotalSupply } from "@/lib/wallet-actions";
+import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
+import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
 import TradingChart from "@/components/TradingChart";
 
 type WalletTab = "balance" | "send" | "swap" | "chart";
@@ -16,9 +16,10 @@ export default function Wallet() {
 
   const [tab, setTab] = useState<WalletTab>("balance");
   const [balance, setBalance] = useState("0.0");
-  const [price, setPrice] = useState("0.01");
-  const [totalSupply, setTotalSupply] = useState("0");
+  const [price, setPrice] = useState("0");
+  const [priceUsd, setPriceUsd] = useState(0);
   const [usdValue, setUsdValue] = useState(0);
+  const [registered, setRegistered] = useState(false);
 
   // Send state
   const [sendTo, setSendTo] = useState("");
@@ -28,7 +29,7 @@ export default function Wallet() {
 
   // Swap state
   const [swapAmount, setSwapAmount] = useState("");
-  const [swapEstimate, setSwapEstimate] = useState<{ pricePerToken: number; totalUsd: number } | null>(null);
+  const [swapEstimate, setSwapEstimate] = useState<{ pricePerToken: number; totalUsd: number; priceEth: number } | null>(null);
 
   const balanceNum = parseFloat(balance) || 0;
 
@@ -37,17 +38,18 @@ export default function Wallet() {
     if (!chain.userWalletAddress) return;
 
     const fetchAll = async () => {
-      const [bal, p, supply] = await Promise.all([
+      const [bal, identity, est] = await Promise.all([
         getOnChainBalance(chain.userWalletAddress),
-        getCurrentPrice(),
-        getTotalSupply(),
+        getMiningIdentityData(chain.userWalletAddress),
+        getUsdEstimate(1),
       ]);
       setBalance(bal);
-      setPrice(p);
-      setTotalSupply(supply);
+      setRegistered(identity?.registered || false);
+      setPriceUsd(est.pricePerToken);
+      setPrice(est.priceEth.toFixed(12));
 
-      const est = await getUsdEstimate(parseFloat(bal) || 0);
-      setUsdValue(est.totalUsd);
+      const balNum = parseFloat(bal) || 0;
+      setUsdValue(est.pricePerToken * balNum);
     };
 
     fetchAll();
@@ -82,9 +84,7 @@ export default function Wallet() {
     }
   }, [chain.userWalletAddress, sendTo, sendAmount, sending]);
 
-  const priceNum = parseFloat(price) || 0.01;
-  const supplyNum = parseFloat(totalSupply) || 0;
-  const marketCap = priceNum * supplyNum * 3200; // approx ETH/USD
+  const priceNum = priceUsd;
 
   return (
     <div className="min-h-screen bg-background">
