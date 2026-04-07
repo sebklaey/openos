@@ -14,11 +14,11 @@
  */
 import { ethers } from "ethers";
 
-// Contract constants (from Web4SovereignOS source)
-const INITIAL_PRICE = 0.01;     // ETH
-const PRICE_STEP = 0.0000001;   // ETH per token in supply
+// E-ME is a 1:1 USD stablecoin
+const INITIAL_PRICE = 1;        // USD (stablecoin peg)
+const PRICE_STEP = 0;           // No bonding curve — fixed price
 const BASE_DAILY_EMISSION = 333; // tokens/day per human
-const ETH_USD = 2100;
+const TOKEN_USD = 1;            // 1 Token = $1
 
 // Population model
 const WORLD_POP_2024 = 8_100_000_000;
@@ -45,15 +45,15 @@ export function currentPopulation(): number {
 /**
  * Calculate bonding curve price at a given total supply.
  */
-export function priceAtSupply(totalSupply: number): number {
-  return INITIAL_PRICE + (totalSupply * PRICE_STEP);
+export function priceAtSupply(_totalSupply: number): number {
+  return TOKEN_USD; // Stablecoin: always $1
 }
 
 /**
- * Calculate price in USD at a given supply.
+ * Price in USD = always $1 (stablecoin).
  */
-export function priceUsdAtSupply(totalSupply: number): number {
-  return priceAtSupply(totalSupply) * ETH_USD;
+export function priceUsdAtSupply(_totalSupply: number): number {
+  return TOKEN_USD;
 }
 
 /**
@@ -66,7 +66,7 @@ export function poolValueEth(totalSupply: number): number {
 }
 
 export function poolValueUsd(totalSupply: number): number {
-  return poolValueEth(totalSupply) * ETH_USD;
+  return poolValueEth(totalSupply) * TOKEN_USD;
 }
 
 /**
@@ -77,7 +77,7 @@ export function marketCapEth(totalSupply: number): number {
 }
 
 export function marketCapUsd(totalSupply: number): number {
-  return marketCapEth(totalSupply) * ETH_USD;
+  return marketCapEth(totalSupply) * TOKEN_USD;
 }
 
 /**
@@ -128,7 +128,7 @@ export function calculatePoolStats(totalSupply: number, activeMiners: number = 1
   const adoption = (activeMiners / pop) * 100;
   
   const price = priceAtSupply(totalSupply);
-  const priceUsd = price * ETH_USD;
+  const priceUsd = price * TOKEN_USD;
   const poolEth = poolValueEth(totalSupply);
   const mcapEth = marketCapEth(totalSupply);
   
@@ -145,7 +145,7 @@ export function calculatePoolStats(totalSupply: number, activeMiners: number = 1
       supply: totalSupply,
       priceEth: price,
       priceUsd,
-      marketCapUsd: mcapEth * ETH_USD,
+      marketCapUsd: mcapEth * TOKEN_USD,
     },
     {
       label: "1,000 Miners",
@@ -197,9 +197,9 @@ export function calculatePoolStats(totalSupply: number, activeMiners: number = 1
     currentPriceEth: price,
     currentPriceUsd: priceUsd,
     poolLiquidityEth: poolEth,
-    poolLiquidityUsd: poolEth * ETH_USD,
+    poolLiquidityUsd: poolEth * TOKEN_USD,
     marketCapEth: mcapEth,
-    marketCapUsd: mcapEth * ETH_USD,
+    marketCapUsd: mcapEth * TOKEN_USD,
     maxDailyEmission: pop * BASE_DAILY_EMISSION,
     yearlyGrowthTokens: pop * BASE_DAILY_EMISSION * 365,
     priceAt1Pct: priceUsdAtSupply(supplyAt1Pct),
