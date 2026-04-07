@@ -107,9 +107,8 @@ export async function getPriceHistory(
         }
       }
 
-      // Price = inverse of reward rate (more tokens = lower price per token)
-      const dailyReward = reward / Math.max(1, dayIndex);
-      const price = dailyReward > 0 ? (0.0001 * ETH_USD) / dailyReward : 0;
+      // Stablecoin: 1 token = $1
+      const price = 1;
 
       points.push({
         time: dayStr,
