@@ -140,7 +140,7 @@ export default function Wallet() {
 
         {/* Tabs */}
         <div className="mx-auto max-w-xl flex">
-          {(["balance", "send", "swap", "chart"] as const).map(t => (
+          {(["balance", "pay", "swap", "chart"] as const).map(t => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -150,7 +150,7 @@ export default function Wallet() {
                 borderBottomColor: tab === t ? "hsl(var(--bloom-cyan))" : "transparent",
               }}
             >
-              {t === "balance" ? "💰 Balance" : t === "send" ? "↗ Send" : t === "swap" ? "⇄ Swap" : "📈 Chart"}
+              {t === "balance" ? "💰 Balance" : t === "pay" ? "📱 Pay" : t === "swap" ? "⇄ Swap" : "📈 Chart"}
             </button>
           ))}
         </div>
