@@ -168,14 +168,27 @@ export default function Wallet() {
               E-ME Wallet
             </div>
           </div>
-          <div className="font-mono text-[10px] px-2 py-1 rounded-lg border"
-            style={{
-              borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-              color: "hsl(var(--bloom-cyan))",
-              background: "hsl(var(--bloom-cyan) / 0.08)",
-            }}
-          >
-            {chain.displayId || "—"}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate("/pool")}
+              className="font-mono text-[9px] font-bold px-2 py-1 rounded-lg border transition-all hover:opacity-80"
+              style={{
+                borderColor: "hsl(var(--bloom-pink) / 0.3)",
+                color: "hsl(var(--bloom-pink))",
+                background: "hsl(var(--bloom-pink) / 0.08)",
+              }}
+            >
+              🌊 Pool
+            </button>
+            <div className="font-mono text-[10px] px-2 py-1 rounded-lg border"
+              style={{
+                borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+                color: "hsl(var(--bloom-cyan))",
+                background: "hsl(var(--bloom-cyan) / 0.08)",
+              }}
+            >
+              {chain.displayId || "—"}
+            </div>
           </div>
         </div>
 
