@@ -759,21 +759,19 @@ export default function Wallet() {
               )}
 
               <button
-                disabled
-                className="w-full font-mono text-xs font-bold tracking-wider py-3 rounded-lg"
+                onClick={() => navigate("/pool")}
+                className="w-full font-mono text-xs font-bold tracking-wider py-3 rounded-lg transition-all"
                 style={{
-                  background: "hsl(var(--muted))",
-                  color: "hsl(var(--muted-foreground))",
-                  opacity: 0.6,
-                  cursor: "default",
+                  background: "linear-gradient(135deg, hsl(var(--bloom-gold)), hsl(var(--bloom-cyan)))",
+                  color: "hsl(var(--bloom-dark))",
                 }}
               >
-                SWAP COMING SOON — LIQUIDITY POOL PENDING
+                🌊 LIQUIDITY POOL ÖFFNEN
               </button>
 
               <p className="font-mono text-[9px] text-muted-foreground mt-3 text-center leading-relaxed">
-                Swap uses the AMM bonding curve with automatic market maker liquidity.
-                Price increases with total supply — early miners get better rates.
+                Swap über den Web4 Liquidity Pool mit bevölkerungsskalierter Bonding Curve.
+                Preis steigt mit der Adoption — frühe Miner profitieren.
               </p>
             </div>
           </div>
