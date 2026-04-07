@@ -1,0 +1,454 @@
+/**
+ * Wallet Page — E-ME on-chain balance, send tokens, swap to USD, bonding curve chart.
+ */
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
+import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS } from "@/lib/mining-contract";
+import { transferTokens, getUsdEstimate, getTotalSupply } from "@/lib/wallet-actions";
+import TradingChart from "@/components/TradingChart";
+
+type WalletTab = "balance" | "send" | "swap" | "chart";
+
+export default function Wallet() {
+  const chain = useBlockchainIdentity();
+  const navigate = useNavigate();
+
+  const [tab, setTab] = useState<WalletTab>("balance");
+  const [balance, setBalance] = useState("0.0");
+  const [price, setPrice] = useState("0.01");
+  const [totalSupply, setTotalSupply] = useState("0");
+  const [usdValue, setUsdValue] = useState(0);
+
+  // Send state
+  const [sendTo, setSendTo] = useState("");
+  const [sendAmount, setSendAmount] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendResult, setSendResult] = useState<{ success: boolean; txHash?: string; error?: string } | null>(null);
+
+  // Swap state
+  const [swapAmount, setSwapAmount] = useState("");
+  const [swapEstimate, setSwapEstimate] = useState<{ pricePerToken: number; totalUsd: number } | null>(null);
+
+  const balanceNum = parseFloat(balance) || 0;
+
+  // Fetch data
+  useEffect(() => {
+    if (!chain.userWalletAddress) return;
+
+    const fetchAll = async () => {
+      const [bal, p, supply] = await Promise.all([
+        getOnChainBalance(chain.userWalletAddress),
+        getCurrentPrice(),
+        getTotalSupply(),
+      ]);
+      setBalance(bal);
+      setPrice(p);
+      setTotalSupply(supply);
+
+      const est = await getUsdEstimate(parseFloat(bal) || 0);
+      setUsdValue(est.totalUsd);
+    };
+
+    fetchAll();
+    const interval = setInterval(fetchAll, 15000);
+    return () => clearInterval(interval);
+  }, [chain.userWalletAddress]);
+
+  // Swap estimate
+  useEffect(() => {
+    const amt = parseFloat(swapAmount);
+    if (!amt || amt <= 0) {
+      setSwapEstimate(null);
+      return;
+    }
+    getUsdEstimate(amt).then(setSwapEstimate);
+  }, [swapAmount]);
+
+  const handleSend = useCallback(async () => {
+    if (sending || !sendTo || !sendAmount) return;
+    setSending(true);
+    setSendResult(null);
+
+    const result = await transferTokens(chain.deviceHash, sendTo, sendAmount);
+    setSendResult(result);
+    setSending(false);
+
+    if (result.success) {
+      const newBal = await getOnChainBalance(chain.userWalletAddress);
+      setBalance(newBal);
+      setSendTo("");
+      setSendAmount("");
+    }
+  }, [chain.deviceHash, chain.userWalletAddress, sendTo, sendAmount, sending]);
+
+  const priceNum = parseFloat(price) || 0.01;
+  const supplyNum = parseFloat(totalSupply) || 0;
+  const marketCap = priceNum * supplyNum * 3200; // approx ETH/USD
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-50 border-b border-border glass">
+        <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
+          <button
+            onClick={() => navigate("/")}
+            className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
+            ← Back
+          </button>
+          <div className="text-center">
+            <div className="font-mono text-[8px] tracking-[5px] text-muted-foreground">OPENOS v0.1</div>
+            <div className="font-display text-sm font-bold tracking-wider" style={{ color: "hsl(var(--bloom-pink))" }}>
+              E-ME Wallet
+            </div>
+          </div>
+          <div className="font-mono text-[10px] px-2 py-1 rounded-lg border"
+            style={{
+              borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+              color: "hsl(var(--bloom-cyan))",
+              background: "hsl(var(--bloom-cyan) / 0.08)",
+            }}
+          >
+            {chain.displayId || "—"}
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="mx-auto max-w-xl flex">
+          {(["balance", "send", "swap", "chart"] as const).map(t => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className="flex-1 py-2 font-mono text-[10px] font-semibold tracking-wider uppercase transition-all border-b-2"
+              style={{
+                color: tab === t ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))",
+                borderBottomColor: tab === t ? "hsl(var(--bloom-cyan))" : "transparent",
+              }}
+            >
+              {t === "balance" ? "💰 Balance" : t === "send" ? "↗ Send" : t === "swap" ? "⇄ Swap" : "📈 Chart"}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-xl px-4 py-4 space-y-4">
+
+        {/* ═══ BALANCE TAB ═══ */}
+        {tab === "balance" && (
+          <div className="space-y-4">
+            {/* Main balance card */}
+            <div
+              className="rounded-2xl border p-6 text-center"
+              style={{
+                borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+                background: "linear-gradient(135deg, hsl(var(--bloom-cyan) / 0.06), hsl(var(--bloom-pink) / 0.03))",
+              }}
+            >
+              <div className="font-mono text-[9px] tracking-[4px] uppercase mb-2" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
+                YOUR E-ME BALANCE
+              </div>
+              <div className="font-display text-5xl font-extrabold mb-1" style={{
+                color: "hsl(var(--bloom-cyan))",
+                textShadow: "0 0 40px hsl(var(--bloom-cyan) / 0.3)",
+              }}>
+                {balanceNum.toFixed(4)}
+              </div>
+              <div className="font-mono text-sm font-bold mb-3" style={{ color: "hsl(var(--bloom-pink))" }}>
+                HASH
+              </div>
+              <div className="font-mono text-lg font-semibold" style={{ color: "hsl(var(--bloom-gold))" }}>
+                ≈ ${usdValue.toFixed(2)} USD
+              </div>
+            </div>
+
+            {/* Market info */}
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { label: "Price", value: `$${(priceNum * 3200).toFixed(4)}`, color: "hsl(var(--bloom-cyan))" },
+                { label: "Supply", value: supplyNum > 1000 ? `${(supplyNum / 1000).toFixed(1)}K` : supplyNum.toFixed(0), color: "hsl(var(--bloom-pink))" },
+                { label: "Mkt Cap", value: `$${marketCap > 1000 ? `${(marketCap / 1000).toFixed(1)}K` : marketCap.toFixed(0)}`, color: "hsl(var(--bloom-gold))" },
+              ].map(s => (
+                <div key={s.label} className="rounded-xl border p-3 text-center" style={{ borderColor: "hsl(var(--border))" }}>
+                  <div className="font-mono text-[9px] tracking-wider text-muted-foreground mb-1">{s.label.toUpperCase()}</div>
+                  <div className="font-mono text-sm font-bold" style={{ color: s.color }}>{s.value}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Wallet details */}
+            <div className="rounded-xl border p-4 space-y-2" style={{ borderColor: "hsl(var(--border))" }}>
+              <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-2">WALLET DETAILS</div>
+              {[
+                { label: "Address", value: chain.userWalletAddress ? `${chain.userWalletAddress.slice(0, 12)}…${chain.userWalletAddress.slice(-8)}` : "—" },
+                { label: "Contract", value: `${MINING_CONTRACT_ADDRESS.slice(0, 12)}…${MINING_CONTRACT_ADDRESS.slice(-8)}` },
+                { label: "Network", value: "Base Mainnet" },
+                { label: "Satoshi Month", value: chain.satoshiMonth || "—" },
+              ].map(r => (
+                <div key={r.label} className="flex justify-between">
+                  <span className="font-mono text-[10px] text-muted-foreground">{r.label}</span>
+                  <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan) / 0.8)" }}>{r.value}</span>
+                </div>
+              ))}
+              {chain.userWalletAddress && (
+                <a
+                  href={`https://basescan.org/address/${chain.userWalletAddress}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block text-center font-mono text-[10px] mt-2 py-1.5 rounded-lg border transition-colors hover:text-foreground"
+                  style={{
+                    borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+                    color: "hsl(var(--bloom-cyan) / 0.7)",
+                  }}
+                >
+                  View on BaseScan ↗
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ═══ SEND TAB ═══ */}
+        {tab === "send" && (
+          <div className="space-y-4">
+            <div
+              className="rounded-2xl border p-5"
+              style={{
+                borderColor: "hsl(var(--bloom-pink) / 0.2)",
+                background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.04), transparent)",
+              }}
+            >
+              <div className="font-mono text-[9px] tracking-[3px] uppercase mb-4" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
+                SEND E-ME TOKENS
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Recipient Address</label>
+                  <input
+                    type="text"
+                    value={sendTo}
+                    onChange={e => setSendTo(e.target.value)}
+                    placeholder="0x…"
+                    className="w-full bg-background border rounded-lg px-3 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    style={{ borderColor: "hsl(var(--border))" }}
+                  />
+                </div>
+
+                <div>
+                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Amount</label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      value={sendAmount}
+                      onChange={e => setSendAmount(e.target.value)}
+                      placeholder="0.00"
+                      step="0.001"
+                      className="w-full bg-background border rounded-lg px-3 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 pr-20"
+                      style={{ borderColor: "hsl(var(--border))" }}
+                    />
+                    <button
+                      onClick={() => setSendAmount(balance)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[9px] font-bold px-2 py-0.5 rounded"
+                      style={{
+                        background: "hsl(var(--bloom-pink) / 0.15)",
+                        color: "hsl(var(--bloom-pink))",
+                      }}
+                    >
+                      MAX
+                    </button>
+                  </div>
+                  <div className="font-mono text-[9px] text-muted-foreground mt-1">
+                    Available: {balanceNum.toFixed(4)} HASH
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleSend}
+                  disabled={sending || !sendTo || !sendAmount}
+                  className="w-full font-mono text-xs font-bold tracking-wider py-3 rounded-lg transition-all"
+                  style={{
+                    background: sendTo && sendAmount && !sending
+                      ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))"
+                      : "hsl(var(--muted))",
+                    color: sendTo && sendAmount ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
+                    opacity: sendTo && sendAmount && !sending ? 1 : 0.5,
+                    cursor: sendTo && sendAmount && !sending ? "pointer" : "default",
+                  }}
+                >
+                  {sending ? "⟳ SENDING…" : "↗ SEND E-ME"}
+                </button>
+
+                {sendResult && (
+                  <div
+                    className="rounded-lg p-3 font-mono text-[10px]"
+                    style={{
+                      background: sendResult.success ? "hsl(var(--bloom-cyan) / 0.08)" : "hsl(var(--destructive) / 0.08)",
+                      border: `1px solid ${sendResult.success ? "hsl(var(--bloom-cyan) / 0.2)" : "hsl(var(--destructive) / 0.2)"}`,
+                      color: sendResult.success ? "hsl(var(--bloom-cyan))" : "hsl(var(--destructive))",
+                    }}
+                  >
+                    {sendResult.success ? (
+                      <>
+                        ✓ Sent successfully!{" "}
+                        <a
+                          href={`https://basescan.org/tx/${sendResult.txHash}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline"
+                        >
+                          View TX ↗
+                        </a>
+                      </>
+                    ) : (
+                      `✗ ${sendResult.error}`
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ═══ SWAP TAB ═══ */}
+        {tab === "swap" && (
+          <div className="space-y-4">
+            <div
+              className="rounded-2xl border p-5"
+              style={{
+                borderColor: "hsl(var(--bloom-gold) / 0.2)",
+                background: "linear-gradient(135deg, hsl(var(--bloom-gold) / 0.04), transparent)",
+              }}
+            >
+              <div className="font-mono text-[9px] tracking-[3px] uppercase mb-4" style={{ color: "hsl(var(--bloom-gold) / 0.7)" }}>
+                SWAP E-ME → USD
+              </div>
+
+              {/* From */}
+              <div className="rounded-xl border p-4 mb-2" style={{ borderColor: "hsl(var(--border))" }}>
+                <div className="flex justify-between mb-2">
+                  <span className="font-mono text-[10px] text-muted-foreground">You Pay</span>
+                  <span className="font-mono text-[10px] text-muted-foreground">Balance: {balanceNum.toFixed(4)}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    value={swapAmount}
+                    onChange={e => setSwapAmount(e.target.value)}
+                    placeholder="0.00"
+                    step="0.001"
+                    className="flex-1 bg-transparent text-xl font-display font-bold text-foreground placeholder:text-muted-foreground focus:outline-none"
+                  />
+                  <div className="font-mono text-xs font-bold px-3 py-1.5 rounded-lg" style={{
+                    background: "hsl(var(--bloom-cyan) / 0.1)",
+                    color: "hsl(var(--bloom-cyan))",
+                  }}>
+                    HASH
+                  </div>
+                </div>
+              </div>
+
+              {/* Arrow */}
+              <div className="flex justify-center my-1">
+                <div className="h-8 w-8 rounded-full border flex items-center justify-center" style={{
+                  borderColor: "hsl(var(--bloom-gold) / 0.3)",
+                  background: "hsl(var(--bloom-gold) / 0.08)",
+                  color: "hsl(var(--bloom-gold))",
+                }}>
+                  ↓
+                </div>
+              </div>
+
+              {/* To */}
+              <div className="rounded-xl border p-4 mb-3" style={{ borderColor: "hsl(var(--border))" }}>
+                <div className="flex justify-between mb-2">
+                  <span className="font-mono text-[10px] text-muted-foreground">You Receive</span>
+                  <span className="font-mono text-[10px] text-muted-foreground">Bonding Curve Rate</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="flex-1 text-xl font-display font-bold" style={{ color: "hsl(var(--bloom-gold))" }}>
+                    {swapEstimate ? `$${swapEstimate.totalUsd.toFixed(4)}` : "$0.00"}
+                  </span>
+                  <div className="font-mono text-xs font-bold px-3 py-1.5 rounded-lg" style={{
+                    background: "hsl(var(--bloom-gold) / 0.1)",
+                    color: "hsl(var(--bloom-gold))",
+                  }}>
+                    USD
+                  </div>
+                </div>
+              </div>
+
+              {/* Rate info */}
+              {swapEstimate && (
+                <div className="rounded-lg p-3 mb-3 space-y-1" style={{
+                  background: "hsl(var(--muted) / 0.5)",
+                }}>
+                  <div className="flex justify-between font-mono text-[10px]">
+                    <span className="text-muted-foreground">Rate</span>
+                    <span style={{ color: "hsl(var(--bloom-gold))" }}>1 HASH = ${swapEstimate.pricePerToken.toFixed(6)}</span>
+                  </div>
+                  <div className="flex justify-between font-mono text-[10px]">
+                    <span className="text-muted-foreground">Slippage</span>
+                    <span className="text-muted-foreground">AMM Bonding Curve</span>
+                  </div>
+                  <div className="flex justify-between font-mono text-[10px]">
+                    <span className="text-muted-foreground">Fee</span>
+                    <span className="text-muted-foreground">0.3%</span>
+                  </div>
+                </div>
+              )}
+
+              <button
+                disabled
+                className="w-full font-mono text-xs font-bold tracking-wider py-3 rounded-lg"
+                style={{
+                  background: "hsl(var(--muted))",
+                  color: "hsl(var(--muted-foreground))",
+                  opacity: 0.6,
+                  cursor: "default",
+                }}
+              >
+                SWAP COMING SOON — LIQUIDITY POOL PENDING
+              </button>
+
+              <p className="font-mono text-[9px] text-muted-foreground mt-3 text-center leading-relaxed">
+                Swap uses the AMM bonding curve with automatic market maker liquidity.
+                Price increases with total supply — early miners get better rates.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* ═══ CHART TAB ═══ */}
+        {tab === "chart" && (
+          <div className="space-y-4">
+            <div
+              className="rounded-2xl border p-5"
+              style={{
+                borderColor: "hsl(var(--bloom-cyan) / 0.15)",
+                background: "linear-gradient(135deg, hsl(var(--bloom-cyan) / 0.03), transparent)",
+              }}
+            >
+              <TradingChart />
+            </div>
+
+            {/* Market stats below chart */}
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { label: "Token Price (ETH)", value: `${priceNum.toFixed(6)} ETH`, color: "hsl(var(--bloom-cyan))" },
+                { label: "Token Price (USD)", value: `$${(priceNum * 3200).toFixed(4)}`, color: "hsl(var(--bloom-gold))" },
+                { label: "Total Supply", value: `${supplyNum.toFixed(2)} HASH`, color: "hsl(var(--bloom-pink))" },
+                { label: "Market Cap", value: `$${marketCap > 1000 ? `${(marketCap / 1000).toFixed(1)}K` : marketCap.toFixed(0)}`, color: "hsl(var(--bloom-cyan))" },
+              ].map(s => (
+                <div key={s.label} className="rounded-xl border p-3" style={{ borderColor: "hsl(var(--border))" }}>
+                  <div className="font-mono text-[9px] text-muted-foreground mb-1">{s.label}</div>
+                  <div className="font-mono text-xs font-bold" style={{ color: s.color }}>{s.value}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

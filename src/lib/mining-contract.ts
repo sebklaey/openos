@@ -1,7 +1,7 @@
 /**
  * Web4SovereignOS Mining Contract Integration
- * Contract: 0x71C41756bAAc794529E3f2590C5E15D7D7E2AEeE on Base Mainnet
- * Handles: systemMint, balance reads, Satoshi months, interaction scoring
+ * Contract: 0xBa19d16913fe5162B07829F15C7bd3424524Bc9A on Base Mainnet
+ * Handles: systemMint, balance reads, Satoshi months, interaction scoring, transfers
  */
 import { ethers } from "ethers";
 
@@ -19,7 +19,10 @@ const MINING_ABI = [
   "function totalSupply() view returns (uint256)",
   "function name() view returns (string)",
   "function symbol() view returns (string)",
+  "function transfer(address to, uint256 amount) returns (bool)",
+  "function decimals() view returns (uint8)",
   "event HeartBloom(address indexed user, bytes32 edna, uint256 reward, string month, uint8 score)",
+  "event Transfer(address indexed from, address indexed to, uint256 value)",
 ];
 
 const RPC_URLS = [
