@@ -6,10 +6,10 @@ import { useNavigate } from "react-router-dom";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
-import TradingChart from "@/components/TradingChart";
+
 import { QRCodeSVG } from "qrcode.react";
 
-type WalletTab = "balance" | "pay" | "swap" | "chart";
+type WalletTab = "balance" | "pay";
 type PayMode = "show" | "scan" | "confirm";
 
 export default function Wallet() {
@@ -18,7 +18,6 @@ export default function Wallet() {
 
   const [tab, setTab] = useState<WalletTab>("balance");
   const [balance, setBalance] = useState("0.0");
-  const [price, setPrice] = useState("0");
   const [priceUsd, setPriceUsd] = useState(0);
   const [usdValue, setUsdValue] = useState(0);
   const [registered, setRegistered] = useState(false);
@@ -35,11 +34,6 @@ export default function Wallet() {
   const streamRef = useRef<MediaStream | null>(null);
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Swap state
-  const [swapAmount, setSwapAmount] = useState("");
-  const [swapEstimate, setSwapEstimate] = useState<{ pricePerToken: number; totalUsd: number; priceEth: number } | null>(null);
-
-
   const balanceNum = parseFloat(balance) || 0;
 
   // Fetch data
@@ -55,7 +49,6 @@ export default function Wallet() {
       setBalance(bal);
       setRegistered(identity?.registered || false);
       setPriceUsd(est.pricePerToken);
-      setPrice(est.priceEth.toFixed(12));
 
       const balNum = parseFloat(bal) || 0;
       setUsdValue(est.pricePerToken * balNum);
@@ -66,15 +59,6 @@ export default function Wallet() {
     return () => clearInterval(interval);
   }, [chain.userWalletAddress]);
 
-  // Swap estimate
-  useEffect(() => {
-    const amt = parseFloat(swapAmount);
-    if (!amt || amt <= 0) {
-      setSwapEstimate(null);
-      return;
-    }
-    getUsdEstimate(amt).then(setSwapEstimate);
-  }, [swapAmount]);
 
 
 
@@ -192,7 +176,7 @@ export default function Wallet() {
 
         {/* Tabs */}
         <div className="mx-auto max-w-xl flex">
-          {(["balance", "pay", "swap", "chart"] as const).map(t => (
+          {(["balance", "pay"] as const).map(t => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -202,7 +186,7 @@ export default function Wallet() {
                 borderBottomColor: tab === t ? "hsl(var(--bloom-cyan))" : "transparent",
               }}
             >
-              {t === "balance" ? "💰 Balance" : t === "pay" ? "📱 Pay" : t === "swap" ? "⇄ Swap" : "📈 Chart"}
+              {t === "balance" ? "💰 Balance" : "📱 Pay"}
             </button>
           ))}
         </div>
@@ -585,142 +569,6 @@ export default function Wallet() {
         )}
 
 
-        {/* ═══ SWAP TAB ═══ */}
-        {tab === "swap" && (
-          <div className="space-y-4">
-            <div
-              className="rounded-2xl border p-5"
-              style={{
-                borderColor: "hsl(var(--bloom-gold) / 0.2)",
-                background: "linear-gradient(135deg, hsl(var(--bloom-gold) / 0.04), transparent)",
-              }}
-            >
-              <div className="font-mono text-[9px] tracking-[3px] uppercase mb-4" style={{ color: "hsl(var(--bloom-gold) / 0.7)" }}>
-                SWAP E-ME → USD
-              </div>
-
-              {/* From */}
-              <div className="rounded-xl border p-4 mb-2" style={{ borderColor: "hsl(var(--border))" }}>
-                <div className="flex justify-between mb-2">
-                  <span className="font-mono text-[10px] text-muted-foreground">You Pay</span>
-                  <span className="font-mono text-[10px] text-muted-foreground">Balance: {balanceNum.toFixed(4)}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    value={swapAmount}
-                    onChange={e => setSwapAmount(e.target.value)}
-                    placeholder="0.00"
-                    step="0.001"
-                    className="flex-1 bg-transparent text-xl font-display font-bold text-foreground placeholder:text-muted-foreground focus:outline-none"
-                  />
-                  <div className="font-mono text-xs font-bold px-3 py-1.5 rounded-lg" style={{
-                    background: "hsl(var(--bloom-cyan) / 0.1)",
-                    color: "hsl(var(--bloom-cyan))",
-                  }}>
-                    HASH
-                  </div>
-                </div>
-              </div>
-
-              {/* Arrow */}
-              <div className="flex justify-center my-1">
-                <div className="h-8 w-8 rounded-full border flex items-center justify-center" style={{
-                  borderColor: "hsl(var(--bloom-gold) / 0.3)",
-                  background: "hsl(var(--bloom-gold) / 0.08)",
-                  color: "hsl(var(--bloom-gold))",
-                }}>
-                  ↓
-                </div>
-              </div>
-
-              {/* To */}
-              <div className="rounded-xl border p-4 mb-3" style={{ borderColor: "hsl(var(--border))" }}>
-                <div className="flex justify-between mb-2">
-                  <span className="font-mono text-[10px] text-muted-foreground">You Receive</span>
-                  <span className="font-mono text-[10px] text-muted-foreground">Bonding Curve Rate</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="flex-1 text-xl font-display font-bold" style={{ color: "hsl(var(--bloom-gold))" }}>
-                    {swapEstimate ? `$${swapEstimate.totalUsd.toFixed(4)}` : "$0.00"}
-                  </span>
-                  <div className="font-mono text-xs font-bold px-3 py-1.5 rounded-lg" style={{
-                    background: "hsl(var(--bloom-gold) / 0.1)",
-                    color: "hsl(var(--bloom-gold))",
-                  }}>
-                    USD
-                  </div>
-                </div>
-              </div>
-
-              {/* Rate info */}
-              {swapEstimate && (
-                <div className="rounded-lg p-3 mb-3 space-y-1" style={{
-                  background: "hsl(var(--muted) / 0.5)",
-                }}>
-                  <div className="flex justify-between font-mono text-[10px]">
-                    <span className="text-muted-foreground">Rate</span>
-                    <span style={{ color: "hsl(var(--bloom-gold))" }}>1 HASH = ${swapEstimate.pricePerToken.toFixed(6)}</span>
-                  </div>
-                  <div className="flex justify-between font-mono text-[10px]">
-                    <span className="text-muted-foreground">Slippage</span>
-                    <span className="text-muted-foreground">AMM Bonding Curve</span>
-                  </div>
-                  <div className="flex justify-between font-mono text-[10px]">
-                    <span className="text-muted-foreground">Fee</span>
-                    <span className="text-muted-foreground">0.3%</span>
-                  </div>
-                </div>
-              )}
-
-              <button
-                onClick={() => navigate("/pool")}
-                className="w-full font-mono text-xs font-bold tracking-wider py-3 rounded-lg transition-all"
-                style={{
-                  background: "linear-gradient(135deg, hsl(var(--bloom-gold)), hsl(var(--bloom-cyan)))",
-                  color: "hsl(var(--bloom-dark))",
-                }}
-              >
-                🌊 LIQUIDITY POOL ÖFFNEN
-              </button>
-
-              <p className="font-mono text-[9px] text-muted-foreground mt-3 text-center leading-relaxed">
-                Swap über den Web4 Liquidity Pool mit bevölkerungsskalierter Bonding Curve.
-                Preis steigt mit der Adoption — frühe Miner profitieren.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* ═══ CHART TAB ═══ */}
-        {tab === "chart" && (
-          <div className="space-y-4">
-            <div
-              className="rounded-2xl border p-5"
-              style={{
-                borderColor: "hsl(var(--bloom-cyan) / 0.15)",
-                background: "linear-gradient(135deg, hsl(var(--bloom-cyan) / 0.03), transparent)",
-              }}
-            >
-              <TradingChart />
-            </div>
-
-            {/* Market stats below chart */}
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { label: "Token Price (ETH)", value: `${price} ETH`, color: "hsl(var(--bloom-cyan))" },
-                { label: "Token Price (USD)", value: `$${priceNum.toFixed(6)}`, color: "hsl(var(--bloom-gold))" },
-                { label: "Your Balance", value: `${balanceNum.toFixed(2)} E-ME`, color: "hsl(var(--bloom-pink))" },
-                { label: "Your Value (USD)", value: `$${usdValue.toFixed(4)}`, color: "hsl(var(--bloom-cyan))" },
-              ].map(s => (
-                <div key={s.label} className="rounded-xl border p-3" style={{ borderColor: "hsl(var(--border))" }}>
-                  <div className="font-mono text-[9px] text-muted-foreground mb-1">{s.label}</div>
-                  <div className="font-mono text-xs font-bold" style={{ color: s.color }}>{s.value}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
