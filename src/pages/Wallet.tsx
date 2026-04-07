@@ -70,7 +70,7 @@ export default function Wallet() {
     setSending(true);
     setSendResult(null);
 
-    const result = await transferTokens(chain.deviceHash, sendTo, sendAmount);
+    const result = await transferTokens(chain.userWalletAddress, sendTo, sendAmount);
     setSendResult(result);
     setSending(false);
 
@@ -80,7 +80,7 @@ export default function Wallet() {
       setSendTo("");
       setSendAmount("");
     }
-  }, [chain.deviceHash, chain.userWalletAddress, sendTo, sendAmount, sending]);
+  }, [chain.userWalletAddress, sendTo, sendAmount, sending]);
 
   const priceNum = parseFloat(price) || 0.01;
   const supplyNum = parseFloat(totalSupply) || 0;
