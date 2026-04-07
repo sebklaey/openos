@@ -45,15 +45,15 @@ export function currentPopulation(): number {
 /**
  * Calculate bonding curve price at a given total supply.
  */
-export function priceAtSupply(totalSupply: number): number {
-  return INITIAL_PRICE + (totalSupply * PRICE_STEP);
+export function priceAtSupply(_totalSupply: number): number {
+  return TOKEN_USD; // Stablecoin: always $1
 }
 
 /**
- * Calculate price in USD at a given supply.
+ * Price in USD = always $1 (stablecoin).
  */
-export function priceUsdAtSupply(totalSupply: number): number {
-  return priceAtSupply(totalSupply) * TOKEN_USD;
+export function priceUsdAtSupply(_totalSupply: number): number {
+  return TOKEN_USD;
 }
 
 /**
