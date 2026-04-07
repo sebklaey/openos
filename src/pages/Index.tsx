@@ -9,6 +9,7 @@ import SignalGrid from "@/components/SignalGrid";
 import PostCard from "@/components/PostCard";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
 import SessionMining from "@/components/SessionMining";
+import Onboarding, { useOnboarding } from "@/components/Onboarding";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
 import { publishPost, fetchPosts, addOptimisticPost, type OnChainPost, SOCIAL_CONTRACT } from "@/lib/social-contract";
@@ -21,6 +22,7 @@ export default function Index() {
 
   const chain = useBlockchainIdentity();
   const navigate = useNavigate();
+  const { showOnboarding, completeOnboarding } = useOnboarding();
   const confidence = proof?.confidence ?? 0;
   const [tab, setTab] = useState<"feed" | "identity">("feed");
   const [compose, setCompose] = useState("");
@@ -120,6 +122,7 @@ export default function Index() {
 
   return (
     <div className="min-h-screen bg-background">
+      {showOnboarding && <Onboarding onComplete={completeOnboarding} />}
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border glass">
         <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
