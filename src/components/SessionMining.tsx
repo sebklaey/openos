@@ -170,7 +170,7 @@ export default function SessionMining({
               ⛽ SYSTEM WALLET NEEDS GAS
             </p>
             <p className="font-mono text-[10px] text-muted-foreground mb-2 leading-relaxed">
-              Please send <span className="font-bold text-foreground">0.2 ETH</span> on Base to:
+              Please send <span className="font-bold text-foreground">$0.20 in Base ETH</span> to:
             </p>
             <div
               className="font-mono text-[9px] p-2 rounded cursor-pointer select-all break-all"
