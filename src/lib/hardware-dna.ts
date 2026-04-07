@@ -69,8 +69,8 @@ export function verifyHumanNoise(durationMs = 3000, threshold = 0.05): Promise<{
   return new Promise((resolve) => {
     const samples: number[] = [];
 
-    // Check if DeviceMotion is available
-    if (!("DeviceMotionEvent" in window)) {
+    const hasDeviceMotion = typeof (window as any).DeviceMotionEvent !== "undefined";
+    if (!hasDeviceMotion) {
       // Desktop fallback: use mouse micro-movements as human proof
       const mouseDeltas: number[] = [];
       const handleMouse = (e: MouseEvent) => {
