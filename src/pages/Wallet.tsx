@@ -2,7 +2,7 @@
  * Wallet Page — E-ME on-chain balance, pay (QR), swap, bonding curve chart.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
@@ -15,16 +15,20 @@ type PayMode = "show" | "scan" | "confirm";
 export default function Wallet() {
   const chain = useBlockchainIdentity();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [tab, setTab] = useState<WalletTab>("balance");
+  const prefillTo = searchParams.get("to") || "";
+
+  const [tab, setTab] = useState<WalletTab>(prefillTo ? "pay" : "balance");
+  const [balance, setBalance] = useState("0.0");
   const [balance, setBalance] = useState("0.0");
   const [priceUsd, setPriceUsd] = useState(0);
   const [usdValue, setUsdValue] = useState(0);
   const [registered, setRegistered] = useState(false);
 
   // Pay state
-  const [payMode, setPayMode] = useState<PayMode>("show");
-  const [sendTo, setSendTo] = useState("");
+  const [payMode, setPayMode] = useState<PayMode>(prefillTo ? "confirm" : "show");
+  const [sendTo, setSendTo] = useState(prefillTo);
   const [sendAmount, setSendAmount] = useState("");
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ success: boolean; txHash?: string; error?: string } | null>(null);
