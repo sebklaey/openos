@@ -182,17 +182,6 @@ export default function Wallet() {
             >
               🔌 Embed
             </button>
-            <button
-              onClick={() => navigate("/embed")}
-              className="font-mono text-[9px] font-bold px-2 py-1 rounded-lg border transition-all hover:opacity-80"
-              style={{
-                borderColor: "hsl(var(--bloom-gold) / 0.3)",
-                color: "hsl(var(--bloom-gold))",
-                background: "hsl(var(--bloom-gold) / 0.08)",
-              }}
-            >
-              🔌 Embed
-            </button>
             <div className="font-mono text-[10px] px-2 py-1 rounded-lg border"
               style={{
                 borderColor: "hsl(var(--bloom-cyan) / 0.2)",
