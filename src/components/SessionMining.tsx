@@ -3,7 +3,7 @@
  * Tokens accumulate through interaction, then crystallize on-chain via Web4SovereignOS.
  */
 
-import { MINING_CONTRACT_ADDRESS } from "@/lib/mining-contract";
+import { MINING_CONTRACT_ADDRESS, getSystemWalletAddress } from "@/lib/mining-contract";
 
 interface Props {
   tokens: number;
@@ -16,12 +16,13 @@ interface Props {
   isCrystallizing: boolean;
   lastCrystallizeTx: string | null;
   onCrystallize: () => void;
+  error?: string | null;
 }
 
 export default function SessionMining({
   tokens, isInteracting, sessionActive, interactionScore,
   onChainBalance, satoshiMonth, userWalletAddress,
-  isCrystallizing, lastCrystallizeTx, onCrystallize,
+  isCrystallizing, lastCrystallizeTx, onCrystallize, error,
 }: Props) {
   if (!sessionActive) return null;
 
@@ -159,6 +160,38 @@ export default function SessionMining({
            tokens < 0.01 ? "ACCUMULATE MORE E-ME" :
            "✦ CRYSTALLIZE TO HASH ON-CHAIN"}
         </button>
+
+        {error === "SYSTEM_WALLET_NEEDS_GAS" && (
+          <div className="mt-3 p-3 rounded-lg border" style={{
+            background: "hsl(45, 90%, 55% / 0.08)",
+            borderColor: "hsl(45, 90%, 55% / 0.25)",
+          }}>
+            <p className="font-mono text-[10px] font-bold tracking-wider mb-1" style={{ color: "hsl(45, 90%, 55%)" }}>
+              ⛽ SYSTEM WALLET NEEDS GAS
+            </p>
+            <p className="font-mono text-[10px] text-muted-foreground mb-2 leading-relaxed">
+              Please send <span className="font-bold text-foreground">0.2 ETH</span> on Base to:
+            </p>
+            <div
+              className="font-mono text-[9px] p-2 rounded cursor-pointer select-all break-all"
+              style={{ background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}
+              onClick={() => navigator.clipboard.writeText(getSystemWalletAddress())}
+              title="Click to copy"
+            >
+              {getSystemWalletAddress()}
+            </div>
+            <button
+              onClick={onCrystallize}
+              className="w-full mt-2 font-mono text-[10px] font-bold tracking-wider py-2 rounded-lg transition-all"
+              style={{
+                background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                color: "hsl(var(--bloom-dark))",
+              }}
+            >
+              ↻ RETRY CRYSTALLIZATION
+            </button>
+          </div>
+        )}
 
         {lastCrystallizeTx && (
           <div className="mt-2 text-center">
