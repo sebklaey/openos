@@ -108,8 +108,9 @@ export async function checkUsdcPayment(
     // Find matching or most recent transfer
     for (const evt of events.reverse()) {
       const amount = parseFloat(ethers.utils.formatUnits(evt.args?.value || 0, 6));
-      if (amount >= expectedAmountUsdc * 0.99) {
-        return { found: true, txHash: evt.transactionHash, amount };
+      console.log(`[Web4USD] Transfer: ${amount} USDC from ${evt.args?.from}`);
+      if (amount >= expectedAmountUsdc * 0.95) {
+        return { found: true, txHash: evt.transactionHash, amount, from: evt.args?.from };
       }
     }
 
