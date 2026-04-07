@@ -1,28 +1,29 @@
 /**
- * useBlockchainIdentity — React hook for on-chain identity recognition.
- * Handles hardware DNA extraction, blockchain lookup, genesis anchoring,
- * and session-based mining state.
+ * useBlockchainIdentity — React hook for on-chain identity + mining.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { recognizeDevice, anchorHuman, hashId, shortHash, ethers } from "@/lib/blockchain";
 import { getStableHardwareDNA, verifyHumanNoise, createGenesisHash } from "@/lib/hardware-dna";
+import {
+  deriveUserWallet,
+  getOnChainBalance,
+  getMiningIdentityData,
+  getSatoshiMonth,
+  crystallizeSession,
+  MINING_CONTRACT_ADDRESS,
+} from "@/lib/mining-contract";
 
 export type ChainPhase = 
-  | "initializing"     // Loading hardware DNA
-  | "scanning"         // Querying blockchain
-  | "unrecognized"     // New device, needs genesis
-  | "genesis-pending"  // Genesis button held, verifying human
-  | "genesis-verified" // Human verified, anchoring on-chain
-  | "anchoring"        // Transaction in progress
-  | "recognized"       // Known human, welcome back
-  | "error";           // Something failed
+  | "initializing" | "scanning" | "unrecognized"
+  | "genesis-pending" | "genesis-verified" | "anchoring"
+  | "recognized" | "error";
 
 export interface ChainIdentity {
   phase: ChainPhase;
   humanId: string;
   identityHash: string;
   deviceHash: string;
-  displayId: string;       // Short 0xABCDEF12 format
+  displayId: string;
   isHuman: boolean;
   txHash: string | null;
   error: string | null;
@@ -30,12 +31,23 @@ export interface ChainIdentity {
   sessionTokens: number;
   isInteracting: boolean;
   sessionActive: boolean;
+  interactionScore: number;
+  // On-chain wallet & balance
+  userWalletAddress: string;
+  onChainBalance: string;
+  satoshiMonth: string;
+  satoshiMonthIndex: number;
+  lastCrystallizeTx: string | null;
+  isCrystallizing: boolean;
+  sessionStartTime: number;
 }
+
+const ZERO = ethers.constants.HashZero;
 
 const INITIAL: ChainIdentity = {
   phase: "initializing",
-  humanId: ethers.constants.HashZero,
-  identityHash: ethers.constants.HashZero,
+  humanId: ZERO,
+  identityHash: ZERO,
   deviceHash: "",
   displayId: "",
   isHuman: false,
@@ -44,13 +56,22 @@ const INITIAL: ChainIdentity = {
   sessionTokens: 0,
   isInteracting: false,
   sessionActive: false,
+  interactionScore: 0,
+  userWalletAddress: "",
+  onChainBalance: "0.0",
+  satoshiMonth: "",
+  satoshiMonthIndex: 0,
+  lastCrystallizeTx: null,
+  isCrystallizing: false,
+  sessionStartTime: Date.now(),
 };
 
 export function useBlockchainIdentity() {
   const [state, setState] = useState<ChainIdentity>(INITIAL);
-  const interactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const miningInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastInteraction = useRef(Date.now());
+  const interactionEvents = useRef(0);
+  const sessionStart = useRef(Date.now());
 
   // ── Auto-recognition on mount ──
   useEffect(() => {
@@ -58,14 +79,20 @@ export function useBlockchainIdentity() {
     
     (async () => {
       try {
-        // 1. Get hardware DNA
         const deviceHash = await getStableHardwareDNA();
         if (cancelled) return;
-        
-        setState(s => ({ ...s, phase: "scanning", deviceHash }));
 
-        // 2. Query blockchain
-        const result = await recognizeDevice(deviceHash);
+        // Derive user wallet from hardware DNA
+        const { address: userWalletAddress } = deriveUserWallet(deviceHash);
+        
+        setState(s => ({ ...s, phase: "scanning", deviceHash, userWalletAddress }));
+
+        // Parallel: query blockchain identity + on-chain balance + satoshi month
+        const [result, balance, month] = await Promise.all([
+          recognizeDevice(deviceHash),
+          getOnChainBalance(userWalletAddress),
+          getSatoshiMonth(),
+        ]);
         if (cancelled) return;
 
         if (result.recognized) {
@@ -77,9 +104,19 @@ export function useBlockchainIdentity() {
             displayId: shortHash(result.humanId),
             isHuman: true,
             sessionActive: true,
+            onChainBalance: balance,
+            satoshiMonth: month?.name || "",
+            satoshiMonthIndex: month?.index || 0,
+            sessionStartTime: Date.now(),
           }));
         } else {
-          setState(s => ({ ...s, phase: "unrecognized" }));
+          setState(s => ({
+            ...s,
+            phase: "unrecognized",
+            onChainBalance: balance,
+            satoshiMonth: month?.name || "",
+            satoshiMonthIndex: month?.index || 0,
+          }));
         }
       } catch (err: any) {
         if (!cancelled) {
@@ -91,20 +128,27 @@ export function useBlockchainIdentity() {
     return () => { cancelled = true; };
   }, []);
 
-  // ── Session mining (tokens accumulate only during interaction) ──
+  // ── Session mining (interaction-based) ──
   useEffect(() => {
     if (state.phase !== "recognized" || !state.sessionActive) return;
 
     miningInterval.current = setInterval(() => {
       const idle = Date.now() - lastInteraction.current;
-      if (idle < 10000) {
-        setState(s => ({
-          ...s,
-          sessionTokens: s.sessionTokens + 0.001,
-          isInteracting: true,
-        }));
-      } else {
-        setState(s => ({ ...s, isInteracting: false }));
+      const isActive = idle < 10000;
+      
+      // Calculate interaction score (0-100) based on recent activity
+      const score = Math.min(100, Math.round((interactionEvents.current / 5) * 100));
+      
+      setState(s => ({
+        ...s,
+        sessionTokens: isActive ? s.sessionTokens + 0.001 : s.sessionTokens,
+        isInteracting: isActive,
+        interactionScore: isActive ? Math.max(s.interactionScore, score) : Math.max(0, s.interactionScore - 1),
+      }));
+
+      // Decay event counter slowly
+      if (interactionEvents.current > 0) {
+        interactionEvents.current = Math.max(0, interactionEvents.current - 0.1);
       }
     }, 1000);
 
@@ -113,28 +157,39 @@ export function useBlockchainIdentity() {
     };
   }, [state.phase, state.sessionActive]);
 
-  // ── Track user interaction ──
+  // ── Track user interaction events ──
   useEffect(() => {
     const handler = () => {
       lastInteraction.current = Date.now();
+      interactionEvents.current = Math.min(10, interactionEvents.current + 1);
     };
     const events = ["mousemove", "mousedown", "keydown", "touchstart", "scroll", "pointermove"];
     events.forEach(e => window.addEventListener(e, handler, { passive: true }));
     return () => events.forEach(e => window.removeEventListener(e, handler));
   }, []);
 
-  // ── Genesis: Start the 3-second human verification ──
+  // ── Refresh on-chain balance periodically ──
+  useEffect(() => {
+    if (!state.userWalletAddress || state.phase !== "recognized") return;
+    
+    const interval = setInterval(async () => {
+      const balance = await getOnChainBalance(state.userWalletAddress);
+      setState(s => ({ ...s, onChainBalance: balance }));
+    }, 30000); // Every 30s
+
+    return () => clearInterval(interval);
+  }, [state.userWalletAddress, state.phase]);
+
+  // ── Genesis ──
   const startGenesis = useCallback(async () => {
     setState(s => ({ ...s, phase: "genesis-pending" }));
 
     try {
-      // Verify human via vibration/mouse noise
       const humanResult = await verifyHumanNoise(3000, 0.05);
 
       if (!humanResult.isHuman || !humanResult.noiseHash) {
         setState(s => ({
-          ...s,
-          phase: "unrecognized",
+          ...s, phase: "unrecognized",
           error: "Human verification failed. Hold the device steady in your hand and try again.",
         }));
         return;
@@ -142,13 +197,11 @@ export function useBlockchainIdentity() {
 
       setState(s => ({ ...s, phase: "genesis-verified" }));
 
-      // Create genesis hash from hardware + human noise
       const genesisHash = createGenesisHash(state.deviceHash, humanResult.noiseHash);
       const humanId = hashId(`human-${genesisHash}-${Date.now()}`);
       
       setState(s => ({ ...s, phase: "anchoring" }));
 
-      // Anchor on blockchain
       const result = await anchorHuman(humanId, genesisHash, state.deviceHash);
 
       if (result.success) {
@@ -162,24 +215,67 @@ export function useBlockchainIdentity() {
           txHash: result.txHash || null,
           sessionActive: true,
           error: null,
+          sessionStartTime: Date.now(),
         }));
       } else {
         setState(s => ({
-          ...s,
-          phase: "unrecognized",
+          ...s, phase: "unrecognized",
           error: result.error || "Blockchain anchoring failed",
         }));
       }
     } catch (err: any) {
       setState(s => ({
-        ...s,
-        phase: "unrecognized",
+        ...s, phase: "unrecognized",
         error: err.message || "Genesis failed",
       }));
     }
   }, [state.deviceHash]);
 
-  // ── Play identity pulse (60Hz sine wave) ──
+  // ── Crystallize: send session tokens to on-chain contract ──
+  const crystallize = useCallback(async () => {
+    if (state.isCrystallizing || state.sessionTokens < 0.01) return;
+    
+    setState(s => ({ ...s, isCrystallizing: true, error: null }));
+
+    try {
+      const sessionDuration = Date.now() - sessionStart.current;
+      const result = await crystallizeSession(
+        state.userWalletAddress,
+        state.identityHash,
+        state.interactionScore,
+        sessionDuration
+      );
+
+      if (result.success) {
+        // Refresh balance after successful crystallization
+        const newBalance = await getOnChainBalance(state.userWalletAddress);
+        sessionStart.current = Date.now();
+        
+        setState(s => ({
+          ...s,
+          isCrystallizing: false,
+          sessionTokens: 0,
+          interactionScore: 0,
+          onChainBalance: newBalance,
+          lastCrystallizeTx: result.txHash || null,
+        }));
+      } else {
+        setState(s => ({
+          ...s,
+          isCrystallizing: false,
+          error: result.error || "Crystallization failed",
+        }));
+      }
+    } catch (err: any) {
+      setState(s => ({
+        ...s,
+        isCrystallizing: false,
+        error: err.message || "Crystallization failed",
+      }));
+    }
+  }, [state.userWalletAddress, state.identityHash, state.interactionScore, state.sessionTokens, state.isCrystallizing]);
+
+  // ── Play identity pulse ──
   const playIdentityPulse = useCallback(() => {
     try {
       const ctx = new AudioContext();
@@ -199,6 +295,7 @@ export function useBlockchainIdentity() {
   return {
     ...state,
     startGenesis,
+    crystallize,
     playIdentityPulse,
   };
 }
