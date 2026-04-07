@@ -47,13 +47,14 @@ export default function Index() {
   }, []);
 
   // ── Refresh feed every 15s ──
+  // ── Real-time polling every 5s ──
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
         const onChainPosts = await fetchPosts();
         setPosts(onChainPosts);
       } catch {}
-    }, 15000);
+    }, 5000);
     return () => clearInterval(interval);
   }, []);
 
@@ -72,8 +73,22 @@ export default function Index() {
       );
 
       if (result.success) {
+        // Optimistic: show post instantly in feed
+        const optimisticPost: OnChainPost = {
+          id: result.txHash || `pending-${Date.now()}`,
+          author: chain.displayId,
+          authorAddress: chain.userWalletAddress,
+          handle: `@${chain.displayId.slice(2, 8).toLowerCase()}`,
+          content: compose.trim(),
+          timestamp: Math.floor(Date.now() / 1000),
+          humanScore: confidence,
+          txHash: result.txHash || "",
+          blockNumber: 0,
+          contentHash: "",
+        };
+        setPosts(prev => [optimisticPost, ...prev]);
         setCompose("");
-        // Refresh feed after short delay for chain propagation
+        // Also refresh from chain after propagation
         setTimeout(async () => {
           const updated = await fetchPosts();
           setPosts(updated);
