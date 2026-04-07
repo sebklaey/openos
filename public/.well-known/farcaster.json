@@ -1,8 +1,8 @@
 {
   "accountAssociation": {
-    "header": "REPLACE_WITH_YOUR_SIGNED_HEADER",
-    "payload": "REPLACE_WITH_YOUR_SIGNED_PAYLOAD",
-    "signature": "REPLACE_WITH_YOUR_SIGNATURE"
+    "header": "eyJmaWQiOjI4MjY3NzgsInR5cGUiOiJhdXRoIiwia2V5IjoiMHg4NkJCOGZiNDgwMmNEQ2ZBY0QyMDBmRkJFNjU0Njc2QzFkMWRlYjNjIn0",
+    "payload": "eyJkb21haW4iOiJvcGVub3MubG92YWJsZS5hcHAifQ",
+    "signature": "MdTMc+a4X1j8fhIM0T5W04ylH64/jf0Y7y50o1EVY7wyEL68ah52HWTdgDmPGHe5YE4Pv0U2TM7wIp/h9ap7dBw="
   },
   "miniapp": {
     "version": "1",
