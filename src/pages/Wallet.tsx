@@ -1,5 +1,5 @@
 /**
- * Wallet Page — E-ME on-chain balance, send tokens, swap to USD, onramp, bonding curve chart.
+ * Wallet Page — E-ME on-chain balance, send tokens, swap, bonding curve chart.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
