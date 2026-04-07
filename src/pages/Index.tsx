@@ -239,22 +239,27 @@ export default function Index() {
                 rows={3}
                 className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
               />
+              {postError && (
+                <div className="text-xs font-mono mb-2" style={{ color: "hsl(var(--destructive))" }}>
+                  ⚠ {postError}
+                </div>
+              )}
               <div className="flex items-center justify-between mt-2">
                 <span className="font-mono text-[10px] text-muted-foreground">
-                  {proof?.events ?? 0} events · {proof?.signalCount ?? 0} signals · {Math.floor(proof?.elapsed ?? 0)}s
+                  {compose.length}/280 · On-chain via {SOCIAL_CONTRACT.slice(0, 8)}…
                 </span>
                 <button
-                  className="font-mono text-xs font-semibold rounded-lg px-5 py-1.5 transition-all"
+                  onClick={handlePost}
+                  disabled={!isRecognized || isPosting || !compose.trim() || compose.length > 280}
+                  className="font-mono text-xs font-semibold rounded-lg px-5 py-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                   style={{
-                    background: isRecognized
+                    background: isRecognized && compose.trim()
                       ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))"
                       : "hsl(var(--muted))",
-                    color: isRecognized ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
-                    opacity: isRecognized ? 1 : 0.5,
-                    cursor: isRecognized ? "pointer" : "default",
+                    color: isRecognized && compose.trim() ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
                   }}
                 >
-                  {isRecognized ? `Post ✦ ${chain.displayId}` : "Identity forming…"}
+                  {isPosting ? "Posting…" : isRecognized ? `Post ✦ ${chain.displayId}` : "Identity forming…"}
                 </button>
               </div>
             </div>
