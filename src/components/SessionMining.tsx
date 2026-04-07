@@ -3,7 +3,7 @@
  * Tokens accumulate through interaction, then crystallize on-chain via Web4SovereignOS.
  */
 
-import { MINING_CONTRACT_ADDRESS } from "@/lib/mining-contract";
+import { MINING_CONTRACT_ADDRESS, getSystemWalletAddress } from "@/lib/mining-contract";
 
 interface Props {
   tokens: number;
@@ -16,12 +16,13 @@ interface Props {
   isCrystallizing: boolean;
   lastCrystallizeTx: string | null;
   onCrystallize: () => void;
+  error?: string | null;
 }
 
 export default function SessionMining({
   tokens, isInteracting, sessionActive, interactionScore,
   onChainBalance, satoshiMonth, userWalletAddress,
-  isCrystallizing, lastCrystallizeTx, onCrystallize,
+  isCrystallizing, lastCrystallizeTx, onCrystallize, error,
 }: Props) {
   if (!sessionActive) return null;
 
