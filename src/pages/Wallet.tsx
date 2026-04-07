@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
+import { getUserActivity, shortenAddress, formatTimestamp, type WalletTransaction } from "@/lib/wallet-activity";
 
 import { QRCodeSVG } from "qrcode.react";
 
@@ -32,6 +33,8 @@ export default function Wallet() {
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ success: boolean; txHash?: string; error?: string } | null>(null);
   const [scannedAddress, setScannedAddress] = useState("");
+  const [activity, setActivity] = useState<WalletTransaction[]>([]);
+  const [activityLoading, setActivityLoading] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -62,6 +65,19 @@ export default function Wallet() {
     return () => clearInterval(interval);
   }, [chain.userWalletAddress]);
 
+  // Fetch activity
+  useEffect(() => {
+    if (!chain.userWalletAddress) return;
+    setActivityLoading(true);
+    getUserActivity(chain.userWalletAddress).then(txs => {
+      setActivity(txs);
+      setActivityLoading(false);
+    });
+    const interval = setInterval(() => {
+      getUserActivity(chain.userWalletAddress).then(setActivity);
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [chain.userWalletAddress]);
 
 
 
@@ -328,6 +344,70 @@ export default function Wallet() {
                   View on BaseScan ↗
                 </a>
               )}
+            </div>
+            {/* Live Activity */}
+            <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "hsl(var(--border))" }}>
+              <div className="flex items-center justify-between mb-1">
+                <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground">
+                  ⚡ LIVE ACTIVITY
+                </div>
+                {activityLoading && (
+                  <div className="font-mono text-[8px] animate-pulse" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                    SYNCING…
+                  </div>
+                )}
+              </div>
+
+              {activity.length === 0 && !activityLoading && (
+                <div className="font-mono text-[10px] text-muted-foreground text-center py-4">
+                  Keine Transaktionen gefunden
+                </div>
+              )}
+
+              <div className="space-y-1.5 max-h-[300px] overflow-y-auto">
+                {activity.map((tx, i) => (
+                  <a
+                    key={`${tx.txHash}-${i}`}
+                    href={`https://basescan.org/tx/${tx.txHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 border transition-colors hover:bg-muted/30"
+                    style={{ borderColor: "hsl(var(--border) / 0.5)" }}
+                  >
+                    {/* Icon */}
+                    <div className="text-base shrink-0">
+                      {tx.type === "mint" ? "⛏️" : tx.type === "send" ? "📤" : tx.type === "receive" ? "📥" : "🔄"}
+                    </div>
+
+                    {/* Details */}
+                    <div className="flex-1 min-w-0">
+                      <div className="font-mono text-[10px] font-bold" style={{
+                        color: tx.type === "mint" ? "hsl(var(--bloom-gold))"
+                          : tx.type === "receive" ? "hsl(var(--bloom-cyan))"
+                          : tx.type === "send" ? "hsl(var(--bloom-pink))"
+                          : "hsl(var(--foreground))",
+                      }}>
+                        {tx.type === "mint" ? "Mining Reward" : tx.type === "send" ? "Gesendet" : tx.type === "receive" ? "Empfangen" : "Transaktion"}
+                      </div>
+                      <div className="font-mono text-[9px] text-muted-foreground truncate">
+                        {tx.type === "mint" ? "Crystallization" : shortenAddress(tx.counterparty)}
+                      </div>
+                    </div>
+
+                    {/* Amount */}
+                    <div className="text-right shrink-0">
+                      <div className="font-mono text-[10px] font-bold" style={{
+                        color: tx.type === "send" ? "hsl(var(--bloom-pink))" : "hsl(var(--bloom-cyan))",
+                      }}>
+                        {tx.type === "send" ? "-" : "+"}{parseFloat(tx.amount).toFixed(2)}
+                      </div>
+                      <div className="font-mono text-[8px] text-muted-foreground">
+                        {formatTimestamp(tx.timestamp)}
+                      </div>
+                    </div>
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         )}
