@@ -23,6 +23,7 @@ export default function Index() {
 
   const chain = useBlockchainIdentity();
   const navigate = useNavigate();
+  const { isReady: farcasterReady } = useFarcaster();
   const { showOnboarding, completeOnboarding } = useOnboarding();
   const confidence = proof?.confidence ?? 0;
   const [tab, setTab] = useState<"feed" | "identity">("feed");
