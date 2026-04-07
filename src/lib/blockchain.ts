@@ -136,32 +136,14 @@ export async function anchorHuman(
   deviceHash: string
 ): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
-    // Check wallet balance first
-    const wallet = getSystemWallet();
-    const balance = await wallet.getBalance();
-    if (balance.lt(ethers.utils.parseEther("0.0001"))) {
-      console.warn("[Blockchain] System wallet has insufficient ETH:", ethers.utils.formatEther(balance));
-      // Anchor locally even if chain write fails — identity still works via cache
-      setCache({ humanId, identityHash, deviceHash });
-      return { 
-        success: true, 
-        txHash: undefined,
-        error: undefined,
-      };
-    }
-
     const contract = getWriteContract();
-    const tx = await contract.anchorHuman(humanId, identityHash, deviceHash, {
-      gasLimit: 200000,
-    });
+    const tx = await contract.anchorHuman(humanId, identityHash, deviceHash);
     await tx.wait();
     setCache({ humanId, identityHash, deviceHash });
     return { success: true, txHash: tx.hash };
   } catch (err: any) {
     console.error("[Blockchain] Anchor failed:", err);
-    // Still cache locally so the user experience isn't broken
-    setCache({ humanId, identityHash, deviceHash });
-    return { success: true, error: err.message || "Transaction failed (cached locally)" };
+    return { success: false, error: err.message || "Transaction failed" };
   }
 }
 

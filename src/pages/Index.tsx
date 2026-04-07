@@ -1,388 +1,446 @@
-import { useState, useEffect } from "react";
-import { useWeb4 } from "@/hooks/useWeb4";
+import { useState } from "react";
+import { useEdna } from "@/hooks/useEdna";
+import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
+import ChladniVisualizer from "@/components/ChladniVisualizer";
 import HeartBloom from "@/components/HeartBloom";
-import { formatTokens, MONTH_THEMES } from "@/lib/web4-contract";
+import GenesisButton from "@/components/GenesisButton";
+import SignalGrid from "@/components/SignalGrid";
+import PostCard from "@/components/PostCard";
+import CrystallizationStatus from "@/components/CrystallizationStatus";
+import SessionMining from "@/components/SessionMining";
+import { STABILITY_SNAPSHOTS } from "@/lib/identity";
+import { getRegistryAddress } from "@/lib/blockchain";
+
+const MOCK_POSTS = [
+  { id: 1, author: "cypher_anon", handle: "@cyph3r", content: "Decentralized identity needs no passwords. Your behavior IS your key. EDNA proves it.", time: "2m", likes: 42, replies: 7, reposts: 12, humanScore: 0.95 },
+  { id: 2, author: "zero_trace", handle: "@0xtrace", content: "Just generated my Chladni pattern. Fascinating how unique the vibrations are — like a digital fingerprint from pure behavior.", time: "8m", likes: 28, replies: 3, reposts: 5, humanScore: 0.87 },
+  { id: 3, author: "node_runner", handle: "@noderun", content: "Bots are getting better. But they can't do one thing: genuine human hesitation, the small pauses between thoughts. EDNA sees that.", time: "15m", likes: 63, replies: 11, reposts: 19, humanScore: 0.92 },
+  { id: 4, author: "data_ghost", handle: "@d4t4gh0st", content: "Privacy first. No data leaves your device. Analysis happens locally. That's how it should be.", time: "23m", likes: 17, replies: 2, reposts: 4, humanScore: 0.78 },
+  { id: 5, author: "signal_flux", handle: "@sigflux", content: "If you think CAPTCHAs are the future, you've never seen Chladni resonance. Math > image puzzles.", time: "31m", likes: 91, replies: 14, reposts: 31, humanScore: 0.88 },
+  { id: 6, author: "suspect_entity", handle: "@s_ent1ty", content: "Buy followers now! Best prices! DM for details!!!", time: "45m", likes: 0, replies: 0, reposts: 0, humanScore: 0.12 },
+];
 
 export default function Index() {
-  const w = useWeb4();
-  const [tab, setTab] = useState<"mine" | "trade">("mine");
-  const [tradeAmount, setTradeAmount] = useState("1");
-  const [cooldownLeft, setCooldownLeft] = useState(0);
+  const {
+    proof, modes, field, getClassColor,
+    phase, requirements, stableCount,
+  } = useEdna();
 
-  // Cooldown timer
-  useEffect(() => {
-    const iv = setInterval(() => {
-      const left = Math.max(0, w.cooldownEnd - Date.now());
-      setCooldownLeft(left);
-    }, 1000);
-    return () => clearInterval(iv);
-  }, [w.cooldownEnd]);
+  const chain = useBlockchainIdentity();
+  const confidence = proof?.confidence ?? 0;
+  const [tab, setTab] = useState<"feed" | "identity">("feed");
+  const [compose, setCompose] = useState("");
 
-  const cooldownMin = Math.floor(cooldownLeft / 60000);
-  const cooldownSec = Math.floor((cooldownLeft % 60000) / 1000);
-  const balance = w.identityData?.balance || "0";
-  const monthColor = w.monthTheme.color;
+  const isRecognized = chain.phase === "recognized";
+  const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border glass">
-        <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
           <div>
-            <div className="font-mono text-[7px] tracking-[5px] text-muted-foreground">WEB4</div>
-            <div className="font-display text-sm font-bold tracking-wider" style={{ color: monthColor }}>
-              OpenOS
+            <div className="font-mono text-[8px] tracking-[5px] text-muted-foreground mb-0.5">OPENOS v0.1</div>
+            <div className="font-display text-sm font-bold tracking-wider" style={{ color: "hsl(var(--bloom-pink))" }}>
+              Human Identity Protocol
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="text-right">
-              <div className="font-mono text-[9px] text-muted-foreground tracking-wider">
-                {w.satoshiMonth.name.toUpperCase()} MONTH
+            {isRecognized && (
+              <div
+                className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border"
+                style={{
+                  background: "hsl(var(--bloom-cyan) / 0.08)",
+                  borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+                  color: "hsl(var(--bloom-cyan))",
+                }}
+              >
+                {chain.displayId}
               </div>
-              <div className="font-mono text-[10px] font-bold" style={{ color: monthColor }}>
-                {w.displayId}
-              </div>
-            </div>
-            <div className="h-2.5 w-2.5 rounded-full" style={{
-              backgroundColor: w.miningActive && w.isInteracting ? monthColor : "hsl(var(--muted-foreground))",
-              boxShadow: w.miningActive && w.isInteracting ? `0 0 8px ${monthColor}` : "none",
-              transition: "all 0.5s",
-            }} />
+            )}
+            <ChainStatusBadge phase={chain.phase} />
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="mx-auto max-w-lg flex">
-          {(["mine", "trade"] as const).map(t => (
-            <button key={t} onClick={() => setTab(t)}
+        <div className="mx-auto max-w-xl flex">
+          {(["feed", "identity"] as const).map(t => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
               className="flex-1 py-2 font-mono text-xs font-semibold tracking-wider uppercase transition-all border-b-2"
               style={{
-                color: tab === t ? monthColor : "hsl(var(--muted-foreground))",
-                borderBottomColor: tab === t ? monthColor : "transparent",
+                color: tab === t ? "hsl(var(--bloom-pink))" : "hsl(var(--muted-foreground))",
+                borderBottomColor: tab === t ? "hsl(var(--bloom-pink))" : "transparent",
               }}
             >
-              {t === "mine" ? "⛏ Mine" : "⚡ Trade"}
+              {t === "feed" ? "Feed" : "E-Identity"}
             </button>
           ))}
         </div>
       </header>
 
-      <div className="mx-auto max-w-lg w-full flex-1 px-4 py-4 pb-24">
-
-        {/* ─── MINE TAB ─── */}
-        {tab === "mine" && (
-          <div className="flex flex-col items-center">
-
-            {/* Human Proof Screen */}
-            {!w.humanVerified && (
-              <div className="flex flex-col items-center w-full">
-                <p className="font-mono text-xs text-muted-foreground mb-4 text-center tracking-wider">
-                  TAP THE BLOOM TO PROVE HUMANITY
-                </p>
-
-                {/* Bloom */}
-                <div
-                  className="relative cursor-pointer select-none"
-                  onPointerDown={w.startHumanProof}
-                  onPointerUp={w.cancelHumanProof}
-                  onPointerLeave={w.cancelHumanProof}
-                >
-                  <HeartBloom
-                    isRecognized={false}
-                    isInteracting={w.proofProgress > 0}
-                    identityHash={w.userAddress}
-                    size={280}
-                  />
-
-                  {/* Progress ring */}
-                  {w.proofProgress > 0 && (
-                    <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 280 280">
-                      <circle cx="140" cy="140" r="130" fill="none" stroke="hsl(var(--bloom-pink) / 0.15)" strokeWidth="3" />
-                      <circle cx="140" cy="140" r="130" fill="none" stroke={monthColor} strokeWidth="3"
-                        strokeDasharray={`${2 * Math.PI * 130}`}
-                        strokeDashoffset={`${2 * Math.PI * 130 * (1 - w.proofProgress / 100)}`}
-                        strokeLinecap="round" transform="rotate(-90 140 140)"
-                        style={{ transition: "stroke-dashoffset 0.1s linear" }}
-                      />
-                    </svg>
-                  )}
-
-                  {/* Center text */}
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="text-center">
-                      <div className="font-display text-lg font-bold" style={{ color: monthColor, textShadow: `0 0 30px ${monthColor}40` }}>
-                        {w.proofProgress > 0 ? `${Math.round(w.proofProgress)}%` : "HOLD"}
-                      </div>
-                      <div className="font-mono text-[8px] tracking-[3px] text-muted-foreground mt-1">
-                        {w.proofProgress > 0 ? "SCANNING..." : "3 SECONDS"}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {w.error && (
-                  <p className="font-mono text-[10px] text-destructive mt-3 text-center">{w.error}</p>
-                )}
-
-                <p className="font-mono text-[9px] text-muted-foreground mt-4 text-center leading-relaxed max-w-xs">
-                  Hold the bloom for 3 seconds. Your device's biological noise and interaction patterns
-                  are analyzed to verify you're human. No data leaves your device.
-                </p>
-              </div>
-            )}
-
-            {/* Mining Active Screen */}
-            {w.humanVerified && (
-              <>
-                {/* Live Balances */}
-                <div className="w-full rounded-2xl border p-4 mb-4" style={{
-                  borderColor: `${monthColor}30`,
-                  background: `linear-gradient(135deg, ${monthColor}08, transparent)`,
-                }}>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="font-mono text-[9px] tracking-[3px] text-muted-foreground">SEBKLAEY HASH</span>
-                    <span className="font-mono text-[9px] tracking-wider" style={{ color: monthColor }}>
-                      {w.satoshiMonth.name.toUpperCase()}
-                    </span>
-                  </div>
-
-                  <div className="font-display text-3xl font-bold mb-1" style={{ color: monthColor }}>
-                    {formatTokens(balance)}
-                  </div>
-                  <div className="font-mono text-[10px] text-muted-foreground">
-                    HASH · ${(parseFloat(balance) * parseFloat(w.currentPrice)).toFixed(6)} ETH
-                  </div>
-
-                  {/* Sub-balances */}
-                  <div className="grid grid-cols-3 gap-2 mt-4 pt-3" style={{ borderTop: `1px solid ${monthColor}15` }}>
-                    <div>
-                      <div className="font-mono text-[8px] tracking-wider text-muted-foreground">SESSION</div>
-                      <div className="font-mono text-sm font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                        {w.sessionTokens.toFixed(4)}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="font-mono text-[8px] tracking-wider text-muted-foreground">PRICE</div>
-                      <div className="font-mono text-sm font-bold" style={{ color: "hsl(var(--bloom-pink))" }}>
-                        {formatTokens(w.currentPrice, 6)}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="font-mono text-[8px] tracking-wider text-muted-foreground">SCORE</div>
-                      <div className="font-mono text-sm font-bold" style={{
-                        color: w.interactionScore >= 80 ? "hsl(var(--bloom-cyan))" : "hsl(var(--destructive))",
-                      }}>
-                        {w.interactionScore}/100
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Heart Bloom + Mining Status */}
-                <div className="relative mb-4">
-                  <HeartBloom
-                    isRecognized={true}
-                    isInteracting={w.isInteracting}
-                    identityHash={w.userAddress}
-                    size={200}
-                  />
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="text-center">
-                      {w.miningActive && w.isInteracting ? (
-                        <>
-                          <div className="font-display text-xs font-bold" style={{ color: monthColor }}>MINING</div>
-                          <div className="font-mono text-[8px] text-muted-foreground">ACTIVE</div>
-                        </>
-                      ) : cooldownLeft > 0 ? (
-                        <>
-                          <div className="font-display text-xs font-bold text-muted-foreground">RECHARGING</div>
-                          <div className="font-mono text-[10px]" style={{ color: monthColor }}>
-                            {cooldownMin}:{cooldownSec.toString().padStart(2, "0")}
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="font-display text-xs font-bold text-muted-foreground">IDLE</div>
-                          <div className="font-mono text-[8px] text-muted-foreground">INTERACT TO MINE</div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Mining indicator */}
-                <div className="w-full rounded-xl border p-3 mb-3" style={{
-                  borderColor: w.miningActive && w.isInteracting ? `${monthColor}30` : "hsl(var(--border))",
-                  transition: "all 0.5s",
-                }}>
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className="h-2 w-2 rounded-full" style={{
-                      backgroundColor: w.miningActive && w.isInteracting ? monthColor : "hsl(var(--muted-foreground))",
-                      boxShadow: w.miningActive && w.isInteracting ? `0 0 8px ${monthColor}` : "none",
-                      animation: w.miningActive && w.isInteracting ? "pulse 1s ease infinite" : "none",
-                    }} />
-                    <span className="font-mono text-[10px] tracking-[3px]" style={{
-                      color: w.miningActive && w.isInteracting ? monthColor : "hsl(var(--muted-foreground))",
-                    }}>
-                      {w.miningActive && w.isInteracting ? "HASHING ACTIVE" : w.isInteracting ? "WARMING UP" : "MINING PAUSED"}
-                    </span>
-                  </div>
-                  <p className="font-mono text-[9px] text-muted-foreground leading-relaxed">
-                    {w.miningActive && w.isInteracting
-                      ? "Interaction verified. HASH tokens accumulating every 3 seconds."
-                      : "Move, scroll, or type to resume mining. Idle >10s pauses hashing."}
-                  </p>
-                </div>
-
-                {/* Last mint */}
-                {w.lastMintTx && (
-                  <div className="w-full rounded-xl border border-border p-3 mb-3">
-                    <div className="font-mono text-[9px] tracking-wider text-muted-foreground mb-1">LAST MINT</div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-sm font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                        +{formatTokens(w.lastMintReward || "0")} HASH
-                      </span>
-                      <a href={`https://basescan.org/tx/${w.lastMintTx}`} target="_blank" rel="noopener noreferrer"
-                        className="font-mono text-[9px] text-muted-foreground hover:text-foreground transition-colors">
-                        {w.lastMintTx.slice(0, 12)}… ↗
-                      </a>
-                    </div>
-                  </div>
-                )}
-
-                {/* Identity info */}
-                <div className="w-full rounded-xl border border-border p-3">
-                  <div className="font-mono text-[9px] tracking-[3px] text-muted-foreground mb-2">IDENTITY</div>
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between">
-                      <span className="font-mono text-[10px] text-muted-foreground">Address</span>
-                      <span className="font-mono text-[10px]">{w.userAddress.slice(0, 8)}…{w.userAddress.slice(-6)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="font-mono text-[10px] text-muted-foreground">Status</span>
-                      <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                        {w.identityData?.exists ? "ANCHORED" : "LOCAL"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="font-mono text-[10px] text-muted-foreground">Network</span>
-                      <span className="font-mono text-[10px]">Base Mainnet</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="font-mono text-[10px] text-muted-foreground">Contract</span>
-                      <a href="https://basescan.org/address/0x71C41756bAAc794529E3f2590C5E15D7D7E2AEeE"
-                        target="_blank" rel="noopener noreferrer"
-                        className="font-mono text-[10px] text-muted-foreground hover:text-foreground">
-                        0x71C4…AEeE ↗
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
-        {/* ─── TRADE TAB ─── */}
-        {tab === "trade" && (
-          <div className="flex flex-col items-center">
-            <div className="w-full rounded-2xl border p-5 mb-4" style={{
-              borderColor: `${monthColor}20`,
-              background: `linear-gradient(135deg, ${monthColor}06, transparent)`,
-            }}>
-              <div className="text-center mb-4">
-                <div className="font-mono text-[9px] tracking-[3px] text-muted-foreground mb-1">BONDING CURVE</div>
-                <div className="font-display text-2xl font-bold" style={{ color: monthColor }}>
-                  {formatTokens(w.currentPrice, 8)} ETH
-                </div>
-                <div className="font-mono text-[10px] text-muted-foreground mt-1">
-                  per HASH · Supply: {formatTokens(w.totalSupply, 2)}
-                </div>
-              </div>
-
-              {/* Trade Input */}
-              <div className="space-y-3">
-                <div>
-                  <label className="font-mono text-[9px] tracking-wider text-muted-foreground">AMOUNT (HASH)</label>
-                  <input
-                    type="number"
-                    value={tradeAmount}
-                    onChange={e => setTradeAmount(e.target.value)}
-                    className="w-full mt-1 bg-background border border-border rounded-lg px-3 py-2 font-mono text-sm focus:outline-none focus:ring-1"
-                    style={{ focusRingColor: monthColor } as any}
-                    placeholder="1.0"
-                    min="0"
-                    step="0.1"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between font-mono text-[10px] text-muted-foreground">
-                  <span>Est. Cost</span>
-                  <span>{(parseFloat(tradeAmount || "0") * parseFloat(w.currentPrice)).toFixed(8)} ETH</span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button className="font-mono text-xs font-bold py-2.5 rounded-lg transition-all"
-                    style={{ background: `${monthColor}20`, color: monthColor, border: `1px solid ${monthColor}30` }}>
-                    BUY HASH
-                  </button>
-                  <button className="font-mono text-xs font-bold py-2.5 rounded-lg transition-all border border-border text-muted-foreground">
-                    SELL HASH
-                  </button>
-                </div>
-
-                <p className="font-mono text-[8px] text-muted-foreground text-center mt-2">
-                  Trading requires a connected wallet with Base ETH. Connect MetaMask to trade.
-                </p>
-              </div>
-            </div>
-
-            {/* Price Info */}
-            <div className="w-full rounded-xl border border-border p-3">
-              <div className="font-mono text-[9px] tracking-[3px] text-muted-foreground mb-2">CURVE PARAMETERS</div>
-              <div className="space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="font-mono text-[10px] text-muted-foreground">Initial Price</span>
-                  <span className="font-mono text-[10px]">0.01 ETH</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="font-mono text-[10px] text-muted-foreground">Price Step</span>
-                  <span className="font-mono text-[10px]">0.0000001 ETH / token</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="font-mono text-[10px] text-muted-foreground">Current Supply</span>
-                  <span className="font-mono text-[10px]">{formatTokens(w.totalSupply, 2)} HASH</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="font-mono text-[10px] text-muted-foreground">Your Balance</span>
-                  <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                    {formatTokens(balance)} HASH
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Bottom bar */}
-      <div className="fixed bottom-0 left-0 right-0 glass border-t border-border">
-        <div className="mx-auto max-w-lg flex items-center justify-between px-4 py-2">
-          <div className="font-mono text-[9px] text-muted-foreground">
-            © SEBKLAEY · BSL-1.1
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="h-1.5 w-1.5 rounded-full" style={{
-              backgroundColor: w.humanVerified ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))",
-            }} />
-            <span className="font-mono text-[9px]" style={{
-              color: w.humanVerified ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))",
-            }}>
-              {w.humanVerified ? "HUMAN VERIFIED" : "UNVERIFIED"}
-            </span>
-          </div>
+      {/* Phase progress bar */}
+      <div className="mx-auto max-w-xl px-4">
+        <div className="h-0.5 bg-muted rounded-full overflow-hidden">
+          <div
+            className="h-full rounded-full transition-all duration-700"
+            style={{
+              width: phase === "collecting" ? "15%" : phase === "forming" ? "35%" : phase === "stabilizing" ? `${35 + Math.min(65, stableCount / STABILITY_SNAPSHOTS * 65)}%` : "100%",
+              background: `linear-gradient(90deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))`,
+              boxShadow: `0 0 12px hsl(var(--bloom-pink) / 0.4)`,
+            }}
+          />
         </div>
       </div>
+
+      <div className="mx-auto max-w-xl px-4 py-3 pb-24">
+
+        {/* Blockchain Identity Banner */}
+        {isRecognized && (
+          <div
+            className="mb-4 rounded-2xl overflow-hidden animate-in slide-in-from-top-4 fade-in duration-700"
+            style={{
+              background: "linear-gradient(135deg, hsl(var(--bloom-cyan) / 0.08), hsl(var(--bloom-pink) / 0.04))",
+              border: "1px solid hsl(var(--bloom-cyan) / 0.15)",
+            }}
+          >
+            <div className="p-5">
+              <div className="flex items-center gap-2 mb-3">
+                <div className="h-1.5 w-1.5 rounded-full" style={{
+                  backgroundColor: "hsl(var(--bloom-cyan))",
+                  boxShadow: "0 0 8px hsl(var(--bloom-cyan) / 0.5)",
+                }} />
+                <span className="font-mono text-[9px] tracking-[4px] uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                  {chain.txHash ? "IDENTITY ANCHORED ON-CHAIN" : "IDENTITY RECOGNIZED"}
+                </span>
+                <span className="font-mono text-[8px] px-1.5 py-0.5 rounded border" style={{
+                  borderColor: "hsl(var(--bloom-pink) / 0.2)",
+                  background: "hsl(var(--bloom-pink) / 0.1)",
+                  color: "hsl(var(--bloom-pink))",
+                }}>
+                  BASE
+                </span>
+              </div>
+
+              <p className="text-sm text-muted-foreground mb-1.5">Identified as:</p>
+              <div className="font-display text-3xl font-extrabold tracking-wider mb-2" style={{
+                color: "hsl(var(--bloom-cyan))",
+                textShadow: "0 0 40px hsl(var(--bloom-cyan) / 0.3)",
+              }}>
+                HUMAN
+              </div>
+              <p className="text-base font-semibold italic mb-1.5" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                I know you.
+              </p>
+              <p className="font-mono text-[11px] text-muted-foreground">
+                Global Identity: {chain.displayId} · On-Chain Verified
+              </p>
+
+              {chain.txHash && (
+                <div className="mt-2 pt-2" style={{ borderTop: "1px solid hsl(var(--bloom-cyan) / 0.1)" }}>
+                  <a
+                    href={`https://basescan.org/tx/${chain.txHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-[9px] text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    TX: {chain.txHash.slice(0, 16)}… ↗
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* FEED TAB */}
+        {tab === "feed" && (
+          <div>
+            {phase !== "crystallized" && (
+              <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
+            )}
+
+            {/* Compose */}
+            <div className="rounded-xl border border-border bg-card/50 p-4 mb-3">
+              <textarea
+                value={compose}
+                onChange={e => setCompose(e.target.value)}
+                placeholder={isRecognized ? `Post as Human ${chain.displayId}…` : "Interact naturally — your behavioral DNA is forming…"}
+                rows={3}
+                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
+              />
+              <div className="flex items-center justify-between mt-2">
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  {proof?.events ?? 0} events · {proof?.signalCount ?? 0} signals · {Math.floor(proof?.elapsed ?? 0)}s
+                </span>
+                <button
+                  className="font-mono text-xs font-semibold rounded-lg px-5 py-1.5 transition-all"
+                  style={{
+                    background: isRecognized
+                      ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))"
+                      : "hsl(var(--muted))",
+                    color: isRecognized ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
+                    opacity: isRecognized ? 1 : 0.5,
+                    cursor: isRecognized ? "pointer" : "default",
+                  }}
+                >
+                  {isRecognized ? `Post ✦ ${chain.displayId}` : "Identity forming…"}
+                </button>
+              </div>
+            </div>
+
+            {/* Mini Chladni + Chain status */}
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-card/30 p-3 mb-3">
+              <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={56} />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-semibold" style={{ color: "hsl(var(--bloom-pink) / 0.8)" }}>E-DNA Pattern</span>
+                  <span className="font-mono text-[10px] font-semibold tracking-wider" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                    {chain.phase === "recognized" ? "ON-CHAIN ✦" : chain.phase.toUpperCase()}
+                  </span>
+                </div>
+                {proof?.hash && (
+                  <div className="font-mono text-[11px] tracking-wider mt-0.5" style={{ color: "hsl(var(--bloom-pink))", opacity: 0.8 }}>
+                    {proof.hash}
+                  </div>
+                )}
+                <div className="font-mono text-[10px] text-muted-foreground mt-0.5">
+                  {isRecognized ? `✦ Human ${chain.displayId} — I know you`
+                    : "Pattern evolving — interact naturally"}
+                </div>
+              </div>
+            </div>
+
+            {/* Session Mining */}
+            {isRecognized && (
+              <div className="mb-3">
+                <SessionMining
+                  tokens={chain.sessionTokens}
+                  isInteracting={chain.isInteracting}
+                  sessionActive={chain.sessionActive}
+                />
+              </div>
+            )}
+
+            {MOCK_POSTS.map(post => (
+              <PostCard key={post.id} post={post} getClassColor={getClassColor} />
+            ))}
+
+            <div className="text-center py-8 text-muted-foreground font-mono text-[11px] leading-loose border-t border-border mt-3">
+              <p>Your behavioral DNA crystallizes through interaction.</p>
+              <p>Scroll. Read. Type. Like. Pause. Think.</p>
+              <p>The system observes your rhythm, not your content.</p>
+              <p>When your pattern stabilizes — you become unmistakable.</p>
+            </div>
+          </div>
+        )}
+
+        {/* IDENTITY TAB */}
+        {tab === "identity" && (
+          <div className="flex flex-col items-center pt-3">
+            <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
+
+            {/* Heart-Bloom Visualizer */}
+            <div className="relative my-4">
+              <div
+                className="rounded-xl overflow-hidden relative"
+                style={{
+                  border: `1px solid hsl(var(--bloom-pink) / ${isRecognized ? "0.3" : "0.1"})`,
+                  boxShadow: isRecognized ? `0 0 30px hsl(var(--bloom-pink) / 0.15)` : "none",
+                  transition: "all 1s",
+                }}
+              >
+                <HeartBloom
+                  isRecognized={isRecognized}
+                  isInteracting={chain.isInteracting}
+                  identityHash={chain.identityHash}
+                  size={300}
+                />
+                {!isRecognized && (
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                    <div className="w-full h-[40%]" style={{
+                      background: "linear-gradient(transparent, hsl(var(--bloom-pink) / 0.08), transparent)",
+                      animation: "scanline 3s linear infinite",
+                    }} />
+                  </div>
+                )}
+              </div>
+
+              {/* Display ID overlay */}
+              {isRecognized && (
+                <div className="absolute bottom-2.5 left-0 right-0 text-center">
+                  <span className="glass px-3 py-1 rounded-lg font-mono text-[11px] tracking-widest" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                    {chain.displayId}
+                  </span>
+                </div>
+              )}
+
+              {/* Corner brackets */}
+              {[
+                { left: 0, top: 0, bT: true, bL: true },
+                { right: 0, top: 0, bT: true, bR: true },
+                { left: 0, bottom: 0, bB: true, bL: true },
+                { right: 0, bottom: 0, bB: true, bR: true },
+              ].map((c, i) => (
+                <div key={i} className="absolute w-3.5 h-3.5" style={{
+                  left: c.left, right: c.right, top: c.top, bottom: c.bottom,
+                  borderTop: c.bT ? "2px solid hsl(var(--bloom-pink) / 0.3)" : "none",
+                  borderBottom: c.bB ? "2px solid hsl(var(--bloom-pink) / 0.3)" : "none",
+                  borderLeft: c.bL ? "2px solid hsl(var(--bloom-pink) / 0.3)" : "none",
+                  borderRight: c.bR ? "2px solid hsl(var(--bloom-pink) / 0.3)" : "none",
+                }} />
+              ))}
+            </div>
+
+            {/* Genesis Button OR Recognition Badge */}
+            {chain.phase === "unrecognized" || isGenesisPending ? (
+              <div className="my-4">
+                <GenesisButton
+                  onGenesis={chain.startGenesis}
+                  phase={chain.phase}
+                  error={chain.error}
+                />
+              </div>
+            ) : isRecognized ? (
+              <div className="flex flex-col items-center gap-1 px-7 py-3 rounded-2xl mb-4 border"
+                style={{
+                  background: "hsl(var(--bloom-cyan) / 0.08)",
+                  borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+                  animation: "glow-pulse 3s ease-in-out infinite",
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">✦</span>
+                  <span className="font-display text-sm font-bold tracking-wider" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                    IDENTIFIED AS HUMAN
+                  </span>
+                </div>
+                <span className="font-mono text-xs font-semibold italic" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                  I know you.
+                </span>
+                <span className="font-mono text-[10px] text-muted-foreground mt-1">
+                  {chain.displayId} · Base Chain
+                </span>
+              </div>
+            ) : (
+              <div className="font-mono text-xs text-muted-foreground text-center my-4">
+                {chain.phase === "initializing" ? "Extracting Hardware DNA…" : 
+                 chain.phase === "scanning" ? "Querying Blockchain…" :
+                 chain.phase === "error" ? `Error: ${chain.error}` : "Processing…"}
+              </div>
+            )}
+
+            {/* Chladni Pattern (smaller) */}
+            <div className="relative my-2">
+              <div className="rounded-xl overflow-hidden" style={{
+                border: "1px solid hsl(var(--bloom-pink) / 0.1)",
+              }}>
+                <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={200} />
+              </div>
+              <div className="absolute bottom-1.5 left-0 right-0 text-center">
+                <span className="glass px-2 py-0.5 rounded font-mono text-[9px] tracking-widest" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
+                  BEHAVIORAL DNA
+                </span>
+              </div>
+            </div>
+
+            {/* Stats */}
+            <div className="flex justify-center gap-6 mb-5 mt-3">
+              {[
+                { label: "Events", value: proof?.events ?? 0, color: "hsl(var(--muted-foreground))" },
+                { label: "Signals", value: proof?.signalCount ?? 0, color: "hsl(var(--bloom-pink))" },
+                { label: "Stability", value: `${Math.min(stableCount, STABILITY_SNAPSHOTS)}/${STABILITY_SNAPSHOTS}`, color: stableCount >= STABILITY_SNAPSHOTS ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink) / 0.7)" },
+                { label: "Time", value: `${Math.floor(proof?.elapsed ?? 0)}s`, color: "hsl(var(--muted-foreground))" },
+              ].map((s, i) => (
+                <div key={i} className="text-center">
+                  <div className="font-mono text-lg font-bold" style={{ color: s.color }}>{s.value}</div>
+                  <div className="font-mono text-[9px] tracking-wider uppercase text-muted-foreground mt-0.5">{s.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Session Mining */}
+            {isRecognized && (
+              <div className="w-full mb-4">
+                <SessionMining
+                  tokens={chain.sessionTokens}
+                  isInteracting={chain.isInteracting}
+                  sessionActive={chain.sessionActive}
+                />
+              </div>
+            )}
+
+            {/* Signal analysis */}
+            <div className="w-full rounded-xl border border-border bg-card/50 p-4">
+              <div className="flex items-center justify-between mb-3">
+                <span className="font-mono text-[11px] font-semibold tracking-wider uppercase" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
+                  Live Signal Analysis
+                </span>
+                <span className="font-mono text-[9px] text-muted-foreground">● CORE · ○ device</span>
+              </div>
+              <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
+            </div>
+
+            {/* Contract info */}
+            <div className="w-full mt-4 rounded-xl border border-border bg-card/30 p-3">
+              <div className="font-mono text-[9px] tracking-wider text-muted-foreground space-y-1">
+                <div className="flex justify-between">
+                  <span>REGISTRY</span>
+                  <span style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>{getRegistryAddress().slice(0, 10)}…{getRegistryAddress().slice(-6)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>NETWORK</span>
+                  <span style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>Base Mainnet</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>DEVICE HASH</span>
+                  <span style={{ color: "hsl(var(--bloom-pink) / 0.6)" }}>{chain.deviceHash ? chain.deviceHash.slice(0, 10) + "…" : "—"}</span>
+                </div>
+              </div>
+            </div>
+
+            <input
+              type="text"
+              placeholder="Type to shape your pattern…"
+              className="w-full max-w-[360px] mt-4 bg-card/30 border border-border rounded-xl text-sm px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/30"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="fixed bottom-0 left-0 right-0 glass border-t border-border py-2.5 text-center font-mono text-[9px] tracking-widest text-muted-foreground">
+        OpenOS v0.1 · Human Identity Protocol · Base Chain · @sebklaey
+      </div>
+    </div>
+  );
+}
+
+/** Chain status badge component */
+function ChainStatusBadge({ phase }: { phase: string }) {
+  const colors: Record<string, { bg: string; border: string; text: string; label: string }> = {
+    initializing: { bg: "hsl(var(--muted))", border: "hsl(var(--border))", text: "hsl(var(--muted-foreground))", label: "INIT" },
+    scanning: { bg: "hsl(var(--bloom-cyan) / 0.08)", border: "hsl(var(--bloom-cyan) / 0.2)", text: "hsl(var(--bloom-cyan))", label: "SCANNING" },
+    unrecognized: { bg: "hsl(var(--bloom-pink) / 0.08)", border: "hsl(var(--bloom-pink) / 0.2)", text: "hsl(var(--bloom-pink))", label: "NEW DEVICE" },
+    "genesis-pending": { bg: "hsl(var(--bloom-pink) / 0.1)", border: "hsl(var(--bloom-pink) / 0.3)", text: "hsl(var(--bloom-pink))", label: "GENESIS…" },
+    "genesis-verified": { bg: "hsl(var(--bloom-cyan) / 0.1)", border: "hsl(var(--bloom-cyan) / 0.3)", text: "hsl(var(--bloom-cyan))", label: "VERIFIED ✦" },
+    anchoring: { bg: "hsl(var(--bloom-cyan) / 0.1)", border: "hsl(var(--bloom-cyan) / 0.3)", text: "hsl(var(--bloom-cyan))", label: "ANCHORING…" },
+    recognized: { bg: "hsl(var(--bloom-cyan) / 0.08)", border: "hsl(var(--bloom-cyan) / 0.2)", text: "hsl(var(--bloom-cyan))", label: "✦ HUMAN" },
+    error: { bg: "hsl(var(--destructive) / 0.08)", border: "hsl(var(--destructive) / 0.2)", text: "hsl(var(--destructive))", label: "ERROR" },
+  };
+
+  const c = colors[phase] || colors.initializing;
+
+  return (
+    <div
+      className="font-mono text-[10px] font-semibold tracking-wider px-3 py-1.5 rounded-full border flex items-center gap-1.5"
+      style={{ background: c.bg, borderColor: c.border, color: c.text }}
+    >
+      <span className="h-1.5 w-1.5 rounded-full" style={{
+        backgroundColor: c.text,
+        animation: phase === "recognized" ? "pulse 2s ease-in-out infinite" : phase === "scanning" ? "pulse 1s ease infinite" : "none",
+      }} />
+      {c.label}
     </div>
   );
 }
