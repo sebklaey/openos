@@ -29,6 +29,18 @@ export default function Index() {
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [postError, setPostError] = useState<string | null>(null);
 
+  // ── Merge chain posts with local optimistic posts ──
+  const mergePosts = useCallback((chainPosts: OnChainPost[]) => {
+    setPosts(prev => {
+      // Keep optimistic posts (blockNumber === 0) that aren't yet on-chain
+      const chainIds = new Set(chainPosts.map(p => p.id));
+      const pendingOptimistic = prev.filter(p => p.blockNumber === 0 && !chainIds.has(p.id));
+      const merged = [...pendingOptimistic, ...chainPosts];
+      merged.sort((a, b) => b.timestamp - a.timestamp);
+      return merged;
+    });
+  }, []);
+
   // ── Load posts from chain ──
   useEffect(() => {
     let cancelled = false;
@@ -36,7 +48,7 @@ export default function Index() {
       try {
         const onChainPosts = await fetchPosts();
         if (!cancelled) {
-          setPosts(onChainPosts);
+          mergePosts(onChainPosts);
           setLoadingFeed(false);
         }
       } catch {
@@ -46,17 +58,16 @@ export default function Index() {
     return () => { cancelled = true; };
   }, []);
 
-  // ── Refresh feed every 15s ──
   // ── Real-time polling every 5s ──
   useEffect(() => {
     const interval = setInterval(async () => {
       try {
         const onChainPosts = await fetchPosts();
-        setPosts(onChainPosts);
+        mergePosts(onChainPosts);
       } catch {}
     }, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [mergePosts]);
 
   // ── Publish post on-chain ──
   const handlePost = useCallback(async () => {
