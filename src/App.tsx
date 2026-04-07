@@ -5,7 +5,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
 import Wallet from "./pages/Wallet.tsx";
-import Pool from "./pages/Pool.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Embed from "./pages/Embed.tsx";
 
