@@ -9,6 +9,7 @@ import SignalGrid from "@/components/SignalGrid";
 import PostCard from "@/components/PostCard";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
 import SessionMining from "@/components/SessionMining";
+import Onboarding, { useOnboarding } from "@/components/Onboarding";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
 import { publishPost, fetchPosts, addOptimisticPost, type OnChainPost, SOCIAL_CONTRACT } from "@/lib/social-contract";
@@ -20,6 +21,8 @@ export default function Index() {
   } = useEdna();
 
   const chain = useBlockchainIdentity();
+  const navigate = useNavigate();
+  const { showOnboarding, completeOnboarding } = useOnboarding();
   const navigate = useNavigate();
   const confidence = proof?.confidence ?? 0;
   const [tab, setTab] = useState<"feed" | "identity">("feed");
