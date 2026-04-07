@@ -97,7 +97,7 @@ export function verifyHumanNoise(durationMs = 3000, threshold = 0.05): Promise<{
       return;
     }
 
-    const handleMotion = (event: DeviceMotionEvent) => {
+    const handleMotion = (event: any) => {
       const acc = event.accelerationIncludingGravity;
       if (!acc) return;
       const { x, y, z } = acc;
