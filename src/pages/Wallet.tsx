@@ -230,11 +230,8 @@ export default function Wallet() {
                     value={sendTo}
                     onChange={e => setSendTo(e.target.value)}
                     placeholder="0x…"
-                    className="w-full bg-background border rounded-lg px-3 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1"
-                    style={{
-                      borderColor: "hsl(var(--border))",
-                      focusRingColor: "hsl(var(--bloom-pink))",
-                    }}
+                    className="w-full bg-background border rounded-lg px-3 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    style={{ borderColor: "hsl(var(--border))" }}
                   />
                 </div>
 
