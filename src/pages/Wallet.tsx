@@ -1,5 +1,5 @@
 /**
- * Wallet Page — E-ME on-chain balance, send tokens, swap, bonding curve chart.
+ * Wallet Page — E-ME on-chain balance, pay (QR), swap, bonding curve chart.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -7,8 +7,10 @@ import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
 import TradingChart from "@/components/TradingChart";
+import { QRCodeSVG } from "qrcode.react";
 
-type WalletTab = "balance" | "send" | "swap" | "chart";
+type WalletTab = "balance" | "pay" | "swap" | "chart";
+type PayMode = "show" | "scan" | "confirm";
 
 export default function Wallet() {
   const chain = useBlockchainIdentity();
@@ -21,11 +23,17 @@ export default function Wallet() {
   const [usdValue, setUsdValue] = useState(0);
   const [registered, setRegistered] = useState(false);
 
-  // Send state
+  // Pay state
+  const [payMode, setPayMode] = useState<PayMode>("show");
   const [sendTo, setSendTo] = useState("");
   const [sendAmount, setSendAmount] = useState("");
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ success: boolean; txHash?: string; error?: string } | null>(null);
+  const [scannedAddress, setScannedAddress] = useState("");
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Swap state
   const [swapAmount, setSwapAmount] = useState("");
@@ -70,6 +78,58 @@ export default function Wallet() {
 
 
 
+  // ── Camera QR scanner ──
+  const stopCamera = useCallback(() => {
+    if (scanIntervalRef.current) {
+      clearInterval(scanIntervalRef.current);
+      scanIntervalRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+  }, []);
+
+  const startCamera = useCallback(async () => {
+    stopCamera();
+    setScannedAddress("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 640 } },
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+
+      // Poll for QR codes using BarcodeDetector (available in Chrome/Edge/Safari)
+      if ("BarcodeDetector" in window) {
+        const detector = new (window as any).BarcodeDetector({ formats: ["qr_code"] });
+        scanIntervalRef.current = setInterval(async () => {
+          if (!videoRef.current || videoRef.current.readyState < 2) return;
+          try {
+            const barcodes = await detector.detect(videoRef.current);
+            for (const barcode of barcodes) {
+              const raw: string = barcode.rawValue || "";
+              // Extract ethereum address from QR (supports "ethereum:0x..." or plain "0x...")
+              const match = raw.match(/(?:ethereum:)?(0x[a-fA-F0-9]{40})/);
+              if (match) {
+                setScannedAddress(match[1]);
+                break;
+              }
+            }
+          } catch {}
+        }, 500);
+      }
+    } catch (err) {
+      console.warn("[Pay] Camera access failed:", err);
+    }
+  }, [stopCamera]);
+
+  // Cleanup camera on unmount or tab change
+  useEffect(() => {
+    return () => stopCamera();
+  }, [stopCamera]);
   const handleSend = useCallback(async () => {
     if (sending || !sendTo || !sendAmount) return;
     setSending(true);
@@ -132,7 +192,7 @@ export default function Wallet() {
 
         {/* Tabs */}
         <div className="mx-auto max-w-xl flex">
-          {(["balance", "send", "swap", "chart"] as const).map(t => (
+          {(["balance", "pay", "swap", "chart"] as const).map(t => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -142,7 +202,7 @@ export default function Wallet() {
                 borderBottomColor: tab === t ? "hsl(var(--bloom-cyan))" : "transparent",
               }}
             >
-              {t === "balance" ? "💰 Balance" : t === "send" ? "↗ Send" : t === "swap" ? "⇄ Swap" : "📈 Chart"}
+              {t === "balance" ? "💰 Balance" : t === "pay" ? "📱 Pay" : t === "swap" ? "⇄ Swap" : "📈 Chart"}
             </button>
           ))}
         </div>
@@ -285,23 +345,161 @@ export default function Wallet() {
           </div>
         )}
 
-        {/* ═══ SEND TAB ═══ */}
-        {tab === "send" && (
+        {/* ═══ PAY TAB ═══ */}
+        {tab === "pay" && (
           <div className="space-y-4">
-            <div
-              className="rounded-2xl border p-5"
-              style={{
-                borderColor: "hsl(var(--bloom-pink) / 0.2)",
-                background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.04), transparent)",
-              }}
-            >
-              <div className="font-mono text-[9px] tracking-[3px] uppercase mb-4" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
-                SEND E-ME TOKENS
-              </div>
+            {/* Mode selector */}
+            <div className="flex gap-2">
+              {(["show", "scan", "confirm"] as const).map(m => (
+                <button
+                  key={m}
+                  onClick={() => {
+                    setPayMode(m);
+                    if (m !== "scan") stopCamera();
+                    if (m === "scan") startCamera();
+                  }}
+                  className="flex-1 py-2 font-mono text-[9px] font-bold tracking-wider rounded-lg border transition-all"
+                  style={{
+                    borderColor: payMode === m ? "hsl(var(--bloom-pink))" : "hsl(var(--border))",
+                    background: payMode === m ? "hsl(var(--bloom-pink) / 0.1)" : "transparent",
+                    color: payMode === m ? "hsl(var(--bloom-pink))" : "hsl(var(--muted-foreground))",
+                  }}
+                >
+                  {m === "show" ? "📲 Mein QR" : m === "scan" ? "📷 Scannen" : "💸 Senden"}
+                </button>
+              ))}
+            </div>
 
-              <div className="space-y-3">
+            {/* SHOW MY QR */}
+            {payMode === "show" && (
+              <div
+                className="rounded-2xl border p-6 text-center space-y-4"
+                style={{
+                  borderColor: "hsl(var(--bloom-pink) / 0.2)",
+                  background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.04), transparent)",
+                }}
+              >
+                <div className="font-mono text-[9px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
+                  ZEIGE DIESEN QR ZUM EMPFANGEN
+                </div>
+
+                {chain.userWalletAddress && (
+                  <div className="flex justify-center">
+                    <div className="bg-white p-4 rounded-2xl shadow-lg">
+                      <QRCodeSVG
+                        value={`ethereum:${chain.userWalletAddress}`}
+                        size={200}
+                        level="H"
+                        bgColor="#ffffff"
+                        fgColor="#0b0d11"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="font-mono text-[10px] break-all select-all rounded-lg px-3 py-2 border" style={{
+                  borderColor: "hsl(var(--bloom-cyan) / 0.15)",
+                  background: "hsl(var(--bloom-cyan) / 0.04)",
+                  color: "hsl(var(--bloom-cyan))",
+                }}>
+                  {chain.userWalletAddress || "—"}
+                </div>
+
+                <button
+                  onClick={() => chain.userWalletAddress && navigator.clipboard.writeText(chain.userWalletAddress)}
+                  className="font-mono text-[9px] font-bold px-4 py-2 rounded-lg border transition-all active:scale-95"
+                  style={{
+                    borderColor: "hsl(var(--bloom-cyan) / 0.3)",
+                    background: "hsl(var(--bloom-cyan) / 0.1)",
+                    color: "hsl(var(--bloom-cyan))",
+                  }}
+                >
+                  📋 ADRESSE KOPIEREN
+                </button>
+              </div>
+            )}
+
+            {/* SCAN QR */}
+            {payMode === "scan" && (
+              <div
+                className="rounded-2xl border p-5 space-y-4"
+                style={{
+                  borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+                  background: "linear-gradient(135deg, hsl(var(--bloom-cyan) / 0.04), transparent)",
+                }}
+              >
+                <div className="font-mono text-[9px] tracking-[3px] uppercase text-center" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
+                  📷 QR-CODE SCANNEN
+                </div>
+
+                <div className="relative rounded-xl overflow-hidden border" style={{ borderColor: "hsl(var(--bloom-cyan) / 0.3)" }}>
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full aspect-square object-cover bg-black"
+                  />
+                  {/* Scan overlay */}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="w-48 h-48 border-2 rounded-2xl" style={{
+                      borderColor: "hsl(var(--bloom-cyan) / 0.6)",
+                      boxShadow: "0 0 20px hsl(var(--bloom-cyan) / 0.2)",
+                    }} />
+                  </div>
+                  <canvas ref={canvasRef} className="hidden" />
+                </div>
+
+                {scannedAddress && (
+                  <div className="space-y-2">
+                    <div className="font-mono text-[9px] tracking-wider uppercase" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
+                      ✓ ADRESSE ERKANNT
+                    </div>
+                    <div className="font-mono text-[10px] break-all rounded-lg px-3 py-2 border" style={{
+                      borderColor: "hsl(var(--bloom-cyan) / 0.3)",
+                      background: "hsl(var(--bloom-cyan) / 0.08)",
+                      color: "hsl(var(--bloom-cyan))",
+                    }}>
+                      {scannedAddress}
+                    </div>
+                    <button
+                      onClick={() => {
+                        setSendTo(scannedAddress);
+                        setPayMode("confirm");
+                        stopCamera();
+                      }}
+                      className="w-full font-mono text-xs font-bold tracking-wider py-3 rounded-lg transition-all"
+                      style={{
+                        background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                        color: "hsl(var(--bloom-dark))",
+                      }}
+                    >
+                      💸 AN DIESE ADRESSE SENDEN
+                    </button>
+                  </div>
+                )}
+
+                <p className="font-mono text-[9px] text-muted-foreground text-center leading-relaxed">
+                  Halte die Kamera auf den QR-Code des Empfängers
+                </p>
+              </div>
+            )}
+
+            {/* CONFIRM & SEND */}
+            {payMode === "confirm" && (
+              <div
+                className="rounded-2xl border p-5 space-y-4"
+                style={{
+                  borderColor: "hsl(var(--bloom-pink) / 0.2)",
+                  background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.04), transparent)",
+                }}
+              >
+                <div className="font-mono text-[9px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
+                  💸 ZAHLUNG BESTÄTIGEN
+                </div>
+
                 <div>
-                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Recipient Address</label>
+                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Empfänger</label>
                   <input
                     type="text"
                     value={sendTo}
@@ -313,7 +511,7 @@ export default function Wallet() {
                 </div>
 
                 <div>
-                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Amount</label>
+                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Betrag</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -336,7 +534,7 @@ export default function Wallet() {
                     </button>
                   </div>
                   <div className="font-mono text-[9px] text-muted-foreground mt-1">
-                    Available: {balanceNum.toFixed(4)} HASH
+                    Verfügbar: {balanceNum.toFixed(4)} HASH
                   </div>
                 </div>
 
@@ -350,10 +548,9 @@ export default function Wallet() {
                       : "hsl(var(--muted))",
                     color: sendTo && sendAmount ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
                     opacity: sendTo && sendAmount && !sending ? 1 : 0.5,
-                    cursor: sendTo && sendAmount && !sending ? "pointer" : "default",
                   }}
                 >
-                  {sending ? "⟳ SENDING…" : "↗ SEND E-ME"}
+                  {sending ? "⟳ SENDE…" : "💸 JETZT SENDEN"}
                 </button>
 
                 {sendResult && (
@@ -367,14 +564,14 @@ export default function Wallet() {
                   >
                     {sendResult.success ? (
                       <>
-                        ✓ Sent successfully!{" "}
+                        ✓ Erfolgreich gesendet!{" "}
                         <a
                           href={`https://basescan.org/tx/${sendResult.txHash}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="underline"
                         >
-                          View TX ↗
+                          TX anzeigen ↗
                         </a>
                       </>
                     ) : (
@@ -383,7 +580,7 @@ export default function Wallet() {
                   </div>
                 )}
               </div>
-            </div>
+            )}
           </div>
         )}
 
