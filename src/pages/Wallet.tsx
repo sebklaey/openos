@@ -21,7 +21,6 @@ export default function Wallet() {
 
   const [tab, setTab] = useState<WalletTab>(prefillTo ? "pay" : "balance");
   const [balance, setBalance] = useState("0.0");
-  const [balance, setBalance] = useState("0.0");
   const [priceUsd, setPriceUsd] = useState(0);
   const [usdValue, setUsdValue] = useState(0);
   const [registered, setRegistered] = useState(false);
