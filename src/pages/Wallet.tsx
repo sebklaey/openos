@@ -1,14 +1,15 @@
 /**
- * Wallet Page — E-ME on-chain balance, send tokens, swap to USD, bonding curve chart.
+ * Wallet Page — E-ME on-chain balance, send tokens, swap to USD, onramp, bonding curve chart.
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
+import { USDC_RECEIVER, WEB4_USD_CONTRACT, getWeb4UsdBalance, checkUsdcPayment, creditWeb4Usd, getWeb4Stats } from "@/lib/web4-usd";
 import TradingChart from "@/components/TradingChart";
 
-type WalletTab = "balance" | "send" | "swap" | "chart";
+type WalletTab = "balance" | "send" | "onramp" | "swap" | "chart";
 
 export default function Wallet() {
   const chain = useBlockchainIdentity();
@@ -30,6 +31,15 @@ export default function Wallet() {
   // Swap state
   const [swapAmount, setSwapAmount] = useState("");
   const [swapEstimate, setSwapEstimate] = useState<{ pricePerToken: number; totalUsd: number; priceEth: number } | null>(null);
+
+  // Onramp state
+  const [onrampAmount, setOnrampAmount] = useState("10");
+  const [web4Balance, setWeb4Balance] = useState("0.0");
+  const [onrampStatus, setOnrampStatus] = useState<"idle" | "waiting" | "detected" | "crediting" | "done" | "error">("idle");
+  const [onrampTx, setOnrampTx] = useState<string | null>(null);
+  const [onrampError, setOnrampError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const balanceNum = parseFloat(balance) || 0;
 
