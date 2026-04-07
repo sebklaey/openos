@@ -86,7 +86,7 @@ export default function Index() {
     } finally {
       setIsPosting(false);
     }
-  }, [compose, isRecognized, isPosting, chain.displayId, chain.userWalletAddress, confidence]);
+  }, [compose, chain.phase, isPosting, chain.displayId, chain.userWalletAddress, confidence]);
 
   const isRecognized = chain.phase === "recognized";
   const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
