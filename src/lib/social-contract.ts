@@ -124,9 +124,39 @@ export async function publishPost(
 
 // ── Read: Fetch all posts from chain events ──
 
-// Cache for decoded posts
-let _postCache: OnChainPost[] = [];
-let _lastBlock = 0;
+// ── Persistent cache via localStorage ──
+
+const CACHE_KEY = "openos_social_posts";
+const CACHE_BLOCK_KEY = "openos_social_lastblock";
+
+function loadCachedPosts(): OnChainPost[] {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+function saveCachedPosts(posts: OnChainPost[]) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(posts));
+  } catch {}
+}
+
+function loadLastBlock(): number {
+  try {
+    const v = localStorage.getItem(CACHE_BLOCK_KEY);
+    return v ? parseInt(v, 10) : 0;
+  } catch { return 0; }
+}
+
+function saveLastBlock(block: number) {
+  try {
+    localStorage.setItem(CACHE_BLOCK_KEY, String(block));
+  } catch {}
+}
+
+let _postCache: OnChainPost[] = loadCachedPosts();
+let _lastBlock = loadLastBlock();
 
 export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
   try {
@@ -179,6 +209,7 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
     }
 
     _lastBlock = currentBlock;
+    saveLastBlock(_lastBlock);
 
     const existing = new Set(_postCache.map(p => p.id));
     for (const p of newPosts) {
@@ -193,13 +224,22 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
       _postCache = _postCache.slice(0, maxPosts);
     }
 
+    saveCachedPosts(_postCache);
+
     return _postCache;
   } catch (err) {
     console.warn("[Social] Fetch posts failed:", err);
     rotateProvider();
-    // Return existing cache — never wipe posts on error
     return _postCache;
   }
+}
+
+/**
+ * Add a post directly to local cache (optimistic insert)
+ */
+export function addOptimisticPost(post: OnChainPost) {
+  _postCache = [post, ..._postCache];
+  saveCachedPosts(_postCache);
 }
 
 /**
@@ -208,6 +248,10 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
 export function clearPostCache() {
   _postCache = [];
   _lastBlock = 0;
+  try {
+    localStorage.removeItem(CACHE_KEY);
+    localStorage.removeItem(CACHE_BLOCK_KEY);
+  } catch {}
 }
 
 /**
