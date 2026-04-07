@@ -165,9 +165,9 @@ export default function Wallet() {
             {/* Market info */}
             <div className="grid grid-cols-3 gap-2">
               {[
-                { label: "Price", value: `$${(priceNum * 3200).toFixed(4)}`, color: "hsl(var(--bloom-cyan))" },
-                { label: "Supply", value: supplyNum > 1000 ? `${(supplyNum / 1000).toFixed(1)}K` : supplyNum.toFixed(0), color: "hsl(var(--bloom-pink))" },
-                { label: "Mkt Cap", value: `$${marketCap > 1000 ? `${(marketCap / 1000).toFixed(1)}K` : marketCap.toFixed(0)}`, color: "hsl(var(--bloom-gold))" },
+                { label: "Price", value: `$${priceNum.toFixed(6)}`, color: "hsl(var(--bloom-cyan))" },
+                { label: "Balance", value: `${balanceNum.toFixed(2)} E-ME`, color: "hsl(var(--bloom-pink))" },
+                { label: "Status", value: registered ? "REGISTERED" : "PENDING", color: "hsl(var(--bloom-gold))" },
               ].map(s => (
                 <div key={s.label} className="rounded-xl border p-3 text-center" style={{ borderColor: "hsl(var(--border))" }}>
                   <div className="font-mono text-[9px] tracking-wider text-muted-foreground mb-1">{s.label.toUpperCase()}</div>
@@ -435,10 +435,10 @@ export default function Wallet() {
             {/* Market stats below chart */}
             <div className="grid grid-cols-2 gap-2">
               {[
-                { label: "Token Price (ETH)", value: `${priceNum.toFixed(6)} ETH`, color: "hsl(var(--bloom-cyan))" },
-                { label: "Token Price (USD)", value: `$${(priceNum * 3200).toFixed(4)}`, color: "hsl(var(--bloom-gold))" },
-                { label: "Total Supply", value: `${supplyNum.toFixed(2)} HASH`, color: "hsl(var(--bloom-pink))" },
-                { label: "Market Cap", value: `$${marketCap > 1000 ? `${(marketCap / 1000).toFixed(1)}K` : marketCap.toFixed(0)}`, color: "hsl(var(--bloom-cyan))" },
+                { label: "Token Price (ETH)", value: `${price} ETH`, color: "hsl(var(--bloom-cyan))" },
+                { label: "Token Price (USD)", value: `$${priceNum.toFixed(6)}`, color: "hsl(var(--bloom-gold))" },
+                { label: "Your Balance", value: `${balanceNum.toFixed(2)} E-ME`, color: "hsl(var(--bloom-pink))" },
+                { label: "Your Value (USD)", value: `$${usdValue.toFixed(4)}`, color: "hsl(var(--bloom-cyan))" },
               ].map(s => (
                 <div key={s.label} className="rounded-xl border p-3" style={{ borderColor: "hsl(var(--border))" }}>
                   <div className="font-mono text-[9px] text-muted-foreground mb-1">{s.label}</div>
