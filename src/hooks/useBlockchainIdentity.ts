@@ -128,25 +128,31 @@ export function useBlockchainIdentity() {
     return () => { cancelled = true; };
   }, []);
 
-  // ── Session mining (interaction-based) ──
+  // ── Session mining (background-capable) ──
+  // Mining continues even when the app is in the background/hidden.
+  // Uses accelerometer + gyroscope sensors that work outside the app (PWA).
   useEffect(() => {
     if (state.phase !== "recognized" || !state.sessionActive) return;
 
+    // Background mining: always mine at base rate, boost when interacting
     miningInterval.current = setInterval(() => {
       const idle = Date.now() - lastInteraction.current;
-      const isActive = idle < 10000;
+      const isForeground = !document.hidden;
+      // Active = foreground interaction OR background with recent sensor data
+      const isActive = idle < 30000; // 30s tolerance for background sensor events
       
-      // Calculate interaction score (0-100) based on recent activity
+      // Base mining rate even in background, boosted when actively interacting
+      const mineRate = isActive ? 0.001 : 0.0003; // background still mines at 30% rate
+      
       const score = Math.min(100, Math.round((interactionEvents.current / 5) * 100));
       
       setState(s => ({
         ...s,
-        sessionTokens: isActive ? s.sessionTokens + 0.001 : s.sessionTokens,
-        isInteracting: isActive,
+        sessionTokens: s.sessionTokens + mineRate,
+        isInteracting: isActive && isForeground,
         interactionScore: isActive ? Math.max(s.interactionScore, score) : Math.max(0, s.interactionScore - 1),
       }));
 
-      // Decay event counter slowly
       if (interactionEvents.current > 0) {
         interactionEvents.current = Math.max(0, interactionEvents.current - 0.1);
       }
@@ -157,7 +163,7 @@ export function useBlockchainIdentity() {
     };
   }, [state.phase, state.sessionActive]);
 
-  // ── Track user interaction events ──
+  // ── Track user interaction events (foreground) ──
   useEffect(() => {
     const handler = () => {
       lastInteraction.current = Date.now();
@@ -167,6 +173,56 @@ export function useBlockchainIdentity() {
     events.forEach(e => window.addEventListener(e, handler, { passive: true }));
     return () => events.forEach(e => window.removeEventListener(e, handler));
   }, []);
+
+  // ── Background sensor mining (accelerometer/gyroscope outside app) ──
+  useEffect(() => {
+    if (state.phase !== "recognized") return;
+
+    let sensorCleanups: (() => void)[] = [];
+
+    // Use Generic Sensor API for background-capable motion detection
+    try {
+      if ("Accelerometer" in window) {
+        const accel = new (window as any).Accelerometer({ frequency: 2 });
+        accel.addEventListener("reading", () => {
+          lastInteraction.current = Date.now();
+          interactionEvents.current = Math.min(10, interactionEvents.current + 0.5);
+        });
+        accel.start();
+        sensorCleanups.push(() => accel.stop());
+      }
+    } catch {}
+
+    try {
+      if ("Gyroscope" in window) {
+        const gyro = new (window as any).Gyroscope({ frequency: 2 });
+        gyro.addEventListener("reading", () => {
+          lastInteraction.current = Date.now();
+          interactionEvents.current = Math.min(10, interactionEvents.current + 0.3);
+        });
+        gyro.start();
+        sensorCleanups.push(() => gyro.stop());
+      }
+    } catch {}
+
+    // Fallback: DeviceMotion (works on most mobile browsers)
+    const motionHandler = (e: DeviceMotionEvent) => {
+      const acc = e.accelerationIncludingGravity;
+      if (!acc) return;
+      const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+      // Only count if there's actual movement (not just gravity ~9.8)
+      if (Math.abs(mag - 9.8) > 0.3) {
+        lastInteraction.current = Date.now();
+        interactionEvents.current = Math.min(10, interactionEvents.current + 0.3);
+      }
+    };
+    window.addEventListener("devicemotion", motionHandler, { passive: true } as any);
+
+    return () => {
+      sensorCleanups.forEach(fn => fn());
+      window.removeEventListener("devicemotion", motionHandler);
+    };
+  }, [state.phase]);
 
   // ── Refresh on-chain balance periodically ──
   useEffect(() => {
