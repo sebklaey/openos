@@ -49,6 +49,19 @@ export default function Index() {
           </div>
           <div className="flex items-center gap-2">
             {isRecognized && (
+              <button
+                onClick={() => navigate("/wallet")}
+                className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border transition-colors hover:opacity-80"
+                style={{
+                  background: "hsl(var(--bloom-gold) / 0.08)",
+                  borderColor: "hsl(var(--bloom-gold) / 0.2)",
+                  color: "hsl(var(--bloom-gold))",
+                }}
+              >
+                💰 Wallet
+              </button>
+            )}
+            {isRecognized && (
               <div
                 className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border"
                 style={{
