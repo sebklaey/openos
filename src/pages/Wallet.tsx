@@ -6,10 +6,9 @@ import { useNavigate } from "react-router-dom";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
-import { USDC_RECEIVER, WEB4_USD_CONTRACT, getWeb4UsdBalance, checkUsdcPayment, creditWeb4Usd, getWeb4Stats } from "@/lib/web4-usd";
 import TradingChart from "@/components/TradingChart";
 
-type WalletTab = "balance" | "send" | "onramp" | "swap" | "chart";
+type WalletTab = "balance" | "send" | "swap" | "chart";
 
 export default function Wallet() {
   const chain = useBlockchainIdentity();
@@ -32,14 +31,6 @@ export default function Wallet() {
   const [swapAmount, setSwapAmount] = useState("");
   const [swapEstimate, setSwapEstimate] = useState<{ pricePerToken: number; totalUsd: number; priceEth: number } | null>(null);
 
-  // Onramp state
-  const [onrampAmount, setOnrampAmount] = useState("10");
-  const [web4Balance, setWeb4Balance] = useState("0.0");
-  const [onrampStatus, setOnrampStatus] = useState<"idle" | "waiting" | "detected" | "crediting" | "done" | "error">("idle");
-  const [onrampTx, setOnrampTx] = useState<string | null>(null);
-  const [onrampError, setOnrampError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const balanceNum = parseFloat(balance) || 0;
 
@@ -89,48 +80,6 @@ export default function Wallet() {
     return () => clearInterval(iv);
   }, [chain.userWalletAddress]);
 
-  // Onramp: poll for USDC payment
-  const startOnrampWatch = useCallback(() => {
-    if (!chain.userWalletAddress) return;
-    const amt = parseFloat(onrampAmount);
-    if (!amt || amt <= 0) return;
-
-    setOnrampStatus("waiting");
-    setOnrampError(null);
-    setOnrampTx(null);
-
-    // Poll every 8s for USDC transfer
-    pollRef.current = setInterval(async () => {
-      const result = await checkUsdcPayment(chain.userWalletAddress, amt, 500);
-      if (result.found) {
-        if (pollRef.current) clearInterval(pollRef.current);
-        setOnrampStatus("detected");
-
-        // Auto-credit Web4 USD
-        setOnrampStatus("crediting");
-        const credit = await creditWeb4Usd(
-          chain.userWalletAddress,
-          result.amount || amt,
-          chain.identityHash || "0x0000000000000000000000000000000000000000000000000000000000000000"
-        );
-
-        if (credit.success) {
-          setOnrampStatus("done");
-          setOnrampTx(credit.txHash || null);
-          const newBal = await getWeb4UsdBalance(chain.userWalletAddress);
-          setWeb4Balance(newBal);
-        } else {
-          setOnrampStatus("error");
-          setOnrampError(credit.error || "Credit failed");
-        }
-      }
-    }, 8000);
-  }, [chain.userWalletAddress, chain.identityHash, onrampAmount]);
-
-  // Cleanup poll on unmount
-  useEffect(() => {
-    return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, []);
 
   const handleSend = useCallback(async () => {
     if (sending || !sendTo || !sendAmount) return;
@@ -204,7 +153,7 @@ export default function Wallet() {
                 borderBottomColor: tab === t ? "hsl(var(--bloom-cyan))" : "transparent",
               }}
             >
-              {t === "balance" ? "💰 Balance" : t === "send" ? "↗ Send" : t === "onramp" ? "💵 Onramp" : t === "swap" ? "⇄ Swap" : "📈 Chart"}
+              {t === "balance" ? "💰 Balance" : t === "send" ? "↗ Send" : t === "swap" ? "⇄ Swap" : "📈 Chart"}
             </button>
           ))}
         </div>
