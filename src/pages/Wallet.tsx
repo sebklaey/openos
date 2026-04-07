@@ -77,6 +77,61 @@ export default function Wallet() {
     getUsdEstimate(amt).then(setSwapEstimate);
   }, [swapAmount]);
 
+  // Fetch Web4 USD balance
+  useEffect(() => {
+    if (!chain.userWalletAddress) return;
+    const fetch = async () => {
+      const bal = await getWeb4UsdBalance(chain.userWalletAddress);
+      setWeb4Balance(bal);
+    };
+    fetch();
+    const iv = setInterval(fetch, 20000);
+    return () => clearInterval(iv);
+  }, [chain.userWalletAddress]);
+
+  // Onramp: poll for USDC payment
+  const startOnrampWatch = useCallback(() => {
+    if (!chain.userWalletAddress) return;
+    const amt = parseFloat(onrampAmount);
+    if (!amt || amt <= 0) return;
+
+    setOnrampStatus("waiting");
+    setOnrampError(null);
+    setOnrampTx(null);
+
+    // Poll every 8s for USDC transfer
+    pollRef.current = setInterval(async () => {
+      const result = await checkUsdcPayment(chain.userWalletAddress, amt, 200);
+      if (result.found) {
+        if (pollRef.current) clearInterval(pollRef.current);
+        setOnrampStatus("detected");
+
+        // Auto-credit Web4 USD
+        setOnrampStatus("crediting");
+        const credit = await creditWeb4Usd(
+          chain.userWalletAddress,
+          result.amount || amt,
+          chain.identityHash || "0x0000000000000000000000000000000000000000000000000000000000000000"
+        );
+
+        if (credit.success) {
+          setOnrampStatus("done");
+          setOnrampTx(credit.txHash || null);
+          const newBal = await getWeb4UsdBalance(chain.userWalletAddress);
+          setWeb4Balance(newBal);
+        } else {
+          setOnrampStatus("error");
+          setOnrampError(credit.error || "Credit failed");
+        }
+      }
+    }, 8000);
+  }, [chain.userWalletAddress, chain.identityHash, onrampAmount]);
+
+  // Cleanup poll on unmount
+  useEffect(() => {
+    return () => { if (pollRef.current) clearInterval(pollRef.current); };
+  }, []);
+
   const handleSend = useCallback(async () => {
     if (sending || !sendTo || !sendAmount) return;
     setSending(true);
