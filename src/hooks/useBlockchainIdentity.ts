@@ -1,5 +1,6 @@
 /**
- * useBlockchainIdentity — React hook for on-chain identity + mining.
+ * useBlockchainIdentity — React hook for on-chain identity + background mining.
+ * Supports accelerometer/gyroscope sensors for mining outside the app.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { recognizeDevice, anchorHuman, hashId, shortHash, ethers } from "@/lib/blockchain";
