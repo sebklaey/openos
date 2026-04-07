@@ -64,19 +64,6 @@ export default function Wallet() {
     return () => clearInterval(interval);
   }, [chain.userWalletAddress]);
 
-  // Fetch activity
-  useEffect(() => {
-    if (!chain.userWalletAddress) return;
-    setActivityLoading(true);
-    getUserActivity(chain.userWalletAddress).then(txs => {
-      setActivity(txs);
-      setActivityLoading(false);
-    });
-    const interval = setInterval(() => {
-      getUserActivity(chain.userWalletAddress).then(setActivity);
-    }, 30000);
-    return () => clearInterval(interval);
-  }, [chain.userWalletAddress]);
 
 
 
