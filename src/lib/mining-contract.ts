@@ -5,7 +5,7 @@
  */
 import { ethers } from "ethers";
 
-export const MINING_CONTRACT_ADDRESS = "0x71C41756bAAc794529E3f2590C5E15D7D7E2AEeE";
+export const MINING_CONTRACT_ADDRESS = "0xBa19d16913fe5162B07829F15C7bd3424524Bc9A";
 
 // The contract's SYSTEM_AUTHORITY (required for systemMint)
 const SYSTEM_AUTHORITY_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
