@@ -124,9 +124,39 @@ export async function publishPost(
 
 // ── Read: Fetch all posts from chain events ──
 
-// Cache for decoded posts
-let _postCache: OnChainPost[] = [];
-let _lastBlock = 0;
+// ── Persistent cache via localStorage ──
+
+const CACHE_KEY = "openos_social_posts";
+const CACHE_BLOCK_KEY = "openos_social_lastblock";
+
+function loadCachedPosts(): OnChainPost[] {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+function saveCachedPosts(posts: OnChainPost[]) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(posts));
+  } catch {}
+}
+
+function loadLastBlock(): number {
+  try {
+    const v = localStorage.getItem(CACHE_BLOCK_KEY);
+    return v ? parseInt(v, 10) : 0;
+  } catch { return 0; }
+}
+
+function saveLastBlock(block: number) {
+  try {
+    localStorage.setItem(CACHE_BLOCK_KEY, String(block));
+  } catch {}
+}
+
+let _postCache: OnChainPost[] = loadCachedPosts();
+let _lastBlock = loadLastBlock();
 
 export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
   try {
