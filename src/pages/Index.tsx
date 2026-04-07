@@ -456,7 +456,8 @@ export default function Index() {
               <div className="font-mono text-xs text-muted-foreground text-center my-4">
                 {chain.phase === "initializing" ? "Extracting Hardware DNA…" : 
                  chain.phase === "scanning" ? "Querying Blockchain…" :
-                 chain.phase === "error" ? `Error: ${chain.error}` : "Processing…"}
+                 chain.phase === "error" && chain.error !== "SYSTEM_WALLET_NEEDS_GAS" ? `Error: ${chain.error}` : 
+                 chain.phase === "error" ? null : "Processing…"}
               </div>
             )}
 
