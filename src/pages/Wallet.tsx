@@ -170,17 +170,17 @@ export default function Wallet() {
               E-ME Wallet
             </div>
           </div>
-          <div className="flex items-center gap-2">
+           <div className="flex items-center gap-2">
             <button
-              onClick={() => navigate("/pool")}
+              onClick={() => navigate("/embed")}
               className="font-mono text-[9px] font-bold px-2 py-1 rounded-lg border transition-all hover:opacity-80"
               style={{
-                borderColor: "hsl(var(--bloom-pink) / 0.3)",
-                color: "hsl(var(--bloom-pink))",
-                background: "hsl(var(--bloom-pink) / 0.08)",
+                borderColor: "hsl(var(--bloom-gold) / 0.3)",
+                color: "hsl(var(--bloom-gold))",
+                background: "hsl(var(--bloom-gold) / 0.08)",
               }}
             >
-              🌊 Pool
+              🔌 Embed
             </button>
             <button
               onClick={() => navigate("/embed")}
@@ -372,7 +372,7 @@ export default function Wallet() {
 
               {activity.length === 0 && !activityLoading && (
                 <div className="font-mono text-[10px] text-muted-foreground text-center py-4">
-                  Keine Transaktionen gefunden
+                  No transactions found
                 </div>
               )}
 
@@ -399,7 +399,7 @@ export default function Wallet() {
                           : tx.type === "send" ? "hsl(var(--bloom-pink))"
                           : "hsl(var(--foreground))",
                       }}>
-                        {tx.type === "mint" ? "Mining Reward" : tx.type === "send" ? "Gesendet" : tx.type === "receive" ? "Empfangen" : "Transaktion"}
+                        {tx.type === "mint" ? "Mining Reward" : tx.type === "send" ? "Sent" : tx.type === "receive" ? "Received" : "Transaction"}
                       </div>
                       <div className="font-mono text-[9px] text-muted-foreground truncate">
                         {tx.type === "mint" ? "Crystallization" : shortenAddress(tx.counterparty)}
@@ -444,7 +444,7 @@ export default function Wallet() {
                     color: payMode === m ? "hsl(var(--bloom-pink))" : "hsl(var(--muted-foreground))",
                   }}
                 >
-                  {m === "show" ? "📲 Mein QR" : m === "scan" ? "📷 Scannen" : "💸 Senden"}
+                  {m === "show" ? "📲 My QR" : m === "scan" ? "📷 Scan" : "💸 Send"}
                 </button>
               ))}
             </div>
@@ -459,7 +459,7 @@ export default function Wallet() {
                 }}
               >
                 <div className="font-mono text-[9px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
-                  ZEIGE DIESEN QR ZUM EMPFANGEN
+                  SHOW THIS QR TO RECEIVE
                 </div>
 
                 {chain.userWalletAddress && (
@@ -493,7 +493,7 @@ export default function Wallet() {
                     color: "hsl(var(--bloom-cyan))",
                   }}
                 >
-                  📋 ADRESSE KOPIEREN
+                  📋 COPY ADDRESS
                 </button>
               </div>
             )}
@@ -508,7 +508,7 @@ export default function Wallet() {
                 }}
               >
                 <div className="font-mono text-[9px] tracking-[3px] uppercase text-center" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
-                  📷 QR-CODE SCANNEN
+                  📷 SCAN QR CODE
                 </div>
 
                 <div className="relative rounded-xl overflow-hidden border" style={{ borderColor: "hsl(var(--bloom-cyan) / 0.3)" }}>
@@ -532,7 +532,7 @@ export default function Wallet() {
                 {scannedAddress && (
                   <div className="space-y-2">
                     <div className="font-mono text-[9px] tracking-wider uppercase" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
-                      ✓ ADRESSE ERKANNT
+                      ✓ ADDRESS DETECTED
                     </div>
                     <div className="font-mono text-[10px] break-all rounded-lg px-3 py-2 border" style={{
                       borderColor: "hsl(var(--bloom-cyan) / 0.3)",
@@ -553,13 +553,13 @@ export default function Wallet() {
                         color: "hsl(var(--bloom-dark))",
                       }}
                     >
-                      💸 AN DIESE ADRESSE SENDEN
+                      💸 SEND TO THIS ADDRESS
                     </button>
                   </div>
                 )}
 
                 <p className="font-mono text-[9px] text-muted-foreground text-center leading-relaxed">
-                  Halte die Kamera auf den QR-Code des Empfängers
+                  Point the camera at the recipient's QR code
                 </p>
               </div>
             )}
@@ -574,11 +574,11 @@ export default function Wallet() {
                 }}
               >
                 <div className="font-mono text-[9px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
-                  💸 ZAHLUNG BESTÄTIGEN
+                  💸 CONFIRM PAYMENT
                 </div>
 
                 <div>
-                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Empfänger</label>
+                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Recipient</label>
                   <input
                     type="text"
                     value={sendTo}
@@ -590,7 +590,7 @@ export default function Wallet() {
                 </div>
 
                 <div>
-                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Betrag</label>
+                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Amount</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -613,7 +613,7 @@ export default function Wallet() {
                     </button>
                   </div>
                   <div className="font-mono text-[9px] text-muted-foreground mt-1">
-                    Verfügbar: {balanceNum.toFixed(4)} HASH
+                    Available: {balanceNum.toFixed(4)} HASH
                   </div>
                 </div>
 
@@ -629,7 +629,7 @@ export default function Wallet() {
                     opacity: sendTo && sendAmount && !sending ? 1 : 0.5,
                   }}
                 >
-                  {sending ? "⟳ SENDE…" : "💸 JETZT SENDEN"}
+                  {sending ? "⟳ SENDING…" : "💸 SEND NOW"}
                 </button>
 
                 {sendResult && (
@@ -643,14 +643,14 @@ export default function Wallet() {
                   >
                     {sendResult.success ? (
                       <>
-                        ✓ Erfolgreich gesendet!{" "}
+                        ✓ Successfully sent!{" "}
                         <a
                           href={`https://basescan.org/tx/${sendResult.txHash}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="underline"
                         >
-                          TX anzeigen ↗
+                          View TX ↗
                         </a>
                       </>
                     ) : (

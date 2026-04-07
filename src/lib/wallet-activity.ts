@@ -168,8 +168,8 @@ export function formatTimestamp(ts: number): string {
   if (!ts) return "—";
   const now = Math.floor(Date.now() / 1000);
   const diff = now - ts;
-  if (diff < 60) return "gerade eben";
-  if (diff < 3600) return `vor ${Math.floor(diff / 60)}m`;
-  if (diff < 86400) return `vor ${Math.floor(diff / 3600)}h`;
-  return `vor ${Math.floor(diff / 86400)}d`;
+  if (diff < 60) return "just now";
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
 }
