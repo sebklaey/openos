@@ -122,6 +122,7 @@ export default function Index() {
 
   return (
     <div className="min-h-screen bg-background">
+      {showOnboarding && <Onboarding onComplete={completeOnboarding} />}
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border glass">
         <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
