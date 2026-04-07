@@ -24,6 +24,69 @@ export default function Index() {
   const confidence = proof?.confidence ?? 0;
   const [tab, setTab] = useState<"feed" | "identity">("feed");
   const [compose, setCompose] = useState("");
+  const [posts, setPosts] = useState<OnChainPost[]>([]);
+  const [isPosting, setIsPosting] = useState(false);
+  const [loadingFeed, setLoadingFeed] = useState(true);
+  const [postError, setPostError] = useState<string | null>(null);
+
+  // ── Load posts from chain ──
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const onChainPosts = await fetchPosts();
+        if (!cancelled) {
+          setPosts(onChainPosts);
+          setLoadingFeed(false);
+        }
+      } catch {
+        if (!cancelled) setLoadingFeed(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  // ── Refresh feed every 15s ──
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const onChainPosts = await fetchPosts();
+        setPosts(onChainPosts);
+      } catch {}
+    }, 15000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // ── Publish post on-chain ──
+  const handlePost = useCallback(async () => {
+    if (!compose.trim() || !isRecognized || isPosting) return;
+    setIsPosting(true);
+    setPostError(null);
+
+    try {
+      const result = await publishPost(
+        chain.displayId,
+        chain.userWalletAddress,
+        compose.trim(),
+        confidence
+      );
+
+      if (result.success) {
+        setCompose("");
+        // Refresh feed after short delay for chain propagation
+        setTimeout(async () => {
+          const updated = await fetchPosts();
+          setPosts(updated);
+        }, 3000);
+      } else {
+        setPostError(result.error || "Post failed");
+      }
+    } catch (err: any) {
+      setPostError(err.message || "Post failed");
+    } finally {
+      setIsPosting(false);
+    }
+  }, [compose, isRecognized, isPosting, chain.displayId, chain.userWalletAddress, confidence]);
 
   const isRecognized = chain.phase === "recognized";
   const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
