@@ -403,12 +403,20 @@ export default function Index() {
                   <span style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>{getRegistryAddress().slice(0, 10)}…{getRegistryAddress().slice(-6)}</span>
                 </div>
                 <div className="flex justify-between">
+                  <span>MINING</span>
+                  <span style={{ color: "hsl(var(--bloom-pink) / 0.6)" }}>0x71C417…2AEeE</span>
+                </div>
+                <div className="flex justify-between">
                   <span>NETWORK</span>
                   <span style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>Base Mainnet</span>
                 </div>
                 <div className="flex justify-between">
                   <span>DEVICE HASH</span>
                   <span style={{ color: "hsl(var(--bloom-pink) / 0.6)" }}>{chain.deviceHash ? chain.deviceHash.slice(0, 10) + "…" : "—"}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>WALLET</span>
+                  <span style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>{chain.userWalletAddress ? chain.userWalletAddress.slice(0, 10) + "…" : "—"}</span>
                 </div>
               </div>
             </div>
