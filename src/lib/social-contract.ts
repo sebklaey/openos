@@ -209,6 +209,7 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
     }
 
     _lastBlock = currentBlock;
+    saveLastBlock(_lastBlock);
 
     const existing = new Set(_postCache.map(p => p.id));
     for (const p of newPosts) {
@@ -223,13 +224,22 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
       _postCache = _postCache.slice(0, maxPosts);
     }
 
+    saveCachedPosts(_postCache);
+
     return _postCache;
   } catch (err) {
     console.warn("[Social] Fetch posts failed:", err);
     rotateProvider();
-    // Return existing cache — never wipe posts on error
     return _postCache;
   }
+}
+
+/**
+ * Add a post directly to local cache (optimistic insert)
+ */
+export function addOptimisticPost(post: OnChainPost) {
+  _postCache = [post, ..._postCache];
+  saveCachedPosts(_postCache);
 }
 
 /**
@@ -238,6 +248,10 @@ export async function fetchPosts(maxPosts = 50): Promise<OnChainPost[]> {
 export function clearPostCache() {
   _postCache = [];
   _lastBlock = 0;
+  try {
+    localStorage.removeItem(CACHE_KEY);
+    localStorage.removeItem(CACHE_BLOCK_KEY);
+  } catch {}
 }
 
 /**
