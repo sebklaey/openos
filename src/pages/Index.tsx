@@ -218,6 +218,13 @@ export default function Index() {
                   tokens={chain.sessionTokens}
                   isInteracting={chain.isInteracting}
                   sessionActive={chain.sessionActive}
+                  interactionScore={chain.interactionScore}
+                  onChainBalance={chain.onChainBalance}
+                  satoshiMonth={chain.satoshiMonth}
+                  userWalletAddress={chain.userWalletAddress}
+                  isCrystallizing={chain.isCrystallizing}
+                  lastCrystallizeTx={chain.lastCrystallizeTx}
+                  onCrystallize={chain.crystallize}
                 />
               </div>
             )}
@@ -366,6 +373,13 @@ export default function Index() {
                   tokens={chain.sessionTokens}
                   isInteracting={chain.isInteracting}
                   sessionActive={chain.sessionActive}
+                  interactionScore={chain.interactionScore}
+                  onChainBalance={chain.onChainBalance}
+                  satoshiMonth={chain.satoshiMonth}
+                  userWalletAddress={chain.userWalletAddress}
+                  isCrystallizing={chain.isCrystallizing}
+                  lastCrystallizeTx={chain.lastCrystallizeTx}
+                  onCrystallize={chain.crystallize}
                 />
               </div>
             )}
