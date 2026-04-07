@@ -330,6 +330,7 @@ export default function Index() {
                   isCrystallizing={chain.isCrystallizing}
                   lastCrystallizeTx={chain.lastCrystallizeTx}
                   onCrystallize={chain.crystallize}
+                  error={chain.error}
                 />
               </div>
             )}
@@ -504,6 +505,7 @@ export default function Index() {
                   isCrystallizing={chain.isCrystallizing}
                   lastCrystallizeTx={chain.lastCrystallizeTx}
                   onCrystallize={chain.crystallize}
+                  error={chain.error}
                 />
               </div>
             )}
