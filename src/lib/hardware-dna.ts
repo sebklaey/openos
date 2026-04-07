@@ -97,18 +97,18 @@ export function verifyHumanNoise(durationMs = 3000, threshold = 0.05): Promise<{
       return;
     }
 
-    const handleMotion = (event: any) => {
-      const acc = event.accelerationIncludingGravity;
+    const handleMotion = (event: Event) => {
+      const acc = (event as any).accelerationIncludingGravity;
       if (!acc) return;
       const { x, y, z } = acc;
       const magnitude = Math.sqrt((x || 0) ** 2 + (y || 0) ** 2 + (z || 0) ** 2);
       samples.push(magnitude);
     };
 
-    window.addEventListener("devicemotion", handleMotion);
+    (window as any).addEventListener("devicemotion", handleMotion);
 
     setTimeout(() => {
-      window.removeEventListener("devicemotion", handleMotion);
+      (window as any).removeEventListener("devicemotion", handleMotion);
 
       if (samples.length < 10) {
         resolve({ isHuman: false, noiseHash: null, variance: 0 });
