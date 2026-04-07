@@ -43,28 +43,18 @@ export async function transferTokens(
 }
 
 /**
- * Get estimated USD value.
- * ETH price hardcoded approximate — in production use Chainlink oracle.
+ * E-ME is a 1:1 USD stablecoin. 1 Token = $1.
  */
-const ETH_USD = 2100;
-
 export async function getUsdEstimate(emeAmount: number): Promise<{
   pricePerToken: number;
   totalUsd: number;
   priceEth: number;
 }> {
-  try {
-    const priceStr = await getCurrentPrice();
-    const priceEth = parseFloat(priceStr);
-    const priceUsd = priceEth * ETH_USD;
-    return {
-      pricePerToken: priceUsd,
-      totalUsd: priceUsd * emeAmount,
-      priceEth,
-    };
-  } catch {
-    return { pricePerToken: 0, totalUsd: 0, priceEth: 0 };
-  }
+  return {
+    pricePerToken: 1,
+    totalUsd: emeAmount,
+    priceEth: 0,
+  };
 }
 
 /**
