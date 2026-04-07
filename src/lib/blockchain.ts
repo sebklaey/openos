@@ -136,14 +136,28 @@ export async function anchorHuman(
   deviceHash: string
 ): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
-    const contract = getWriteContract();
-    const tx = await contract.anchorHuman(humanId, identityHash, deviceHash);
-    await tx.wait();
+    const wallet = getSystemWallet();
+    const iface = new ethers.utils.Interface(REGISTRY_ABI);
+    const data = iface.encodeFunctionData("anchorHuman", [humanId, identityHash, deviceHash]);
+
+    const tx = await wallet.sendTransaction({
+      to: REGISTRY_ADDRESS,
+      data,
+      gasLimit: 200000,
+      gasPrice: ethers.utils.parseUnits("0.005", "gwei"),
+    });
+    const receipt = await tx.wait();
+
+    if (receipt.status === 0) {
+      return { success: false, error: "Transaction reverted — identity may already exist" };
+    }
+
     setCache({ humanId, identityHash, deviceHash });
     return { success: true, txHash: tx.hash };
   } catch (err: any) {
     console.error("[Blockchain] Anchor failed:", err);
-    return { success: false, error: err.message || "Transaction failed" };
+    const msg = err.reason || err.message || "Transaction failed";
+    return { success: false, error: msg };
   }
 }
 

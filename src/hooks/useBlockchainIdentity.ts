@@ -317,7 +317,7 @@ export function useBlockchainIdentity() {
           lastCrystallizeTx: result.txHash || null,
         }));
       } else {
-        const isGasError = /insufficient funds|gas|fund/i.test(result.error || "");
+        const isGasError = /insufficient funds for/i.test(result.error || "");
         setState(s => ({
           ...s,
           isCrystallizing: false,
@@ -328,7 +328,7 @@ export function useBlockchainIdentity() {
       }
     } catch (err: any) {
       const msg = err.message || "Crystallization failed";
-      const isGasError = /insufficient funds|gas|fund/i.test(msg);
+      const isGasError = /insufficient funds for/i.test(msg);
       setState(s => ({
         ...s,
         isCrystallizing: false,
