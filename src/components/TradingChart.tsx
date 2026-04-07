@@ -3,8 +3,9 @@
  * Data comes from the on-chain reward calculator.
  */
 import { useState, useEffect } from "react";
-import { XAxis, YAxis, Tooltip, ResponsiveContainer, ComposedChart, Line, Area, Bar } from "recharts";
+import { XAxis, YAxis, Tooltip, ResponsiveContainer, ComposedChart, Line, Area } from "recharts";
 import { getPriceHistory } from "@/lib/wallet-actions";
+import { MINING_CONTRACT_ADDRESS } from "@/lib/mining-contract";
 
 interface Props {
   className?: string;
@@ -175,5 +176,3 @@ export default function TradingChart({ className }: Props) {
     </div>
   );
 }
-
-import { MINING_CONTRACT_ADDRESS } from "@/lib/mining-contract";
