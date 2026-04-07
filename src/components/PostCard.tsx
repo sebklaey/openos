@@ -1,4 +1,5 @@
-import { Heart, MessageCircle, Repeat2, ExternalLink } from "lucide-react";
+import { ExternalLink, Send } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import type { OnChainPost } from "@/lib/social-contract";
 import { timeAgo } from "@/lib/social-contract";
 
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export default function PostCard({ post, getClassColor }: Props) {
+  const navigate = useNavigate();
   const classification = post.humanScore >= 0.8 ? "likely_human" :
     post.humanScore >= 0.5 ? "uncertain" : "likely_bot";
   const color = getClassColor(classification);
@@ -15,12 +17,14 @@ export default function PostCard({ post, getClassColor }: Props) {
   return (
     <article className="border-b border-border px-4 py-4 transition-colors hover:bg-secondary/20">
       <div className="flex gap-3">
-        <div
-          className="h-10 w-10 shrink-0 rounded-full border border-border flex items-center justify-center font-mono text-sm font-bold"
+        <button
+          onClick={() => navigate(`/wallet?to=${post.authorAddress}`)}
+          className="h-10 w-10 shrink-0 rounded-full border border-border flex items-center justify-center font-mono text-sm font-bold cursor-pointer transition-transform hover:scale-110 active:scale-95"
           style={{ borderColor: color, color }}
+          title={`Send tokens to ${post.handle}`}
         >
           {post.author?.[2]?.toUpperCase() || "H"}
-        </div>
+        </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-semibold text-sm text-foreground">Human {post.author}</span>
@@ -45,6 +49,18 @@ export default function PostCard({ post, getClassColor }: Props) {
           </div>
           <p className="mt-1.5 text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{post.content}</p>
           <div className="mt-2 flex items-center gap-1.5">
+            <button
+              onClick={() => navigate(`/wallet?to=${post.authorAddress}`)}
+              className="flex items-center gap-1 font-mono text-[9px] px-2 py-0.5 rounded border transition-all hover:opacity-80 active:scale-95 cursor-pointer"
+              style={{
+                borderColor: "hsl(var(--bloom-pink) / 0.25)",
+                background: "hsl(var(--bloom-pink) / 0.08)",
+                color: "hsl(var(--bloom-pink))",
+              }}
+            >
+              <Send size={9} />
+              SEND $
+            </button>
             <span className="font-mono text-[9px] px-1.5 py-0.5 rounded border" style={{
               borderColor: "hsl(var(--bloom-cyan) / 0.15)",
               background: "hsl(var(--bloom-cyan) / 0.05)",
