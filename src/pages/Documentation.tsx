@@ -245,15 +245,35 @@ export default function Documentation() {
           {/* ─── 8. ENTERPRISE ─── */}
           <Section num="8" title="Enterprise API">
             <P>
-              Businesses can purchase API access to the identity verification engine. Three subscription tiers are available with integrated payment processing.
+              Businesses can purchase API access to the identity verification engine. Three subscription tiers with USD pricing and integrated payment processing:
             </P>
             <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-              <li><strong>Starter</strong> — For small projects and testing (10,000 verifications/mo)</li>
-              <li><strong>Business</strong> — For production applications (100,000 verifications/mo)</li>
-              <li><strong>Enterprise</strong> — Unlimited verifications, custom integration</li>
+              <li><strong>Starter</strong> — $99/mo · 10,000 verifications/mo</li>
+              <li><strong>Business</strong> — $799/mo · 100,000 verifications/mo</li>
+              <li><strong>Enterprise</strong> — Custom pricing · Unlimited verifications</li>
             </ul>
+
+            <SubSection title="Verifiable API Billing (GaslessText)">
+              <P>
+                Every API call is cryptographically hashed via the <strong>GaslessText contract</strong> (keccak256 + SHA-512 CNSA 2.0). 
+                Each request generates a unique integrity envelope containing the caller address, endpoint, timestamp, and parameters — 
+                stored in an immutable hash chain.
+              </P>
+              <P>
+                This provides <strong>exact, verifiable proof</strong> that an API call was made. Both the customer and OpenOS can independently 
+                verify any billing dispute by comparing the hash chain. No call can be fabricated or omitted — 
+                the cryptographic chain guarantees precise usage-based billing down to every single request.
+              </P>
+              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+                <li>Each API call → keccak256 hash + SHA-512 CNSA 2.0 integrity envelope</li>
+                <li>Hash chain links every call to the previous one (tamper-proof)</li>
+                <li>Billing proof is verifiable by both parties — no trust required</li>
+                <li>Response includes <code className="text-xs bg-secondary px-1 rounded">proof_hash</code> for client-side verification</li>
+              </ul>
+            </SubSection>
+
             <P>
-              Payment is handled securely through the integrated payment system. API keys are cryptographically signed and tamper-proof.
+              Payment is handled securely through integrated Paddle checkout. API keys are cryptographically signed and tamper-proof.
             </P>
           </Section>
 
