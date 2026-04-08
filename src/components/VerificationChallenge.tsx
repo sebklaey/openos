@@ -9,6 +9,9 @@ import BilliardBall from "./BilliardBall";
 interface Props {
   ednaInstance: EDNAInstance | null;
   onVerified: () => void;
+  /** If true, this device is already registered — failure means "wrong person" */
+  isRegisteredDevice?: boolean;
+  displayId?: string;
 }
 
 const TOTAL_ROUNDS = 7;
@@ -34,7 +37,7 @@ interface RoundResult {
   similarity: number;
 }
 
-export default function VerificationChallenge({ ednaInstance, onVerified }: Props) {
+export default function VerificationChallenge({ ednaInstance, onVerified, isRegisteredDevice, displayId }: Props) {
   const [rounds, setRounds] = useState<RoundResult[]>(
     Array.from({ length: TOTAL_ROUNDS }, () => ({ status: "pending", samples: [], similarity: 0 }))
   );
@@ -159,9 +162,10 @@ export default function VerificationChallenge({ ednaInstance, onVerified }: Prop
         {/* Description */}
         {!isRunning && !verified && !failed && (
           <p className="font-mono text-[11px] text-muted-foreground mb-4 leading-relaxed">
-            Your behavioral pattern must be verified across {TOTAL_ROUNDS} rounds.
-            {REQUIRED_MATCHES} of {TOTAL_ROUNDS} must match at 100%.
-            Swipe the ball across the screen during each round.
+            {isRegisteredDevice
+              ? <>This device is linked to <span style={{ color: "hsl(var(--bloom-cyan))" }}>{displayId}</span>. Verify your identity across {TOTAL_ROUNDS} rounds. {REQUIRED_MATCHES} of {TOTAL_ROUNDS} must match. Swipe the ball during each round.</>
+              : <>Your behavioral pattern must be verified across {TOTAL_ROUNDS} rounds. {REQUIRED_MATCHES} of {TOTAL_ROUNDS} must match at 100%. Swipe the ball across the screen during each round.</>
+            }
           </p>
         )}
 
@@ -267,12 +271,30 @@ export default function VerificationChallenge({ ednaInstance, onVerified }: Prop
         {/* Failed state */}
         {failed && (
           <div className="text-center py-2">
-            <p className="font-mono text-xs mb-2" style={{ color: "hsl(var(--destructive))" }}>
-              Pattern inconsistent — only {matchCount}/{REQUIRED_MATCHES} rounds matched.
-            </p>
-            <p className="font-mono text-[9px] text-muted-foreground mb-3">
-              Your behavioral pattern wasn't consistent enough. Try again.
-            </p>
+            {isRegisteredDevice ? (
+              <>
+                <div className="text-2xl mb-2">🔒</div>
+                <p className="font-mono text-xs font-semibold mb-2" style={{ color: "hsl(var(--destructive))" }}>
+                  Device Locked to Another Identity
+                </p>
+                <p className="font-mono text-[10px] text-muted-foreground mb-1 leading-relaxed">
+                  This device is registered to <span style={{ color: "hsl(var(--bloom-cyan))" }}>{displayId}</span>.
+                  Only that person can access this identity.
+                </p>
+                <p className="font-mono text-[9px] text-muted-foreground">
+                  {matchCount}/{REQUIRED_MATCHES} rounds matched — pattern inconsistent.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="font-mono text-xs mb-2" style={{ color: "hsl(var(--destructive))" }}>
+                  Pattern inconsistent — only {matchCount}/{REQUIRED_MATCHES} rounds matched.
+                </p>
+                <p className="font-mono text-[9px] text-muted-foreground mb-3">
+                  Your behavioral pattern wasn't consistent enough. Try again.
+                </p>
+              </>
+            )}
           </div>
         )}
 
