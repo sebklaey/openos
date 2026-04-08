@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Building2, Rocket, Crown, Star, Key, FileText, ChevronRight, Users, Server, Clock } from "lucide-react";
+import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Building2, Rocket, Key, FileText, ChevronRight, Users, Server, Clock } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
@@ -525,7 +525,7 @@ export default function Enterprise() {
                       if (priceId) {
                         openCheckout({ priceId });
                       } else {
-                        document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                        window.location.href = "mailto:sebklay@me.com?subject=OpenOS%20Enterprise%20Inquiry";
                       }
                     }}
                     className="w-full py-2.5 rounded-xl font-mono text-[11px] font-bold tracking-wider transition-all hover:scale-[1.02] disabled:opacity-50"
@@ -539,7 +539,7 @@ export default function Enterprise() {
                       boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : isEnterprise ? "0 0 20px hsl(var(--bloom-cyan) / 0.2)" : "none",
                     }}
                   >
-                    {isEnterprise ? "Contact Sales →" : `Prepay ${billing === "annual" ? "12 Months" : "1 Month"} →`}
+                    {isEnterprise ? "Contact · sebklay@me.com →" : `Prepay ${billing === "annual" ? "12 Months" : "1 Month"} →`}
                   </button>
                 </div>
               );
