@@ -54,6 +54,7 @@ function rotateProvider(): void {
   _providerIndex = (_providerIndex + 1) % RPC_URLS.length;
   _provider = new ethers.providers.JsonRpcProvider(RPC_URLS[_providerIndex]);
   _readContract = null;
+  _writeContract = null;
 }
 
 function getReadContract(): ethers.Contract {
