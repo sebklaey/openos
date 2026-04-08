@@ -295,14 +295,14 @@ export default function Enterprise() {
                   ))}
                 </ul>
 
-                <button className="w-full py-3 rounded-xl font-mono text-xs font-bold tracking-wider transition-all hover:scale-[1.02]" style={{
+                <button onClick={() => navigate("/enterprise/account")} className="w-full py-3 rounded-xl font-mono text-xs font-bold tracking-wider transition-all hover:scale-[1.02]" style={{
                   background: plan.highlight
                     ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))"
                     : "hsl(var(--secondary))",
                   color: plan.highlight ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
                   boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : "none",
                 }}>
-                  {plan.hashMonthly ? "Request API Key" : "Contact Sales"}
+                  {plan.hashMonthly ? "Get API Key →" : "Contact Sales"}
                 </button>
               </div>
             ))}
