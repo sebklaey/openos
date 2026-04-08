@@ -132,7 +132,7 @@ export default function Documentation() {
               <li><strong>On-Chain Social Feed</strong> — Post messages permanently stored on the blockchain</li>
               <li><strong>Peer-to-Peer Payments</strong> — Send E-ME tokens to other users by username or address</li>
               <li><strong>Post-Quantum Security</strong> — All data protected by NSA CNSA 2.0 standard cryptography</li>
-              <li><strong>Cross-Device Recognition</strong> — The system recognizes you across different devices</li>
+              
             </ul>
             <P>
               Everything runs entirely in the browser. <strong>No data ever leaves the device</strong> except for read-only blockchain queries and the one-time identity anchoring transaction.
