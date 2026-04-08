@@ -700,14 +700,14 @@ export default function Wallet() {
 
                 <button
                   onClick={handleSend}
-                  disabled={sending || !sendTo || !sendAmount}
+                  disabled={sending || !resolvedAddress || !sendAmount || !!resolveError}
                   className="w-full font-mono text-xs font-bold tracking-wider py-3 rounded-lg transition-all"
                   style={{
-                    background: sendTo && sendAmount && !sending
+                    background: resolvedAddress && sendAmount && !sending
                       ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))"
                       : "hsl(var(--muted))",
-                    color: sendTo && sendAmount ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
-                    opacity: sendTo && sendAmount && !sending ? 1 : 0.5,
+                    color: resolvedAddress && sendAmount ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
+                    opacity: resolvedAddress && sendAmount && !sending ? 1 : 0.5,
                   }}
                 >
                   {sending ? "⟳ SENDING…" : "💸 SEND NOW"}
