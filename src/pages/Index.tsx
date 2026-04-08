@@ -246,9 +246,14 @@ export default function Index() {
 
               {chain.txHash && (
                 <div className="mt-3 pt-3 border-t border-border/50">
-                  <span className="font-mono text-[9px] text-muted-foreground">
-                    Signature: {chain.txHash.slice(0, 16)}…{chain.txHash.slice(-6)}
-                  </span>
+                  <a
+                    href={`https://basescan.org/tx/${chain.txHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-[9px] text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    TX: {chain.txHash.slice(0, 16)}… ↗
+                  </a>
                 </div>
               )}
             </div>
