@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Building2, Rocket, Crown, Star, Key, FileText, ChevronRight, Users, Server, Clock } from "lucide-react";
+import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Building2, Rocket, Key, FileText, ChevronRight, Users, Server, Clock } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
@@ -35,10 +35,9 @@ const plans: Plan[] = [
     annualPriceId: "starter_annual",
     features: [
       "7-Round Identity Verification API",
-      "REST & WebSocket Endpoints",
+      "REST Endpoints",
       "Sandbox Environment",
       "Community Support",
-      "99.5% Uptime SLA",
       "Basic Analytics Dashboard",
     ],
     highlight: false,
@@ -59,90 +58,36 @@ const plans: Plan[] = [
       "Everything in Starter",
       "Behavioral Pattern Analytics",
       "Webhook Integrations",
-      "Priority Support (< 4h)",
-      "99.9% Uptime SLA",
-      "Custom Branding / White-Label",
-      "Multi-Region Deployment",
+      "Priority Email Support",
+      "Custom Branding",
     ],
     highlight: true,
     icon: Building2,
     scale: "10–200 employees",
   },
   {
-    name: "Enterprise Growth",
-    tier: "GROWTH",
-    desc: "For large organizations",
-    verifications: "500,000",
-    monthlyPrice: "$3,999",
-    annualPrice: "$3,199",
-    annualTotal: "$38,388",
-    monthlyPriceId: "enterprise_growth_monthly",
-    annualPriceId: "enterprise_growth_annual",
+    name: "Enterprise",
+    tier: "ENTERPRISE",
+    desc: "For larger organizations",
+    verifications: "Unlimited",
+    monthlyPrice: "",
+    annualPrice: "Custom",
+    annualTotal: "Custom pricing",
+    monthlyPriceId: null,
+    annualPriceId: null,
     features: [
       "Everything in Business",
-      "Dedicated Infrastructure",
-      "SOC 2 & GDPR Compliance",
-      "Dedicated Account Manager",
-      "99.95% Uptime SLA",
+      "Unlimited Verifications",
       "Custom API Rate Limits",
-      "12/5 Enterprise Support",
-      "Audit Logging & Reports",
+      "Dedicated Account Manager",
+      "Custom Integration Support",
+      "SLA Agreement",
     ],
     highlight: false,
     icon: Shield,
-    scale: "200–5,000 employees",
-  },
-  {
-    name: "Enterprise Scale",
-    tier: "SCALE",
-    desc: "For global corporations",
-    verifications: "5,000,000",
-    monthlyPrice: "$15,999",
-    annualPrice: "$12,799",
-    annualTotal: "$153,588",
-    monthlyPriceId: "enterprise_scale_monthly",
-    annualPriceId: "enterprise_scale_annual",
-    features: [
-      "Everything in Growth",
-      "Multi-Cluster Deployment",
-      "On-Premise / Hybrid Cloud",
-      "Custom SLA (up to 99.99%)",
-      "24/7 Enterprise Support",
-      "Geo-Redundant Architecture",
-      "Dedicated Security Team",
-      "Custom Integration Support",
-    ],
-    highlight: false,
-    icon: Crown,
-    scale: "5,000–50,000 employees",
-  },
-  {
-    name: "Enterprise Unlimited",
-    tier: "UNLIMITED",
-    desc: "For mega-scale platforms — Google, Meta, X class",
-    verifications: "Unlimited",
-    monthlyPrice: "$79,999",
-    annualPrice: "$63,999",
-    annualTotal: "$767,988",
-    monthlyPriceId: "enterprise_unlimited_monthly",
-    annualPriceId: "enterprise_unlimited_annual",
-    features: [
-      "Everything in Scale",
-      "Unlimited Verifications",
-      "Dedicated Private Cluster",
-      "Full On-Premise Deployment",
-      "99.999% Uptime SLA",
-      "Custom API / Protocol Design",
-      "Executive Success Manager",
-      "Platform-Wide Standard Integration",
-      "Compliance: SOC 2, ISO 27001, GDPR, HIPAA",
-    ],
-    highlight: false,
-    icon: Star,
-    scale: "50,000+ employees",
+    scale: "200+ employees",
   },
 ];
-
 const codeExample = `// OpenOS Identity Verification API
 const response = await fetch(
   "https://api.openos.id/v1/verify",
@@ -191,12 +136,6 @@ const useCases = [
   { icon: BarChart3, title: "Continuous Authentication", desc: "Ongoing session verification instead of one-time login checks." },
 ];
 
-const megaScaleExamples = [
-  { company: "Social Platforms", users: "3B+ users", example: "Verify every account as human — eliminate bot armies at scale" },
-  { company: "Search & Ad Networks", users: "5B+ queries/day", example: "Ensure ad impressions come from real humans — not click farms" },
-  { company: "E-Commerce Giants", users: "500M+ customers", example: "Standard API integration for fraud-free onboarding globally" },
-  { company: "Financial Networks", users: "200M+ accounts", example: "Behavioral KYC at scale — no document uploads, instant verification" },
-];
 
 const onboardingSteps = [
   {
@@ -306,8 +245,8 @@ export default function Enterprise() {
               <span style={{ color: "hsl(var(--bloom-pink))" }}>For Every Scale</span>
             </h1>
             <p className="text-lg lg:text-xl mb-4 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
-              From startups to platforms with billions of users — the world's first behavioral identity protocol. 
-              7-round verification with 100% accuracy.
+               The world's first behavioral identity protocol. 
+               7-round verification powered by E-DNA biometrics.
             </p>
             <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
               All plans are prepaid — 20% below market rate. No recurring billing. No cancellation hassle.
@@ -367,31 +306,6 @@ export default function Enterprise() {
         </div>
       </section>
 
-      {/* Mega-Scale Section */}
-      <section className="py-16 border-y" style={{ borderColor: "hsl(var(--border))" }}>
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-              Built for Platforms at Any Scale
-            </h2>
-            <p className="font-mono text-sm text-muted-foreground max-w-2xl mx-auto">
-              When Meta implements human verification as standard for 3B+ users, the API must handle it. We're ready.
-            </p>
-          </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {megaScaleExamples.map((ex) => (
-              <div key={ex.company} className="rounded-xl border p-5" style={{
-                background: "hsl(var(--card))",
-                borderColor: "hsl(var(--bloom-cyan) / 0.15)",
-              }}>
-                <div className="font-orbitron text-xs font-bold mb-1" style={{ color: "hsl(var(--bloom-pink))" }}>{ex.company}</div>
-                <div className="font-mono text-[10px] mb-3" style={{ color: "hsl(var(--bloom-cyan))" }}>{ex.users}</div>
-                <p className="font-mono text-[10px] text-muted-foreground leading-relaxed">{ex.example}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* Enterprise Onboarding */}
       <section id="onboarding" className="py-20">
@@ -525,17 +439,17 @@ export default function Enterprise() {
           </div>
 
           {/* Plan Cards */}
-          <div className="grid lg:grid-cols-5 md:grid-cols-2 gap-4">
+          <div className="grid lg:grid-cols-3 md:grid-cols-2 gap-4">
             {plans.map((plan) => {
               const price = billing === "monthly" ? plan.monthlyPrice : plan.annualPrice;
               const priceId = billing === "monthly" ? plan.monthlyPriceId : plan.annualPriceId;
-              const isUnlimited = plan.tier === "UNLIMITED";
+              const isEnterprise = plan.tier === "ENTERPRISE";
 
               return (
                 <div key={plan.name} className="relative rounded-2xl border p-5 flex flex-col transition-all hover:scale-[1.01]" style={{
-                  background: plan.highlight ? "hsl(var(--card))" : isUnlimited ? "hsl(var(--card))" : "hsl(var(--background))",
-                  borderColor: plan.highlight ? "hsl(var(--bloom-pink) / 0.4)" : isUnlimited ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
-                  boxShadow: plan.highlight ? "0 0 40px hsl(var(--bloom-pink) / 0.1)" : isUnlimited ? "0 0 40px hsl(var(--bloom-cyan) / 0.1)" : "none",
+                  background: plan.highlight ? "hsl(var(--card))" : isEnterprise ? "hsl(var(--card))" : "hsl(var(--background))",
+                  borderColor: plan.highlight ? "hsl(var(--bloom-pink) / 0.4)" : isEnterprise ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
+                  boxShadow: plan.highlight ? "0 0 40px hsl(var(--bloom-pink) / 0.1)" : isEnterprise ? "0 0 40px hsl(var(--bloom-cyan) / 0.1)" : "none",
                 }}>
                   {plan.highlight && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full font-mono text-[9px] font-bold tracking-widest uppercase" style={{
@@ -545,7 +459,7 @@ export default function Enterprise() {
                       Popular
                     </div>
                   )}
-                  {isUnlimited && (
+                  {isEnterprise && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full font-mono text-[9px] font-bold tracking-widest uppercase" style={{
                       background: "hsl(var(--bloom-cyan))",
                       color: "hsl(var(--bloom-dark))",
@@ -555,7 +469,7 @@ export default function Enterprise() {
                   )}
 
                   <div className="flex items-center gap-2 mb-2">
-                    <plan.icon className="w-4 h-4" style={{ color: isUnlimited ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))" }} />
+                    <plan.icon className="w-4 h-4" style={{ color: isEnterprise ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))" }} />
                     <span className="font-mono text-[9px] font-bold tracking-widest" style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>
                       {plan.tier}
                     </span>
@@ -611,21 +525,21 @@ export default function Enterprise() {
                       if (priceId) {
                         openCheckout({ priceId });
                       } else {
-                        document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                        window.location.href = "mailto:sebklay@me.com?subject=OpenOS%20Enterprise%20Inquiry";
                       }
                     }}
                     className="w-full py-2.5 rounded-xl font-mono text-[11px] font-bold tracking-wider transition-all hover:scale-[1.02] disabled:opacity-50"
                     style={{
                       background: plan.highlight
                         ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))"
-                        : isUnlimited
+                        : isEnterprise
                           ? "linear-gradient(135deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-cyan) / 0.7))"
                           : "hsl(var(--secondary))",
-                      color: plan.highlight || isUnlimited ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
-                      boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : isUnlimited ? "0 0 20px hsl(var(--bloom-cyan) / 0.2)" : "none",
+                      color: plan.highlight || isEnterprise ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
+                      boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : isEnterprise ? "0 0 20px hsl(var(--bloom-cyan) / 0.2)" : "none",
                     }}
                   >
-                    {isUnlimited ? "Contact Sales →" : `Prepay ${billing === "annual" ? "12 Months" : "1 Month"} →`}
+                    {isEnterprise ? "Contact · sebklay@me.com →" : `Prepay ${billing === "annual" ? "12 Months" : "1 Month"} →`}
                   </button>
                 </div>
               );
