@@ -14,6 +14,9 @@ export default function IdentityBanner({ identityState, userName, matchScore, ma
   const isNew = identityState === "new";
   const accentColor = isNew ? "hsl(45, 90%, 55%)" : "hsl(142, 70%, 55%)";
 
+  // Derive a short anonymous hash from the userName
+  const anonHash = userName ? userName.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase() : "UNKNOWN";
+
   return (
     <div
       className="mb-4 rounded-2xl overflow-hidden animate-in slide-in-from-top-4 fade-in duration-700"
@@ -33,36 +36,32 @@ export default function IdentityBanner({ identityState, userName, matchScore, ma
           <span className="font-mono text-[9px] tracking-[4px] uppercase" style={{ color: isNew ? "hsl(30, 30%, 65%)" : "hsl(142, 70%, 55%)" }}>
             {isNew ? "IDENTITY CRYSTALLIZED" : "IDENTITY RECOGNIZED"}
           </span>
-          {matchType === "cross-device" && (
-            <span className="font-mono text-[8px] px-1.5 py-0.5 rounded border" style={{ borderColor: "hsla(210, 70%, 65%, 0.2)", background: "hsla(210, 70%, 65%, 0.12)", color: "hsl(210, 70%, 65%)" }}>
-              CROSS-DEVICE
-            </span>
-          )}
         </div>
 
         {isNew ? (
           <>
-            <p className="text-xs text-muted-foreground mb-2">Your behavioral DNA has crystallized. Your name:</p>
+            <p className="text-xs text-muted-foreground mb-2">Your behavioral DNA has crystallized.</p>
             <div className="font-mono text-2xl font-extrabold tracking-wider mb-2.5" style={{ color: accentColor, textShadow: `0 0 40px ${accentColor}33` }}>
-              {userName}
+              Identified as Human
+            </div>
+            <div className="font-mono text-[10px] mb-2 text-muted-foreground">
+              Hash: {anonHash}
             </div>
             <p className="font-mono text-[11px] text-muted-foreground leading-relaxed">
-              This name is permanently derived from your behavioral pattern.
+              Your identity is derived from your behavioral pattern.
               <br />It cannot be forged. It cannot be copied. It is you.
             </p>
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground mb-1.5">Hello:</p>
             <div className="font-mono text-3xl font-extrabold tracking-wider mb-2" style={{ color: accentColor, textShadow: `0 0 40px ${accentColor}33` }}>
-              {userName}
+              Identified as Human
             </div>
             <p className="text-base font-semibold italic mb-1.5" style={{ color: accentColor }}>
               I know you.
             </p>
             <p className="font-mono text-[11px] text-muted-foreground">
-              Behavioral Match: {Math.round(matchScore * 100)}% similarity
-              {matchType === "cross-device" ? " — recognized across devices" : ""}
+              Behavioral Match: {Math.round(matchScore * 100)}% similarity · Hash: {anonHash}
             </p>
           </>
         )}
