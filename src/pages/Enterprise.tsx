@@ -276,15 +276,15 @@ export default function Enterprise() {
                 </ul>
 
                 <button
+                  disabled={checkoutLoading}
                   onClick={() => {
-                    if (plan.price === "Custom") {
-                      document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                    if (plan.priceId) {
+                      openCheckout({ priceId: plan.priceId });
                     } else {
-                      // TODO: Paddle checkout integration
-                      alert("Checkout coming soon — products are being set up.");
+                      document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
                     }
                   }}
-                  className="w-full py-3 rounded-xl font-mono text-xs font-bold tracking-wider transition-all hover:scale-[1.02]"
+                  className="w-full py-3 rounded-xl font-mono text-xs font-bold tracking-wider transition-all hover:scale-[1.02] disabled:opacity-50"
                   style={{
                     background: plan.highlight
                       ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))"
