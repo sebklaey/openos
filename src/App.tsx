@@ -9,6 +9,7 @@ import NotFound from "./pages/NotFound.tsx";
 import Embed from "./pages/Embed.tsx";
 import HashChainExplorer from "./pages/HashChainExplorer.tsx";
 import EasterEggs from "./pages/EasterEggs.tsx";
+import Documentation from "./pages/Documentation.tsx";
 import Enterprise from "./pages/Enterprise.tsx";
 import Privacy from "./pages/Privacy.tsx";
 import Terms from "./pages/Terms.tsx";
