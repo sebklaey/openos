@@ -16,6 +16,7 @@ const SYSTEM_AUTHORITY_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85
 const MINING_ABI = [
   "function registry(address) view returns (bytes32 edna, uint256 balance, uint256 lastUpdate, bool registered)",
   "function systemMint(address _user, uint256 _duration, bytes32 _edna) external",
+  "function systemTransfer(address _from, address _to, uint256 _amount) external",
   "function SYSTEM_WALLET() view returns (address)",
   "function GENESIS_EPOCH() view returns (uint256)",
   "function YEAR_DURATION() view returns (uint256)",
