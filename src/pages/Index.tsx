@@ -160,6 +160,12 @@ export default function Index() {
             >
               Enterprise
             </button>
+            <button
+              onClick={() => navigate("/docs")}
+              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
+            >
+              Docs
+            </button>
             {isRecognized && (
               <button
                 onClick={() => navigate("/wallet")}
