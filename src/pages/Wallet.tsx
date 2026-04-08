@@ -62,15 +62,19 @@ export default function Wallet() {
   const [settingUsername, setSettingUsername] = useState(false);
   const isUsernameLocked = !!username;
 
-  // Load stored username on mount
+  // Load stored username on mount & register in registry
   useEffect(() => {
     const stored = localStorage.getItem(USERNAME_STORAGE_KEY);
     const storedHash = localStorage.getItem(USERNAME_HASH_STORAGE_KEY);
     if (stored && storedHash) {
       setUsername(stored);
       setUsernameHash(storedHash);
+      // Ensure registered in registry
+      if (chain.userWalletAddress) {
+        registerUsername(stored, chain.userWalletAddress, chain.displayId || "");
+      }
     }
-  }, []);
+  }, [chain.userWalletAddress, chain.displayId]);
 
   const handleSetUsername = useCallback(async () => {
     const trimmed = usernameInput.trim();
