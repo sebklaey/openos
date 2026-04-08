@@ -14,6 +14,7 @@ import {
   MINING_CONTRACT_ADDRESS,
 } from "@/lib/mining-contract";
 import { logActivity } from "@/lib/activity-logger";
+import { subscribeHashLedgerUpdates } from "@/lib/hash-ledger-sync";
 
 export type ChainPhase = 
   | "initializing" | "scanning" | "unrecognized"
@@ -108,6 +109,20 @@ export function useBlockchainIdentity() {
   const lastInteraction = useRef(Date.now());
   const interactionEvents = useRef(0);
   const sessionStart = useRef(Date.now());
+
+  const refreshLiveBalance = useCallback(async (addresses?: string[]) => {
+    if (!state.userWalletAddress) return;
+
+    const walletAddress = state.userWalletAddress.toLowerCase();
+    if (addresses?.length && !addresses.includes(walletAddress)) return;
+
+    const balance = await getOnChainBalance(state.userWalletAddress);
+    setState(s =>
+      s.userWalletAddress.toLowerCase() === walletAddress
+        ? { ...s, onChainBalance: balance }
+        : s
+    );
+  }, [state.userWalletAddress]);
 
   // ── Auto-recognition on mount ──
   useEffect(() => {
@@ -336,12 +351,19 @@ export function useBlockchainIdentity() {
     if (!state.userWalletAddress || state.phase !== "recognized") return;
     
     const interval = setInterval(async () => {
-      const balance = await getOnChainBalance(state.userWalletAddress);
-      setState(s => ({ ...s, onChainBalance: balance }));
+      await refreshLiveBalance();
     }, 30000); // Every 30s
 
     return () => clearInterval(interval);
-  }, [state.userWalletAddress, state.phase]);
+  }, [state.userWalletAddress, state.phase, refreshLiveBalance]);
+
+  useEffect(() => {
+    if (!state.userWalletAddress || state.phase !== "recognized") return;
+
+    return subscribeHashLedgerUpdates(({ addresses }) => {
+      void refreshLiveBalance(addresses);
+    });
+  }, [state.userWalletAddress, state.phase, refreshLiveBalance]);
 
   // ── Genesis ──
   const startGenesis = useCallback(async () => {
