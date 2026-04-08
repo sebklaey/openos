@@ -1,35 +1,25 @@
 /**
- * HASH Chain — Cryptographic chain of all system wallet transactions.
+ * HASH Chain — All transactions of the system wallet on Base blockchain.
  * 
- * Every transaction the system wallet makes is recorded as a block.
- * Each block's hash includes the previous block's hash, creating an
- * immutable linked chain — the HASH Chain.
- * 
- * Block structure:
- *   index:         Sequential block number
- *   timestamp:     Unix timestamp (ms)
- *   txHash:        On-chain transaction hash (Base)
- *   type:          Transaction type (mint, transfer, anchor, link, post, username-claim)
- *   from:          Sender address or identifier
- *   to:            Recipient address or identifier
- *   data:          Additional data (amount, edna, content hash, etc.)
- *   prevHash:      Hash of the previous block
- *   hash:          SHA-256 hash of this block (includes prevHash)
- * 
- * The genesis block (index 0) has prevHash = "0x0".
+ * The HASH Chain is simply every on-chain transaction made by the system wallet.
+ * Fetched live from Basescan API — no local storage needed.
+ * Every user sees the same chain in real-time.
  */
-import { ethers } from "ethers";
+
+import { SYSTEM_WALLET_ADDRESS } from "./blockchain";
 
 // ── Types ──
 
-export type HashChainTxType = 
+export type HashChainTxType =
   | "genesis"
   | "mint"
   | "transfer"
   | "anchor"
   | "device-link"
   | "post"
-  | "username-claim";
+  | "username-claim"
+  | "contract-call"
+  | "unknown";
 
 export interface HashChainBlock {
   index: number;
@@ -39,190 +29,100 @@ export interface HashChainBlock {
   from: string;
   to: string;
   data: string;
-  prevHash: string;
-  hash: string;
+  blockNumber: number;
+  gasUsed: string;
+  status: "success" | "failed";
 }
 
-// ── Storage ──
+// ── Basescan API ──
 
-const CHAIN_KEY = "hash-chain-blocks";
-const CHAIN_HEAD_KEY = "hash-chain-head";
+const BASESCAN_API = "https://api.basescan.org/api";
 
-function loadChain(): HashChainBlock[] {
-  try {
-    const raw = localStorage.getItem(CHAIN_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
+// Known contract addresses for type classification
+const KNOWN_CONTRACTS: Record<string, HashChainTxType> = {
+  "0xd915c931c9d579e8c0ae45d1dfe8ba4af5a7df86": "anchor",       // Registry
+  "0xa539c11c243fcdf3e80c520f0580936de1e4aae9": "transfer",     // Forwarder
+  "0x71c417562a5a73d52a2aee": "mint",                            // Mining contract
+};
+
+// Method signature prefixes for type detection
+// Method signatures removed — classification done inline in classifyTransaction
+
+function classifyTransaction(tx: any): HashChainTxType {
+  const to = (tx.to || "").toLowerCase();
+  
+  // Check known contracts
+  for (const [addr, type] of Object.entries(KNOWN_CONTRACTS)) {
+    if (to === addr.toLowerCase()) return type;
   }
+  
+  // Check method signatures
+  const input = tx.input || "";
+  if (input === "0x" || input === "" || input === "0x0") return "transfer";
+  
+  const sig = input.slice(0, 10).toLowerCase();
+  if (sig === "0xa9059cbb") return "transfer";
+  if (sig === "0x40c10f19") return "mint";
+  
+  return "contract-call";
 }
 
-function saveChain(chain: HashChainBlock[]) {
-  localStorage.setItem(CHAIN_KEY, JSON.stringify(chain));
-  if (chain.length > 0) {
-    localStorage.setItem(CHAIN_HEAD_KEY, chain[chain.length - 1].hash);
-  }
-}
+// ── Cache (in-memory, shared across all calls) ──
 
-// ── Hashing ──
-
-/** Compute SHA-256 hash of a block's contents (deterministic) */
-async function computeBlockHash(block: Omit<HashChainBlock, "hash">): Promise<string> {
-  const payload = [
-    block.index.toString(),
-    block.timestamp.toString(),
-    block.txHash,
-    block.type,
-    block.from,
-    block.to,
-    block.data,
-    block.prevHash,
-  ].join("|");
-
-  const encoded = new TextEncoder().encode(payload);
-  const buf = await crypto.subtle.digest("SHA-256", encoded);
-  return "0x" + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
-// ── Genesis ──
-
-/** Get or create the genesis block */
-async function ensureGenesis(): Promise<HashChainBlock[]> {
-  const chain = loadChain();
-  if (chain.length > 0) return chain;
-
-  const genesisBlock: Omit<HashChainBlock, "hash"> = {
-    index: 0,
-    timestamp: Date.now(),
-    txHash: "0x0000000000000000000000000000000000000000000000000000000000000000",
-    type: "genesis",
-    from: "HASH-CHAIN",
-    to: "HASH-CHAIN",
-    data: "Genesis Block — HASH Chain initialized",
-    prevHash: "0x0000000000000000000000000000000000000000000000000000000000000000",
-  };
-
-  const hash = await computeBlockHash(genesisBlock);
-  const block: HashChainBlock = { ...genesisBlock, hash };
-  const newChain = [block];
-  saveChain(newChain);
-  console.log("[HASH Chain] Genesis block created:", hash);
-  return newChain;
-}
+let _cachedBlocks: HashChainBlock[] | null = null;
+let _lastFetchTime = 0;
+const CACHE_DURATION = 10000; // 10s cache
 
 // ── Public API ──
 
 /**
- * Record a new transaction in the HASH Chain.
- * Returns the new block with its cryptographic hash.
- */
-export async function recordTransaction(
-  txHash: string,
-  type: HashChainTxType,
-  from: string,
-  to: string,
-  data: string
-): Promise<HashChainBlock> {
-  const chain = await ensureGenesis();
-  const prevBlock = chain[chain.length - 1];
-
-  const newBlock: Omit<HashChainBlock, "hash"> = {
-    index: prevBlock.index + 1,
-    timestamp: Date.now(),
-    txHash,
-    type,
-    from,
-    to,
-    data,
-    prevHash: prevBlock.hash,
-  };
-
-  const hash = await computeBlockHash(newBlock);
-  const block: HashChainBlock = { ...newBlock, hash };
-
-  chain.push(block);
-  saveChain(chain);
-
-  console.log(`[HASH Chain] Block #${block.index} recorded: ${hash.slice(0, 18)}… ← prev: ${prevBlock.hash.slice(0, 18)}…`);
-  return block;
-}
-
-/**
- * Get the full HASH Chain.
+ * Fetch all system wallet transactions from Base blockchain.
+ * Results are cached for 10 seconds to avoid hammering the API.
  */
 export async function getChain(): Promise<HashChainBlock[]> {
-  return await ensureGenesis();
-}
-
-/**
- * Get the latest block (chain head).
- */
-export async function getChainHead(): Promise<HashChainBlock> {
-  const chain = await ensureGenesis();
-  return chain[chain.length - 1];
-}
-
-/**
- * Get chain length (total blocks).
- */
-export async function getChainLength(): Promise<number> {
-  const chain = await ensureGenesis();
-  return chain.length;
-}
-
-/**
- * Verify the integrity of the entire chain.
- * Returns true if all hashes are valid and correctly linked.
- */
-export async function verifyChain(): Promise<{
-  valid: boolean;
-  length: number;
-  brokenAt?: number;
-  error?: string;
-}> {
-  const chain = await ensureGenesis();
-
-  for (let i = 0; i < chain.length; i++) {
-    const block = chain[i];
-
-    // Verify hash
-    const { hash, ...blockData } = block;
-    const computed = await computeBlockHash(blockData);
-    if (computed !== hash) {
-      return {
-        valid: false,
-        length: chain.length,
-        brokenAt: i,
-        error: `Block #${i}: hash mismatch (expected ${computed.slice(0, 18)}, got ${hash.slice(0, 18)})`,
-      };
-    }
-
-    // Verify chain link (except genesis)
-    if (i > 0 && block.prevHash !== chain[i - 1].hash) {
-      return {
-        valid: false,
-        length: chain.length,
-        brokenAt: i,
-        error: `Block #${i}: prevHash does not match block #${i - 1}`,
-      };
-    }
+  const now = Date.now();
+  if (_cachedBlocks && now - _lastFetchTime < CACHE_DURATION) {
+    return _cachedBlocks;
   }
 
-  return { valid: true, length: chain.length };
+  try {
+    const url = `${BASESCAN_API}?module=account&action=txlist&address=${SYSTEM_WALLET_ADDRESS}&startblock=0&endblock=99999999&sort=asc`;
+    const res = await fetch(url);
+    const json = await res.json();
+
+    if (json.status !== "1" || !Array.isArray(json.result)) {
+      console.warn("[HASH Chain] Basescan response:", json.message || "no data");
+      return _cachedBlocks || [];
+    }
+
+    const blocks: HashChainBlock[] = json.result.map((tx: any, i: number) => ({
+      index: i,
+      timestamp: parseInt(tx.timeStamp) * 1000,
+      txHash: tx.hash,
+      type: classifyTransaction(tx),
+      from: tx.from,
+      to: tx.to || "Contract Creation",
+      data: tx.input === "0x" ? "ETH Transfer" : `Method: ${tx.functionName || tx.input?.slice(0, 10) || "unknown"}`,
+      blockNumber: parseInt(tx.blockNumber),
+      gasUsed: tx.gasUsed || "0",
+      status: tx.txreceipt_status === "1" ? "success" : "failed",
+    }));
+
+    _cachedBlocks = blocks;
+    _lastFetchTime = now;
+    console.log(`[HASH Chain] Loaded ${blocks.length} transactions from Base blockchain`);
+    return blocks;
+  } catch (err) {
+    console.error("[HASH Chain] Failed to fetch:", err);
+    return _cachedBlocks || [];
+  }
 }
 
 /**
  * Get chain statistics.
  */
-export async function getChainStats(): Promise<{
-  totalBlocks: number;
-  headHash: string;
-  genesisHash: string;
-  txTypes: Record<string, number>;
-  firstBlock: number;
-  lastBlock: number;
-}> {
-  const chain = await ensureGenesis();
+export async function getChainStats() {
+  const chain = await getChain();
   const txTypes: Record<string, number> = {};
 
   for (const block of chain) {
@@ -231,10 +131,49 @@ export async function getChainStats(): Promise<{
 
   return {
     totalBlocks: chain.length,
-    headHash: chain[chain.length - 1].hash,
-    genesisHash: chain[0].hash,
+    headHash: chain.length > 0 ? chain[chain.length - 1].txHash : "0x0",
+    genesisHash: chain.length > 0 ? chain[0].txHash : "0x0",
     txTypes,
-    firstBlock: chain[0].timestamp,
-    lastBlock: chain[chain.length - 1].timestamp,
+    firstBlock: chain.length > 0 ? chain[0].timestamp : 0,
+    lastBlock: chain.length > 0 ? chain[chain.length - 1].timestamp : 0,
   };
+}
+
+/**
+ * Record a new transaction — now just invalidates cache so next getChain() fetches fresh data.
+ */
+export async function recordTransaction(
+  txHash: string,
+  type: HashChainTxType,
+  from: string,
+  to: string,
+  data: string
+): Promise<HashChainBlock> {
+  // Invalidate cache so the new tx shows up on next fetch
+  _cachedBlocks = null;
+  _lastFetchTime = 0;
+  
+  console.log(`[HASH Chain] Transaction recorded: ${txHash.slice(0, 18)}… (${type})`);
+  
+  // Return a temporary block until the chain refreshes
+  return {
+    index: -1,
+    timestamp: Date.now(),
+    txHash,
+    type,
+    from,
+    to,
+    data,
+    blockNumber: 0,
+    gasUsed: "0",
+    status: "success",
+  };
+}
+
+/**
+ * Force refresh the chain data.
+ */
+export function invalidateCache() {
+  _cachedBlocks = null;
+  _lastFetchTime = 0;
 }
