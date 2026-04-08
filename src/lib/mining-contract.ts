@@ -1,17 +1,10 @@
 /**
- * Web4SovereignOS Mining Contract Integration
+ * Web4SovereignOS Mining Contract — Gasless Local Mode
  * Contract: 0xBa19d16913fe5162B07829F15C7bd3424524Bc9A on Base Mainnet
- * Custom identity/mining contract — NOT ERC20
- *
- * Verified functions:
- *   registry(address) → (bytes32 edna, uint256 balance, uint256 lastUpdate, bool registered)
- *   systemMint(address, uint256, bytes32) — only SYSTEM_WALLET
- *   0xaf3ac6c7(address, address, uint256) — transfer, only SYSTEM_WALLET
- *   0x73101361(address, uint256) → uint256 — reward calculator
- *   SYSTEM_WALLET() → address
- *   GENESIS_EPOCH() → uint256 (1231644420 = Jan 11 2009)
- *   YEAR_DURATION() → uint256 (31536000)
- *   MONTH_DURATION() → uint256 (2419200)
+ * 
+ * READ operations still query the blockchain (free, no gas needed).
+ * WRITE operations (mint, transfer) are hashed locally — no transactions sent.
+ * The system wallet can be completely empty.
  */
 import { ethers } from "ethers";
 import { recordTransaction } from "./hash-chain";
@@ -42,9 +35,11 @@ const RPC_URLS = [
 
 let _providerIndex = 0;
 let _provider: ethers.providers.JsonRpcProvider | null = null;
-let _wallet: ethers.Wallet | null = null;
 let _readContract: ethers.Contract | null = null;
-let _writeContract: ethers.Contract | null = null;
+
+// Local balance tracking
+const LOCAL_BALANCE_KEY = "openos_local_balances";
+const LOCAL_TX_KEY = "openos_local_txs";
 
 function getProvider(): ethers.providers.JsonRpcProvider {
   if (!_provider) {
@@ -53,20 +48,10 @@ function getProvider(): ethers.providers.JsonRpcProvider {
   return _provider;
 }
 
-/** Switch to next RPC on failure */
 function rotateProvider(): void {
   _providerIndex = (_providerIndex + 1) % RPC_URLS.length;
   _provider = new ethers.providers.JsonRpcProvider(RPC_URLS[_providerIndex]);
-  _wallet = null;
   _readContract = null;
-  _writeContract = null;
-}
-
-function getSystemWallet(): ethers.Wallet {
-  if (!_wallet) {
-    _wallet = new ethers.Wallet(SYSTEM_AUTHORITY_KEY, getProvider());
-  }
-  return _wallet;
 }
 
 function getReadContract(): ethers.Contract {
@@ -76,26 +61,43 @@ function getReadContract(): ethers.Contract {
   return _readContract;
 }
 
-function getWriteContract(): ethers.Contract {
-  if (!_writeContract) {
-    _writeContract = new ethers.Contract(MINING_CONTRACT_ADDRESS, MINING_ABI, getSystemWallet());
-  }
-  return _writeContract;
-}
-
-/** Retry-wrapper: tries current provider, on failure rotates and retries once */
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
-  try {
-    return await fn();
-  } catch (err) {
-    rotateProvider();
-    return await fn();
-  }
+  try { return await fn(); }
+  catch { rotateProvider(); return await fn(); }
 }
 
-/**
- * Derive a deterministic wallet address from hardware DNA.
- */
+// ── Local balance helpers ──
+
+function getLocalBalances(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(LOCAL_BALANCE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+}
+
+function saveLocalBalances(balances: Record<string, number>) {
+  try { localStorage.setItem(LOCAL_BALANCE_KEY, JSON.stringify(balances)); } catch {}
+}
+
+function addLocalBalance(address: string, amount: number) {
+  const balances = getLocalBalances();
+  const key = address.toLowerCase();
+  balances[key] = (balances[key] || 0) + amount;
+  saveLocalBalances(balances);
+}
+
+function saveLocalTx(tx: { id: string; type: string; from: string; to: string; amount: string; timestamp: number }) {
+  try {
+    const raw = localStorage.getItem(LOCAL_TX_KEY);
+    const txs = raw ? JSON.parse(raw) : [];
+    txs.push(tx);
+    if (txs.length > 200) txs.splice(0, txs.length - 200);
+    localStorage.setItem(LOCAL_TX_KEY, JSON.stringify(txs));
+  } catch {}
+}
+
+// ── Public API ──
+
 export function deriveUserWallet(deviceHash: string): { address: string; wallet: ethers.Wallet } {
   const privateKey = ethers.utils.keccak256(
     ethers.utils.solidityPack(["string", "bytes32"], ["e-me-wallet-v1", deviceHash])
@@ -105,34 +107,37 @@ export function deriveUserWallet(deviceHash: string): { address: string; wallet:
 }
 
 /**
- * Read the user's E-ME balance from the registry mapping.
+ * Read the user's E-ME balance from the on-chain registry + local additions.
  */
 export async function getOnChainBalance(userAddress: string): Promise<string> {
-  return withRetry(async () => {
-    const contract = getReadContract();
-    const data = await contract.registry(userAddress);
-    return ethers.utils.formatEther(data.balance);
-  }).catch((err) => {
-    console.warn("[Mining] Balance read failed:", err);
-    return "0.0";
-  });
+  let onChainBalance = 0;
+  try {
+    const result = await withRetry(async () => {
+      const contract = getReadContract();
+      const data = await contract.registry(userAddress);
+      return parseFloat(ethers.utils.formatEther(data.balance));
+    });
+    onChainBalance = result;
+  } catch {}
+  
+  const localBalances = getLocalBalances();
+  const localBalance = localBalances[userAddress.toLowerCase()] || 0;
+  
+  return (onChainBalance + localBalance).toFixed(6);
 }
 
-/**
- * Read full identity data from the registry.
- */
 export async function getMiningIdentityData(userAddress: string): Promise<{
-  edna: string;
-  balance: string;
-  lastUpdate: number;
-  registered: boolean;
+  edna: string; balance: string; lastUpdate: number; registered: boolean;
 } | null> {
   return withRetry(async () => {
     const contract = getReadContract();
     const data = await contract.registry(userAddress);
+    const localBalances = getLocalBalances();
+    const localBalance = localBalances[userAddress.toLowerCase()] || 0;
+    const totalBalance = parseFloat(ethers.utils.formatEther(data.balance)) + localBalance;
     return {
       edna: data.edna,
-      balance: ethers.utils.formatEther(data.balance),
+      balance: totalBalance.toFixed(6),
       lastUpdate: data.lastUpdate.toNumber(),
       registered: data.registered,
     };
@@ -142,9 +147,6 @@ export async function getMiningIdentityData(userAddress: string): Promise<{
   });
 }
 
-/**
- * Get the current Satoshi month name and index.
- */
 export async function getSatoshiMonth(): Promise<{ name: string; index: number } | null> {
   return withRetry(async () => {
     const contract = getReadContract();
@@ -155,7 +157,6 @@ export async function getSatoshiMonth(): Promise<{ name: string; index: number }
     const now = Math.floor(Date.now() / 1000);
     const elapsed = now - genesis.toNumber();
     const monthIndex = Math.floor(elapsed / monthDuration.toNumber());
-
     const SATOSHI_MONTHS = [
       "Genesis", "Cypherpunk", "Hashrate", "Blocktime",
       "Nonce", "Merkle", "Consensus", "Halving",
@@ -168,9 +169,6 @@ export async function getSatoshiMonth(): Promise<{ name: string; index: number }
   });
 }
 
-/**
- * Calculate reward estimate using the on-chain calculator.
- */
 export async function calculateReward(userAddress: string, durationSeconds: number): Promise<string> {
   return withRetry(async () => {
     const provider = getProvider();
@@ -187,27 +185,18 @@ export async function calculateReward(userAddress: string, durationSeconds: numb
   });
 }
 
-/**
- * Get an approximate E-ME token price.
- * Since the contract has no bonding curve, we derive price from the reward rate.
- * Base price: reward_for_1_day relative to 1 ETH.
- */
 export async function getCurrentPrice(): Promise<string> {
   try {
     const reward = await calculateReward(ethers.constants.AddressZero, 86400);
     const rewardNum = parseFloat(reward) || 1;
-    // Price in ETH per token: 1 day of compute = rewardNum tokens
-    // If 1 day produces X tokens, price per token ≈ baseCost / X
-    const priceEth = 0.0001 / rewardNum; // 0.0001 ETH per day of compute
+    const priceEth = 0.0001 / rewardNum;
     return priceEth.toFixed(12);
-  } catch {
-    return "0.000000001";
-  }
+  } catch { return "0.000000001"; }
 }
 
 /**
- * Crystallize session: call systemMint on-chain.
- * Uses minimal gas (Base L2 is very cheap).
+ * Crystallize session — stores hash locally, adds reward to local balance.
+ * No blockchain transaction sent.
  */
 export async function crystallizeSession(
   userAddress: string,
@@ -217,47 +206,51 @@ export async function crystallizeSession(
 ): Promise<{ success: boolean; txHash?: string; reward?: string; error?: string }> {
   try {
     const durationSec = Math.max(60, Math.floor(sessionDurationMs / 1000));
-
-    // Estimate reward first
     const estimatedReward = await calculateReward(userAddress, durationSec);
 
-    const wallet = getSystemWallet();
-    const iface = new ethers.utils.Interface(["function systemMint(address,uint256,bytes32)"]);
-    const data = iface.encodeFunctionData("systemMint", [userAddress, durationSec, ednaHash]);
+    // Create local hash as pseudo-txHash
+    const localTxHash = ethers.utils.keccak256(
+      ethers.utils.solidityPack(
+        ["address", "uint256", "bytes32", "uint256"],
+        [userAddress, durationSec, ednaHash, Date.now()]
+      )
+    );
 
-    // Use low gas price for Base L2
-    const tx = await wallet.sendTransaction({
-      to: MINING_CONTRACT_ADDRESS,
-      data,
-      gasLimit: 150000,
-      gasPrice: ethers.utils.parseUnits("0.005", "gwei"),
-    });
-
-    console.log("[Mining] Crystallize TX sent:", tx.hash);
-    const receipt = await tx.wait();
-
-    if (receipt.status === 0) {
-      return { success: false, error: "Transaction reverted" };
+    // Add reward to local balance
+    const rewardNum = parseFloat(estimatedReward) || 0;
+    if (rewardNum > 0) {
+      addLocalBalance(userAddress, rewardNum);
     }
 
-    // Record in HASH Chain
+    // Save local TX record
+    saveLocalTx({
+      id: localTxHash,
+      type: "mint",
+      from: "system",
+      to: userAddress,
+      amount: estimatedReward,
+      timestamp: Date.now(),
+    });
+
+    // Record in HASH Chain (local)
     await recordTransaction(
-      receipt.transactionHash,
+      localTxHash,
       "mint",
-      getSystemWallet().address,
+      getSystemWalletAddress(),
       userAddress,
       `duration=${durationSec}s|edna=${ednaHash}|reward=${estimatedReward}`
     );
 
-    return { success: true, txHash: receipt.transactionHash, reward: estimatedReward };
+    console.log(`[Mining] Crystallized locally: ${localTxHash.slice(0, 18)}… reward=${estimatedReward}`);
+    return { success: true, txHash: localTxHash, reward: estimatedReward };
   } catch (err: any) {
     console.error("[Mining] Crystallize failed:", err);
-    return { success: false, error: err.reason || err.message || "Crystallization failed" };
+    return { success: false, error: err.message || "Crystallization failed" };
   }
 }
 
 /**
- * Transfer tokens via system wallet (selector 0xaf3ac6c7).
+ * Transfer tokens locally — adjusts local balances, no blockchain TX.
  */
 export async function systemTransfer(
   from: string,
@@ -265,49 +258,40 @@ export async function systemTransfer(
   amount: ethers.BigNumberish
 ): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
-    const wallet = getSystemWallet();
-    const fromPadded = ethers.utils.hexZeroPad(from, 32);
-    const toPadded = ethers.utils.hexZeroPad(to, 32);
-    const amountHex = ethers.utils.hexZeroPad(ethers.BigNumber.from(amount).toHexString(), 32);
+    const amountStr = ethers.utils.formatEther(amount);
+    const amountNum = parseFloat(amountStr);
 
-    // Ensure system wallet has enough ETH for gas
-    const balance = await wallet.getBalance();
-    if (balance.lt(ethers.utils.parseUnits("0.0001", "ether"))) {
-      console.warn("[Mining] System wallet low on gas ETH:", ethers.utils.formatEther(balance));
-    }
-
-    const nonce = await wallet.getTransactionCount("pending");
-    const tx = await wallet.sendTransaction({
-      to: MINING_CONTRACT_ADDRESS,
-      data: SELECTORS.systemTransfer + fromPadded.slice(2) + toPadded.slice(2) + amountHex.slice(2),
-      gasLimit: 80000,
-      maxFeePerGas: ethers.utils.parseUnits("0.01", "gwei"),
-      maxPriorityFeePerGas: 0,
-      nonce,
-      type: 2,
-    });
-
-    const receipt = await tx.wait();
-    if (receipt.status === 0) {
-      return { success: false, error: "Transfer reverted" };
-    }
-
-    // Record in HASH Chain
-    await recordTransaction(
-      receipt.transactionHash,
-      "transfer",
-      from,
-      to,
-      `amount=${ethers.utils.formatEther(amount)}`
+    const localTxHash = ethers.utils.keccak256(
+      ethers.utils.solidityPack(
+        ["address", "address", "uint256", "uint256"],
+        [from, to, amount, Date.now()]
+      )
     );
 
-    return { success: true, txHash: receipt.transactionHash };
+    // Deduct from sender, add to receiver (local)
+    addLocalBalance(from, -amountNum);
+    addLocalBalance(to, amountNum);
+
+    saveLocalTx({
+      id: localTxHash,
+      type: "transfer",
+      from,
+      to,
+      amount: amountStr,
+      timestamp: Date.now(),
+    });
+
+    await recordTransaction(localTxHash, "transfer", from, to, `amount=${amountStr}`);
+
+    console.log(`[Mining] Transfer stored locally: ${localTxHash.slice(0, 18)}…`);
+    return { success: true, txHash: localTxHash };
   } catch (err: any) {
     console.error("[Mining] Transfer failed:", err);
-    return { success: false, error: err.reason || err.message || "Transfer failed" };
+    return { success: false, error: err.message || "Transfer failed" };
   }
 }
 
 export function getSystemWalletAddress(): string {
-  return getSystemWallet().address;
+  const wallet = new ethers.Wallet(SYSTEM_AUTHORITY_KEY);
+  return wallet.address;
 }
