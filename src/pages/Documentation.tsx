@@ -380,7 +380,7 @@ export default function Documentation() {
               </div>
             </SubSection>
             <P className="mt-4">
-              <strong>Contact:</strong> Sebastian Klaey — licensing@edna-protocol.com
+              <strong>Contact:</strong> Sebastian Klaey — sebklay@me.com
             </P>
           </Section>
 
