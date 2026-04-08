@@ -142,6 +142,19 @@
   .light .glass {
     background: hsl(0 0% 100% / 0.85);
   }
+  .light .text-glow-pink,
+  .light .text-glow,
+  .light .text-glow-cyan,
+  .light .text-glow-accent {
+    text-shadow: none;
+  }
+  .light .border-glow,
+  .light .border-glow-cyan {
+    box-shadow: 0 1px 3px hsl(225 15% 50% / 0.1);
+  }
+  .light .scanline {
+    background: none;
+  }
 }
 
 @keyframes pulse {
