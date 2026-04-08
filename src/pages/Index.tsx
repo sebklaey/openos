@@ -19,7 +19,7 @@ import { publishPost, fetchPosts, addOptimisticPost, type OnChainPost, SOCIAL_CO
 export default function Index() {
   const {
     proof, modes, field, getClassColor,
-    phase, requirements, stableCount,
+    phase, requirements, stableCount, ednaInstance,
   } = useEdna();
 
   const chain = useBlockchainIdentity();
