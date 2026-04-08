@@ -8,6 +8,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
 import { registerUsername, resolveUsername, isUsernameLike, hashUsername, isUsernameTakenOnChain, claimUsernameOnChain } from "@/lib/username-registry";
+import { QRCodeSVG } from "qrcode.react";
 
 
 const USERNAME_STORAGE_KEY = "openos-username";
