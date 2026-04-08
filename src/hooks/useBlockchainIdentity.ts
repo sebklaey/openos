@@ -13,6 +13,7 @@ import {
   crystallizeSession,
   MINING_CONTRACT_ADDRESS,
 } from "@/lib/mining-contract";
+import { logActivity } from "@/lib/activity-logger";
 
 export type ChainPhase = 
   | "initializing" | "scanning" | "unrecognized"
