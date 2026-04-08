@@ -97,6 +97,7 @@ export default function Index() {
       );
 
       if (result.success) {
+        log("post_create", { txHash: result.txHash, contentLength: compose.trim().length });
         // Optimistic: show post instantly in feed
         const optimisticPost: OnChainPost = {
           id: result.txHash || `pending-${Date.now()}`,
