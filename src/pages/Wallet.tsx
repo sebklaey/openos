@@ -489,14 +489,9 @@ export default function Wallet() {
                     {sendResult.success ? (
                       <>
                         ✓ Successfully sent!{" "}
-                        <a
-                          href={`https://basescan.org/tx/${sendResult.txHash}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline"
-                        >
-                          View TX ↗
-                        </a>
+                        <span className="font-mono text-[9px] opacity-70">
+                          Hash: {sendResult.txHash?.slice(0, 16)}…
+                        </span>
                       </>
                     ) : (
                       `✗ ${sendResult.error}`
