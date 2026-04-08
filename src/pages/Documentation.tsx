@@ -12,10 +12,10 @@ export default function Documentation() {
       if (!el) { el = document.createElement("meta"); el.setAttribute(name.startsWith("og:") ? "property" : "name", name); document.head.appendChild(el); }
       el.content = content;
     };
-    setMeta("description", "OpenOS: Web4 Human Identity Protocol — passwordless behavioral identity, gasless hash chain, session mining, post-quantum security. Built on Base blockchain by Sebastian Klaey.");
-    setMeta("keywords", "Web4, OpenOS, EDNA, behavioral identity, gasless blockchain, hash chain, session mining, CNSA 2.0, post-quantum cryptography, Base blockchain, human verification, decentralized identity, E-ME token, Sebastian Klaey");
+    setMeta("description", "OpenOS: Web4 Human Identity Protocol — passwordless behavioral identity, post-quantum security. Built on Base blockchain by Sebastian Klaey.");
+    setMeta("keywords", "Web4, OpenOS, EDNA, behavioral identity, CNSA 2.0, post-quantum cryptography, Base blockchain, human verification, decentralized identity, Sebastian Klaey");
     setMeta("og:title", "OpenOS — Web4 Human Identity Protocol Documentation");
-    setMeta("og:description", "The invention of Web4: a gasless, identity-linked blockchain protocol where tokens grow as you use your device.");
+    setMeta("og:description", "The invention of Web4: a passwordless identity protocol where your behavioral fingerprint proves you're human.");
     setMeta("og:type", "article");
 
     const ld = document.createElement("script");
@@ -23,11 +23,11 @@ export default function Documentation() {
     ld.text = JSON.stringify({
       "@context": "https://schema.org", "@type": "TechArticle",
       "headline": "OpenOS — Web4 Human Identity Protocol",
-      "description": "Overview of the Web4 protocol: behavioral identity, gasless hash chains, session mining, post-quantum security",
+      "description": "Overview of the Web4 protocol: behavioral identity, post-quantum security",
       "author": { "@type": "Person", "name": "Sebastian Klaey" },
       "datePublished": "2024-01-01", "dateModified": "2026-04-08",
       "publisher": { "@type": "Organization", "name": "OpenOS Protocol" },
-      "keywords": "Web4, EDNA, behavioral identity, gasless blockchain, CNSA 2.0, Base chain, session mining"
+      "keywords": "Web4, EDNA, behavioral identity, CNSA 2.0, Base chain"
     });
     document.head.appendChild(ld);
     return () => { ld.remove(); };
@@ -54,7 +54,7 @@ export default function Documentation() {
               OpenOS — Web4 Human Identity Protocol
             </h1>
             <p className="text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
-              The invention of <strong className="text-primary">Web4</strong>: a passwordless, gasless blockchain protocol where your behavioral identity creates a hash chain, mines tokens, and grows as you simply use your smartphone.
+              The invention of <strong className="text-primary">Web4</strong>: a passwordless blockchain protocol where your behavioral identity proves you're human — no passwords, no biometrics, no personal data.
             </p>
             <div className="flex justify-center gap-3 text-[9px] font-mono text-muted-foreground">
               <span>Chain: Base</span>
@@ -74,14 +74,10 @@ export default function Documentation() {
               ["3", "EDNA — Behavioral Identity"],
               ["4", "Identity Crystallization"],
               ["5", "Verification & Genesis"],
-              ["6", "Session Mining"],
-              ["7", "The Gasless Hash Chain"],
-              ["8", "E-ME Token"],
-              ["9", "Social Feed"],
-              ["10", "Post-Quantum Security (CNSA 2.0)"],
-              ["11", "Wallet & Payments"],
-              ["12", "Enterprise API"],
-              ["13", "Intellectual Property"],
+              ["6", "Social Feed"],
+              ["7", "Post-Quantum Security (CNSA 2.0)"],
+              ["8", "Enterprise API"],
+              ["9", "Intellectual Property"],
             ].map(([num, label]) => (
               <div key={num} className="flex items-center gap-3 text-sm text-muted-foreground">
                 <span className="font-mono text-[10px] font-bold text-primary/60 w-5">{num}</span>
@@ -96,10 +92,10 @@ export default function Documentation() {
               <strong>Web4</strong> is the next evolution of the internet. While Web3 introduced decentralized ownership through wallets and tokens, it still requires users to manage private keys, pay gas fees, and understand blockchain mechanics. Web4 removes all of this friction entirely.
             </P>
             <P>
-              In Web4, <em>your identity IS your wallet</em>. You don't create an account, connect a wallet, or sign transactions. The system recognizes you by how you behave — your unique human interaction patterns. This behavioral fingerprint is mathematically unique and unforgeable by bots or AI.
+              In Web4, <em>your identity IS your credential</em>. You don't create an account, connect a wallet, or sign transactions. The system recognizes you by how you behave — your unique human interaction patterns. This behavioral fingerprint is mathematically unique and unforgeable by bots or AI.
             </P>
             <P>
-              The core innovation: <strong>a public wallet that operates entirely through gasless cryptographic signatures</strong>. No private key management. No gas fees. No servers. Tokens grow automatically as you use your device. The integrity comes from proprietary cryptographic methods, not blockchain consensus.
+              The core innovation: <strong>a passwordless identity protocol based on behavioral biometrics</strong>. No private key management. No passwords. No servers storing your data. Your identity is proven through mathematics, not credentials.
             </P>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
@@ -115,7 +111,7 @@ export default function Documentation() {
                   <tr className="border-b border-border/30"><td className="py-2">Web1</td><td>None</td><td>Read-only</td><td>Server</td></tr>
                   <tr className="border-b border-border/30"><td className="py-2">Web2</td><td>Username + Password</td><td>Platform-owned</td><td>Corporation</td></tr>
                   <tr className="border-b border-border/30"><td className="py-2">Web3</td><td>Wallet + Private Key</td><td>On-chain</td><td>Smart Contract</td></tr>
-                  <tr><td className="py-2 text-primary font-medium">Web4</td><td className="text-primary">Your Behavior</td><td className="text-primary">Local Hash Chain</td><td className="text-primary">Cryptographic Proof</td></tr>
+                  <tr><td className="py-2 text-primary font-medium">Web4</td><td className="text-primary">Your Behavior</td><td className="text-primary">Local + On-Chain</td><td className="text-primary">Cryptographic Proof</td></tr>
                 </tbody>
               </table>
             </div>
@@ -127,12 +123,9 @@ export default function Documentation() {
             <ul className="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
               <li><strong>Behavioral Identity Verification</strong> — Proves you're human through how you interact, not what you type</li>
               <li><strong>On-Chain Identity Anchoring</strong> — Your identity is permanently registered on the Base blockchain</li>
-              <li><strong>Session Mining</strong> — Earn tokens passively by keeping the app open and using your device</li>
-              <li><strong>Gasless Operations</strong> — All actions (posts, transfers, mining) work without any blockchain gas fees</li>
               <li><strong>On-Chain Social Feed</strong> — Post messages permanently stored on the blockchain</li>
-              <li><strong>Peer-to-Peer Payments</strong> — Send E-ME tokens to other users by username or address</li>
               <li><strong>Post-Quantum Security</strong> — All data protected by NSA CNSA 2.0 standard cryptography</li>
-              
+              <li><strong>Enterprise API</strong> — Identity verification as a service for businesses</li>
             </ul>
             <P>
               Everything runs entirely in the browser. <strong>No data ever leaves the device</strong> except for read-only blockchain queries and the one-time identity anchoring transaction.
@@ -206,7 +199,7 @@ export default function Documentation() {
                 <li>On mobile, biological human presence is verified through device sensor analysis</li>
                 <li>A unique identity hash is computed from multiple proprietary inputs</li>
                 <li>The identity is permanently anchored on the Base blockchain</li>
-                <li>The user is now "recognized" — mining and social features unlock</li>
+                <li>The user is now "recognized" — social features unlock</li>
               </ol>
             </SubSection>
             <SubSection title="On-Chain Anchoring">
@@ -216,68 +209,8 @@ export default function Documentation() {
             </SubSection>
           </Section>
 
-          {/* ─── 6. MINING ─── */}
-          <Section num="6" title="Session Mining">
-            <P>
-              Session mining is the core token generation mechanism. Tokens are mined passively as the user keeps the app open and interacts with their device. <strong>The app must remain open</strong> — mining continues even when the user switches to other apps.
-            </P>
-            <SubSection title="How It Works">
-              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li>Tokens accumulate continuously while the app is open</li>
-                <li>Active interaction (touching, scrolling, typing) earns at a higher rate</li>
-                <li>Background/idle mode still earns, but at a reduced rate</li>
-                <li>The system uses advanced techniques to prevent browser throttling in background tabs</li>
-                <li>Device sensors (accelerometer, gyroscope) can contribute to mining even outside the app</li>
-                <li>An interaction score tracks engagement quality</li>
-              </ul>
-            </SubSection>
-            <SubSection title="Crystallization">
-              <P>
-                When enough tokens have accumulated and the interaction score meets the required threshold, the user can <strong>"Crystallize"</strong> — converting session tokens into permanent balance. This is recorded in the local hash chain with full cryptographic integrity.
-              </P>
-            </SubSection>
-            <SubSection title="Satoshi Months">
-              <P>
-                Time in the protocol is measured in <strong>Satoshi Months</strong> — 12 uniquely named months that cycle continuously, derived from the on-chain Genesis epoch. Each month has its own character within the protocol.
-              </P>
-            </SubSection>
-          </Section>
-
-          {/* ─── 7. HASH CHAIN ─── */}
-          <Section num="7" title="The Gasless Hash Chain">
-            <P>
-              This is the core Web4 innovation. Every action in the app — page views, posts, likes, mining, transfers — is cryptographically hashed and chained together into a <strong>tamper-proof sequence</strong>. No blockchain transaction is ever sent for these operations.
-            </P>
-            <SubSection title="How It Works">
-              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li>Each activity is structured, timestamped, and hashed using proprietary multi-layer cryptography</li>
-                <li>Each hash is chained to the previous one, creating an immutable sequence</li>
-                <li>Activities are enhanced with post-quantum cryptographic signatures</li>
-                <li>Hashes are batched and stored locally with integrity protection</li>
-                <li>The chain creates a verifiable audit trail without any blockchain gas costs</li>
-              </ul>
-            </SubSection>
-            <P>
-              The result: a complete, tamper-proof record of all app activity that is <strong>cryptographically verifiable</strong> without requiring a single on-chain transaction. The integrity comes from mathematics, not consensus.
-            </P>
-          </Section>
-
-          {/* ─── 8. TOKEN ─── */}
-          <Section num="8" title="E-ME Token">
-            <P>
-              <strong>E-ME</strong> is the protocol's native token, designed as a <strong>1:1 USD stablecoin</strong>. 1 token always equals $1. There is no bonding curve, no price volatility, and no speculation.
-            </P>
-            <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-              <li>Mined through Session Mining — earned by simply using the app</li>
-              <li>Transferable peer-to-peer via username or wallet address</li>
-              <li>Used for Enterprise API subscriptions</li>
-              <li>Each user gets a deterministic wallet derived from their device identity</li>
-              <li>The tokenomics model scales with global population growth</li>
-            </ul>
-          </Section>
-
-          {/* ─── 9. SOCIAL ─── */}
-          <Section num="9" title="Social Feed">
+          {/* ─── 6. SOCIAL ─── */}
+          <Section num="6" title="Social Feed">
             <P>
               OpenOS includes a fully decentralized social feed. Users can post messages (up to 280 characters), like posts, and reply — all permanently recorded with cryptographic integrity.
             </P>
@@ -290,8 +223,8 @@ export default function Documentation() {
             </ul>
           </Section>
 
-          {/* ─── 10. CNSA ─── */}
-          <Section num="10" title="Post-Quantum Security (CNSA 2.0)">
+          {/* ─── 7. CNSA ─── */}
+          <Section num="7" title="Post-Quantum Security (CNSA 2.0)">
             <P>
               All cryptographic operations in OpenOS are protected by the <strong>NSA Commercial National Security Algorithm Suite 2.0</strong> (CNSA 2.0) — the same standard required for U.S. national security systems. This provides protection against both current and future quantum computer attacks.
             </P>
@@ -309,37 +242,23 @@ export default function Documentation() {
             </P>
           </Section>
 
-          {/* ─── 11. WALLET ─── */}
-          <Section num="11" title="Wallet & Payments">
+          {/* ─── 8. ENTERPRISE ─── */}
+          <Section num="8" title="Enterprise API">
             <P>
-              Each verified user has a <strong>deterministic wallet</strong> automatically derived from their device identity. No seed phrases, no private key management.
+              Businesses can purchase API access to the identity verification engine. Three subscription tiers are available with integrated payment processing.
             </P>
             <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-              <li>View E-ME balance (combined on-chain + locally mined)</li>
-              <li>Send tokens to other users by <strong>@username</strong> or wallet address</li>
-              <li>View transaction history from the blockchain</li>
-              <li>All transfers are gasless — no ETH needed</li>
-              <li>Usernames are unique and verified on-chain</li>
-            </ul>
-          </Section>
-
-          {/* ─── 12. ENTERPRISE ─── */}
-          <Section num="12" title="Enterprise API">
-            <P>
-              Businesses can purchase API access to the identity verification engine. Three subscription tiers are available, paid in E-ME tokens.
-            </P>
-            <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-              <li><strong>Starter</strong> — For small projects and testing</li>
-              <li><strong>Business</strong> — For production applications</li>
+              <li><strong>Starter</strong> — For small projects and testing (10,000 verifications/mo)</li>
+              <li><strong>Business</strong> — For production applications (100,000 verifications/mo)</li>
               <li><strong>Enterprise</strong> — Unlimited verifications, custom integration</li>
             </ul>
             <P>
-              API keys are cryptographically signed and tamper-proof. Subscriptions are anchored on-chain with precise expiry enforcement.
+              Payment is handled securely through the integrated payment system. API keys are cryptographically signed and tamper-proof.
             </P>
           </Section>
 
-          {/* ─── 13. IP ─── */}
-          <Section num="13" title="Intellectual Property">
+          {/* ─── 9. IP ─── */}
+          <Section num="9" title="Intellectual Property">
             <P>
               The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Klaey</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
@@ -348,16 +267,13 @@ export default function Documentation() {
                 <li>The multi-signal behavioral analysis framework and signal weighting</li>
                 <li>The identity crystallization algorithm and phase transition logic</li>
                 <li>The multi-round behavioral verification challenge</li>
-                <li>The gasless hash chain architecture</li>
                 <li>The cymatics-based identity visualization system</li>
                 <li>The cross-device behavioral matching system</li>
-                <li>The session mining and proof-of-humanity mechanism</li>
-                <li>The deterministic wallet derivation from behavioral identity</li>
               </ul>
             </SubSection>
             <SubSection title="Patent Notice">
               <P>
-                The behavioral identity crystallization process, cross-device matching algorithm, and gasless hash chain system described herein may be subject to pending patent applications. Commercial use without a license may constitute infringement.
+                The behavioral identity crystallization process and cross-device matching algorithm described herein may be subject to pending patent applications. Commercial use without a license may constitute infringement.
               </P>
             </SubSection>
             <SubSection title="Licensing">
