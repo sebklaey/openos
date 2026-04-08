@@ -694,29 +694,6 @@ export default function Enterprise() {
         </div>
       </section>
 
-      {/* Contact */}
-      <section id="contact" className="py-20 border-t" style={{ borderColor: "hsl(var(--border))" }}>
-        <div className="max-w-2xl mx-auto px-6 text-center">
-          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-            Enterprise Contact
-          </h2>
-          <p className="font-mono text-sm text-muted-foreground mb-8">
-            Custom quote for your organization — from mid-size companies to global mega-platforms.
-            Our enterprise team will respond within 24 hours.
-          </p>
-          <a
-            href="mailto:sebklay@me.com?subject=OpenOS%20Enterprise%20Inquiry"
-            className="inline-flex items-center gap-3 px-8 py-4 rounded-xl font-mono text-sm font-bold tracking-wider transition-all hover:scale-105"
-            style={{
-              background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-              color: "hsl(var(--bloom-dark))",
-              boxShadow: "0 0 30px hsl(var(--bloom-pink) / 0.2)",
-            }}
-          >
-            <span>✉</span> sebklay@me.com
-          </a>
-        </div>
-      </section>
 
       <AppFooter />
     </div>
