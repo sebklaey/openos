@@ -12,7 +12,6 @@ import PostCard from "@/components/PostCard";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
 
 import VerificationChallenge from "@/components/VerificationChallenge";
-import Onboarding, { useOnboarding } from "@/components/Onboarding";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
@@ -29,7 +28,7 @@ export default function Index() {
   const navigate = useNavigate();
   const { isReady: farcasterReady } = useFarcaster();
   const { log } = useActivityLogger(chain.userWalletAddress);
-  const { showOnboarding, completeOnboarding } = useOnboarding();
+  
   const confidence = proof?.confidence ?? 0;
   const [verificationPassed, setVerificationPassed] = useState(false);
   const [linkMode, setLinkMode] = useState(false);
@@ -142,7 +141,7 @@ export default function Index() {
 
   return (
     <div className="min-h-screen bg-background">
-      {showOnboarding && <Onboarding onComplete={completeOnboarding} />}
+      
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border/50 glass">
         <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
