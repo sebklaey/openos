@@ -42,7 +42,7 @@ const BASESCAN_API = "https://api.basescan.org/api";
 const KNOWN_CONTRACTS: Record<string, HashChainTxType> = {
   "0xd915c931c9d579e8c0ae45d1dfe8ba4af5a7df86": "anchor",       // Registry
   "0xa539c11c243fcdf3e80c520f0580936de1e4aae9": "transfer",     // Forwarder
-  "0x71c417562a5a73d52a2aee": "mint",                            // Mining contract
+  "0x71c41756baac794529e3f2590c5e15d7d7e2aeee": "mint",         // meToken.sol
 };
 
 // Method signature prefixes for type detection
