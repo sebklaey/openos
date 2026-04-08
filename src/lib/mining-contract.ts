@@ -121,20 +121,15 @@ export function deriveUserWallet(deviceHash: string): { address: string; wallet:
  * Read the user's E-ME balance from the on-chain registry + local additions.
  */
 export async function getOnChainBalance(userAddress: string): Promise<string> {
-  let onChainBalance = 0;
   try {
-    const result = await withRetry(async () => {
+    return await withRetry(async () => {
       const contract = getReadContract();
       const data = await contract.registry(userAddress);
-      return parseFloat(ethers.utils.formatEther(data.balance));
+      return ethers.utils.formatEther(data.balance);
     });
-    onChainBalance = result;
-  } catch {}
-  
-  const localBalances = getLocalBalances();
-  const localBalance = localBalances[userAddress.toLowerCase()] || 0;
-  
-  return (onChainBalance + localBalance).toFixed(6);
+  } catch {
+    return "0.000000";
+  }
 }
 
 export async function getMiningIdentityData(userAddress: string): Promise<{
