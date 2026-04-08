@@ -173,13 +173,8 @@ export default function EnterpriseAccount() {
     const result = await transferTokens(chain.userWalletAddress, ENTERPRISE_PAYMENT_ADDRESS, String(plan.hashMonthly));
 
     if (result.success && result.txHash && isValidTxHash(result.txHash)) {
-      // Verify deduction
-      const balanceAfter = await getOnChainBalance(chain.userWalletAddress);
-      const deducted = (parseFloat(balance) || 0) - (parseFloat(balanceAfter) || 0);
-      if (deducted >= plan.hashMonthly * 0.95) {
-        await renewSubscription(result.txHash, chain.userWalletAddress);
-        await reload();
-      }
+      await renewSubscription(result.txHash, chain.userWalletAddress);
+      await reload();
     }
     setRenewing(false);
   };
