@@ -282,7 +282,7 @@ export default function Index() {
               {/* Chladni Pattern */}
               <div className="bank-card p-3 flex flex-col items-center">
                 <div className="rounded-xl overflow-hidden border border-border/30">
-                  <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={140} />
+                  <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={140} isRecognized={isRecognized} identityHash={chain.identityHash} />
                 </div>
                 <span className="mt-1.5 text-[9px] font-medium tracking-wider uppercase text-primary/60">
                   Behavioral DNA
