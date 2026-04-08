@@ -112,9 +112,11 @@ const useCases = [
 
 export default function Enterprise() {
   const navigate = useNavigate();
+  const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
 
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
+      <PaymentTestModeBanner />
       {/* Nav */}
       <nav className="border-b sticky top-0 z-50 backdrop-blur-xl" style={{
         borderColor: "hsl(var(--border))",
