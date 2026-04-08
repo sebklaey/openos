@@ -44,7 +44,41 @@ export interface ChainIdentity {
 }
 
 const ZERO = ethers.constants.HashZero;
+const SESSION_KEY = "openos-verified-session";
 
+/** Persist verified session so navigation doesn't require re-verification */
+function saveSession(state: Partial<ChainIdentity>) {
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      phase: state.phase,
+      humanId: state.humanId,
+      identityHash: state.identityHash,
+      deviceHash: state.deviceHash,
+      displayId: state.displayId,
+      isHuman: state.isHuman,
+      txHash: state.txHash,
+      userWalletAddress: state.userWalletAddress,
+      sessionActive: state.sessionActive,
+      sessionStartTime: state.sessionStartTime,
+      timestamp: Date.now(),
+    }));
+  } catch {}
+}
+
+function loadSession(): Partial<ChainIdentity> | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    // Session valid for 4 hours
+    if (Date.now() - data.timestamp > 4 * 3600000) {
+      sessionStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    if (data.phase === "recognized" && data.isHuman) return data;
+    return null;
+  } catch { return null; }
+}
 const INITIAL: ChainIdentity = {
   phase: "initializing",
   humanId: ZERO,
@@ -80,15 +114,39 @@ export function useBlockchainIdentity() {
     
     (async () => {
       try {
+        // Check for existing verified session first
+        const saved = loadSession();
+        
         const deviceHash = await getStableHardwareDNA();
         if (cancelled) return;
 
-        // Derive user wallet from hardware DNA
         const { address: userWalletAddress } = deriveUserWallet(deviceHash);
         
+        // If we have a valid saved session for this device, restore it immediately
+        if (saved && saved.deviceHash === deviceHash && saved.phase === "recognized") {
+          const [balance, month] = await Promise.all([
+            getOnChainBalance(userWalletAddress),
+            getSatoshiMonth(),
+          ]);
+          if (cancelled) return;
+
+          setState(s => ({
+            ...s,
+            ...saved,
+            phase: "recognized" as ChainPhase,
+            deviceHash,
+            userWalletAddress,
+            isHuman: true,
+            sessionActive: true,
+            onChainBalance: balance,
+            satoshiMonth: month?.name || "",
+            satoshiMonthIndex: month?.index || 0,
+          }));
+          return;
+        }
+
         setState(s => ({ ...s, phase: "scanning", deviceHash, userWalletAddress }));
 
-        // Parallel: query blockchain identity + on-chain balance + satoshi month
         const [result, balance, month] = await Promise.all([
           recognizeDevice(deviceHash),
           getOnChainBalance(userWalletAddress),
@@ -97,7 +155,6 @@ export function useBlockchainIdentity() {
         if (cancelled) return;
 
         if (result.recognized) {
-          // Device is registered on-chain — require 7-round verification before granting access
           setState(s => ({
             ...s,
             phase: "verification-required",
@@ -262,18 +319,20 @@ export function useBlockchainIdentity() {
       const result = await anchorHuman(humanId, genesisHash, state.deviceHash);
 
       if (result.success) {
-        setState(s => ({
-          ...s,
-          phase: "recognized",
+        const recognized = {
+          phase: "recognized" as ChainPhase,
           humanId,
           identityHash: genesisHash,
           displayId: shortHash(humanId),
+          deviceHash: state.deviceHash,
           isHuman: true,
           txHash: result.txHash || null,
           sessionActive: true,
-          error: null,
           sessionStartTime: Date.now(),
-        }));
+          userWalletAddress: state.userWalletAddress,
+        };
+        saveSession(recognized);
+        setState(s => ({ ...s, ...recognized, error: null }));
       } else {
         setState(s => ({
           ...s, phase: "unrecognized",
@@ -394,14 +453,21 @@ export function useBlockchainIdentity() {
 
   // ── Confirm verification (called after 7-round challenge passes) ──
   const confirmVerification = useCallback(() => {
-    setState(s => ({
-      ...s,
-      phase: "recognized",
+    const update = {
+      phase: "recognized" as ChainPhase,
       isHuman: true,
       sessionActive: true,
       sessionStartTime: Date.now(),
-    }));
-  }, []);
+      humanId: state.humanId,
+      identityHash: state.identityHash,
+      displayId: state.displayId,
+      deviceHash: state.deviceHash,
+      userWalletAddress: state.userWalletAddress,
+      txHash: state.txHash,
+    };
+    saveSession(update);
+    setState(s => ({ ...s, ...update }));
+  }, [state.humanId, state.identityHash, state.displayId, state.deviceHash, state.userWalletAddress, state.txHash]);
 
   return {
     ...state,
