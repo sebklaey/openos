@@ -405,11 +405,7 @@ export default function Wallet() {
                   </div>
                   <div>
                     <div className="font-mono text-[10px] text-muted-foreground mb-1">Username Hash (SHA-256)</div>
-                    <div className="font-mono text-[10px] break-all select-all rounded-lg px-3 py-2 border" style={{
-                      borderColor: "hsl(var(--bloom-pink) / 0.15)",
-                      background: "hsl(var(--bloom-pink) / 0.04)",
-                      color: "hsl(var(--bloom-pink) / 0.7)",
-                    }}>
+                    <div className="font-mono text-[10px] break-all select-all rounded-lg px-3 py-2 border border-primary/15 bg-primary/4 text-primary/70">
                       {usernameHash}
                     </div>
                   </div>
@@ -427,28 +423,21 @@ export default function Wallet() {
                         onChange={(e) => { setUsernameInput(e.target.value); setUsernameError(""); }}
                         maxLength={24}
                         placeholder="your_username"
-                        className="w-full pl-7 pr-3 py-2.5 rounded-xl font-mono text-sm border focus:outline-none transition-colors"
-                        style={{
-                          background: "hsl(var(--input))",
-                          borderColor: usernameError ? "hsl(var(--destructive) / 0.5)" : "hsl(var(--border))",
-                          color: "hsl(var(--foreground))",
-                        }}
+                        className={`w-full pl-7 pr-3 py-2.5 rounded-xl font-mono text-sm border bg-input text-foreground focus:outline-none transition-colors ${
+                          usernameError ? "border-destructive/50" : "border-border"
+                        }`}
                       />
                     </div>
                     <button
                       onClick={handleSetUsername}
                       disabled={settingUsername || !usernameInput.trim()}
-                      className="shrink-0 font-mono text-[9px] font-bold px-4 py-2.5 rounded-xl transition-all active:scale-95 disabled:opacity-40"
-                      style={{
-                        background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))",
-                        color: "hsl(var(--bloom-dark))",
-                      }}
+                      className="shrink-0 font-mono text-[9px] font-semibold px-4 py-2.5 rounded-xl bg-primary text-primary-foreground transition-all active:scale-95 disabled:opacity-40"
                     >
                       {settingUsername ? "⟳ CLAIMING…" : "CLAIM PERMANENTLY"}
                     </button>
                   </div>
                   {usernameError && (
-                    <p className="font-mono text-[10px]" style={{ color: "hsl(var(--destructive))" }}>{usernameError}</p>
+                    <p className="font-mono text-[10px] text-destructive">{usernameError}</p>
                   )}
                 </>
               )}
