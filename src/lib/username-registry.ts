@@ -14,6 +14,7 @@
  */
 import { ethers } from "ethers";
 import { getMiningIdentityData, crystallizeSession } from "./mining-contract";
+import { recordTransaction } from "./hash-chain";
 
 const REGISTRY_KEY = "openos-username-registry";
 const USERNAME_KEY = "openos-username";
