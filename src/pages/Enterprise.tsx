@@ -383,57 +383,57 @@ export default function Enterprise() {
       <section id="contact" className="py-20 border-t" style={{ borderColor: "hsl(var(--border))" }}>
         <div className="max-w-2xl mx-auto px-6 text-center">
           <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-            Enterprise Kontakt
+            Enterprise Contact
           </h2>
           <p className="font-mono text-sm text-muted-foreground mb-8">
-            Individuelles Angebot für Ihr Unternehmen. Unser Enterprise-Team meldet sich innerhalb von 24h.
+            Custom quote for your organization. Our enterprise team will respond within 24 hours.
           </p>
           <form className="space-y-4 text-left" onSubmit={(e) => e.preventDefault()}>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Unternehmen</label>
+                <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Company</label>
                 <input className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors" style={{
                   background: "hsl(var(--input))",
                   borderColor: "hsl(var(--border))",
                   color: "hsl(var(--foreground))",
-                }} placeholder="Ihre Firma" />
+                }} placeholder="Your company" />
               </div>
               <div>
-                <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">E-Mail</label>
+                <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Email</label>
                 <input type="email" className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors" style={{
                   background: "hsl(var(--input))",
                   borderColor: "hsl(var(--border))",
                   color: "hsl(var(--foreground))",
-                }} placeholder="enterprise@firma.com" />
+                }} placeholder="enterprise@company.com" />
               </div>
             </div>
             <div>
-              <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Geschätztes Volumen</label>
+              <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Estimated Volume</label>
               <select className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors" style={{
                 background: "hsl(var(--input))",
                 borderColor: "hsl(var(--border))",
                 color: "hsl(var(--foreground))",
               }}>
-                <option>10.000 – 50.000 Verifikationen / Monat</option>
-                <option>50.000 – 100.000 Verifikationen / Monat</option>
-                <option>100.000 – 500.000 Verifikationen / Monat</option>
-                <option>500.000+ Verifikationen / Monat</option>
+                <option>10,000 – 50,000 verifications / month</option>
+                <option>50,000 – 100,000 verifications / month</option>
+                <option>100,000 – 500,000 verifications / month</option>
+                <option>500,000+ verifications / month</option>
               </select>
             </div>
             <div>
-              <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Nachricht</label>
+              <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Message</label>
               <textarea rows={4} className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors resize-none" style={{
                 background: "hsl(var(--input))",
                 borderColor: "hsl(var(--border))",
                 color: "hsl(var(--foreground))",
-              }} placeholder="Beschreiben Sie Ihren Use Case..." />
+              }} placeholder="Describe your use case..." />
             </div>
             <button type="submit" className="w-full py-3.5 rounded-xl font-mono text-sm font-bold tracking-wider transition-all hover:scale-[1.01]" style={{
               background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
               color: "hsl(var(--bloom-dark))",
               boxShadow: "0 0 30px hsl(var(--bloom-pink) / 0.2)",
             }}>
-              ANFRAGE SENDEN
+              SEND REQUEST
             </button>
           </form>
         </div>
