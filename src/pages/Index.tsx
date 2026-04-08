@@ -165,12 +165,7 @@ export default function Index() {
                 Wallet
               </button>
             )}
-            <button
-              onClick={() => navigate("/chain")}
-              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-accent/30 bg-accent/8 text-accent transition-all hover:bg-accent/15 active:scale-95"
-            >
-              Chain
-            </button>
+            
             {isRecognized && (
               <div className="font-mono text-[10px] font-medium px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
                 {chain.displayId}
