@@ -419,9 +419,53 @@ export default function EnterpriseAccount() {
   }
 
   // ── ACTIVE SUBSCRIPTION DASHBOARD ──
+  const expiry = getExpiryInfo(sub);
+
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <Nav navigate={navigate} />
+
+      {/* EXPIRED BANNER — hard block */}
+      {expiry.isExpired && (
+        <div className="border-b" style={{ borderColor: "hsl(var(--destructive) / 0.3)", background: "hsl(var(--destructive) / 0.08)" }}>
+          <div className="max-w-5xl mx-auto px-6 py-4 flex items-center gap-4">
+            <AlertTriangle className="w-6 h-6 shrink-0" style={{ color: "hsl(var(--destructive))" }} />
+            <div className="flex-1">
+              <div className="font-mono text-sm font-bold" style={{ color: "hsl(var(--destructive))" }}>
+                ⛔ API Access Expired — Prepaid Period Ended
+              </div>
+              <div className="font-mono text-[10px] text-muted-foreground">
+                Your 30-day prepaid period expired on {expiry.expiresAt.toLocaleDateString()}. 
+                API key is disabled. Renew with a new HASH payment to reactivate.
+                A new API key will be issued upon renewal.
+              </div>
+            </div>
+            <button onClick={handleRenew} disabled={renewing}
+              className="shrink-0 font-mono text-[10px] font-bold px-4 py-2.5 rounded-xl transition-all hover:scale-[1.02] disabled:opacity-50"
+              style={{ background: "hsl(var(--bloom-pink))", color: "hsl(var(--bloom-dark))" }}>
+              {renewing ? "⏳ Processing…" : `🔄 RENEW — ${plan?.hashMonthly.toLocaleString()} HASH`}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Expiring soon warning */}
+      {!expiry.isExpired && expiry.daysLeft <= 5 && (
+        <div className="border-b" style={{ borderColor: "hsl(var(--bloom-pink) / 0.3)", background: "hsl(var(--bloom-pink) / 0.05)" }}>
+          <div className="max-w-5xl mx-auto px-6 py-3 flex items-center gap-3">
+            <AlertTriangle className="w-4 h-4" style={{ color: "hsl(var(--bloom-pink))" }} />
+            <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-pink))" }}>
+              ⚠️ Subscription expires in {expiry.daysLeft} day{expiry.daysLeft !== 1 ? "s" : ""} ({expiry.hoursLeft}h). 
+              Renew now to avoid API disruption. A new API key will be issued.
+            </span>
+            <button onClick={handleRenew} disabled={renewing}
+              className="ml-auto shrink-0 font-mono text-[9px] font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-[1.02]"
+              style={{ background: "hsl(var(--bloom-pink) / 0.15)", color: "hsl(var(--bloom-pink))", border: "1px solid hsl(var(--bloom-pink) / 0.3)" }}>
+              Renew Early
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Account Header */}
       <div className="border-b" style={{ borderColor: "hsl(var(--border))" }}>
