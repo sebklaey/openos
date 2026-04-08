@@ -39,10 +39,6 @@ let _provider: ethers.providers.JsonRpcProvider | null = null;
 let _readContract: ethers.Contract | null = null;
 let _writeContract: ethers.Contract | null = null;
 
-// Local balance tracking
-const LOCAL_BALANCE_KEY = "openos_local_balances";
-const LOCAL_TX_KEY = "openos_local_txs";
-
 function getProvider(): ethers.providers.JsonRpcProvider {
   if (!_provider) {
     _provider = new ethers.providers.JsonRpcProvider(RPC_URLS[_providerIndex]);
@@ -77,35 +73,6 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   catch { rotateProvider(); return await fn(); }
 }
 
-// ── Local balance helpers ──
-
-function getLocalBalances(): Record<string, number> {
-  try {
-    const raw = localStorage.getItem(LOCAL_BALANCE_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch { return {}; }
-}
-
-function saveLocalBalances(balances: Record<string, number>) {
-  try { localStorage.setItem(LOCAL_BALANCE_KEY, JSON.stringify(balances)); } catch {}
-}
-
-function addLocalBalance(address: string, amount: number) {
-  const balances = getLocalBalances();
-  const key = address.toLowerCase();
-  balances[key] = (balances[key] || 0) + amount;
-  saveLocalBalances(balances);
-}
-
-function saveLocalTx(tx: { id: string; type: string; from: string; to: string; amount: string; timestamp: number }) {
-  try {
-    const raw = localStorage.getItem(LOCAL_TX_KEY);
-    const txs = raw ? JSON.parse(raw) : [];
-    txs.push(tx);
-    if (txs.length > 200) txs.splice(0, txs.length - 200);
-    localStorage.setItem(LOCAL_TX_KEY, JSON.stringify(txs));
-  } catch {}
-}
 
 // ── Public API ──
 
