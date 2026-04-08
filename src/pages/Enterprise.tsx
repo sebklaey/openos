@@ -136,12 +136,6 @@ const useCases = [
   { icon: BarChart3, title: "Continuous Authentication", desc: "Ongoing session verification instead of one-time login checks." },
 ];
 
-const megaScaleExamples = [
-  { company: "Social Platforms", users: "3B+ users", example: "Verify every account as human — eliminate bot armies at scale" },
-  { company: "Search & Ad Networks", users: "5B+ queries/day", example: "Ensure ad impressions come from real humans — not click farms" },
-  { company: "E-Commerce Giants", users: "500M+ customers", example: "Standard API integration for fraud-free onboarding globally" },
-  { company: "Financial Networks", users: "200M+ accounts", example: "Behavioral KYC at scale — no document uploads, instant verification" },
-];
 
 const onboardingSteps = [
   {
@@ -312,31 +306,6 @@ export default function Enterprise() {
         </div>
       </section>
 
-      {/* Mega-Scale Section */}
-      <section className="py-16 border-y" style={{ borderColor: "hsl(var(--border))" }}>
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-12">
-            <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-              Built for Platforms at Any Scale
-            </h2>
-            <p className="font-mono text-sm text-muted-foreground max-w-2xl mx-auto">
-              When Meta implements human verification as standard for 3B+ users, the API must handle it. We're ready.
-            </p>
-          </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {megaScaleExamples.map((ex) => (
-              <div key={ex.company} className="rounded-xl border p-5" style={{
-                background: "hsl(var(--card))",
-                borderColor: "hsl(var(--bloom-cyan) / 0.15)",
-              }}>
-                <div className="font-orbitron text-xs font-bold mb-1" style={{ color: "hsl(var(--bloom-pink))" }}>{ex.company}</div>
-                <div className="font-mono text-[10px] mb-3" style={{ color: "hsl(var(--bloom-cyan))" }}>{ex.users}</div>
-                <p className="font-mono text-[10px] text-muted-foreground leading-relaxed">{ex.example}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* Enterprise Onboarding */}
       <section id="onboarding" className="py-20">
@@ -470,11 +439,11 @@ export default function Enterprise() {
           </div>
 
           {/* Plan Cards */}
-          <div className="grid lg:grid-cols-5 md:grid-cols-2 gap-4">
+          <div className="grid lg:grid-cols-3 md:grid-cols-2 gap-4">
             {plans.map((plan) => {
               const price = billing === "monthly" ? plan.monthlyPrice : plan.annualPrice;
               const priceId = billing === "monthly" ? plan.monthlyPriceId : plan.annualPriceId;
-              const isUnlimited = plan.tier === "UNLIMITED";
+              const isEnterprise = plan.tier === "ENTERPRISE";
 
               return (
                 <div key={plan.name} className="relative rounded-2xl border p-5 flex flex-col transition-all hover:scale-[1.01]" style={{
