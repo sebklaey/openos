@@ -592,6 +592,7 @@ function ChainStatusBadge({ phase }: { phase: string }) {
     initializing: { bg: "hsl(var(--muted))", border: "hsl(var(--border))", text: "hsl(var(--muted-foreground))", label: "INIT" },
     scanning: { bg: "hsl(var(--bloom-cyan) / 0.08)", border: "hsl(var(--bloom-cyan) / 0.2)", text: "hsl(var(--bloom-cyan))", label: "SCANNING" },
     unrecognized: { bg: "hsl(var(--bloom-pink) / 0.08)", border: "hsl(var(--bloom-pink) / 0.2)", text: "hsl(var(--bloom-pink))", label: "NEW DEVICE" },
+    "verification-required": { bg: "hsl(var(--bloom-pink) / 0.1)", border: "hsl(var(--bloom-pink) / 0.3)", text: "hsl(var(--bloom-pink))", label: "VERIFY ◉" },
     "genesis-pending": { bg: "hsl(var(--bloom-pink) / 0.1)", border: "hsl(var(--bloom-pink) / 0.3)", text: "hsl(var(--bloom-pink))", label: "GENESIS…" },
     "genesis-verified": { bg: "hsl(var(--bloom-cyan) / 0.1)", border: "hsl(var(--bloom-cyan) / 0.3)", text: "hsl(var(--bloom-cyan))", label: "VERIFIED ✦" },
     anchoring: { bg: "hsl(var(--bloom-cyan) / 0.1)", border: "hsl(var(--bloom-cyan) / 0.3)", text: "hsl(var(--bloom-cyan))", label: "ANCHORING…" },
