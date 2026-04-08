@@ -83,30 +83,27 @@ export default function HashChainExplorer() {
   return (
     <div className="min-h-screen bg-background pb-16">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border glass">
+      <header className="sticky top-0 z-50 border-b border-border/50 glass">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
           <button
             onClick={() => navigate("/")}
-            className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
             ← Back
           </button>
           <div className="text-center">
-            <div className="font-mono text-[8px] tracking-[5px] text-muted-foreground">OPENOS v0.1</div>
-            <div className="font-display text-sm font-bold tracking-wider" style={{ color: "hsl(var(--bloom-cyan))" }}>
+            <div className="text-[10px] font-medium text-muted-foreground">OpenOS</div>
+            <div className="text-sm font-semibold tracking-wide text-accent">
               HASH Chain Explorer
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <ThemeToggle />
             <button
               onClick={() => setIsLive(!isLive)}
-              className="font-mono text-[9px] font-bold px-2 py-1 rounded-lg border transition-all"
-              style={{
-                borderColor: isLive ? "hsl(var(--bloom-cyan) / 0.5)" : "hsl(var(--border))",
-                background: isLive ? "hsl(var(--bloom-cyan) / 0.1)" : "transparent",
-                color: isLive ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))",
-              }}
+              className={`text-[9px] font-medium px-2 py-1 rounded-xl border transition-all ${
+                isLive ? "border-accent/40 bg-accent/10 text-accent" : "border-border text-muted-foreground"
+              }`}
             >
               {isLive ? "● LIVE" : "○ PAUSED"}
             </button>
