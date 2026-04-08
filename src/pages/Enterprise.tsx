@@ -2,6 +2,8 @@ import { useNavigate } from "react-router-dom";
 import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
+import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
+import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
 
 const plans = [
   {
@@ -10,6 +12,7 @@ const plans = [
     verifications: "10,000",
     price: "$99",
     period: "/mo",
+    priceId: "starter_monthly",
     features: [
       "7-Round Identity Verification API",
       "REST & WebSocket Endpoints",
@@ -26,6 +29,7 @@ const plans = [
     verifications: "100,000",
     price: "$799",
     period: "/mo",
+    priceId: "business_monthly",
     features: [
       "Everything in Starter",
       "Behavioral Pattern Analytics",
@@ -43,6 +47,7 @@ const plans = [
     verifications: "Unlimited",
     price: "Custom",
     period: "",
+    priceId: null,
     features: [
       "Everything in Business",
       "Dedicated Infrastructure",
@@ -107,9 +112,11 @@ const useCases = [
 
 export default function Enterprise() {
   const navigate = useNavigate();
+  const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
 
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
+      <PaymentTestModeBanner />
       {/* Nav */}
       <nav className="border-b sticky top-0 z-50 backdrop-blur-xl" style={{
         borderColor: "hsl(var(--border))",
@@ -269,15 +276,15 @@ export default function Enterprise() {
                 </ul>
 
                 <button
+                  disabled={checkoutLoading}
                   onClick={() => {
-                    if (plan.price === "Custom") {
-                      document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                    if (plan.priceId) {
+                      openCheckout({ priceId: plan.priceId });
                     } else {
-                      // TODO: Paddle checkout integration
-                      alert("Checkout coming soon — products are being set up.");
+                      document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
                     }
                   }}
-                  className="w-full py-3 rounded-xl font-mono text-xs font-bold tracking-wider transition-all hover:scale-[1.02]"
+                  className="w-full py-3 rounded-xl font-mono text-xs font-bold tracking-wider transition-all hover:scale-[1.02] disabled:opacity-50"
                   style={{
                     background: plan.highlight
                       ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))"
