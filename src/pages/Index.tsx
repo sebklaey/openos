@@ -81,7 +81,7 @@ export default function Index() {
 
   // ── Publish post on-chain ──
   const handlePost = useCallback(async () => {
-    if (!compose.trim() || !isRecognized || isPosting) return;
+    if (!compose.trim() || !isRecognized || isPosting || !currentUsername) return;
     setIsPosting(true);
     setPostError(null);
 
@@ -300,38 +300,62 @@ export default function Index() {
             )}
 
             {/* Compose */}
-            <div className="rounded-xl border border-border bg-card/50 p-4 mb-3">
-              <textarea
-                value={compose}
-                onChange={e => setCompose(e.target.value)}
-                placeholder={isRecognized ? (currentUsername ? `Post as @${currentUsername}…` : `Post as Human ${chain.displayId}…`) : "Interact naturally — your behavioral DNA is forming…"}
-                rows={3}
-                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
-              />
-              {postError && (
-                <div className="text-xs font-mono mb-2" style={{ color: "hsl(var(--destructive))" }}>
-                  ⚠ {postError}
+            {isRecognized && !currentUsername ? (
+              <div className="rounded-xl border p-4 mb-3 text-center space-y-2" style={{
+                borderColor: "hsl(var(--bloom-pink) / 0.3)",
+                background: "hsl(var(--bloom-pink) / 0.05)",
+              }}>
+                <div className="font-mono text-[9px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
+                  USERNAME REQUIRED
                 </div>
-              )}
-              <div className="flex items-center justify-between mt-2">
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  {compose.length}/280 · On-chain via {SOCIAL_CONTRACT.slice(0, 8)}…
-                </span>
+                <p className="font-mono text-xs text-muted-foreground">
+                  Set a username in your <span style={{ color: "hsl(var(--bloom-cyan))" }}>Wallet</span> to post in the feed.
+                </p>
                 <button
-                  onClick={handlePost}
-                  disabled={!isRecognized || isPosting || !compose.trim() || compose.length > 280}
-                  className="font-mono text-xs font-semibold rounded-lg px-5 py-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  onClick={() => navigate("/wallet")}
+                  className="font-mono text-[10px] font-bold px-4 py-2 rounded-lg transition-all active:scale-95"
                   style={{
-                    background: isRecognized && compose.trim()
-                      ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))"
-                      : "hsl(var(--muted))",
-                    color: isRecognized && compose.trim() ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
+                    background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                    color: "hsl(var(--bloom-dark))",
                   }}
                 >
-                  {isPosting ? "Posting…" : isRecognized ? (currentUsername ? `Post ✦ @${currentUsername}` : `Post ✦ ${chain.displayId}`) : "Identity forming…"}
+                  → Set Username
                 </button>
               </div>
-            </div>
+            ) : (
+              <div className="rounded-xl border border-border bg-card/50 p-4 mb-3">
+                <textarea
+                  value={compose}
+                  onChange={e => setCompose(e.target.value)}
+                  placeholder={isRecognized ? `Post as @${currentUsername}…` : "Interact naturally — your behavioral DNA is forming…"}
+                  rows={3}
+                  className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
+                />
+                {postError && (
+                  <div className="text-xs font-mono mb-2" style={{ color: "hsl(var(--destructive))" }}>
+                    ⚠ {postError}
+                  </div>
+                )}
+                <div className="flex items-center justify-between mt-2">
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {compose.length}/280 · On-chain via {SOCIAL_CONTRACT.slice(0, 8)}…
+                  </span>
+                  <button
+                    onClick={handlePost}
+                    disabled={!isRecognized || isPosting || !compose.trim() || compose.length > 280}
+                    className="font-mono text-xs font-semibold rounded-lg px-5 py-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                    style={{
+                      background: isRecognized && compose.trim()
+                        ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))"
+                        : "hsl(var(--muted))",
+                      color: isRecognized && compose.trim() ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
+                    }}
+                  >
+                    {isPosting ? "Posting…" : `Post ✦ @${currentUsername}`}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Mini Chladni + Chain status */}
             <div className="flex items-center gap-3 rounded-xl border border-border bg-card/30 p-3 mb-3">
