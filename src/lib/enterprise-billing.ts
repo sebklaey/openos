@@ -7,7 +7,12 @@
  * 3. All payment txHashes must be real Base chain transaction hashes (0x + 64 hex)
  * 4. Identity verification is required before purchase (checked in UI layer)
  * 5. Balance is verified before AND after payment
+ * 6. Subscriptions expire after exactly 30 days — enforced on-chain via anchor TX
+ * 7. Expired subscriptions block API key access — prepay renewal required
+ * 8. Each activation/renewal is anchored on-chain with expiry timestamp
  */
+
+import { recordTransaction } from "./hash-chain";
 
 export const ENTERPRISE_PAYMENT_ADDRESS = "0x603dd816082f7b494632C112D40Ed8279d487D39";
 
