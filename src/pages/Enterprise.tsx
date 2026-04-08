@@ -211,7 +211,7 @@ export default function Enterprise() {
             Enterprise Use Cases
           </h2>
           <p className="font-mono text-sm text-muted-foreground max-w-2xl mx-auto">
-            Von Finanzinstituten bis Regierungsbehörden — OpenOS Verification sichert digitale Identitäten weltweit.
+            From financial institutions to government agencies — OpenOS Verification secures digital identities worldwide.
           </p>
         </div>
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
