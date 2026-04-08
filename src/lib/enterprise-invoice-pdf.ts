@@ -229,10 +229,10 @@ export function generateInvoicePdf(invoice: Invoice): void {
   doc.line(margin, footerY - 5, pageW - margin, footerY - 5);
   doc.setTextColor(gray);
   doc.setFontSize(7);
-  doc.text("OpenOS Protocol — Human Identity Verification API", margin, footerY);
-  doc.text("https://openos.lovable.app/enterprise", margin, footerY + 4);
-  doc.text(`Invoice ${invoice.id} · Generated ${new Date().toISOString().split("T")[0]}`, pageW - margin, footerY, { align: "right" });
-  doc.text("Powered by Base Chain · Paid in $HASH", pageW - margin, footerY + 4, { align: "right" });
+  doc.text("OpenOS Protocol by Sebastian Kl\u00E4y \u00B7 SEBKLAEY mint hash Agency \u00B7 Bern, Switzerland", margin, footerY);
+  doc.text("https://openos.lovable.app", margin, footerY + 4);
+  doc.text(`Invoice ${invoice.id} \u00B7 Generated ${new Date().toISOString().split("T")[0]}`, pageW - margin, footerY, { align: "right" });
+  doc.text("Powered by Base Chain \u00B7 Paid in $HASH", pageW - margin, footerY + 4, { align: "right" });
 
   // Save
   doc.save(`OpenOS-Invoice-${invoice.id}.pdf`);
