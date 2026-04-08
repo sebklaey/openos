@@ -1,18 +1,28 @@
 /**
- * Enterprise Account Dashboard — subscription, usage, billing, API key, invoice download.
+ * Enterprise Account Dashboard — Secure subscription, usage, billing, API key.
+ * 
+ * SECURITY:
+ * 1. User MUST have verified blockchain identity (Genesis complete)
+ * 2. Payment is verified: balance check → transfer → post-transfer balance check
+ * 3. API keys are HMAC-signed and tied to txHash + wallet
+ * 4. Subscription data has tamper detection
  */
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Key, Shield, BarChart3, FileText, RefreshCw, Copy, Download, AlertTriangle, CheckCircle, XCircle, ArrowRight } from "lucide-react";
+import {
+  Key, Shield, BarChart3, FileText, RefreshCw, Copy, Download,
+  AlertTriangle, CheckCircle, XCircle, Lock, Fingerprint,
+} from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import {
   getSubscription, activateSubscription, renewSubscription, cancelSubscription,
   getCurrentUsage, getAllUsage, getAllInvoices, getDaysRemaining, getUsagePercentage,
-  recordVerification, PLANS, ENTERPRISE_PAYMENT_ADDRESS,
+  recordVerification, PLANS, ENTERPRISE_PAYMENT_ADDRESS, isValidTxHash,
   type Subscription, type PlanTier, type Invoice, type UsageRecord,
 } from "@/lib/enterprise-billing";
 import { generateInvoicePdf } from "@/lib/enterprise-invoice-pdf";
 import { transferTokens } from "@/lib/wallet-actions";
+import { getOnChainBalance } from "@/lib/mining-contract";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 
 type AccountTab = "overview" | "usage" | "billing" | "api";
@@ -28,6 +38,7 @@ export default function EnterpriseAccount() {
   const [tab, setTab] = useState<AccountTab>("overview");
   const [copied, setCopied] = useState(false);
   const [apiKeyCopied, setApiKeyCopied] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   // Purchase flow
   const [showPurchase, setShowPurchase] = useState(false);
@@ -38,107 +49,148 @@ export default function EnterpriseAccount() {
   const [companyVatId, setCompanyVatId] = useState("");
   const [purchasing, setPurchasing] = useState(false);
   const [purchaseError, setPurchaseError] = useState("");
+  const [purchaseStep, setPurchaseStep] = useState<"form" | "verifying" | "paying" | "confirming">("form");
 
   // Renewal
   const [renewing, setRenewing] = useState(false);
 
-  const reload = useCallback(() => {
-    setSub(getSubscription());
+  const reload = useCallback(async () => {
+    setLoading(true);
+    const s = await getSubscription();
+    setSub(s);
     setUsage(getCurrentUsage());
     setAllUsage(getAllUsage());
     setInvoices(getAllInvoices());
+    setLoading(false);
   }, []);
 
   useEffect(() => { reload(); }, [reload]);
 
-  // Simulate API usage for demo purposes
   const simulateUsage = () => {
     const success = Math.random() > 0.1;
     recordVerification(success);
     reload();
   };
 
+  // ── SECURE PURCHASE FLOW ──
   const handlePurchase = async () => {
-    if (!companyName.trim() || !companyEmail.trim()) {
-      setPurchaseError("Company name and email are required.");
+    // Input validation
+    const name = companyName.trim();
+    const email = companyEmail.trim();
+    if (!name || name.length < 2 || name.length > 200) {
+      setPurchaseError("Company name is required (2-200 characters).");
+      return;
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      setPurchaseError("Valid company email is required.");
       return;
     }
     if (!chain.userWalletAddress) {
-      setPurchaseError("Wallet not connected. Go to home page first.");
+      setPurchaseError("⚠️ Identity not verified. Complete Genesis verification on the home page first.");
+      return;
+    }
+    if (!chain.isHuman) {
+      setPurchaseError("⚠️ You must complete the full identity verification (Genesis) before purchasing.");
       return;
     }
 
     setPurchasing(true);
     setPurchaseError("");
-
     const plan = PLANS[selectedTier];
     const requiredAmount = plan.hashMonthly;
 
-    // 1. Check balance BEFORE payment
-    const { getOnChainBalance } = await import("@/lib/mining-contract");
+    // STEP 1: Verify balance
+    setPurchaseStep("verifying");
     const balanceBefore = await getOnChainBalance(chain.userWalletAddress);
     const balanceNum = parseFloat(balanceBefore) || 0;
 
     if (balanceNum < requiredAmount) {
       setPurchaseError(
-        `Insufficient balance: You have ${balanceNum.toFixed(2)} HASH but need ${requiredAmount.toLocaleString()} HASH. Mine more tokens first.`
+        `Insufficient balance: ${balanceNum.toFixed(2)} HASH available, ${requiredAmount.toLocaleString()} HASH required. Mine more tokens first.`
       );
       setPurchasing(false);
+      setPurchaseStep("form");
       return;
     }
 
-    // 2. Execute transfer
+    // STEP 2: Execute payment
+    setPurchaseStep("paying");
     const result = await transferTokens(chain.userWalletAddress, ENTERPRISE_PAYMENT_ADDRESS, String(requiredAmount));
 
     if (!result.success) {
-      setPurchaseError(result.error || "Payment failed. No tokens were deducted.");
+      setPurchaseError(`Payment failed: ${result.error || "Transaction rejected."}`);
       setPurchasing(false);
+      setPurchaseStep("form");
       return;
     }
 
-    // 3. Verify payment — check balance AFTER to confirm tokens were actually deducted
+    // STEP 3: Verify txHash format
+    if (!result.txHash || !isValidTxHash(result.txHash)) {
+      setPurchaseError("Payment processed but invalid transaction receipt. Contact support.");
+      setPurchasing(false);
+      setPurchaseStep("form");
+      return;
+    }
+
+    // STEP 4: Verify balance actually decreased
+    setPurchaseStep("confirming");
     const balanceAfter = await getOnChainBalance(chain.userWalletAddress);
     const balanceAfterNum = parseFloat(balanceAfter) || 0;
     const deducted = balanceNum - balanceAfterNum;
 
     if (deducted < requiredAmount * 0.95) {
-      // Tokens were NOT actually deducted — transaction may have silently failed
       setPurchaseError(
-        `Payment verification failed: Expected ${requiredAmount} HASH deduction but only ${deducted.toFixed(2)} HASH was deducted. TX: ${result.txHash || "unknown"}. Please try again or contact support.`
+        `Payment verification failed: Expected ${requiredAmount} HASH deduction, only ${deducted.toFixed(2)} deducted. TX: ${result.txHash}. Contact support.`
       );
       setPurchasing(false);
+      setPurchaseStep("form");
       return;
     }
 
-    // 4. Payment confirmed — activate subscription
-    if (!result.txHash) {
-      setPurchaseError("Payment processed but no transaction hash received. Contact support.");
-      setPurchasing(false);
-      return;
-    }
-
-    activateSubscription(
-      selectedTier, companyName.trim(), companyEmail.trim(),
-      result.txHash,
+    // STEP 5: Activate — all checks passed
+    const newSub = await activateSubscription(
+      selectedTier, name, email, result.txHash, chain.userWalletAddress,
       companyAddress.trim() || undefined,
       companyVatId.trim() || undefined,
     );
 
+    if (!newSub) {
+      setPurchaseError("Subscription activation failed despite successful payment. Contact support with TX: " + result.txHash);
+      setPurchasing(false);
+      setPurchaseStep("form");
+      return;
+    }
+
     setPurchasing(false);
+    setPurchaseStep("form");
     setShowPurchase(false);
-    reload();
+    await reload();
   };
 
+  // ── SECURE RENEWAL ──
   const handleRenew = async () => {
     if (!sub || !chain.userWalletAddress) return;
     setRenewing(true);
 
     const plan = PLANS[sub.tier];
+
+    // Verify balance
+    const balance = await getOnChainBalance(chain.userWalletAddress);
+    if ((parseFloat(balance) || 0) < plan.hashMonthly) {
+      setRenewing(false);
+      return;
+    }
+
     const result = await transferTokens(chain.userWalletAddress, ENTERPRISE_PAYMENT_ADDRESS, String(plan.hashMonthly));
 
-    if (result.success) {
-      renewSubscription(result.txHash || "0x" + Math.random().toString(16).slice(2));
-      reload();
+    if (result.success && result.txHash && isValidTxHash(result.txHash)) {
+      // Verify deduction
+      const balanceAfter = await getOnChainBalance(chain.userWalletAddress);
+      const deducted = (parseFloat(balance) || 0) - (parseFloat(balanceAfter) || 0);
+      if (deducted >= plan.hashMonthly * 0.95) {
+        await renewSubscription(result.txHash, chain.userWalletAddress);
+        await reload();
+      }
     }
     setRenewing(false);
   };
@@ -153,7 +205,82 @@ export default function EnterpriseAccount() {
   const daysLeft = sub ? getDaysRemaining(sub) : 0;
   const usagePct = sub ? getUsagePercentage(sub, usage) : 0;
 
-  // ── No subscription — show purchase flow ──
+  // ── IDENTITY GATE ──
+  if (!chain.userWalletAddress || !chain.isHuman) {
+    return (
+      <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
+        <Nav navigate={navigate} />
+        <div className="max-w-lg mx-auto px-6 py-20 text-center">
+          <div className="w-20 h-20 mx-auto mb-6 rounded-2xl flex items-center justify-center" style={{
+            background: "hsl(var(--bloom-pink) / 0.1)",
+            border: "1px solid hsl(var(--bloom-pink) / 0.3)",
+          }}>
+            <Lock className="w-8 h-8" style={{ color: "hsl(var(--bloom-pink))" }} />
+          </div>
+          <h1 className="font-orbitron text-2xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
+            Identity Verification Required
+          </h1>
+          <p className="font-mono text-sm text-muted-foreground mb-6 max-w-md mx-auto leading-relaxed">
+            To access Enterprise API services, you must first verify your identity through our Genesis protocol. 
+            This ensures that only verified humans can obtain API keys.
+          </p>
+          <div className="rounded-xl border p-4 mb-6 text-left space-y-3" style={{
+            borderColor: "hsl(var(--border))", background: "hsl(var(--card))",
+          }}>
+            <div className="flex items-center gap-3">
+              <Fingerprint className="w-5 h-5" style={{ color: "hsl(var(--bloom-cyan))" }} />
+              <div>
+                <div className="font-mono text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>Step 1: Genesis Verification</div>
+                <div className="font-mono text-[10px] text-muted-foreground">Complete identity proof on the home page</div>
+              </div>
+              {chain.userWalletAddress ? (
+                <CheckCircle className="w-4 h-4 ml-auto" style={{ color: "hsl(var(--bloom-cyan))" }} />
+              ) : (
+                <XCircle className="w-4 h-4 ml-auto text-muted-foreground" />
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <Shield className="w-5 h-5" style={{ color: "hsl(var(--bloom-cyan))" }} />
+              <div>
+                <div className="font-mono text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>Step 2: Mining Session</div>
+                <div className="font-mono text-[10px] text-muted-foreground">Mine enough HASH tokens for your plan</div>
+              </div>
+              <XCircle className="w-4 h-4 ml-auto text-muted-foreground" />
+            </div>
+            <div className="flex items-center gap-3">
+              <Key className="w-5 h-5" style={{ color: "hsl(var(--bloom-cyan))" }} />
+              <div>
+                <div className="font-mono text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>Step 3: Pay & Activate</div>
+                <div className="font-mono text-[10px] text-muted-foreground">On-chain payment verifies your API key</div>
+              </div>
+              <XCircle className="w-4 h-4 ml-auto text-muted-foreground" />
+            </div>
+          </div>
+          <button onClick={() => navigate("/")}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105"
+            style={{
+              background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+              color: "hsl(var(--bloom-dark))",
+            }}>
+            <Fingerprint className="w-4 h-4" /> Go to Genesis Verification
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
+        <Nav navigate={navigate} />
+        <div className="max-w-2xl mx-auto px-6 py-20 text-center">
+          <div className="font-mono text-sm text-muted-foreground animate-pulse">Loading subscription data…</div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── PURCHASE FLOW ──
   if (!sub || showPurchase) {
     return (
       <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
@@ -162,9 +289,19 @@ export default function EnterpriseAccount() {
           <h1 className="font-orbitron text-2xl font-bold mb-2" style={{ color: "hsl(var(--foreground))" }}>
             {sub ? "Upgrade Plan" : "Activate API Access"}
           </h1>
-          <p className="font-mono text-sm text-muted-foreground mb-8">
-            Select your plan and complete payment in $HASH to receive your API key.
+          <p className="font-mono text-sm text-muted-foreground mb-3">
+            Select your plan and complete on-chain payment in $HASH to receive your signed API key.
           </p>
+
+          {/* Verified identity badge */}
+          <div className="flex items-center gap-2 mb-6 px-3 py-2 rounded-lg border" style={{
+            borderColor: "hsl(var(--bloom-cyan) / 0.3)", background: "hsl(var(--bloom-cyan) / 0.05)",
+          }}>
+            <CheckCircle className="w-4 h-4" style={{ color: "hsl(var(--bloom-cyan))" }} />
+            <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
+              Identity Verified · Wallet {chain.userWalletAddress?.slice(0, 6)}…{chain.userWalletAddress?.slice(-4)}
+            </span>
+          </div>
 
           {/* Plan selector */}
           <div className="grid gap-3 mb-6">
@@ -219,20 +356,35 @@ export default function EnterpriseAccount() {
                 {PLANS[selectedTier].hashMonthly.toLocaleString()} HASH
               </span>
             </div>
+            <div className="flex items-center justify-between mb-3">
+              <span className="font-mono text-[10px] text-muted-foreground">From Wallet</span>
+              <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
+                {chain.userWalletAddress?.slice(0, 10)}…{chain.userWalletAddress?.slice(-8)}
+              </span>
+            </div>
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] text-muted-foreground">Payment To</span>
               <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
                 {ENTERPRISE_PAYMENT_ADDRESS.slice(0, 10)}…{ENTERPRISE_PAYMENT_ADDRESS.slice(-8)}
               </span>
             </div>
+
+            {/* Security steps indicator */}
+            {purchasing && (
+              <div className="mt-4 space-y-2 pt-3 border-t" style={{ borderColor: "hsl(var(--border))" }}>
+                <StepIndicator step="verifying" current={purchaseStep} label="Verifying wallet balance" />
+                <StepIndicator step="paying" current={purchaseStep} label="Executing on-chain payment" />
+                <StepIndicator step="confirming" current={purchaseStep} label="Confirming payment receipt" />
+              </div>
+            )}
           </div>
 
           {purchaseError && (
-            <div className="rounded-lg border p-3 mb-4 flex items-center gap-2" style={{
+            <div className="rounded-lg border p-3 mb-4 flex items-start gap-2" style={{
               borderColor: "hsl(var(--destructive) / 0.3)", background: "hsl(var(--destructive) / 0.05)",
             }}>
-              <AlertTriangle className="w-4 h-4" style={{ color: "hsl(var(--destructive))" }} />
-              <span className="font-mono text-xs" style={{ color: "hsl(var(--destructive))" }}>{purchaseError}</span>
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" style={{ color: "hsl(var(--destructive))" }} />
+              <span className="font-mono text-xs leading-relaxed" style={{ color: "hsl(var(--destructive))" }}>{purchaseError}</span>
             </div>
           )}
 
@@ -242,8 +394,18 @@ export default function EnterpriseAccount() {
               background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
               color: "hsl(var(--bloom-dark))",
             }}>
-            {purchasing ? "Processing Payment…" : `PAY ${PLANS[selectedTier].hashMonthly.toLocaleString()} HASH & ACTIVATE`}
+            {purchasing
+              ? purchaseStep === "verifying" ? "⏳ Verifying Balance…"
+              : purchaseStep === "paying" ? "⏳ Processing Payment…"
+              : purchaseStep === "confirming" ? "⏳ Confirming Receipt…"
+              : "⏳ Processing…"
+              : `🔒 PAY ${PLANS[selectedTier].hashMonthly.toLocaleString()} HASH & ACTIVATE`
+            }
           </button>
+
+          <p className="font-mono text-[9px] text-center text-muted-foreground mt-3">
+            🔐 Payment is verified on-chain. API key is cryptographically signed to your wallet.
+          </p>
 
           {sub && (
             <button onClick={() => setShowPurchase(false)}
@@ -256,7 +418,7 @@ export default function EnterpriseAccount() {
     );
   }
 
-  // ── Active subscription dashboard ──
+  // ── ACTIVE SUBSCRIPTION DASHBOARD ──
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <Nav navigate={navigate} />
@@ -269,9 +431,7 @@ export default function EnterpriseAccount() {
               <h1 className="font-orbitron text-xl font-bold" style={{ color: "hsl(var(--foreground))" }}>
                 {sub.companyName}
               </h1>
-              <span className={`px-2 py-0.5 rounded-full font-mono text-[9px] font-bold tracking-wider ${
-                sub.status === "active" ? "" : ""
-              }`} style={{
+              <span className="px-2 py-0.5 rounded-full font-mono text-[9px] font-bold tracking-wider" style={{
                 background: sub.status === "active" ? "hsl(var(--bloom-cyan) / 0.15)" : "hsl(var(--destructive) / 0.15)",
                 color: sub.status === "active" ? "hsl(var(--bloom-cyan))" : "hsl(var(--destructive))",
               }}>
@@ -322,7 +482,6 @@ export default function EnterpriseAccount() {
         {/* ── OVERVIEW ── */}
         {tab === "overview" && (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {/* Plan Card */}
             <StatCard label="Current Plan" value={plan?.name || "—"} accent="pink" />
             <StatCard label="Days Remaining" value={String(daysLeft)} accent={daysLeft < 5 ? "red" : "cyan"} />
             <StatCard label="Monthly Cost" value={`${plan?.hashMonthly.toLocaleString()} HASH`} accent="cyan" />
@@ -353,10 +512,9 @@ export default function EnterpriseAccount() {
               </div>
             </div>
 
-            {/* Quick info */}
             <StatCard label="API Key" value={`${sub.apiKey.slice(0, 12)}…`} accent="cyan" />
             <StatCard label="Activated" value={new Date(sub.activatedAt).toLocaleDateString()} accent="pink" />
-            <StatCard label="Invoices" value={String(invoices.length)} accent="cyan" />
+            <StatCard label="Payment TX" value={`${sub.paymentTxHash.slice(0, 10)}…`} accent="cyan" />
           </div>
         )}
 
@@ -396,7 +554,6 @@ export default function EnterpriseAccount() {
         {/* ── BILLING ── */}
         {tab === "billing" && (
           <div className="space-y-4">
-            {/* Subscription summary */}
             <div className="rounded-xl border p-5" style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--card))" }}>
               <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-4">Subscription</div>
               <div className="grid md:grid-cols-3 gap-4">
@@ -415,13 +572,21 @@ export default function EnterpriseAccount() {
                   </div>
                 </div>
               </div>
-              <div className="mt-4 flex gap-2">
-                <button onClick={handleRenew} disabled={renewing || sub.status === "active" && daysLeft > 5}
+              <div className="mt-4 pt-3 border-t flex items-center gap-2" style={{ borderColor: "hsl(var(--border))" }}>
+                <div className="font-mono text-[10px] text-muted-foreground">
+                  🔗 Payment TX: <a href={`https://basescan.org/tx/${sub.paymentTxHash}`} target="_blank" rel="noopener noreferrer"
+                    className="underline" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                    {sub.paymentTxHash.slice(0, 16)}…{sub.paymentTxHash.slice(-8)}
+                  </a>
+                </div>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <button onClick={handleRenew} disabled={renewing || (sub.status === "active" && daysLeft > 5)}
                   className="font-mono text-[9px] font-bold px-4 py-2 rounded-lg border transition-all hover:scale-[1.02] disabled:opacity-40"
                   style={{ borderColor: "hsl(var(--bloom-cyan) / 0.3)", color: "hsl(var(--bloom-cyan))" }}>
                   <RefreshCw className="w-3 h-3 inline mr-1" /> Renew Early
                 </button>
-                <button onClick={() => { cancelSubscription(); reload(); }}
+                <button onClick={async () => { await cancelSubscription(); await reload(); }}
                   className="font-mono text-[9px] font-bold px-4 py-2 rounded-lg border transition-all hover:scale-[1.02]"
                   style={{ borderColor: "hsl(var(--destructive) / 0.3)", color: "hsl(var(--destructive))" }}>
                   Cancel Subscription
@@ -444,7 +609,7 @@ export default function EnterpriseAccount() {
               {copied && <p className="font-mono text-[9px] mt-1" style={{ color: "hsl(var(--bloom-cyan))" }}>✓ Copied</p>}
             </div>
 
-            {/* Invoices list */}
+            {/* Invoices */}
             <div className="rounded-xl border p-5" style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--card))" }}>
               <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-4">Invoices</div>
               {invoices.length === 0 ? (
@@ -484,10 +649,24 @@ export default function EnterpriseAccount() {
         {/* ── API KEY ── */}
         {tab === "api" && (
           <div className="space-y-4">
+            {/* Security notice */}
+            <div className="rounded-xl border p-4 flex items-start gap-3" style={{
+              borderColor: "hsl(var(--bloom-cyan) / 0.2)", background: "hsl(var(--bloom-cyan) / 0.04)",
+            }}>
+              <Shield className="w-5 h-5 mt-0.5 shrink-0" style={{ color: "hsl(var(--bloom-cyan))" }} />
+              <div>
+                <div className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>Signed API Key</div>
+                <div className="font-mono text-[9px] text-muted-foreground">
+                  This key is cryptographically signed to your wallet ({sub.walletAddress.slice(0, 6)}…{sub.walletAddress.slice(-4)}) 
+                  and payment TX ({sub.paymentTxHash.slice(0, 10)}…). It cannot be forged or transferred.
+                </div>
+              </div>
+            </div>
+
             <div className="rounded-xl border p-5" style={{ borderColor: "hsl(var(--bloom-cyan) / 0.2)", background: "hsl(var(--card))" }}>
               <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-4">Your API Key</div>
               <p className="font-mono text-[10px] text-muted-foreground mb-3">
-                Use this key in the <code className="px-1 py-0.5 rounded" style={{ background: "hsl(var(--muted))" }}>Authorization</code> header of your API requests.
+                Use this key in the <code className="px-1 py-0.5 rounded" style={{ background: "hsl(var(--muted))" }}>Authorization</code> header.
               </p>
               <div className="flex items-center gap-2">
                 <code className="flex-1 font-mono text-sm font-semibold break-all px-4 py-3 rounded-xl border" style={{
@@ -604,6 +783,31 @@ function StatCard({ label, value, accent }: { label: string; value: string; acce
   );
 }
 
+function StepIndicator({ step, current, label }: { step: string; current: string; label: string }) {
+  const steps = ["verifying", "paying", "confirming"];
+  const stepIdx = steps.indexOf(step);
+  const currentIdx = steps.indexOf(current);
+  const isDone = stepIdx < currentIdx;
+  const isActive = step === current;
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="w-4 h-4 rounded-full flex items-center justify-center text-[8px]" style={{
+        background: isDone ? "hsl(var(--bloom-cyan) / 0.2)" : isActive ? "hsl(var(--bloom-pink) / 0.2)" : "hsl(var(--muted))",
+        color: isDone ? "hsl(var(--bloom-cyan))" : isActive ? "hsl(var(--bloom-pink))" : "hsl(var(--muted-foreground))",
+      }}>
+        {isDone ? "✓" : isActive ? "◉" : "○"}
+      </div>
+      <span className="font-mono text-[10px]" style={{
+        color: isDone ? "hsl(var(--bloom-cyan))" : isActive ? "hsl(var(--bloom-pink))" : "hsl(var(--muted-foreground))",
+        fontWeight: isActive ? 700 : 400,
+      }}>
+        {label}
+      </span>
+    </div>
+  );
+}
+
 function InputField({ label, value, onChange, placeholder, type = "text" }: {
   label: string; value: string; onChange: (v: string) => void; placeholder: string; type?: string;
 }) {
@@ -611,6 +815,7 @@ function InputField({ label, value, onChange, placeholder, type = "text" }: {
     <div>
       <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">{label}</label>
       <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder}
+        maxLength={254}
         className="w-full px-4 py-2.5 rounded-xl font-mono text-sm border focus:outline-none transition-colors"
         style={{ background: "hsl(var(--input))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }} />
     </div>
