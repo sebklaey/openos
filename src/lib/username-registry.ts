@@ -82,6 +82,14 @@ export async function claimUsernameOnChain(
     const result = await crystallizeSession(slotAddress, ednaHash, 100, 1000);
 
     if (result.success) {
+      // Record in HASH Chain
+      await recordTransaction(
+        result.txHash || "",
+        "username-claim",
+        claimerWalletAddress,
+        slotAddress,
+        `username=${username}|hash=${hash}`
+      );
       // Store claim locally for fast lookups
       saveLocalClaim(username, claimerWalletAddress, result.txHash || "");
       return { success: true, txHash: result.txHash };
