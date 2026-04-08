@@ -54,12 +54,13 @@ export function generateInvoicePdf(invoice: Invoice): void {
   doc.setTextColor(dark);
   doc.setFontSize(10);
   doc.setFont("helvetica", "bold");
-  doc.text("Sebastian Kläy", margin, y + 6);
+  doc.text("OpenOS Protocol", margin, y + 6);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(9);
   doc.setTextColor(gray);
-  doc.text("SEBKLAEY mint hash Agency", margin, y + 12);
-  doc.text("Bern, Switzerland", margin, y + 17);
+  doc.text("by Sebastian Kl\u00E4y", margin, y + 12);
+  doc.text("SEBKLAEY mint hash Agency", margin, y + 17);
+  doc.text("Bern, Switzerland", margin, y + 22);
 
   doc.setTextColor(gray);
   doc.setFontSize(8);
