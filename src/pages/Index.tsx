@@ -142,6 +142,7 @@ export default function Index() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <button
               onClick={() => navigate("/enterprise")}
               className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border transition-colors hover:opacity-80"
