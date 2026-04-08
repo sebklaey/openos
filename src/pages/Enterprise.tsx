@@ -484,7 +484,8 @@ export default function Enterprise() {
                 <p className="font-mono text-[11px] text-muted-foreground leading-relaxed">
                   All plans are <strong className="text-foreground">prepaid in full</strong> for the selected term (monthly or annual). 
                   This is <strong className="text-foreground">not a subscription</strong> — there is no recurring billing and no automatic renewal. 
-                  The selected term is <strong className="text-foreground">non-cancellable and non-refundable</strong> since the full amount is paid upfront. 
+                  We offer a <strong className="text-foreground">30-day money-back guarantee</strong> on all plans.{" "}
+                  <a href="/refund" className="underline hover:text-foreground transition-colors">See our Refund Policy</a>.
                   At the end of your term, you choose whether to purchase a new term.
                 </p>
               </div>
@@ -592,7 +593,7 @@ export default function Enterprise() {
                     background: "hsl(var(--bloom-pink) / 0.08)",
                     color: "hsl(var(--bloom-pink) / 0.8)",
                   }}>
-                    PREPAID · NON-CANCELLABLE · {billing === "annual" ? "12-MONTH" : "1-MONTH"} TERM
+                    PREPAID · 30-DAY GUARANTEE · {billing === "annual" ? "12-MONTH" : "1-MONTH"} TERM
                   </div>
 
                   <ul className="space-y-1.5 mb-5 flex-1">
