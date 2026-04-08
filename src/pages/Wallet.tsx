@@ -376,6 +376,82 @@ export default function Wallet() {
                 </a>
               )}
             </div>
+
+            {/* Username Section */}
+            <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "hsl(var(--bloom-pink) / 0.2)" }}>
+              <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-2">
+                USERNAME {isUsernameLocked && <span style={{ color: "hsl(var(--bloom-cyan))" }}>· PERMANENT 🔒</span>}
+              </div>
+
+              {isUsernameLocked ? (
+                <>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg" style={{
+                      background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.15), hsl(var(--bloom-cyan) / 0.15))",
+                      color: "hsl(var(--bloom-cyan))",
+                      border: "1.5px solid hsl(var(--bloom-cyan) / 0.3)",
+                    }}>
+                      {username[0]?.toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="font-mono text-sm font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                        @{username}
+                      </div>
+                      <div className="font-mono text-[9px] text-muted-foreground">
+                        Kann nicht geändert werden
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-mono text-[10px] text-muted-foreground mb-1">Username Hash (SHA-256)</div>
+                    <div className="font-mono text-[10px] break-all select-all rounded-lg px-3 py-2 border" style={{
+                      borderColor: "hsl(var(--bloom-pink) / 0.15)",
+                      background: "hsl(var(--bloom-pink) / 0.04)",
+                      color: "hsl(var(--bloom-pink) / 0.7)",
+                    }}>
+                      {usernameHash}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="font-mono text-[10px] text-muted-foreground leading-relaxed">
+                    ⚠️ Wähle deinen Username sorgfältig — er wird gehasht und ist <span className="font-bold" style={{ color: "hsl(var(--destructive))" }}>permanent</span>. Keine Änderung möglich.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-muted-foreground">@</span>
+                      <input
+                        value={usernameInput}
+                        onChange={(e) => { setUsernameInput(e.target.value); setUsernameError(""); }}
+                        maxLength={24}
+                        placeholder="dein_username"
+                        className="w-full pl-7 pr-3 py-2.5 rounded-xl font-mono text-sm border focus:outline-none transition-colors"
+                        style={{
+                          background: "hsl(var(--input))",
+                          borderColor: usernameError ? "hsl(var(--destructive) / 0.5)" : "hsl(var(--border))",
+                          color: "hsl(var(--foreground))",
+                        }}
+                      />
+                    </div>
+                    <button
+                      onClick={handleSetUsername}
+                      disabled={settingUsername || !usernameInput.trim()}
+                      className="shrink-0 font-mono text-[9px] font-bold px-4 py-2.5 rounded-xl transition-all active:scale-95 disabled:opacity-40"
+                      style={{
+                        background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))",
+                        color: "hsl(var(--bloom-dark))",
+                      }}
+                    >
+                      {settingUsername ? "..." : "PERMANENT SETZEN"}
+                    </button>
+                  </div>
+                  {usernameError && (
+                    <p className="font-mono text-[10px]" style={{ color: "hsl(var(--destructive))" }}>{usernameError}</p>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         )}
 
