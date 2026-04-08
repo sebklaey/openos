@@ -272,7 +272,7 @@ export default function Enterprise() {
             <a href="#pricing" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
             <a href="#onboarding" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Onboarding</a>
             <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API</a>
-            <a href="#contact" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Contact</a>
+            
             <button
               onClick={() => navigate("/identity")}
               className="font-mono text-xs px-3 py-1.5 rounded-lg border transition-all hover:bg-secondary/50"
