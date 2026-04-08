@@ -430,11 +430,19 @@ export default function Index() {
             {/* Genesis Button OR Recognition Badge */}
             {chain.phase === "unrecognized" || isGenesisPending ? (
               <div className="my-4">
-                <GenesisButton
-                  onGenesis={chain.startGenesis}
-                  phase={chain.phase}
-                  error={chain.error}
-                />
+                {!verificationPassed && !isGenesisPending && (
+                  <VerificationChallenge
+                    ednaInstance={ednaInstance}
+                    onVerified={() => setVerificationPassed(true)}
+                  />
+                )}
+                {(verificationPassed || isGenesisPending) && (
+                  <GenesisButton
+                    onGenesis={chain.startGenesis}
+                    phase={chain.phase}
+                    error={chain.error}
+                  />
+                )}
               </div>
             ) : isRecognized ? (
               <div className="flex flex-col items-center gap-1 px-7 py-3 rounded-2xl mb-4 border"
