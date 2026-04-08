@@ -14,12 +14,15 @@
  */
 import { ethers } from "ethers";
 import { recordTransaction } from "./hash-chain";
+import { sha512, hmacSha512, cnsaSign, type CnsaSignature } from "./cnsa-crypto";
 
 export const SOCIAL_CONTRACT = "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C";
 const STORE_SELECTOR = "0x53363c5e";
 const EVENT_SIG = "0x4603ecc070b65da1472bfa9b8a6c2e7d3b2a96a92140bd262bfb10fa59e40b89";
 
 const SYSTEM_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
+const CNSA_SIGNING_KEY = "cnsa2.0-social-post-signing";
+let _cnsaKeyIndex = 0;
 
 const RPC_URLS = [
   "https://base.publicnode.com",
@@ -59,6 +62,8 @@ export interface OnChainPost {
   txHash: string;
   blockNumber: number;
   contentHash: string;
+  cnsaSignature?: CnsaSignature;  // CNSA 2.0 post-quantum signature
+  sha512Hash?: string;             // SHA-512 integrity hash
 }
 
 interface PostPayload {
@@ -77,7 +82,7 @@ export async function publishPost(
   authorWalletAddress: string,
   content: string,
   humanScore: number
-): Promise<{ success: boolean; txHash?: string; error?: string }> {
+): Promise<{ success: boolean; txHash?: string; cnsaSignature?: CnsaSignature; error?: string }> {
   try {
     const payload: PostPayload = {
       a: authorDisplayId,
@@ -88,8 +93,14 @@ export async function publishPost(
       s: Math.round(humanScore * 100),
     };
 
-    const jsonBytes = ethers.utils.toUtf8Bytes(JSON.stringify(payload));
+    const jsonStr = JSON.stringify(payload);
+    const jsonBytes = ethers.utils.toUtf8Bytes(jsonStr);
     const contentHash = ethers.utils.keccak256(jsonBytes);
+
+    // CNSA 2.0: Sign post with hash-based quantum-resistant signature
+    const cnsaSig = await cnsaSign(jsonStr, CNSA_SIGNING_KEY, _cnsaKeyIndex++);
+    const sha512Hash = await sha512(jsonStr);
+    console.log(`[Social] CNSA 2.0 signed post: SHA-512=${sha512Hash.slice(0, 18)}… keyIdx=${cnsaSig.keyIndex}`);
 
     // Build calldata: selector + uint256(contentHash) + raw JSON bytes
     const uint256Param = ethers.utils.hexZeroPad(contentHash, 32);
@@ -120,10 +131,10 @@ export async function publishPost(
       "post",
       authorWalletAddress,
       SOCIAL_CONTRACT,
-      `author=${authorDisplayId}|contentHash=${contentHash}`
+      `author=${authorDisplayId}|contentHash=${contentHash}|sha512=${sha512Hash.slice(0, 18)}`
     );
 
-    return { success: true, txHash: receipt.transactionHash };
+    return { success: true, txHash: receipt.transactionHash, cnsaSignature: cnsaSig };
   } catch (err: any) {
     console.error("[Social] Post failed:", err);
     // Retry with rotated provider
