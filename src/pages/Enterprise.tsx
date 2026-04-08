@@ -143,6 +143,13 @@ export default function Enterprise() {
             <a href="#pricing" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
             <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API Docs</a>
             <a href="#contact" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Contact</a>
+            <button onClick={() => navigate("/enterprise/account")} className="font-mono text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-105" style={{
+              background: "hsl(var(--bloom-pink) / 0.1)",
+              color: "hsl(var(--bloom-pink))",
+              border: "1px solid hsl(var(--bloom-pink) / 0.3)",
+            }}>
+              My Account
+            </button>
           </div>
         </div>
       </nav>
