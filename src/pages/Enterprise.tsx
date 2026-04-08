@@ -105,10 +105,10 @@ const stats = [
 ];
 
 const useCases = [
-  { icon: Shield, title: "KYC / AML Compliance", desc: "Behavioral biometric verification für regulierte Branchen. Ersetzt teure manuelle Reviews." },
-  { icon: Lock, title: "Fraud Prevention", desc: "Echtzeit-Erkennung von Bots, Fake-Accounts und synthetischen Identitäten." },
-  { icon: Globe, title: "Global Onboarding", desc: "Identitätsverifizierung ohne Dokumente — funktioniert in jedem Land, jedem Gerät." },
-  { icon: BarChart3, title: "Continuous Authentication", desc: "Laufende Session-Verifikation statt einmaliger Login-Checks." },
+  { icon: Shield, title: "KYC / AML Compliance", desc: "Behavioral biometric verification for regulated industries. Replaces expensive manual reviews." },
+  { icon: Lock, title: "Fraud Prevention", desc: "Real-time detection of bots, fake accounts, and synthetic identities." },
+  { icon: Globe, title: "Global Onboarding", desc: "Identity verification without documents — works in any country, on any device." },
+  { icon: BarChart3, title: "Continuous Authentication", desc: "Ongoing session verification instead of one-time login checks." },
 ];
 
 export default function Enterprise() {
