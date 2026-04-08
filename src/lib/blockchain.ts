@@ -4,6 +4,7 @@
  * Uses a public system wallet for gas-free automated anchoring.
  */
 import { ethers } from "ethers";
+import { recordTransaction } from "./hash-chain";
 
 // ── Contract Addresses (Base Mainnet) ──
 export const REGISTRY_ADDRESS = "0xd915C931c9d579E8C0aE45D1DFe8Ba4af5A7Df86";
@@ -152,6 +153,15 @@ export async function anchorHuman(
       return { success: false, error: "Transaction reverted — identity may already exist" };
     }
 
+    // Record in HASH Chain
+    await recordTransaction(
+      tx.hash,
+      "anchor",
+      SYSTEM_WALLET_ADDRESS,
+      humanId.slice(0, 42),
+      `humanId=${humanId}|identityHash=${identityHash}|device=${deviceHash}`
+    );
+
     setCache({ humanId, identityHash, deviceHash });
     return { success: true, txHash: tx.hash };
   } catch (err: any) {
@@ -172,6 +182,16 @@ export async function linkDevice(
     const contract = getWriteContract();
     const tx = await contract.linkNewDevice(humanId, newDeviceHash);
     await tx.wait();
+
+    // Record in HASH Chain
+    await recordTransaction(
+      tx.hash,
+      "device-link",
+      SYSTEM_WALLET_ADDRESS,
+      humanId.slice(0, 42),
+      `humanId=${humanId}|newDevice=${newDeviceHash}`
+    );
+
     return { success: true, txHash: tx.hash };
   } catch (err: any) {
     console.error("[Blockchain] Link device failed:", err);
