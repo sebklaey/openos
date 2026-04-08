@@ -355,13 +355,31 @@ export async function renewSubscription(paymentTxHash: string, walletAddress: st
   }
 
   const now = Date.now();
+  const newPeriodEnd = now + 30 * 24 * 60 * 60 * 1000;
+  
+  // Generate NEW API key for new period — old key is dead
+  sub.apiKey = await generateSignedApiKey(paymentTxHash, walletAddress, sub.tier);
   sub.currentPeriodStart = now;
-  sub.currentPeriodEnd = now + 30 * 24 * 60 * 60 * 1000;
+  sub.currentPeriodEnd = newPeriodEnd;
   sub.paymentTxHash = paymentTxHash;
   sub.status = "active";
   sub.integrityHash = await computeIntegrity(sub);
 
   localStorage.setItem(STORAGE_KEYS.subscription, JSON.stringify(sub));
+
+  // Anchor renewal on-chain
+  try {
+    await recordTransaction(
+      paymentTxHash,
+      "anchor",
+      walletAddress,
+      ENTERPRISE_PAYMENT_ADDRESS,
+      `enterprise-renew|tier=${sub.tier}|expires=${new Date(newPeriodEnd).toISOString()}|amount=${PLANS[sub.tier].hashMonthly}HASH`
+    );
+    console.log("[Enterprise] Renewal anchored on-chain:", paymentTxHash);
+  } catch (err) {
+    console.warn("[Enterprise] On-chain renewal anchor failed:", err);
+  }
 
   const plan = PLANS[sub.tier];
   const usage = getCurrentUsage();
