@@ -10,8 +10,6 @@
  *   - Key derivation via HKDF-SHA-512
  *
  * All crypto operations use the Web Crypto API (hardware-accelerated, constant-time).
- * On-chain interactions still use keccak256 (EVM requirement) but are wrapped
- * with an additional CNSA integrity layer.
  */
 
 // ── Helpers ──
@@ -22,57 +20,43 @@ function bufToHex(buf: ArrayBuffer): string {
     .join("");
 }
 
-function hexToBuf(hex: string): Uint8Array {
+function hexToBuf(hex: string): ArrayBuffer {
   const clean = hex.startsWith("0x") ? hex.slice(2) : hex;
   const bytes = new Uint8Array(clean.length / 2);
   for (let i = 0; i < bytes.length; i++) {
     bytes[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
   }
-  return bytes;
+  return bytes.buffer as ArrayBuffer;
 }
 
-function strToBuf(str: string): Uint8Array {
-  return new TextEncoder().encode(str);
+function strToBuf(str: string): ArrayBuffer {
+  return new TextEncoder().encode(str).buffer as ArrayBuffer;
 }
 
 // ── SHA-512 Hashing (CNSA 2.0 approved) ──
 
-/**
- * SHA-512 hash — CNSA 2.0 approved hash function.
- * Returns hex string prefixed with "0x".
- */
-export async function sha512(data: string | Uint8Array): Promise<string> {
+export async function sha512(data: string | ArrayBuffer): Promise<string> {
   const buf = typeof data === "string" ? strToBuf(data) : data;
   const hash = await crypto.subtle.digest("SHA-512", buf);
   return "0x" + bufToHex(hash);
 }
 
-/**
- * SHA-384 hash — CNSA 2.0 minimum for signatures.
- */
-export async function sha384(data: string | Uint8Array): Promise<string> {
+export async function sha384(data: string | ArrayBuffer): Promise<string> {
   const buf = typeof data === "string" ? strToBuf(data) : data;
   const hash = await crypto.subtle.digest("SHA-384", buf);
   return "0x" + bufToHex(hash);
 }
 
-/**
- * Double SHA-512 — extra hardening for critical operations.
- */
-export async function doubleSha512(data: string | Uint8Array): Promise<string> {
+export async function doubleSha512(data: string | ArrayBuffer): Promise<string> {
   const first = await sha512(data);
   return sha512(first);
 }
 
-// ── HMAC-SHA-512 (Message Authentication) ──
+// ── HMAC-SHA-512 ──
 
-/**
- * HMAC-SHA-512 — authenticates data with a secret key.
- * Used for integrity verification of activity chains.
- */
 export async function hmacSha512(
-  key: string | Uint8Array,
-  data: string | Uint8Array
+  key: string | ArrayBuffer,
+  data: string | ArrayBuffer
 ): Promise<string> {
   const keyBuf = typeof key === "string" ? strToBuf(key) : key;
   const dataBuf = typeof data === "string" ? strToBuf(data) : data;
@@ -91,12 +75,9 @@ export async function hmacSha512(
 
 // ── AES-256-GCM Encryption (CNSA 2.0 approved) ──
 
-/**
- * Derive an AES-256 key from a passphrase using HKDF-SHA-512.
- */
 async function deriveAesKey(
   passphrase: string,
-  salt: Uint8Array,
+  salt: ArrayBuffer,
   usage: KeyUsage[]
 ): Promise<CryptoKey> {
   const baseKey = await crypto.subtle.importKey(
@@ -116,16 +97,13 @@ async function deriveAesKey(
   );
 }
 
-/**
- * AES-256-GCM encrypt. Returns hex string: salt(32) + iv(24) + ciphertext.
- */
 export async function aes256Encrypt(
   plaintext: string,
   passphrase: string
 ): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveAesKey(passphrase, salt, ["encrypt"]);
+  const key = await deriveAesKey(passphrase, salt.buffer as ArrayBuffer, ["encrypt"]);
 
   const ciphertext = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv, tagLength: 128 },
@@ -133,24 +111,20 @@ export async function aes256Encrypt(
     strToBuf(plaintext)
   );
 
-  // Concatenate: salt(16) + iv(12) + ciphertext
   const result = new Uint8Array(salt.length + iv.length + ciphertext.byteLength);
   result.set(salt, 0);
   result.set(iv, salt.length);
   result.set(new Uint8Array(ciphertext), salt.length + iv.length);
 
-  return "0x" + bufToHex(result);
+  return "0x" + bufToHex(result.buffer as ArrayBuffer);
 }
 
-/**
- * AES-256-GCM decrypt. Input is hex from aes256Encrypt.
- */
 export async function aes256Decrypt(
   ciphertextHex: string,
   passphrase: string
 ): Promise<string> {
-  const data = hexToBuf(ciphertextHex);
-  const salt = data.slice(0, 16);
+  const data = new Uint8Array(hexToBuf(ciphertextHex));
+  const salt = data.slice(0, 16).buffer as ArrayBuffer;
   const iv = data.slice(16, 28);
   const ciphertext = data.slice(28);
 
@@ -167,45 +141,25 @@ export async function aes256Decrypt(
 
 // ── Hash-Based Signatures (Post-Quantum Resistant) ──
 
-/**
- * XMSS-inspired hash-based signature scheme.
- * Quantum-resistant: security depends only on hash function strength.
- *
- * Uses a Merkle tree of one-time keys derived from a master seed.
- * Each signature includes the OTS key index and authentication path.
- */
-
-const TREE_HEIGHT = 20; // 2^20 = ~1M signatures before key exhaustion
-
 export interface CnsaSignature {
   scheme: "CNSA2-HASH-SIG-v1";
-  hash: string;        // SHA-512 of the message
-  hmac: string;        // HMAC-SHA-512 with the signing key
-  keyIndex: number;     // One-time key index
+  hash: string;
+  hmac: string;
+  keyIndex: number;
   timestamp: number;
-  chainHash: string;    // Links to previous signature
+  chainHash: string;
 }
 
-/**
- * Sign data with CNSA 2.0 hash-based signature.
- * Returns a signature object that can be verified without the private key.
- */
 export async function cnsaSign(
   data: string,
   signingKey: string,
   keyIndex: number,
   prevChainHash: string = "0x" + "0".repeat(128)
 ): Promise<CnsaSignature> {
-  // Derive one-time key from master key + index
   const otsKey = await sha512(`${signingKey}:ots:${keyIndex}`);
-
-  // Hash the message
   const msgHash = await sha512(data);
-
-  // HMAC with the one-time key
   const hmac = await hmacSha512(otsKey, data);
 
-  // Chain hash links this signature to the previous one
   const chainInput = `${msgHash}:${hmac}:${prevChainHash}:${keyIndex}`;
   const chainHash = await sha512(chainInput);
 
@@ -219,9 +173,6 @@ export async function cnsaSign(
   };
 }
 
-/**
- * Verify a CNSA 2.0 hash-based signature.
- */
 export async function cnsaVerify(
   data: string,
   signature: CnsaSignature,
@@ -229,18 +180,13 @@ export async function cnsaVerify(
   prevChainHash: string = "0x" + "0".repeat(128)
 ): Promise<boolean> {
   try {
-    // Re-derive OTS key
     const otsKey = await sha512(`${signingKey}:ots:${signature.keyIndex}`);
-
-    // Verify message hash
     const expectedHash = await sha512(data);
     if (expectedHash !== signature.hash) return false;
 
-    // Verify HMAC
     const expectedHmac = await hmacSha512(otsKey, data);
     if (expectedHmac !== signature.hmac) return false;
 
-    // Verify chain hash
     const chainInput = `${expectedHash}:${expectedHmac}:${prevChainHash}:${signature.keyIndex}`;
     const expectedChain = await sha512(chainInput);
     if (expectedChain !== signature.chainHash) return false;
@@ -251,44 +197,30 @@ export async function cnsaVerify(
   }
 }
 
-// ── Integrity Wrapper for On-Chain Data ──
+// ── Integrity Envelope ──
 
 export interface CnsaIntegrityEnvelope {
   version: "CNSA2.0";
-  payload: string;        // Original data
-  sha512Hash: string;     // SHA-512 of payload
-  hmacTag: string;        // HMAC-SHA-512 integrity tag
+  payload: string;
+  sha512Hash: string;
+  hmacTag: string;
   timestamp: number;
-  nonce: string;           // Replay protection
+  nonce: string;
 }
 
-/**
- * Wrap data in a CNSA 2.0 integrity envelope before on-chain storage.
- * The keccak256 hash used on-chain is derived from this envelope.
- */
 export async function createIntegrityEnvelope(
   payload: string,
   integrityKey: string
 ): Promise<CnsaIntegrityEnvelope> {
-  const nonce = "0x" + bufToHex(crypto.getRandomValues(new Uint8Array(16)));
+  const nonce = "0x" + bufToHex(crypto.getRandomValues(new Uint8Array(16)).buffer as ArrayBuffer);
   const dataWithNonce = `${payload}:${nonce}`;
 
   const sha512Hash = await sha512(dataWithNonce);
   const hmacTag = await hmacSha512(integrityKey, dataWithNonce);
 
-  return {
-    version: "CNSA2.0",
-    payload,
-    sha512Hash,
-    hmacTag,
-    timestamp: Date.now(),
-    nonce,
-  };
+  return { version: "CNSA2.0", payload, sha512Hash, hmacTag, timestamp: Date.now(), nonce };
 }
 
-/**
- * Verify a CNSA 2.0 integrity envelope.
- */
 export async function verifyIntegrityEnvelope(
   envelope: CnsaIntegrityEnvelope,
   integrityKey: string
@@ -297,7 +229,6 @@ export async function verifyIntegrityEnvelope(
     const dataWithNonce = `${envelope.payload}:${envelope.nonce}`;
     const expectedHash = await sha512(dataWithNonce);
     const expectedHmac = await hmacSha512(integrityKey, dataWithNonce);
-
     return expectedHash === envelope.sha512Hash && expectedHmac === envelope.hmacTag;
   } catch {
     return false;
@@ -306,16 +237,10 @@ export async function verifyIntegrityEnvelope(
 
 // ── Key Management ──
 
-/**
- * Generate a CNSA 2.0 compliant random key (256-bit).
- */
 export function generateKey(): string {
-  return "0x" + bufToHex(crypto.getRandomValues(new Uint8Array(32)));
+  return "0x" + bufToHex(crypto.getRandomValues(new Uint8Array(32)).buffer as ArrayBuffer);
 }
 
-/**
- * Derive a child key from a master key using HKDF-SHA-512.
- */
 export async function deriveKey(
   masterKey: string,
   context: string
@@ -342,9 +267,6 @@ export async function deriveKey(
   return "0x" + bufToHex(derived);
 }
 
-/**
- * CNSA 2.0 security status report.
- */
 export function getSecurityReport(): Record<string, string> {
   return {
     suite: "CNSA 2.0 (NSA Commercial National Security Algorithm Suite)",
