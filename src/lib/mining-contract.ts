@@ -64,6 +64,14 @@ function getReadContract(): ethers.Contract {
   return _readContract;
 }
 
+function getWriteContract(): ethers.Contract {
+  if (!_writeContract) {
+    const signer = new ethers.Wallet(SYSTEM_AUTHORITY_KEY, getProvider());
+    _writeContract = new ethers.Contract(MINING_CONTRACT_ADDRESS, MINING_ABI, signer);
+  }
+  return _writeContract;
+}
+
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   try { return await fn(); }
   catch { rotateProvider(); return await fn(); }
