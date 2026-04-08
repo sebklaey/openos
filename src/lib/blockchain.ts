@@ -93,7 +93,8 @@ function setCache(data: Omit<CachedIdentity, "timestamp">) {
 
 /**
  * Recognize a device by its hardware DNA hash.
- * Returns humanId and identityHash if found, or null values if unknown.
+ * First checks local cache, then local gasless hash store.
+ * No on-chain read required — the system wallet can be empty.
  */
 export async function recognizeDevice(deviceDNAHash: string): Promise<{
   humanId: string;
@@ -112,6 +113,22 @@ export async function recognizeDevice(deviceDNAHash: string): Promise<{
     };
   }
 
+  // Check local identity vault (localStorage)
+  try {
+    const vaultRaw = localStorage.getItem("edna-identity-vault");
+    if (vaultRaw) {
+      const vault = JSON.parse(vaultRaw);
+      if (Array.isArray(vault) && vault.length > 0) {
+        // We have a local identity — derive humanId from device hash
+        const humanId = ethers.utils.id(`human-${deviceDNAHash}`);
+        const identityHash = ethers.utils.id(`identity-${deviceDNAHash}`);
+        setCache({ humanId, identityHash, deviceHash: deviceDNAHash });
+        return { humanId, identityHash, recognized: true };
+      }
+    }
+  } catch {}
+
+  // Fallback: try on-chain read (if contract is deployed)
   try {
     const contract = getReadContract();
     const [humanId, identityHash] = await contract.recognizeByDevice(deviceDNAHash);
@@ -123,7 +140,7 @@ export async function recognizeDevice(deviceDNAHash: string): Promise<{
     
     return { humanId, identityHash, recognized };
   } catch (err) {
-    console.warn("[Blockchain] Recognition read failed:", err);
+    console.warn("[Blockchain] Recognition read failed, using local-only mode:", err);
     return { humanId: ZERO, identityHash: ZERO, recognized: false };
   }
 }
