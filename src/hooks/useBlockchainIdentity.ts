@@ -451,14 +451,21 @@ export function useBlockchainIdentity() {
 
   // ── Confirm verification (called after 7-round challenge passes) ──
   const confirmVerification = useCallback(() => {
-    setState(s => ({
-      ...s,
-      phase: "recognized",
+    const update = {
+      phase: "recognized" as ChainPhase,
       isHuman: true,
       sessionActive: true,
       sessionStartTime: Date.now(),
-    }));
-  }, []);
+      humanId: state.humanId,
+      identityHash: state.identityHash,
+      displayId: state.displayId,
+      deviceHash: state.deviceHash,
+      userWalletAddress: state.userWalletAddress,
+      txHash: state.txHash,
+    };
+    saveSession(update);
+    setState(s => ({ ...s, ...update }));
+  }, [state.humanId, state.identityHash, state.displayId, state.deviceHash, state.userWalletAddress, state.txHash]);
 
   return {
     ...state,
