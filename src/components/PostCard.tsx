@@ -2,6 +2,7 @@ import { ExternalLink, Send } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { OnChainPost } from "@/lib/social-contract";
 import { timeAgo } from "@/lib/social-contract";
+import { learnUsername } from "@/lib/username-registry";
 
 interface Props {
   post: OnChainPost;
@@ -64,7 +65,16 @@ export default function PostCard({ post, getClassColor, currentUsername }: Props
           <p className="mt-1.5 text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{post.content}</p>
           <div className="mt-2 flex items-center gap-1.5">
             <button
-              onClick={() => navigate(`/wallet?to=${post.authorAddress}`)}
+              onClick={() => {
+                // If we know their username, pass it along for auto-fill
+                const params = new URLSearchParams();
+                params.set("to", post.authorAddress);
+                if (displayName) {
+                  params.set("username", displayName);
+                  learnUsername(displayName, post.authorAddress, post.author);
+                }
+                navigate(`/wallet?${params.toString()}`);
+              }}
               className="flex items-center gap-1 font-mono text-[9px] px-2 py-0.5 rounded border transition-all hover:opacity-80 active:scale-95 cursor-pointer"
               style={{
                 borderColor: "hsl(var(--bloom-pink) / 0.25)",

@@ -7,6 +7,7 @@ import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import ThemeToggle from "@/components/ThemeToggle";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
+import { registerUsername, resolveUsername, isUsernameLike } from "@/lib/username-registry";
 
 
 import { QRCodeSVG } from "qrcode.react";
@@ -31,6 +32,7 @@ export default function Wallet() {
 
   const prefillTo = searchParams.get("to") || "";
   const prefillAmount = searchParams.get("amount") || "";
+  const prefillUsername = searchParams.get("username") || "";
 
   const [tab, setTab] = useState<WalletTab>(prefillTo ? "pay" : "balance");
   const [balance, setBalance] = useState("0.0");
@@ -40,8 +42,10 @@ export default function Wallet() {
 
   // Pay state
   const [payMode, setPayMode] = useState<PayMode>(prefillTo ? "confirm" : "show");
-  const [sendTo, setSendTo] = useState(prefillTo);
+  const [sendTo, setSendTo] = useState(prefillUsername ? `@${prefillUsername}` : prefillTo);
   const [sendAmount, setSendAmount] = useState(prefillAmount);
+  const [resolvedAddress, setResolvedAddress] = useState(prefillTo);
+  const [resolveError, setResolveError] = useState("");
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ success: boolean; txHash?: string; error?: string } | null>(null);
   const [scannedAddress, setScannedAddress] = useState("");
@@ -58,15 +62,19 @@ export default function Wallet() {
   const [settingUsername, setSettingUsername] = useState(false);
   const isUsernameLocked = !!username;
 
-  // Load stored username on mount
+  // Load stored username on mount & register in registry
   useEffect(() => {
     const stored = localStorage.getItem(USERNAME_STORAGE_KEY);
     const storedHash = localStorage.getItem(USERNAME_HASH_STORAGE_KEY);
     if (stored && storedHash) {
       setUsername(stored);
       setUsernameHash(storedHash);
+      // Ensure registered in registry
+      if (chain.userWalletAddress) {
+        registerUsername(stored, chain.userWalletAddress, chain.displayId || "");
+      }
     }
-  }, []);
+  }, [chain.userWalletAddress, chain.displayId]);
 
   const handleSetUsername = useCallback(async () => {
     const trimmed = usernameInput.trim();
@@ -80,10 +88,14 @@ export default function Wallet() {
     const hash = await hashUsername(trimmed);
     localStorage.setItem(USERNAME_STORAGE_KEY, trimmed);
     localStorage.setItem(USERNAME_HASH_STORAGE_KEY, hash);
+    // Register in username registry for other users to resolve
+    if (chain.userWalletAddress) {
+      registerUsername(trimmed, chain.userWalletAddress, chain.displayId || "");
+    }
     setUsername(trimmed);
     setUsernameHash(hash);
     setSettingUsername(false);
-  }, [usernameInput]);
+  }, [usernameInput, chain.userWalletAddress, chain.displayId]);
 
   const balanceNum = parseFloat(balance) || 0;
 
@@ -165,12 +177,41 @@ export default function Wallet() {
   useEffect(() => {
     return () => stopCamera();
   }, [stopCamera]);
+  // Resolve username → address when sendTo changes
+  useEffect(() => {
+    const trimmed = sendTo.trim();
+    if (!trimmed) {
+      setResolvedAddress("");
+      setResolveError("");
+      return;
+    }
+    if (trimmed.startsWith("0x") && trimmed.length === 42) {
+      setResolvedAddress(trimmed);
+      setResolveError("");
+      return;
+    }
+    if (isUsernameLike(trimmed)) {
+      const clean = trimmed.replace(/^@/, "");
+      const addr = resolveUsername(clean);
+      if (addr) {
+        setResolvedAddress(addr);
+        setResolveError("");
+      } else {
+        setResolvedAddress("");
+        setResolveError(`@${clean} not found — username unknown`);
+      }
+    } else {
+      setResolvedAddress("");
+      setResolveError("");
+    }
+  }, [sendTo]);
+
   const handleSend = useCallback(async () => {
-    if (sending || !sendTo || !sendAmount) return;
+    if (sending || !resolvedAddress || !sendAmount) return;
     setSending(true);
     setSendResult(null);
 
-    const result = await transferTokens(chain.userWalletAddress, sendTo, sendAmount);
+    const result = await transferTokens(chain.userWalletAddress, resolvedAddress, sendAmount);
     setSendResult(result);
     setSending(false);
 
@@ -179,8 +220,9 @@ export default function Wallet() {
       setBalance(newBal);
       setSendTo("");
       setSendAmount("");
+      setResolvedAddress("");
     }
-  }, [chain.userWalletAddress, sendTo, sendAmount, sending]);
+  }, [chain.userWalletAddress, resolvedAddress, sendAmount, sending]);
 
   const priceNum = priceUsd;
 
@@ -611,15 +653,25 @@ export default function Wallet() {
                 </div>
 
                 <div>
-                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Recipient</label>
+                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Recipient (Address or @username)</label>
                   <input
                     type="text"
                     value={sendTo}
                     onChange={e => setSendTo(e.target.value)}
-                    placeholder="0x…"
+                    placeholder="0x… or @username"
                     className="w-full bg-background border rounded-lg px-3 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                    style={{ borderColor: "hsl(var(--border))" }}
+                    style={{ borderColor: resolveError ? "hsl(var(--destructive) / 0.5)" : resolvedAddress && sendTo.includes("@") ? "hsl(var(--bloom-cyan) / 0.5)" : "hsl(var(--border))" }}
                   />
+                  {resolvedAddress && isUsernameLike(sendTo) && (
+                    <div className="font-mono text-[9px] mt-1 flex items-center gap-1" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                      ✓ Resolved: <span className="select-all">{resolvedAddress.slice(0, 8)}…{resolvedAddress.slice(-6)}</span>
+                    </div>
+                  )}
+                  {resolveError && (
+                    <div className="font-mono text-[9px] mt-1" style={{ color: "hsl(var(--destructive))" }}>
+                      ✗ {resolveError}
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -652,14 +704,14 @@ export default function Wallet() {
 
                 <button
                   onClick={handleSend}
-                  disabled={sending || !sendTo || !sendAmount}
+                  disabled={sending || !resolvedAddress || !sendAmount || !!resolveError}
                   className="w-full font-mono text-xs font-bold tracking-wider py-3 rounded-lg transition-all"
                   style={{
-                    background: sendTo && sendAmount && !sending
+                    background: resolvedAddress && sendAmount && !sending
                       ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))"
                       : "hsl(var(--muted))",
-                    color: sendTo && sendAmount ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
-                    opacity: sendTo && sendAmount && !sending ? 1 : 0.5,
+                    color: resolvedAddress && sendAmount ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
+                    opacity: resolvedAddress && sendAmount && !sending ? 1 : 0.5,
                   }}
                 >
                   {sending ? "⟳ SENDING…" : "💸 SEND NOW"}
