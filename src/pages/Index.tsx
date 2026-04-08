@@ -123,6 +123,7 @@ export default function Index() {
 
   const isRecognized = chain.phase === "recognized";
   const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
+  const isVerificationRequired = chain.phase === "verification-required";
 
   return (
     <div className="min-h-screen bg-background">
@@ -427,8 +428,17 @@ export default function Index() {
               ))}
             </div>
 
-            {/* Genesis Button OR Recognition Badge */}
-            {chain.phase === "unrecognized" || isGenesisPending ? (
+            {/* Returning user: must re-verify identity */}
+            {isVerificationRequired ? (
+              <div className="my-4">
+                <VerificationChallenge
+                  ednaInstance={ednaInstance}
+                  onVerified={() => chain.confirmVerification()}
+                  isRegisteredDevice={true}
+                  displayId={chain.displayId}
+                />
+              </div>
+            ) : chain.phase === "unrecognized" || isGenesisPending ? (
               <div className="my-4">
                 {!verificationPassed && !isGenesisPending && (
                   <VerificationChallenge
@@ -582,6 +592,7 @@ function ChainStatusBadge({ phase }: { phase: string }) {
     initializing: { bg: "hsl(var(--muted))", border: "hsl(var(--border))", text: "hsl(var(--muted-foreground))", label: "INIT" },
     scanning: { bg: "hsl(var(--bloom-cyan) / 0.08)", border: "hsl(var(--bloom-cyan) / 0.2)", text: "hsl(var(--bloom-cyan))", label: "SCANNING" },
     unrecognized: { bg: "hsl(var(--bloom-pink) / 0.08)", border: "hsl(var(--bloom-pink) / 0.2)", text: "hsl(var(--bloom-pink))", label: "NEW DEVICE" },
+    "verification-required": { bg: "hsl(var(--bloom-pink) / 0.1)", border: "hsl(var(--bloom-pink) / 0.3)", text: "hsl(var(--bloom-pink))", label: "VERIFY ◉" },
     "genesis-pending": { bg: "hsl(var(--bloom-pink) / 0.1)", border: "hsl(var(--bloom-pink) / 0.3)", text: "hsl(var(--bloom-pink))", label: "GENESIS…" },
     "genesis-verified": { bg: "hsl(var(--bloom-cyan) / 0.1)", border: "hsl(var(--bloom-cyan) / 0.3)", text: "hsl(var(--bloom-cyan))", label: "VERIFIED ✦" },
     anchoring: { bg: "hsl(var(--bloom-cyan) / 0.1)", border: "hsl(var(--bloom-cyan) / 0.3)", text: "hsl(var(--bloom-cyan))", label: "ANCHORING…" },

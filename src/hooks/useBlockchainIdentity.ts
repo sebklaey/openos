@@ -17,7 +17,7 @@ import {
 export type ChainPhase = 
   | "initializing" | "scanning" | "unrecognized"
   | "genesis-pending" | "genesis-verified" | "anchoring"
-  | "recognized" | "error";
+  | "verification-required" | "recognized" | "error";
 
 export interface ChainIdentity {
   phase: ChainPhase;
@@ -97,18 +97,18 @@ export function useBlockchainIdentity() {
         if (cancelled) return;
 
         if (result.recognized) {
+          // Device is registered on-chain — require 7-round verification before granting access
           setState(s => ({
             ...s,
-            phase: "recognized",
+            phase: "verification-required",
             humanId: result.humanId,
             identityHash: result.identityHash,
             displayId: shortHash(result.humanId),
-            isHuman: true,
-            sessionActive: true,
+            isHuman: false,
+            sessionActive: false,
             onChainBalance: balance,
             satoshiMonth: month?.name || "",
             satoshiMonthIndex: month?.index || 0,
-            sessionStartTime: Date.now(),
           }));
         } else {
           setState(s => ({
@@ -354,10 +354,22 @@ export function useBlockchainIdentity() {
     } catch {}
   }, []);
 
+  // ── Confirm verification (called after 7-round challenge passes) ──
+  const confirmVerification = useCallback(() => {
+    setState(s => ({
+      ...s,
+      phase: "recognized",
+      isHuman: true,
+      sessionActive: true,
+      sessionStartTime: Date.now(),
+    }));
+  }, []);
+
   return {
     ...state,
     startGenesis,
     crystallize,
+    confirmVerification,
     playIdentityPulse,
   };
 }
