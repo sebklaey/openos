@@ -447,9 +447,9 @@ export default function Enterprise() {
 
               return (
                 <div key={plan.name} className="relative rounded-2xl border p-5 flex flex-col transition-all hover:scale-[1.01]" style={{
-                  background: plan.highlight ? "hsl(var(--card))" : isUnlimited ? "hsl(var(--card))" : "hsl(var(--background))",
-                  borderColor: plan.highlight ? "hsl(var(--bloom-pink) / 0.4)" : isUnlimited ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
-                  boxShadow: plan.highlight ? "0 0 40px hsl(var(--bloom-pink) / 0.1)" : isUnlimited ? "0 0 40px hsl(var(--bloom-cyan) / 0.1)" : "none",
+                  background: plan.highlight ? "hsl(var(--card))" : isEnterprise ? "hsl(var(--card))" : "hsl(var(--background))",
+                  borderColor: plan.highlight ? "hsl(var(--bloom-pink) / 0.4)" : isEnterprise ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
+                  boxShadow: plan.highlight ? "0 0 40px hsl(var(--bloom-pink) / 0.1)" : isEnterprise ? "0 0 40px hsl(var(--bloom-cyan) / 0.1)" : "none",
                 }}>
                   {plan.highlight && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full font-mono text-[9px] font-bold tracking-widest uppercase" style={{
@@ -459,7 +459,7 @@ export default function Enterprise() {
                       Popular
                     </div>
                   )}
-                  {isUnlimited && (
+                  {isEnterprise && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full font-mono text-[9px] font-bold tracking-widest uppercase" style={{
                       background: "hsl(var(--bloom-cyan))",
                       color: "hsl(var(--bloom-dark))",
@@ -469,7 +469,7 @@ export default function Enterprise() {
                   )}
 
                   <div className="flex items-center gap-2 mb-2">
-                    <plan.icon className="w-4 h-4" style={{ color: isUnlimited ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))" }} />
+                    <plan.icon className="w-4 h-4" style={{ color: isEnterprise ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))" }} />
                     <span className="font-mono text-[9px] font-bold tracking-widest" style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>
                       {plan.tier}
                     </span>
@@ -532,14 +532,14 @@ export default function Enterprise() {
                     style={{
                       background: plan.highlight
                         ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))"
-                        : isUnlimited
+                        : isEnterprise
                           ? "linear-gradient(135deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-cyan) / 0.7))"
                           : "hsl(var(--secondary))",
-                      color: plan.highlight || isUnlimited ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
-                      boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : isUnlimited ? "0 0 20px hsl(var(--bloom-cyan) / 0.2)" : "none",
+                      color: plan.highlight || isEnterprise ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
+                      boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : isEnterprise ? "0 0 20px hsl(var(--bloom-cyan) / 0.2)" : "none",
                     }}
                   >
-                    {isUnlimited ? "Contact Sales →" : `Prepay ${billing === "annual" ? "12 Months" : "1 Month"} →`}
+                    {isEnterprise ? "Contact Sales →" : `Prepay ${billing === "annual" ? "12 Months" : "1 Month"} →`}
                   </button>
                 </div>
               );
