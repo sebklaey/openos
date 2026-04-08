@@ -14,6 +14,7 @@
  *   MONTH_DURATION() → uint256 (2419200)
  */
 import { ethers } from "ethers";
+import { recordTransaction } from "./hash-chain";
 
 export const MINING_CONTRACT_ADDRESS = "0xBa19d16913fe5162B07829F15C7bd3424524Bc9A";
 
@@ -239,6 +240,15 @@ export async function crystallizeSession(
       return { success: false, error: "Transaction reverted" };
     }
 
+    // Record in HASH Chain
+    await recordTransaction(
+      receipt.transactionHash,
+      "mint",
+      getSystemWallet().address,
+      userAddress,
+      `duration=${durationSec}s|edna=${ednaHash}|reward=${estimatedReward}`
+    );
+
     return { success: true, txHash: receipt.transactionHash, reward: estimatedReward };
   } catch (err: any) {
     console.error("[Mining] Crystallize failed:", err);
@@ -271,6 +281,16 @@ export async function systemTransfer(
     if (receipt.status === 0) {
       return { success: false, error: "Transfer reverted" };
     }
+
+    // Record in HASH Chain
+    await recordTransaction(
+      receipt.transactionHash,
+      "transfer",
+      from,
+      to,
+      `amount=${ethers.utils.formatEther(amount)}`
+    );
+
     return { success: true, txHash: receipt.transactionHash };
   } catch (err: any) {
     console.error("[Mining] Transfer failed:", err);
