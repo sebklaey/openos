@@ -90,11 +90,12 @@ export interface Subscription {
   companyVatId?: string;
   activatedAt: number;
   currentPeriodStart: number;
-  currentPeriodEnd: number;
-  paymentTxHash: string;
-  walletAddress: string; // The wallet that paid — ties key to identity
+  currentPeriodEnd: number; // Hard expiry — after this, API key is DEAD
+  paymentTxHash: string; // Payment proof
+  anchorTxHash?: string; // On-chain anchor recording activation + expiry
+  walletAddress: string;
   status: "active" | "expired" | "cancelled";
-  integrityHash: string; // Tamper detection
+  integrityHash: string;
 }
 
 export interface UsageRecord {
