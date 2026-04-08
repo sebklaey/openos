@@ -110,7 +110,7 @@ export default function Index() {
                 I know you.
               </p>
               <p className="text-sm mb-1.5 text-muted-foreground">
-                Welcome back. It's awesome you are here. <span className="font-semibold text-primary">HL</span> — Have Love. 💖
+                Welcome back. It's awesome you are here. Love. 💖
               </p>
               <p className="font-mono text-[11px] text-muted-foreground">
                 Global Identity: {chain.displayId} · On-Chain Verified
