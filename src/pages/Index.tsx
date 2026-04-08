@@ -401,299 +401,251 @@ export default function Index() {
 
         {/* IDENTITY TAB */}
         {tab === "identity" && (
-          <div className="flex flex-col items-center pt-3">
+          <div className="pt-3 space-y-4">
             <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
 
-            {/* Heart-Bloom Visualizer */}
-            <div className="relative my-4">
-              <div
-                className="rounded-xl overflow-hidden relative"
-                style={{
-                  border: `1px solid hsl(var(--bloom-pink) / ${isRecognized ? "0.3" : "0.1"})`,
-                  boxShadow: isRecognized ? `0 0 30px hsl(var(--bloom-pink) / 0.15)` : "none",
-                  transition: "all 1s",
-                }}
-              >
-                <HeartBloom
-                  isRecognized={isRecognized}
-                  isInteracting={chain.isInteracting}
-                  identityHash={chain.identityHash}
-                  size={300}
-                />
-                {!isRecognized && (
-                  <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                    <div className="w-full h-[40%]" style={{
-                      background: "linear-gradient(transparent, hsl(var(--bloom-pink) / 0.08), transparent)",
-                      animation: "scanline 3s linear infinite",
-                    }} />
+            {/* ── Top row: HeartBloom + Status side by side ── */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Heart-Bloom Visualizer */}
+              <div className="bank-card p-3 flex flex-col items-center justify-center">
+                <div className="relative">
+                  <div className="rounded-xl overflow-hidden border border-border/50">
+                    <HeartBloom
+                      isRecognized={isRecognized}
+                      isInteracting={chain.isInteracting}
+                      identityHash={chain.identityHash}
+                      size={200}
+                    />
                   </div>
-                )}
+                  {isRecognized && (
+                    <div className="absolute bottom-2 left-0 right-0 text-center">
+                      <span className="glass px-2.5 py-0.5 rounded-lg font-mono text-[10px] tracking-widest text-accent">
+                        {chain.displayId}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {/* Display ID overlay */}
-              {isRecognized && (
-                <div className="absolute bottom-2.5 left-0 right-0 text-center">
-                  <span className="glass px-3 py-1 rounded-lg font-mono text-[11px] tracking-widest" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                    {chain.displayId}
+              {/* Right side: Status + Chladni */}
+              <div className="flex flex-col gap-3">
+                {/* Identity status badge */}
+                {isVerificationRequired ? (
+                  <div className="bank-card p-3">
+                    <VerificationChallenge
+                      ednaInstance={ednaInstance}
+                      onVerified={() => chain.confirmVerification()}
+                      isRegisteredDevice={true}
+                      displayId={chain.displayId}
+                    />
+                  </div>
+                ) : chain.phase === "unrecognized" || isGenesisPending ? (
+                  <div className="bank-card p-3">
+                    {!linkMode && !verificationPassed && !isGenesisPending && (
+                      <>
+                        <VerificationChallenge
+                          ednaInstance={ednaInstance}
+                          onVerified={() => setVerificationPassed(true)}
+                        />
+                        <div className="mt-2 text-center">
+                          <button
+                            onClick={() => setLinkMode(true)}
+                            className="text-[10px] underline text-accent/70 transition-colors hover:text-accent"
+                          >
+                            Bereits eine Identität? Neues Gerät verknüpfen →
+                          </button>
+                        </div>
+                      </>
+                    )}
+
+                    {linkMode && !linkVerified && (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2">
+                          <div className="h-2 w-2 rounded-full bg-accent" />
+                          <span className="text-[10px] font-semibold tracking-wide uppercase text-accent">
+                            Gerät verknüpfen
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                          Gib deine Human-ID von deinem anderen Gerät ein (z.B. <span className="text-accent">0xABCD1234</span>).
+                        </p>
+                        <input
+                          type="text"
+                          value={linkHumanId}
+                          onChange={e => setLinkHumanId(e.target.value)}
+                          placeholder="0x… (Human-ID eingeben)"
+                          className="w-full bg-input border border-border rounded-xl text-sm font-mono px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:outline-none"
+                        />
+                        {chain.error && (
+                          <div className="text-[10px] text-destructive">⚠ {chain.error}</div>
+                        )}
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => { setLinkMode(false); setLinkHumanId(""); }}
+                            className="flex-1 py-2 rounded-xl text-xs border border-border text-muted-foreground transition-all"
+                          >
+                            ← Zurück
+                          </button>
+                          <button
+                            onClick={() => { if (linkHumanId.trim()) setLinkVerified(true); }}
+                            disabled={!linkHumanId.trim()}
+                            className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all disabled:opacity-40 ${
+                              linkHumanId.trim() ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            Weiter → Verifikation
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {linkMode && linkVerified && (
+                      <div>
+                        <div className="text-[10px] text-center mb-2 text-accent">
+                          Verknüpfe mit Identität: <span className="font-bold">{linkHumanId.trim().slice(0, 10)}…</span>
+                        </div>
+                        <VerificationChallenge
+                          ednaInstance={ednaInstance}
+                          onVerified={async () => {
+                            let fullHumanId = linkHumanId.trim();
+                            await chain.linkNewDevice(fullHumanId);
+                            setLinkMode(false);
+                            setLinkHumanId("");
+                            setLinkVerified(false);
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    {(verificationPassed || isGenesisPending) && (
+                      <GenesisButton
+                        onGenesis={chain.startGenesis}
+                        phase={chain.phase}
+                        error={chain.error}
+                      />
+                    )}
+                  </div>
+                ) : isRecognized ? (
+                  <div className="bank-card p-4 flex flex-col items-center gap-1 text-center">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xl">✦</span>
+                      <span className="font-display text-sm font-bold tracking-wider text-accent">
+                        IDENTIFIED AS HUMAN
+                      </span>
+                    </div>
+                    <span className="text-xs font-medium text-accent">
+                      I know you.
+                    </span>
+                    <span className="font-mono text-[10px] text-muted-foreground mt-1">
+                      {chain.displayId} · Base Chain
+                    </span>
+                  </div>
+                ) : (
+                  <div className="bank-card p-4 text-xs text-muted-foreground text-center">
+                    {chain.phase === "initializing" ? "Extracting Hardware DNA…" : 
+                     chain.phase === "scanning" ? "Querying Blockchain…" :
+                     chain.phase === "error" && chain.error !== "SYSTEM_WALLET_NEEDS_GAS" ? `Error: ${chain.error}` : 
+                     chain.phase === "error" ? null : "Processing…"}
+                  </div>
+                )}
+
+                {/* Chladni Pattern */}
+                <div className="bank-card p-3 flex flex-col items-center">
+                  <div className="rounded-xl overflow-hidden border border-border/30">
+                    <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={140} />
+                  </div>
+                  <span className="mt-1.5 text-[9px] font-medium tracking-wider uppercase text-primary/60">
+                    Behavioral DNA
                   </span>
+                </div>
+              </div>
+            </div>
+
+            {/* ── Stats row ── */}
+            <div className="grid grid-cols-4 gap-2">
+              {[
+                { label: "Events", value: proof?.events ?? 0, cls: "text-muted-foreground" },
+                { label: "Signals", value: proof?.signalCount ?? 0, cls: "text-primary" },
+                { label: "Stability", value: `${Math.min(stableCount, STABILITY_SNAPSHOTS)}/${STABILITY_SNAPSHOTS}`, cls: stableCount >= STABILITY_SNAPSHOTS ? "text-accent" : "text-primary/70" },
+                { label: "Time", value: `${Math.floor(proof?.elapsed ?? 0)}s`, cls: "text-muted-foreground" },
+              ].map((s, i) => (
+                <div key={i} className="bank-card p-3 text-center">
+                  <div className={`font-mono text-lg font-semibold ${s.cls}`}>{s.value}</div>
+                  <div className="text-[9px] font-medium tracking-wider uppercase text-muted-foreground mt-0.5">{s.label}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* ── Session Mining + Signal Analysis side by side ── */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Session Mining */}
+              {isRecognized && (
+                <div className="bank-card p-4">
+                  <SessionMining
+                    tokens={chain.sessionTokens}
+                    isInteracting={chain.isInteracting}
+                    sessionActive={chain.sessionActive}
+                    interactionScore={chain.interactionScore}
+                    onChainBalance={chain.onChainBalance}
+                    satoshiMonth={chain.satoshiMonth}
+                    userWalletAddress={chain.userWalletAddress}
+                    isCrystallizing={chain.isCrystallizing}
+                    lastCrystallizeTx={chain.lastCrystallizeTx}
+                    onCrystallize={chain.crystallize}
+                    error={chain.error}
+                  />
                 </div>
               )}
 
-              {/* Corner brackets */}
-              {[
-                { left: 0, top: 0, bT: true, bL: true },
-                { right: 0, top: 0, bT: true, bR: true },
-                { left: 0, bottom: 0, bB: true, bL: true },
-                { right: 0, bottom: 0, bB: true, bR: true },
-              ].map((c, i) => (
-                <div key={i} className="absolute w-3.5 h-3.5" style={{
-                  left: c.left, right: c.right, top: c.top, bottom: c.bottom,
-                  borderTop: c.bT ? "2px solid hsl(var(--bloom-pink) / 0.3)" : "none",
-                  borderBottom: c.bB ? "2px solid hsl(var(--bloom-pink) / 0.3)" : "none",
-                  borderLeft: c.bL ? "2px solid hsl(var(--bloom-pink) / 0.3)" : "none",
-                  borderRight: c.bR ? "2px solid hsl(var(--bloom-pink) / 0.3)" : "none",
-                }} />
-              ))}
-            </div>
-
-            {/* Returning user: must re-verify identity */}
-            {isVerificationRequired ? (
-              <div className="my-4">
-                <VerificationChallenge
-                  ednaInstance={ednaInstance}
-                  onVerified={() => chain.confirmVerification()}
-                  isRegisteredDevice={true}
-                  displayId={chain.displayId}
-                />
-              </div>
-            ) : chain.phase === "unrecognized" || isGenesisPending ? (
-              <div className="my-4">
-                {!linkMode && !verificationPassed && !isGenesisPending && (
-                  <>
-                    <VerificationChallenge
-                      ednaInstance={ednaInstance}
-                      onVerified={() => setVerificationPassed(true)}
-                    />
-                    {/* Link existing device option */}
-                    <div className="mt-3 text-center">
-                      <button
-                        onClick={() => setLinkMode(true)}
-                        className="font-mono text-[10px] underline transition-colors"
-                        style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}
-                      >
-                        Bereits eine Identität? Neues Gerät verknüpfen →
-                      </button>
-                    </div>
-                  </>
-                )}
-
-                {/* Link device flow */}
-                {linkMode && !linkVerified && (
-                  <div className="rounded-2xl border p-5 mb-4" style={{
-                    background: "hsl(var(--bloom-dark) / 0.95)",
-                    borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                  }}>
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="h-2 w-2 rounded-full" style={{ backgroundColor: "hsl(var(--bloom-cyan))" }} />
-                      <span className="font-mono text-[10px] font-bold tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                        GERÄT VERKNÜPFEN
-                      </span>
-                    </div>
-                    <p className="font-mono text-[11px] text-muted-foreground mb-3 leading-relaxed">
-                      Gib deine Human-ID von deinem anderen Gerät ein (z.B. <span style={{ color: "hsl(var(--bloom-cyan))" }}>0xABCD1234</span>). Du findest sie im Header oder unter E-Identity.
-                    </p>
-                    <input
-                      type="text"
-                      value={linkHumanId}
-                      onChange={e => setLinkHumanId(e.target.value)}
-                      placeholder="0x… (Human-ID eingeben)"
-                      className="w-full bg-card/30 border border-border rounded-xl text-sm font-mono px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none mb-3"
-                      style={{ borderColor: "hsl(var(--bloom-cyan) / 0.2)" }}
-                    />
-                    {chain.error && (
-                      <div className="font-mono text-[10px] mb-2" style={{ color: "hsl(var(--destructive))" }}>
-                        ⚠ {chain.error}
-                      </div>
-                    )}
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => { setLinkMode(false); setLinkHumanId(""); }}
-                        className="flex-1 py-2.5 rounded-xl font-mono text-xs tracking-wider border transition-all"
-                        style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}
-                      >
-                        ← Zurück
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (linkHumanId.trim()) setLinkVerified(true);
-                        }}
-                        disabled={!linkHumanId.trim()}
-                        className="flex-1 py-2.5 rounded-xl font-mono text-xs font-semibold tracking-wider transition-all disabled:opacity-40"
-                        style={{
-                          background: linkHumanId.trim()
-                            ? "linear-gradient(135deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-cyan) / 0.7))"
-                            : "hsl(var(--muted))",
-                          color: linkHumanId.trim() ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
-                        }}
-                      >
-                        Weiter → Verifikation
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Link device: 7-round verification then link on-chain */}
-                {linkMode && linkVerified && (
-                  <div className="mb-4">
-                    <div className="font-mono text-[10px] text-center mb-2" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                      Verknüpfe mit Identität: <span className="font-bold">{linkHumanId.trim().slice(0, 10)}…</span>
-                    </div>
-                    <VerificationChallenge
-                      ednaInstance={ednaInstance}
-                      onVerified={async () => {
-                        // Pad humanId to full bytes32 if it's a short display ID
-                        let fullHumanId = linkHumanId.trim();
-                        if (fullHumanId.length < 66) {
-                          // User entered short ID — we can't link without the full hash
-                          // Try with the raw input as-is (must be full 0x… 66-char hash)
-                        }
-                        await chain.linkNewDevice(fullHumanId);
-                        setLinkMode(false);
-                        setLinkHumanId("");
-                        setLinkVerified(false);
-                      }}
-                    />
-                  </div>
-                )}
-
-                {(verificationPassed || isGenesisPending) && (
-                  <GenesisButton
-                    onGenesis={chain.startGenesis}
-                    phase={chain.phase}
-                    error={chain.error}
-                  />
-                )}
-              </div>
-            ) : isRecognized ? (
-              <div className="flex flex-col items-center gap-1 px-7 py-3 rounded-2xl mb-4 border"
-                style={{
-                  background: "hsl(var(--bloom-cyan) / 0.08)",
-                  borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                  animation: "glow-pulse 3s ease-in-out infinite",
-                }}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">✦</span>
-                  <span className="font-display text-sm font-bold tracking-wider" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                    IDENTIFIED AS HUMAN
+              {/* Signal analysis */}
+              <div className="bank-card p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-[11px] font-medium tracking-wide uppercase text-primary/70">
+                    Live Signal Analysis
                   </span>
+                  <span className="text-[9px] text-muted-foreground">● CORE · ○ device</span>
                 </div>
-                <span className="font-mono text-xs font-semibold italic" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                  I know you.
-                </span>
-                <span className="font-mono text-[10px] text-muted-foreground mt-1">
-                  {chain.displayId} · Base Chain
-                </span>
-              </div>
-            ) : (
-              <div className="font-mono text-xs text-muted-foreground text-center my-4">
-                {chain.phase === "initializing" ? "Extracting Hardware DNA…" : 
-                 chain.phase === "scanning" ? "Querying Blockchain…" :
-                 chain.phase === "error" && chain.error !== "SYSTEM_WALLET_NEEDS_GAS" ? `Error: ${chain.error}` : 
-                 chain.phase === "error" ? null : "Processing…"}
-              </div>
-            )}
-
-            {/* Chladni Pattern (smaller) */}
-            <div className="relative my-2">
-              <div className="rounded-xl overflow-hidden" style={{
-                border: "1px solid hsl(var(--bloom-pink) / 0.1)",
-              }}>
-                <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={200} />
-              </div>
-              <div className="absolute bottom-1.5 left-0 right-0 text-center">
-                <span className="glass px-2 py-0.5 rounded font-mono text-[9px] tracking-widest" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
-                  BEHAVIORAL DNA
-                </span>
+                <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
               </div>
             </div>
 
-            {/* Stats */}
-            <div className="flex justify-center gap-6 mb-5 mt-3">
-              {[
-                { label: "Events", value: proof?.events ?? 0, color: "hsl(var(--muted-foreground))" },
-                { label: "Signals", value: proof?.signalCount ?? 0, color: "hsl(var(--bloom-pink))" },
-                { label: "Stability", value: `${Math.min(stableCount, STABILITY_SNAPSHOTS)}/${STABILITY_SNAPSHOTS}`, color: stableCount >= STABILITY_SNAPSHOTS ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink) / 0.7)" },
-                { label: "Time", value: `${Math.floor(proof?.elapsed ?? 0)}s`, color: "hsl(var(--muted-foreground))" },
-              ].map((s, i) => (
-                <div key={i} className="text-center">
-                  <div className="font-mono text-lg font-bold" style={{ color: s.color }}>{s.value}</div>
-                  <div className="font-mono text-[9px] tracking-wider uppercase text-muted-foreground mt-0.5">{s.label}</div>
+            {/* ── Contract info + Input row ── */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="bank-card p-3">
+                <div className="text-[9px] font-medium tracking-wide uppercase text-muted-foreground mb-2">Contracts</div>
+                <div className="font-mono text-[9px] text-muted-foreground space-y-1.5">
+                  <div className="flex justify-between">
+                    <span>Registry</span>
+                    <span className="text-accent/60">{getRegistryAddress().slice(0, 10)}…{getRegistryAddress().slice(-6)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Mining</span>
+                    <span className="text-primary/60">0x71C417…2AEeE</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Network</span>
+                    <span className="text-accent/60">Base Mainnet</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Device Hash</span>
+                    <span className="text-primary/60">{chain.deviceHash ? chain.deviceHash.slice(0, 10) + "…" : "—"}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Wallet</span>
+                    <span className="text-accent/60">{chain.userWalletAddress ? chain.userWalletAddress.slice(0, 10) + "…" : "—"}</span>
+                  </div>
                 </div>
-              ))}
-            </div>
+              </div>
 
-            {/* Session Mining */}
-            {isRecognized && (
-              <div className="w-full mb-4">
-                <SessionMining
-                  tokens={chain.sessionTokens}
-                  isInteracting={chain.isInteracting}
-                  sessionActive={chain.sessionActive}
-                  interactionScore={chain.interactionScore}
-                  onChainBalance={chain.onChainBalance}
-                  satoshiMonth={chain.satoshiMonth}
-                  userWalletAddress={chain.userWalletAddress}
-                  isCrystallizing={chain.isCrystallizing}
-                  lastCrystallizeTx={chain.lastCrystallizeTx}
-                  onCrystallize={chain.crystallize}
-                  error={chain.error}
+              <div className="bank-card p-3 flex flex-col justify-center">
+                <div className="text-[9px] font-medium tracking-wide uppercase text-muted-foreground mb-2">Pattern Input</div>
+                <input
+                  type="text"
+                  placeholder="Type to shape your pattern…"
+                  className="w-full bg-input border border-border rounded-xl text-sm px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/30"
                 />
               </div>
-            )}
-
-            {/* Signal analysis */}
-            <div className="w-full rounded-xl border border-border bg-card/50 p-4">
-              <div className="flex items-center justify-between mb-3">
-                <span className="font-mono text-[11px] font-semibold tracking-wider uppercase" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
-                  Live Signal Analysis
-                </span>
-                <span className="font-mono text-[9px] text-muted-foreground">● CORE · ○ device</span>
-              </div>
-              <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
             </div>
-
-            {/* Contract info */}
-            <div className="w-full mt-4 rounded-xl border border-border bg-card/30 p-3">
-              <div className="font-mono text-[9px] tracking-wider text-muted-foreground space-y-1">
-                <div className="flex justify-between">
-                  <span>REGISTRY</span>
-                  <span style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>{getRegistryAddress().slice(0, 10)}…{getRegistryAddress().slice(-6)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>MINING</span>
-                  <span style={{ color: "hsl(var(--bloom-pink) / 0.6)" }}>0x71C417…2AEeE</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>NETWORK</span>
-                  <span style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>Base Mainnet</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>DEVICE HASH</span>
-                  <span style={{ color: "hsl(var(--bloom-pink) / 0.6)" }}>{chain.deviceHash ? chain.deviceHash.slice(0, 10) + "…" : "—"}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>WALLET</span>
-                  <span style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>{chain.userWalletAddress ? chain.userWalletAddress.slice(0, 10) + "…" : "—"}</span>
-                </div>
-              </div>
-            </div>
-
-            <input
-              type="text"
-              placeholder="Type to shape your pattern…"
-              className="w-full max-w-[360px] mt-4 bg-card/30 border border-border rounded-xl text-sm px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/30"
-            />
           </div>
         )}
       </div>
