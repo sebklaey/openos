@@ -761,6 +761,7 @@ export default function Wallet() {
         )}
 
 
+      <AppFooter />
       </div>
     </div>
   );

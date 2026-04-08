@@ -739,10 +739,7 @@ export default function Index() {
         )}
       </div>
 
-      {/* Footer */}
-      <div className="fixed bottom-0 left-0 right-0 glass border-t border-border py-2.5 text-center font-mono text-[9px] tracking-widest text-muted-foreground">
-        OpenOS v0.1 · Human Identity Protocol · Base Chain · @sebklaey
-      </div>
+      <AppFooter />
     </div>
   );
 }

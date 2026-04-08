@@ -419,6 +419,7 @@ function DetailRow({ label, value, color, copyable, link }: {
             VIEW ↗
           </a>
         )}
+      <AppFooter />
       </div>
     </div>
   );
