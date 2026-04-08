@@ -429,7 +429,14 @@ export default function Index() {
               </div>
             ) : (
               posts.map(post => (
-                <PostCard key={post.id} post={post} getClassColor={getClassColor} currentUsername={currentUsername} />
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  getClassColor={getClassColor}
+                  currentUsername={currentUsername}
+                  userAddress={chain.walletAddress || undefined}
+                  onReplyPosted={(reply) => setPosts(prev => [reply, ...prev])}
+                />
               ))
             )}
 
