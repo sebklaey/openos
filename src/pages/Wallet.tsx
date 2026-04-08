@@ -7,6 +7,7 @@ import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import ThemeToggle from "@/components/ThemeToggle";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
+import { registerUsername, resolveUsername, isUsernameLike } from "@/lib/username-registry";
 
 
 import { QRCodeSVG } from "qrcode.react";
@@ -31,6 +32,7 @@ export default function Wallet() {
 
   const prefillTo = searchParams.get("to") || "";
   const prefillAmount = searchParams.get("amount") || "";
+  const prefillUsername = searchParams.get("username") || "";
 
   const [tab, setTab] = useState<WalletTab>(prefillTo ? "pay" : "balance");
   const [balance, setBalance] = useState("0.0");
@@ -40,8 +42,10 @@ export default function Wallet() {
 
   // Pay state
   const [payMode, setPayMode] = useState<PayMode>(prefillTo ? "confirm" : "show");
-  const [sendTo, setSendTo] = useState(prefillTo);
+  const [sendTo, setSendTo] = useState(prefillUsername ? `@${prefillUsername}` : prefillTo);
   const [sendAmount, setSendAmount] = useState(prefillAmount);
+  const [resolvedAddress, setResolvedAddress] = useState(prefillTo);
+  const [resolveError, setResolveError] = useState("");
   const [sending, setSending] = useState(false);
   const [sendResult, setSendResult] = useState<{ success: boolean; txHash?: string; error?: string } | null>(null);
   const [scannedAddress, setScannedAddress] = useState("");
