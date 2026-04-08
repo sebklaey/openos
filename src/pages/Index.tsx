@@ -531,35 +531,25 @@ export default function Index() {
               ))}
             </div>
 
-            {/* ── Session Mining + Signal Analysis side by side ── */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-
-
-              {/* Signal analysis */}
-              <div className="bank-card p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-[11px] font-medium tracking-wide uppercase text-primary/70">
-                    Live Signal Analysis
-                  </span>
-                  <span className="text-[9px] text-muted-foreground">● CORE · ○ device</span>
-                </div>
-                <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
+            {/* ── Signal Analysis ── */}
+            <div className="bank-card p-4">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-medium tracking-wide uppercase text-primary/70">
+                  Live Signal Analysis
+                </span>
+                <span className="text-[9px] text-muted-foreground">● CORE · ○ device</span>
               </div>
+              <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
             </div>
 
             {/* ── Contract info + Input row ── */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="bank-card p-3">
-                <div className="text-[9px] font-medium tracking-wide uppercase text-muted-foreground mb-2">Contracts</div>
+                <div className="text-[9px] font-medium tracking-wide uppercase text-muted-foreground mb-2">Infrastructure</div>
                 <div className="font-mono text-[9px] text-muted-foreground space-y-1.5">
                   <div className="flex justify-between">
                     <span>Registry</span>
                     <span className="text-accent/60">{getRegistryAddress().slice(0, 10)}…{getRegistryAddress().slice(-6)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Mining</span>
-                    <span className="text-primary/60">0x71C417…2AEeE</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Network</span>
@@ -570,8 +560,8 @@ export default function Index() {
                     <span className="text-primary/60">{chain.deviceHash ? chain.deviceHash.slice(0, 10) + "…" : "—"}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Wallet</span>
-                    <span className="text-accent/60">{chain.userWalletAddress ? chain.userWalletAddress.slice(0, 10) + "…" : "—"}</span>
+                    <span>E-DNA ID</span>
+                    <span className="text-accent/60">{chain.displayId || "—"}</span>
                   </div>
                 </div>
               </div>
