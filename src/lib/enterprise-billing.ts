@@ -216,8 +216,9 @@ export async function getSubscription(): Promise<Subscription | null> {
       return null;
     }
 
-    // Check expiry
+    // HARD EXPIRY — 30-day prepaid period is over
     if (sub.currentPeriodEnd < Date.now() && sub.status === "active") {
+      console.warn("[Enterprise] Subscription expired — API key disabled. Prepay renewal required.");
       sub.status = "expired";
       sub.integrityHash = await computeIntegrity(sub);
       localStorage.setItem(STORAGE_KEYS.subscription, JSON.stringify(sub));
@@ -226,6 +227,36 @@ export async function getSubscription(): Promise<Subscription | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Check if the API key is currently valid (not expired, not cancelled).
+ */
+export async function isApiKeyValid(): Promise<boolean> {
+  const sub = await getSubscription();
+  if (!sub) return false;
+  if (sub.status !== "active") return false;
+  if (sub.currentPeriodEnd < Date.now()) return false;
+  return true;
+}
+
+/**
+ * Get remaining time on subscription.
+ */
+export function getExpiryInfo(sub: Subscription): {
+  isExpired: boolean;
+  daysLeft: number;
+  hoursLeft: number;
+  expiresAt: Date;
+} {
+  const now = Date.now();
+  const diff = sub.currentPeriodEnd - now;
+  return {
+    isExpired: diff <= 0,
+    daysLeft: Math.max(0, Math.ceil(diff / (24 * 60 * 60 * 1000))),
+    hoursLeft: Math.max(0, Math.ceil(diff / (60 * 60 * 1000))),
+    expiresAt: new Date(sub.currentPeriodEnd),
+  };
 }
 
 /**
