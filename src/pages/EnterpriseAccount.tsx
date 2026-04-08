@@ -17,7 +17,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import {
   getSubscription, activateSubscription, renewSubscription, cancelSubscription,
   getCurrentUsage, getAllUsage, getAllInvoices, getDaysRemaining, getUsagePercentage,
-  recordVerification, PLANS, ENTERPRISE_PAYMENT_ADDRESS, isValidTxHash,
+  recordVerification, PLANS, ENTERPRISE_PAYMENT_ADDRESS, isValidTxHash, getExpiryInfo,
   type Subscription, type PlanTier, type Invoice, type UsageRecord,
 } from "@/lib/enterprise-billing";
 import { generateInvoicePdf } from "@/lib/enterprise-invoice-pdf";
