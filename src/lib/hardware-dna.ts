@@ -1,58 +1,60 @@
 /**
  * Hardware DNA Fingerprinting
- * Extracts stable device constants (GPU, AudioContext, CPU) 
- * that persist across browsers and sessions on the same device.
+ * Uses device IP as primary identifier — browser-independent.
+ * Same device = same IP = same identity, regardless of browser.
  */
 import { hashId, fuseHashes } from "./blockchain";
 
-/**
- * Get stable hardware DNA hash from device constants.
- * Uses WebGL renderer, AudioContext sampleRate, CPU cores, and screen geometry.
- */
-export async function getStableHardwareDNA(): Promise<string> {
-  const signals: string[] = [];
+// Cache IP in sessionStorage so we don't re-fetch every time
+const IP_CACHE_KEY = "edna-device-ip";
 
-  // 1. GPU Renderer (WebGL)
+async function getDeviceIP(): Promise<string> {
   try {
-    const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-    if (gl && gl instanceof WebGLRenderingContext) {
-      const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
-      if (debugInfo) {
-        const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
-        const vendor = gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL);
-        signals.push(`gpu:${renderer}|${vendor}`);
+    const cached = sessionStorage.getItem(IP_CACHE_KEY);
+    if (cached) return cached;
+
+    // Multiple free IP services as fallback chain
+    const services = [
+      "https://api.ipify.org?format=json",
+      "https://api64.ipify.org?format=json",
+      "https://jsonip.com",
+    ];
+
+    for (const url of services) {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const ip = data.ip;
+        if (ip) {
+          sessionStorage.setItem(IP_CACHE_KEY, ip);
+          return ip;
+        }
+      } catch {
+        continue;
       }
     }
+
+    return "ip-unknown";
   } catch {
-    signals.push("gpu:unknown");
+    return "ip-unknown";
   }
+}
 
-  // 2. AudioContext sampleRate (physical audio chip clock)
-  try {
-    const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-    signals.push(`audio:${audioCtx.sampleRate}`);
-    audioCtx.close();
-  } catch {
-    signals.push("audio:unknown");
-  }
+/**
+ * Get stable hardware DNA hash from device IP.
+ * Browser-independent: same device + same network = same hash.
+ * Prevents multiple identities on different browsers of the same device.
+ */
+export async function getStableHardwareDNA(): Promise<string> {
+  const ip = await getDeviceIP();
 
-  // 3. CPU Cores (physical)
-  signals.push(`cpu:${navigator.hardwareConcurrency || 0}`);
+  // Only use IP + screen size (physical panel, same across browsers)
+  const signals = [
+    `ip:${ip}`,
+    `screen:${screen.width}x${screen.height}`,
+  ];
 
-  // 4. Screen geometry (physical panel)
-  signals.push(`screen:${screen.width}x${screen.height}x${screen.colorDepth}`);
-
-  // 5. Platform
-  signals.push(`platform:${navigator.platform || "unknown"}`);
-
-  // 6. Device pixel ratio
-  signals.push(`dpr:${window.devicePixelRatio || 1}`);
-
-  // 7. Max touch points (distinguishes mobile from desktop)
-  signals.push(`touch:${navigator.maxTouchPoints || 0}`);
-
-  // Combine all signals into a stable hash
   const rawDNA = signals.join("-");
   return hashId(rawDNA);
 }
