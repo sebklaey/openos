@@ -26,7 +26,7 @@ export default function Documentation() {
       "description": "Overview of the Web4 protocol: behavioral identity, post-quantum security",
       "author": { "@type": "Person", "name": "Sebastian Klaey" },
       "datePublished": "2024-01-01", "dateModified": "2026-04-08",
-      "publisher": { "@type": "Organization", "name": "OpenOS Protocol" },
+      "publisher": { "@type": "Organization", "name": "OpenOS Protocol by Sebastian Kläy · SEBKLAEY mint hash Agency" },
       "keywords": "Web4, EDNA, behavioral identity, CNSA 2.0, Base chain"
     });
     document.head.appendChild(ld);
@@ -61,7 +61,7 @@ export default function Documentation() {
               <span>·</span>
               <span>License: BSL-1.1</span>
               <span>·</span>
-              <span>© Sebastian Klaey</span>
+              <span>© Sebastian Kläy · SEBKLAEY mint hash Agency</span>
             </div>
           </header>
 
@@ -323,10 +323,10 @@ export default function Documentation() {
           {/* Footer */}
           <footer className="border-t border-border/50 pt-8 text-center space-y-3">
             <div className="text-[10px] font-mono text-muted-foreground">
-              <p>OpenOS — Web4 Human Identity Protocol</p>
-              <p>Invented and developed by Sebastian Klaey</p>
-              <p>Licensed under BSL-1.1 · All rights reserved</p>
-              <p className="mt-2">© 2024–2026 Sebastian Klaey</p>
+               <p>OpenOS Protocol by Sebastian Kläy</p>
+               <p>SEBKLAEY mint hash Agency · Bern, Switzerland</p>
+               <p>Licensed under BSL-1.1 · All rights reserved</p>
+               <p className="mt-2">© 2024–2026 Sebastian Kläy</p>
               <p className="mt-3 text-[9px] text-muted-foreground/60">
                 This document describes capabilities at a high level. All algorithms, thresholds, constants,
                 matching criteria, signal weights, cryptographic parameters, and implementation details are
