@@ -72,17 +72,54 @@ export default function EnterpriseAccount() {
     setPurchaseError("");
 
     const plan = PLANS[selectedTier];
-    const result = await transferTokens(chain.userWalletAddress, ENTERPRISE_PAYMENT_ADDRESS, String(plan.hashMonthly));
+    const requiredAmount = plan.hashMonthly;
+
+    // 1. Check balance BEFORE payment
+    const { getOnChainBalance } = await import("@/lib/mining-contract");
+    const balanceBefore = await getOnChainBalance(chain.userWalletAddress);
+    const balanceNum = parseFloat(balanceBefore) || 0;
+
+    if (balanceNum < requiredAmount) {
+      setPurchaseError(
+        `Insufficient balance: You have ${balanceNum.toFixed(2)} HASH but need ${requiredAmount.toLocaleString()} HASH. Mine more tokens first.`
+      );
+      setPurchasing(false);
+      return;
+    }
+
+    // 2. Execute transfer
+    const result = await transferTokens(chain.userWalletAddress, ENTERPRISE_PAYMENT_ADDRESS, String(requiredAmount));
 
     if (!result.success) {
-      setPurchaseError(result.error || "Payment failed.");
+      setPurchaseError(result.error || "Payment failed. No tokens were deducted.");
+      setPurchasing(false);
+      return;
+    }
+
+    // 3. Verify payment — check balance AFTER to confirm tokens were actually deducted
+    const balanceAfter = await getOnChainBalance(chain.userWalletAddress);
+    const balanceAfterNum = parseFloat(balanceAfter) || 0;
+    const deducted = balanceNum - balanceAfterNum;
+
+    if (deducted < requiredAmount * 0.95) {
+      // Tokens were NOT actually deducted — transaction may have silently failed
+      setPurchaseError(
+        `Payment verification failed: Expected ${requiredAmount} HASH deduction but only ${deducted.toFixed(2)} HASH was deducted. TX: ${result.txHash || "unknown"}. Please try again or contact support.`
+      );
+      setPurchasing(false);
+      return;
+    }
+
+    // 4. Payment confirmed — activate subscription
+    if (!result.txHash) {
+      setPurchaseError("Payment processed but no transaction hash received. Contact support.");
       setPurchasing(false);
       return;
     }
 
     activateSubscription(
       selectedTier, companyName.trim(), companyEmail.trim(),
-      result.txHash || "0x" + Math.random().toString(16).slice(2),
+      result.txHash,
       companyAddress.trim() || undefined,
       companyVatId.trim() || undefined,
     );
