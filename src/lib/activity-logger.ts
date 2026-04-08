@@ -117,11 +117,11 @@ export function initActivityLogger(walletAddress: string): void {
 // ── Core Logging ──
 
 /**
- * Log an activity. Hashes it, chains it, and queues for on-chain storage.
+ * Log an activity. Hashes it with keccak256 + SHA-512 (CNSA 2.0),
+ * signs with hash-based post-quantum signature, chains it, and queues for on-chain storage.
  */
 export function logActivity(type: ActivityType, data: Record<string, any> = {}): ActivityEntry | null {
   if (!_initialized || !_userAddress) {
-    // Buffer pre-init events
     console.debug("[ActivityLogger] Not initialized, skipping:", type);
     return null;
   }
@@ -139,7 +139,7 @@ export function logActivity(type: ActivityType, data: Record<string, any> = {}):
     index: _chainIndex,
   });
   
-  // Hash the payload
+  // Hash the payload (keccak256 for EVM compatibility)
   const hash = hashActivity(payload);
   
   // Create the chained hash (combines current + previous)
@@ -157,6 +157,18 @@ export function logActivity(type: ActivityType, data: Record<string, any> = {}):
     chainIndex: _chainIndex,
   };
   
+  // CNSA 2.0: Async SHA-512 hash + post-quantum signature (fire-and-forget)
+  sha512(payload).then(async (sha512Hash) => {
+    entry.cnsaHash = sha512Hash;
+    try {
+      const sig = await cnsaSign(payload, CNSA_CHAIN_KEY, _cnsaKeyIndex++, _cnsaChainHash);
+      entry.cnsaSignature = sig;
+      _cnsaChainHash = sig.chainHash;
+    } catch (err) {
+      console.warn("[ActivityLogger] CNSA signing failed:", err);
+    }
+  });
+
   // Update chain state
   _prevHash = chainedHash;
   _chainIndex++;
@@ -184,7 +196,7 @@ export function logActivity(type: ActivityType, data: Record<string, any> = {}):
     flushBatch();
   }
   
-  console.debug(`[ActivityLogger] ${type} #${entry.chainIndex} → ${chainedHash.slice(0, 14)}…`);
+  console.debug(`[ActivityLogger] CNSA2.0 ${type} #${entry.chainIndex} → ${chainedHash.slice(0, 14)}…`);
   
   return entry;
 }
