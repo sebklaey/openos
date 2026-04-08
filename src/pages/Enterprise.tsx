@@ -245,8 +245,8 @@ export default function Enterprise() {
               <span style={{ color: "hsl(var(--bloom-pink))" }}>For Every Scale</span>
             </h1>
             <p className="text-lg lg:text-xl mb-4 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
-              From startups to platforms with billions of users — the world's first behavioral identity protocol. 
-              7-round verification with 100% accuracy.
+               The world's first behavioral identity protocol. 
+               7-round verification powered by E-DNA biometrics.
             </p>
             <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
               All plans are prepaid — 20% below market rate. No recurring billing. No cancellation hassle.
