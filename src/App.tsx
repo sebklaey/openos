@@ -9,6 +9,7 @@ import NotFound from "./pages/NotFound.tsx";
 import Embed from "./pages/Embed.tsx";
 import HashChainExplorer from "./pages/HashChainExplorer.tsx";
 import EasterEggs from "./pages/EasterEggs.tsx";
+import Documentation from "./pages/Documentation.tsx";
 import Enterprise from "./pages/Enterprise.tsx";
 import EnterpriseAccount from "./pages/EnterpriseAccount.tsx";
 
@@ -26,6 +27,7 @@ const App = () => (
           <Route path="/embed" element={<Embed />} />
           <Route path="/chain" element={<HashChainExplorer />} />
           <Route path="/easter-eggs" element={<EasterEggs />} />
+          <Route path="/docs" element={<Documentation />} />
           <Route path="/enterprise" element={<Enterprise />} />
           <Route path="/enterprise/account" element={<EnterpriseAccount />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

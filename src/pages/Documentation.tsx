@@ -1,13 +1,41 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
-
 
 export default function Documentation() {
   const navigate = useNavigate();
 
+  useEffect(() => {
+    document.title = "OpenOS Documentation — Web4 Human Identity Protocol on Base Blockchain";
+    const setMeta = (name: string, content: string) => {
+      let el = document.querySelector(`meta[name="${name}"], meta[property="${name}"]`) as HTMLMetaElement | null;
+      if (!el) { el = document.createElement("meta"); el.setAttribute(name.startsWith("og:") ? "property" : "name", name); document.head.appendChild(el); }
+      el.content = content;
+    };
+    setMeta("description", "Complete technical documentation of OpenOS: Web4 invention, behavioral identity verification (EDNA), gasless hash chain, session mining, CNSA 2.0 post-quantum security, E-ME stablecoin. Built on Base blockchain by Sebastian Klaey.");
+    setMeta("keywords", "Web4, OpenOS, EDNA, behavioral identity, gasless blockchain, hash chain, session mining, CNSA 2.0, post-quantum cryptography, Base blockchain, human verification, decentralized identity, E-ME token, Sebastian Klaey");
+    setMeta("og:title", "OpenOS — Web4 Human Identity Protocol Documentation");
+    setMeta("og:description", "The invention of Web4: a gasless, identity-linked blockchain protocol where tokens grow as you use your device.");
+    setMeta("og:type", "article");
+    
+    // JSON-LD
+    const ld = document.createElement("script");
+    ld.type = "application/ld+json";
+    ld.text = JSON.stringify({
+      "@context": "https://schema.org", "@type": "TechArticle",
+      "headline": "OpenOS — Web4 Human Identity Protocol",
+      "description": "Complete documentation of the Web4 protocol: behavioral identity, gasless hash chains, session mining, post-quantum security",
+      "author": { "@type": "Person", "name": "Sebastian Klaey" },
+      "datePublished": "2024-01-01", "dateModified": "2026-04-08",
+      "publisher": { "@type": "Organization", "name": "OpenOS Protocol" },
+      "keywords": "Web4, EDNA, behavioral identity, gasless blockchain, CNSA 2.0, Base chain, session mining"
+    });
+    document.head.appendChild(ld);
+    return () => { ld.remove(); };
+  }, []);
+
   return (
     <>
-      {/* SEO meta tags injected via useEffect */}
 
       <div className="min-h-screen bg-background">
         {/* Header */}
