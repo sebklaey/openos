@@ -274,11 +274,11 @@ export default function Enterprise() {
             <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API</a>
             <a href="#contact" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Contact</a>
             <button
-              onClick={() => navigate("/feed")}
+              onClick={() => navigate("/identity")}
               className="font-mono text-xs px-3 py-1.5 rounded-lg border transition-all hover:bg-secondary/50"
-              style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }}
+              style={{ borderColor: "hsl(var(--bloom-pink) / 0.4)", color: "hsl(var(--bloom-pink))" }}
             >
-              Social Feed
+              ◈ Identity Protocol
             </button>
           </div>
         </div>
