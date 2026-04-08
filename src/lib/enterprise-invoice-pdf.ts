@@ -153,7 +153,7 @@ export function generateInvoicePdf(invoice: Invoice): void {
   doc.setTextColor(gray);
   doc.text(`API Verifications (${invoice.verificationsUsed.toLocaleString()} calls)`, margin + 3, y + 5);
   doc.text("—", margin + 90, y + 5);
-  doc.text(`$${invoice.pricePerVerification?.toFixed(4) || plan.pricePerVerification.toFixed(4)}/call`, margin + 115, y + 5);
+  doc.text(`$${plan.pricePerVerification.toFixed(4)}/call`, margin + 115, y + 5);
   doc.setTextColor(dark);
   doc.text("Included", pageW - margin - 3, y + 5, { align: "right" });
   y += 10;
