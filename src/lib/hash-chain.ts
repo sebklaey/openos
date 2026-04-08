@@ -46,12 +46,7 @@ const KNOWN_CONTRACTS: Record<string, HashChainTxType> = {
 };
 
 // Method signature prefixes for type detection
-const METHOD_SIGS: Record<string, HashChainTxType> = {
-  "0x": "transfer",                                               // Plain ETH transfer
-  "0xa9059cbb": "transfer",                                       // ERC20 transfer
-  "0x40c10f19": "mint",                                           // mint(address,uint256)
-  "0x": "unknown",
-};
+// Method signatures removed — classification done inline in classifyTransaction
 
 function classifyTransaction(tx: any): HashChainTxType {
   const to = (tx.to || "").toLowerCase();
