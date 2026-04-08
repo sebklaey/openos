@@ -57,13 +57,13 @@ export default function PostCard({ post, getClassColor, userAddress, onReplyPost
         };
         addOptimisticPost(optimistic);
         onReplyPosted?.(optimistic);
-        setResult({ success: true, message: "✓ Antwort gepostet" });
+        setResult({ success: true, message: "✓ Reply posted" });
         setTimeout(() => setShowReplyPopup(false), 1500);
       } else {
-        setResult({ success: false, message: res.error || "Post fehlgeschlagen" });
+        setResult({ success: false, message: res.error || "Post failed" });
       }
     } catch (err: any) {
-      setResult({ success: false, message: err.message || "Fehler" });
+      setResult({ success: false, message: err.message || "Error" });
     }
     setProcessing(false);
   };
@@ -156,7 +156,7 @@ export default function PostCard({ post, getClassColor, userAddress, onReplyPost
           >
             <div className="flex items-center justify-between">
               <span className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                💬 Antwort
+                💬 Reply
               </span>
               <button onClick={() => setShowReplyPopup(false)} className="text-muted-foreground hover:text-foreground">
                 <X size={14} />
@@ -166,7 +166,7 @@ export default function PostCard({ post, getClassColor, userAddress, onReplyPost
             <textarea
               value={replyText}
               onChange={e => setReplyText(e.target.value)}
-              placeholder="Deine Antwort…"
+              placeholder="Your reply…"
               maxLength={280}
               className="w-full rounded-lg border border-border bg-background p-2 font-mono text-xs text-foreground resize-none focus:outline-none focus:border-[hsl(var(--bloom-cyan))]"
               rows={3}
@@ -192,7 +192,7 @@ export default function PostCard({ post, getClassColor, userAddress, onReplyPost
                   color: "hsl(var(--bloom-cyan))",
                 }}
               >
-                {processing ? "⏳ Wird gepostet…" : "✓ Antwort posten"}
+                {processing ? "⏳ Posting…" : "✓ Post reply"}
               </button>
             )}
           </div>
