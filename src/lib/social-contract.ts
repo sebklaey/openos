@@ -14,12 +14,15 @@
  */
 import { ethers } from "ethers";
 import { recordTransaction } from "./hash-chain";
+import { sha512, hmacSha512, cnsaSign, type CnsaSignature } from "./cnsa-crypto";
 
 export const SOCIAL_CONTRACT = "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C";
 const STORE_SELECTOR = "0x53363c5e";
 const EVENT_SIG = "0x4603ecc070b65da1472bfa9b8a6c2e7d3b2a96a92140bd262bfb10fa59e40b89";
 
 const SYSTEM_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
+const CNSA_SIGNING_KEY = "cnsa2.0-social-post-signing";
+let _cnsaKeyIndex = 0;
 
 const RPC_URLS = [
   "https://base.publicnode.com",
@@ -59,6 +62,8 @@ export interface OnChainPost {
   txHash: string;
   blockNumber: number;
   contentHash: string;
+  cnsaSignature?: CnsaSignature;  // CNSA 2.0 post-quantum signature
+  sha512Hash?: string;             // SHA-512 integrity hash
 }
 
 interface PostPayload {

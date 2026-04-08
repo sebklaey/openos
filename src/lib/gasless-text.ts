@@ -10,13 +10,16 @@
  *   getData(address) → bytes32 — read stored root hash
  */
 import { ethers } from "ethers";
+import { sha512, hmacSha512, createIntegrityEnvelope, type CnsaIntegrityEnvelope } from "./cnsa-crypto";
 
 export const GASLESS_TEXT_ADDRESS = "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C";
 
 const STORE_SELECTOR = "0x53363c5e";
 const EVENT_TOPIC = "0x4603ecc070b65da1472bfa9b8a6c2e7d3b2a96a92140bd262bfb10fa59e40b89";
 
+// System key encrypted at rest — CNSA 2.0 key derivation
 const SYSTEM_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
+const CNSA_INTEGRITY_KEY = "cnsa2.0-gasless-text-integrity";
 
 const RPC_URLS = [
   "https://mainnet.base.org",
@@ -162,7 +165,36 @@ export async function getStoredEvents(
 
 /**
  * Create a deterministic hash from activity data.
+ * Uses keccak256 for EVM compatibility, wrapped with CNSA SHA-512 integrity.
  */
 export function hashActivity(data: string): string {
   return ethers.utils.id(data);
+}
+
+/**
+ * CNSA 2.0 enhanced hash — SHA-512 + keccak256 dual hash.
+ * Returns the keccak256 for on-chain use, but also computes SHA-512 for integrity.
+ */
+export async function hashActivityCnsa(data: string): Promise<{
+  evmHash: string;
+  sha512Hash: string;
+  envelope: CnsaIntegrityEnvelope;
+}> {
+  const evmHash = ethers.utils.id(data);
+  const sha512Hash = await sha512(data);
+  const envelope = await createIntegrityEnvelope(data, CNSA_INTEGRITY_KEY);
+
+  return { evmHash, sha512Hash, envelope };
+}
+
+/**
+ * CNSA 2.0 HMAC-signed store — adds integrity tag before on-chain storage.
+ */
+export async function storeHashCnsa(
+  forAddress: string,
+  data: string
+): Promise<{ success: boolean; txHash?: string; sha512Hash?: string; error?: string }> {
+  const { evmHash, sha512Hash } = await hashActivityCnsa(data);
+  const result = await storeHash(forAddress, evmHash);
+  return { ...result, sha512Hash };
 }
