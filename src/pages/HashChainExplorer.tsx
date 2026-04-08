@@ -4,6 +4,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
+import AppFooter from "@/components/AppFooter";
 import {
   getChain,
   getChainStats,
@@ -419,6 +420,7 @@ function DetailRow({ label, value, color, copyable, link }: {
             VIEW ↗
           </a>
         )}
+      <AppFooter />
       </div>
     </div>
   );

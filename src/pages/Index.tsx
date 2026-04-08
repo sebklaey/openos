@@ -13,6 +13,7 @@ import SessionMining from "@/components/SessionMining";
 import VerificationChallenge from "@/components/VerificationChallenge";
 import Onboarding, { useOnboarding } from "@/components/Onboarding";
 import ThemeToggle from "@/components/ThemeToggle";
+import AppFooter from "@/components/AppFooter";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
 import { publishPost, fetchPosts, addOptimisticPost, type OnChainPost, SOCIAL_CONTRACT } from "@/lib/social-contract";
@@ -739,10 +740,7 @@ export default function Index() {
         )}
       </div>
 
-      {/* Footer */}
-      <div className="fixed bottom-0 left-0 right-0 glass border-t border-border py-2.5 text-center font-mono text-[9px] tracking-widest text-muted-foreground">
-        OpenOS v0.1 · Human Identity Protocol · Base Chain · @sebklaey
-      </div>
+      <AppFooter />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Copy } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import AppFooter from "@/components/AppFooter";
 
 const HASH_PAYMENT_ADDRESS = "0x603dd816082f7b494632C112D40Ed8279d487D39";
 
@@ -448,17 +449,7 @@ export default function Enterprise() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t py-8" style={{ borderColor: "hsl(var(--border))" }}>
-        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <span className="font-mono text-[10px] text-muted-foreground">
-            © 2025 OpenOS · Human Identity Protocol · BSL-1.1 License
-          </span>
-          <span className="font-mono text-[10px] text-muted-foreground">
-            Powered by <span style={{ color: "hsl(var(--bloom-cyan))" }}>Base Chain</span> · Paid in <span style={{ color: "hsl(var(--bloom-pink))" }}>$HASH</span>
-          </span>
-        </div>
-      </footer>
+      <AppFooter />
     </div>
   );
 }
