@@ -37,6 +37,7 @@ const RPC_URLS = [
 let _providerIndex = 0;
 let _provider: ethers.providers.JsonRpcProvider | null = null;
 let _readContract: ethers.Contract | null = null;
+let _writeContract: ethers.Contract | null = null;
 
 // Local balance tracking
 const LOCAL_BALANCE_KEY = "openos_local_balances";
