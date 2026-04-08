@@ -89,7 +89,7 @@ export default function EnterpriseAccount() {
       setPurchaseError("⚠️ Identity not verified. Complete Genesis verification on the home page first.");
       return;
     }
-    if (!chain.isVerified) {
+    if (!chain.isHuman) {
       setPurchaseError("⚠️ You must complete the full identity verification (Genesis) before purchasing.");
       return;
     }
@@ -206,7 +206,7 @@ export default function EnterpriseAccount() {
   const usagePct = sub ? getUsagePercentage(sub, usage) : 0;
 
   // ── IDENTITY GATE ──
-  if (!chain.userWalletAddress || !chain.isVerified) {
+  if (!chain.userWalletAddress || !chain.isHuman) {
     return (
       <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
         <Nav navigate={navigate} />
