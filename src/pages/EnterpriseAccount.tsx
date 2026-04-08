@@ -764,26 +764,26 @@ export default function EnterpriseAccount() {
                       background: "hsl(var(--bloom-cyan) / 0.04)",
                       color: "hsl(var(--bloom-cyan))",
                     }}>
-                  {sub.apiKey}
-                </code>
-                <button onClick={() => copyKey(sub.apiKey, setApiKeyCopied)}
-                  className="shrink-0 px-4 py-3 rounded-xl border font-mono text-[9px] font-bold transition-all hover:scale-[1.02]"
-                  style={{ borderColor: "hsl(var(--bloom-cyan) / 0.3)", color: "hsl(var(--bloom-cyan))", background: "hsl(var(--bloom-cyan) / 0.08)" }}>
-                  {apiKeyCopied ? "✓ COPIED" : "COPY"}
-                </button>
-              </div>
-            </div>
+                      {sub.apiKey}
+                    </code>
+                    <button onClick={() => copyKey(sub.apiKey, setApiKeyCopied)}
+                      className="shrink-0 px-4 py-3 rounded-xl border font-mono text-[9px] font-bold transition-all hover:scale-[1.02]"
+                      style={{ borderColor: "hsl(var(--bloom-cyan) / 0.3)", color: "hsl(var(--bloom-cyan))", background: "hsl(var(--bloom-cyan) / 0.08)" }}>
+                      {apiKeyCopied ? "✓ COPIED" : "COPY"}
+                    </button>
+                  </div>
+                </div>
 
-            {/* Quick start */}
-            <div className="rounded-xl border overflow-hidden" style={{ borderColor: "hsl(var(--border))" }}>
-              <div className="flex items-center gap-2 px-5 py-3 border-b" style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
-                <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--destructive) / 0.6)" }} />
-                <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--bloom-pink) / 0.5)" }} />
-                <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--bloom-cyan) / 0.5)" }} />
-                <span className="ml-3 font-mono text-[10px] text-muted-foreground">Quick Start</span>
-              </div>
-              <pre className="p-5 overflow-x-auto" style={{ background: "hsl(var(--background))" }}>
-                <code className="font-mono text-xs leading-relaxed" style={{ color: "hsl(var(--bloom-cyan) / 0.9)" }}>
+                {/* Quick start */}
+                <div className="rounded-xl border overflow-hidden" style={{ borderColor: "hsl(var(--border))" }}>
+                  <div className="flex items-center gap-2 px-5 py-3 border-b" style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--destructive) / 0.6)" }} />
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--bloom-pink) / 0.5)" }} />
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--bloom-cyan) / 0.5)" }} />
+                    <span className="ml-3 font-mono text-[10px] text-muted-foreground">Quick Start</span>
+                  </div>
+                  <pre className="p-5 overflow-x-auto" style={{ background: "hsl(var(--background))" }}>
+                    <code className="font-mono text-xs leading-relaxed" style={{ color: "hsl(var(--bloom-cyan) / 0.9)" }}>
 {`curl -X POST https://api.openos.id/v1/verify \\
   -H "Authorization: Bearer ${sub.apiKey}" \\
   -H "Content-Type: application/json" \\
@@ -793,33 +793,35 @@ export default function EnterpriseAccount() {
     "threshold": 5,
     "match_confidence": 1.0
   }'`}
-                </code>
-              </pre>
-            </div>
+                    </code>
+                  </pre>
+                </div>
 
-            {/* Endpoints */}
-            <div className="rounded-xl border p-5" style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--card))" }}>
-              <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-4">Available Endpoints</div>
-              <div className="space-y-3">
-                {[
-                  { method: "POST", path: "/v1/verify", desc: "Start 7-round identity verification" },
-                  { method: "GET", path: "/v1/verify/:id", desc: "Get verification result" },
-                  { method: "POST", path: "/v1/verify/:id/round", desc: "Submit round data" },
-                  { method: "GET", path: "/v1/identity/:hash", desc: "Lookup identity by proof hash" },
-                  { method: "GET", path: "/v1/usage", desc: "Current billing cycle usage" },
-                  { method: "GET", path: "/v1/health", desc: "API health check" },
-                ].map(ep => (
-                  <div key={ep.path} className="flex items-center gap-3 py-2">
-                    <span className="px-2 py-0.5 rounded font-mono text-[9px] font-bold" style={{
-                      background: ep.method === "POST" ? "hsl(var(--bloom-pink) / 0.15)" : "hsl(var(--bloom-cyan) / 0.15)",
-                      color: ep.method === "POST" ? "hsl(var(--bloom-pink))" : "hsl(var(--bloom-cyan))",
-                    }}>{ep.method}</span>
-                    <code className="font-mono text-xs" style={{ color: "hsl(var(--foreground))" }}>{ep.path}</code>
-                    <span className="font-mono text-[10px] text-muted-foreground ml-auto">{ep.desc}</span>
+                {/* Endpoints */}
+                <div className="rounded-xl border p-5" style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--card))" }}>
+                  <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-4">Available Endpoints</div>
+                  <div className="space-y-3">
+                    {[
+                      { method: "POST", path: "/v1/verify", desc: "Start 7-round identity verification" },
+                      { method: "GET", path: "/v1/verify/:id", desc: "Get verification result" },
+                      { method: "POST", path: "/v1/verify/:id/round", desc: "Submit round data" },
+                      { method: "GET", path: "/v1/identity/:hash", desc: "Lookup identity by proof hash" },
+                      { method: "GET", path: "/v1/usage", desc: "Current billing cycle usage" },
+                      { method: "GET", path: "/v1/health", desc: "API health check" },
+                    ].map(ep => (
+                      <div key={ep.path} className="flex items-center gap-3 py-2">
+                        <span className="px-2 py-0.5 rounded font-mono text-[9px] font-bold" style={{
+                          background: ep.method === "POST" ? "hsl(var(--bloom-pink) / 0.15)" : "hsl(var(--bloom-cyan) / 0.15)",
+                          color: ep.method === "POST" ? "hsl(var(--bloom-pink))" : "hsl(var(--bloom-cyan))",
+                        }}>{ep.method}</span>
+                        <code className="font-mono text-xs" style={{ color: "hsl(var(--foreground))" }}>{ep.path}</code>
+                        <span className="font-mono text-[10px] text-muted-foreground ml-auto">{ep.desc}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
