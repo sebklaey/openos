@@ -16,8 +16,8 @@ const DISCOUNT = 0.20; // 20% below market
 const plans = [
   {
     name: "Starter API",
-    desc: "Für Startups & kleine Teams",
-    verifications: "10.000",
+    desc: "For startups & small teams",
+    verifications: "10,000",
     marketPrice: MARKET_RATES.starter,
     price: +(MARKET_RATES.starter * (1 - DISCOUNT)).toFixed(3),
     hashMonthly: 1200,
@@ -33,13 +33,13 @@ const plans = [
   },
   {
     name: "Business API",
-    desc: "Für wachsende Unternehmen",
-    verifications: "100.000",
+    desc: "For growing companies",
+    verifications: "100,000",
     marketPrice: MARKET_RATES.business,
     price: +(MARKET_RATES.business * (1 - DISCOUNT)).toFixed(3),
     hashMonthly: 9600,
     features: [
-      "Alles aus Starter",
+      "Everything in Starter",
       "Behavioral Pattern Analytics",
       "Webhook Integrations",
       "Priority Support (< 4h)",
@@ -51,16 +51,16 @@ const plans = [
   },
   {
     name: "Enterprise",
-    desc: "Für Großkonzerne & Institutionen",
-    verifications: "Unbegrenzt",
+    desc: "For large corporations & institutions",
+    verifications: "Unlimited",
     marketPrice: MARKET_RATES.enterprise,
     price: +(MARKET_RATES.enterprise * (1 - DISCOUNT)).toFixed(3),
     hashMonthly: null, // custom
     features: [
-      "Alles aus Business",
+      "Everything in Business",
       "Dedicated Infrastructure",
       "On-Premise Option",
-      "Custom SLA (bis 99.99%)",
+      "Custom SLA (up to 99.99%)",
       "Dedicated Account Manager",
       "SOC 2 & GDPR Compliance",
       "Custom API Rate Limits",
@@ -105,10 +105,10 @@ const stats = [
 ];
 
 const useCases = [
-  { icon: Shield, title: "KYC / AML Compliance", desc: "Behavioral biometric verification für regulierte Branchen. Ersetzt teure manuelle Reviews." },
-  { icon: Lock, title: "Fraud Prevention", desc: "Echtzeit-Erkennung von Bots, Fake-Accounts und synthetischen Identitäten." },
-  { icon: Globe, title: "Global Onboarding", desc: "Identitätsverifizierung ohne Dokumente — funktioniert in jedem Land, jedem Gerät." },
-  { icon: BarChart3, title: "Continuous Authentication", desc: "Laufende Session-Verifikation statt einmaliger Login-Checks." },
+  { icon: Shield, title: "KYC / AML Compliance", desc: "Behavioral biometric verification for regulated industries. Replaces expensive manual reviews." },
+  { icon: Lock, title: "Fraud Prevention", desc: "Real-time detection of bots, fake accounts, and synthetic identities." },
+  { icon: Globe, title: "Global Onboarding", desc: "Identity verification without documents — works in any country, on any device." },
+  { icon: BarChart3, title: "Continuous Authentication", desc: "Ongoing session verification instead of one-time login checks." },
 ];
 
 export default function Enterprise() {
@@ -142,7 +142,7 @@ export default function Enterprise() {
           <div className="flex items-center gap-6">
             <a href="#pricing" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
             <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API Docs</a>
-            <a href="#contact" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Kontakt</a>
+            <a href="#contact" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Contact</a>
           </div>
         </div>
       </nav>
@@ -169,9 +169,9 @@ export default function Enterprise() {
               <span style={{ color: "hsl(var(--bloom-pink))" }}>Verification API</span>
             </h1>
             <p className="text-lg lg:text-xl mb-8 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
-              Das weltweit erste verhaltensbasierte Identitätsprotokoll. 
-              7-Runden-Verifikation mit 100% Genauigkeit — keine Dokumente, keine Biometrie, keine persönlichen Daten.{" "}
-              <span className="font-semibold" style={{ color: "hsl(var(--bloom-cyan))" }}>20% günstiger als marktübliche Lösungen.</span>
+              The world's first behavioral identity protocol. 
+              7-round verification with 100% accuracy — no documents, no biometrics, no personal data.{" "}
+              <span className="font-semibold" style={{ color: "hsl(var(--bloom-cyan))" }}>20% cheaper than market alternatives.</span>
             </p>
             <div className="flex flex-wrap gap-4">
               <a href="#pricing" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
@@ -179,7 +179,7 @@ export default function Enterprise() {
                 color: "hsl(var(--bloom-dark))",
                 boxShadow: "0 0 30px hsl(var(--bloom-pink) / 0.3)",
               }}>
-                Pläne ansehen <ArrowRight className="w-4 h-4" />
+                View Plans <ArrowRight className="w-4 h-4" />
               </a>
               <a href="#api" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-semibold border transition-all hover:scale-105" style={{
                 borderColor: "hsl(var(--border))",
@@ -211,7 +211,7 @@ export default function Enterprise() {
             Enterprise Use Cases
           </h2>
           <p className="font-mono text-sm text-muted-foreground max-w-2xl mx-auto">
-            Von Finanzinstituten bis Regierungsbehörden — OpenOS Verification sichert digitale Identitäten weltweit.
+            From financial institutions to government agencies — OpenOS Verification secures digital identities worldwide.
           </p>
         </div>
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -238,7 +238,7 @@ export default function Enterprise() {
               API Pricing
             </h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              Alle Preise 20% unter Marktdurchschnitt. Bezahlung in <span style={{ color: "hsl(var(--bloom-cyan))" }}>$HASH</span> Token.
+              All prices 20% below market average. Payment in <span style={{ color: "hsl(var(--bloom-cyan))" }}>$HASH</span> Token.
             </p>
           </div>
 
@@ -254,7 +254,7 @@ export default function Enterprise() {
                     background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
                     color: "hsl(var(--bloom-dark))",
                   }}>
-                    Beliebtester Plan
+                    Most Popular
                   </div>
                 )}
                 <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>{plan.name}</h3>
@@ -276,13 +276,13 @@ export default function Enterprise() {
                     {plan.hashMonthly ? `$${plan.price.toFixed(3)}` : "Custom"}
                   </span>
                   {plan.hashMonthly && (
-                    <span className="font-mono text-xs text-muted-foreground">/ Verifikation</span>
+                    <span className="font-mono text-xs text-muted-foreground">/ verification</span>
                   )}
                 </div>
                 <div className="font-mono text-[11px] mb-6" style={{ color: "hsl(var(--bloom-cyan))" }}>
                   {plan.hashMonthly
-                    ? <>{plan.verifications} Verifikationen/Mo · <span className="font-bold">{plan.hashMonthly.toLocaleString()} HASH/Mo</span></>
-                    : <>Unbegrenzte Verifikationen · individuelles Angebot</>
+                    ? <>{plan.verifications} verifications/mo · <span className="font-bold">{plan.hashMonthly.toLocaleString()} HASH/mo</span></>
+                    : <>Unlimited verifications · custom quote</>
                   }
                 </div>
 
@@ -302,7 +302,7 @@ export default function Enterprise() {
                   color: plan.highlight ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
                   boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : "none",
                 }}>
-                  {plan.hashMonthly ? "API Key anfordern" : "Vertrieb kontaktieren"}
+                  {plan.hashMonthly ? "Request API Key" : "Contact Sales"}
                 </button>
               </div>
             ))}
@@ -326,7 +326,7 @@ export default function Enterprise() {
               <Copy className="w-3.5 h-3.5 text-muted-foreground" />
             </button>
             {copied && (
-              <p className="font-mono text-[10px] mt-2" style={{ color: "hsl(var(--bloom-cyan))" }}>✓ Adresse kopiert</p>
+              <p className="font-mono text-[10px] mt-2" style={{ color: "hsl(var(--bloom-cyan))" }}>✓ Address copied</p>
             )}
           </div>
         </div>
@@ -339,7 +339,7 @@ export default function Enterprise() {
             Simple Integration
           </h2>
           <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-            Ein API Call — 7 Runden Verifikation. Ergebnisse in unter 200ms.
+            One API call — 7 rounds of verification. Results in under 200ms.
           </p>
         </div>
         <div className="max-w-3xl mx-auto rounded-2xl border overflow-hidden" style={{
@@ -364,8 +364,8 @@ export default function Enterprise() {
         <div className="mt-10 grid md:grid-cols-3 gap-5 max-w-3xl mx-auto">
           {[
             { icon: Zap, title: "SDK Support", desc: "JavaScript, Python, Go, Rust, Java" },
-            { icon: Shield, title: "On-Chain Proof", desc: "Jede Verifikation wird auf Base Chain verankert" },
-            { icon: Globe, title: "Global CDN", desc: "Edge-Nodes in 40+ Regionen weltweit" },
+            { icon: Shield, title: "On-Chain Proof", desc: "Every verification is anchored on Base Chain" },
+            { icon: Globe, title: "Global CDN", desc: "Edge nodes in 40+ regions worldwide" },
           ].map((item) => (
             <div key={item.title} className="text-center p-5 rounded-xl border" style={{
               background: "hsl(var(--card))",
@@ -383,57 +383,57 @@ export default function Enterprise() {
       <section id="contact" className="py-20 border-t" style={{ borderColor: "hsl(var(--border))" }}>
         <div className="max-w-2xl mx-auto px-6 text-center">
           <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-            Enterprise Kontakt
+            Enterprise Contact
           </h2>
           <p className="font-mono text-sm text-muted-foreground mb-8">
-            Individuelles Angebot für Ihr Unternehmen. Unser Enterprise-Team meldet sich innerhalb von 24h.
+            Custom quote for your organization. Our enterprise team will respond within 24 hours.
           </p>
           <form className="space-y-4 text-left" onSubmit={(e) => e.preventDefault()}>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Unternehmen</label>
+                <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Company</label>
                 <input className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors" style={{
                   background: "hsl(var(--input))",
                   borderColor: "hsl(var(--border))",
                   color: "hsl(var(--foreground))",
-                }} placeholder="Ihre Firma" />
+                }} placeholder="Your company" />
               </div>
               <div>
-                <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">E-Mail</label>
+                <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Email</label>
                 <input type="email" className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors" style={{
                   background: "hsl(var(--input))",
                   borderColor: "hsl(var(--border))",
                   color: "hsl(var(--foreground))",
-                }} placeholder="enterprise@firma.com" />
+                }} placeholder="enterprise@company.com" />
               </div>
             </div>
             <div>
-              <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Geschätztes Volumen</label>
+              <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Estimated Volume</label>
               <select className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors" style={{
                 background: "hsl(var(--input))",
                 borderColor: "hsl(var(--border))",
                 color: "hsl(var(--foreground))",
               }}>
-                <option>10.000 – 50.000 Verifikationen / Monat</option>
-                <option>50.000 – 100.000 Verifikationen / Monat</option>
-                <option>100.000 – 500.000 Verifikationen / Monat</option>
-                <option>500.000+ Verifikationen / Monat</option>
+                <option>10,000 – 50,000 verifications / month</option>
+                <option>50,000 – 100,000 verifications / month</option>
+                <option>100,000 – 500,000 verifications / month</option>
+                <option>500,000+ verifications / month</option>
               </select>
             </div>
             <div>
-              <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Nachricht</label>
+              <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Message</label>
               <textarea rows={4} className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors resize-none" style={{
                 background: "hsl(var(--input))",
                 borderColor: "hsl(var(--border))",
                 color: "hsl(var(--foreground))",
-              }} placeholder="Beschreiben Sie Ihren Use Case..." />
+              }} placeholder="Describe your use case..." />
             </div>
             <button type="submit" className="w-full py-3.5 rounded-xl font-mono text-sm font-bold tracking-wider transition-all hover:scale-[1.01]" style={{
               background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
               color: "hsl(var(--bloom-dark))",
               boxShadow: "0 0 30px hsl(var(--bloom-pink) / 0.2)",
             }}>
-              ANFRAGE SENDEN
+              SEND REQUEST
             </button>
           </form>
         </div>
