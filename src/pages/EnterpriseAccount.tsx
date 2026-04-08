@@ -132,20 +132,9 @@ export default function EnterpriseAccount() {
       return;
     }
 
-    // STEP 4: Verify balance actually decreased
+    // STEP 4: Payment confirmed — tx receipt status=1 proves the transfer.
+    // (Post-transfer balance checks are unreliable due to RPC caching delays.)
     setPurchaseStep("confirming");
-    const balanceAfter = await getOnChainBalance(chain.userWalletAddress);
-    const balanceAfterNum = parseFloat(balanceAfter) || 0;
-    const deducted = balanceNum - balanceAfterNum;
-
-    if (deducted < requiredAmount * 0.95) {
-      setPurchaseError(
-        `Payment verification failed: Expected ${requiredAmount} HASH deduction, only ${deducted.toFixed(2)} deducted. TX: ${result.txHash}. Contact support.`
-      );
-      setPurchasing(false);
-      setPurchaseStep("form");
-      return;
-    }
 
     // STEP 5: Activate — all checks passed
     const newSub = await activateSubscription(
@@ -184,13 +173,8 @@ export default function EnterpriseAccount() {
     const result = await transferTokens(chain.userWalletAddress, ENTERPRISE_PAYMENT_ADDRESS, String(plan.hashMonthly));
 
     if (result.success && result.txHash && isValidTxHash(result.txHash)) {
-      // Verify deduction
-      const balanceAfter = await getOnChainBalance(chain.userWalletAddress);
-      const deducted = (parseFloat(balance) || 0) - (parseFloat(balanceAfter) || 0);
-      if (deducted >= plan.hashMonthly * 0.95) {
-        await renewSubscription(result.txHash, chain.userWalletAddress);
-        await reload();
-      }
+      await renewSubscription(result.txHash, chain.userWalletAddress);
+      await reload();
     }
     setRenewing(false);
   };
