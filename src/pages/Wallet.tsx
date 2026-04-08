@@ -49,6 +49,41 @@ export default function Wallet() {
   const streamRef = useRef<MediaStream | null>(null);
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // Username state
+  const [username, setUsername] = useState("");
+  const [usernameHash, setUsernameHash] = useState("");
+  const [usernameInput, setUsernameInput] = useState("");
+  const [usernameError, setUsernameError] = useState("");
+  const [settingUsername, setSettingUsername] = useState(false);
+  const isUsernameLocked = !!username;
+
+  // Load stored username on mount
+  useEffect(() => {
+    const stored = localStorage.getItem(USERNAME_STORAGE_KEY);
+    const storedHash = localStorage.getItem(USERNAME_HASH_STORAGE_KEY);
+    if (stored && storedHash) {
+      setUsername(stored);
+      setUsernameHash(storedHash);
+    }
+  }, []);
+
+  const handleSetUsername = useCallback(async () => {
+    const trimmed = usernameInput.trim();
+    if (!trimmed) { setUsernameError("Username darf nicht leer sein."); return; }
+    if (trimmed.length < 3) { setUsernameError("Mindestens 3 Zeichen."); return; }
+    if (trimmed.length > 24) { setUsernameError("Maximal 24 Zeichen."); return; }
+    if (!/^[a-zA-Z0-9_.-]+$/.test(trimmed)) { setUsernameError("Nur Buchstaben, Zahlen, _ . - erlaubt."); return; }
+
+    setSettingUsername(true);
+    setUsernameError("");
+    const hash = await hashUsername(trimmed);
+    localStorage.setItem(USERNAME_STORAGE_KEY, trimmed);
+    localStorage.setItem(USERNAME_HASH_STORAGE_KEY, hash);
+    setUsername(trimmed);
+    setUsernameHash(hash);
+    setSettingUsername(false);
+  }, [usernameInput]);
+
   const balanceNum = parseFloat(balance) || 0;
 
   // Fetch data
