@@ -1,28 +1,15 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Copy } from "lucide-react";
+import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
-
-const HASH_PAYMENT_ADDRESS = "0x603dd816082f7b494632C112D40Ed8279d487D39";
-
-/* ── Market-rate benchmarks (per verification) ── */
-const MARKET_RATES = {
-  starter: 0.15,   // $0.15/verification market avg
-  business: 0.12,
-  enterprise: 0.08,
-};
-
-const DISCOUNT = 0.20; // 20% below market
 
 const plans = [
   {
     name: "Starter API",
     desc: "For startups & small teams",
     verifications: "10,000",
-    marketPrice: MARKET_RATES.starter,
-    price: +(MARKET_RATES.starter * (1 - DISCOUNT)).toFixed(3),
-    hashMonthly: 1200,
+    price: "$99",
+    period: "/mo",
     features: [
       "7-Round Identity Verification API",
       "REST & WebSocket Endpoints",
@@ -37,9 +24,8 @@ const plans = [
     name: "Business API",
     desc: "For growing companies",
     verifications: "100,000",
-    marketPrice: MARKET_RATES.business,
-    price: +(MARKET_RATES.business * (1 - DISCOUNT)).toFixed(3),
-    hashMonthly: 9600,
+    price: "$799",
+    period: "/mo",
     features: [
       "Everything in Starter",
       "Behavioral Pattern Analytics",
@@ -55,9 +41,8 @@ const plans = [
     name: "Enterprise",
     desc: "For large corporations & institutions",
     verifications: "Unlimited",
-    marketPrice: MARKET_RATES.enterprise,
-    price: +(MARKET_RATES.enterprise * (1 - DISCOUNT)).toFixed(3),
-    hashMonthly: null, // custom
+    price: "Custom",
+    period: "",
     features: [
       "Everything in Business",
       "Dedicated Infrastructure",
@@ -115,13 +100,6 @@ const useCases = [
 
 export default function Enterprise() {
   const navigate = useNavigate();
-  const [copied, setCopied] = useState(false);
-
-  const copyAddress = () => {
-    navigator.clipboard.writeText(HASH_PAYMENT_ADDRESS);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
@@ -146,13 +124,6 @@ export default function Enterprise() {
             <a href="#pricing" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
             <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API Docs</a>
             <a href="#contact" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Contact</a>
-            <button onClick={() => navigate("/enterprise/account")} className="font-mono text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-105" style={{
-              background: "hsl(var(--bloom-pink) / 0.1)",
-              color: "hsl(var(--bloom-pink))",
-              border: "1px solid hsl(var(--bloom-pink) / 0.3)",
-            }}>
-              My Account
-            </button>
           </div>
         </div>
       </nav>
@@ -180,8 +151,7 @@ export default function Enterprise() {
             </h1>
             <p className="text-lg lg:text-xl mb-8 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
               The world's first behavioral identity protocol. 
-              7-round verification with 100% accuracy — no documents, no biometrics, no personal data.{" "}
-              <span className="font-semibold" style={{ color: "hsl(var(--bloom-cyan))" }}>20% cheaper than market alternatives.</span>
+              7-round verification with 100% accuracy — no documents, no biometrics, no personal data.
             </p>
             <div className="flex flex-wrap gap-4">
               <a href="#pricing" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
@@ -248,7 +218,7 @@ export default function Enterprise() {
               API Pricing
             </h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              All prices 20% below market average. Payment in <span style={{ color: "hsl(var(--bloom-cyan))" }}>$HASH</span> Token.
+              Simple, transparent pricing. Start testing immediately — upgrade anytime.
             </p>
           </div>
 
@@ -270,30 +240,16 @@ export default function Enterprise() {
                 <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>{plan.name}</h3>
                 <p className="font-mono text-[11px] text-muted-foreground mb-5">{plan.desc}</p>
 
-                <div className="mb-1">
-                  <span className="font-mono text-[10px] text-muted-foreground line-through">
-                    ${plan.marketPrice.toFixed(3)}
-                  </span>
-                  <span className="ml-2 px-1.5 py-0.5 rounded text-[9px] font-bold" style={{
-                    background: "hsl(var(--bloom-cyan) / 0.15)",
-                    color: "hsl(var(--bloom-cyan))",
-                  }}>
-                    -20%
-                  </span>
-                </div>
                 <div className="flex items-baseline gap-1 mb-1">
                   <span className="font-orbitron text-3xl font-black" style={{ color: "hsl(var(--bloom-pink))" }}>
-                    {plan.hashMonthly ? `$${plan.price.toFixed(3)}` : "Custom"}
+                    {plan.price}
                   </span>
-                  {plan.hashMonthly && (
-                    <span className="font-mono text-xs text-muted-foreground">/ verification</span>
+                  {plan.period && (
+                    <span className="font-mono text-xs text-muted-foreground">{plan.period}</span>
                   )}
                 </div>
                 <div className="font-mono text-[11px] mb-6" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                  {plan.hashMonthly
-                    ? <>{plan.verifications} verifications/mo · <span className="font-bold">{plan.hashMonthly.toLocaleString()} HASH/mo</span></>
-                    : <>Unlimited verifications · custom quote</>
-                  }
+                  {plan.verifications} verifications/mo
                 </div>
 
                 <ul className="space-y-2.5 mb-8 flex-1">
@@ -305,39 +261,28 @@ export default function Enterprise() {
                   ))}
                 </ul>
 
-                <button onClick={() => navigate("/enterprise/account")} className="w-full py-3 rounded-xl font-mono text-xs font-bold tracking-wider transition-all hover:scale-[1.02]" style={{
-                  background: plan.highlight
-                    ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))"
-                    : "hsl(var(--secondary))",
-                  color: plan.highlight ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
-                  boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : "none",
-                }}>
-                  {plan.hashMonthly ? "Get API Key →" : "Contact Sales"}
+                <button
+                  onClick={() => {
+                    if (plan.price === "Custom") {
+                      document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                    } else {
+                      // TODO: Paddle checkout integration
+                      alert("Checkout coming soon — products are being set up.");
+                    }
+                  }}
+                  className="w-full py-3 rounded-xl font-mono text-xs font-bold tracking-wider transition-all hover:scale-[1.02]"
+                  style={{
+                    background: plan.highlight
+                      ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))"
+                      : "hsl(var(--secondary))",
+                    color: plan.highlight ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
+                    boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : "none",
+                  }}
+                >
+                  {plan.price === "Custom" ? "Contact Sales" : "Subscribe Now →"}
                 </button>
               </div>
             ))}
-          </div>
-
-          {/* Payment Address */}
-          <div className="mt-10 rounded-xl border p-5 max-w-2xl mx-auto text-center" style={{
-            background: "hsl(var(--card))",
-            borderColor: "hsl(var(--border))",
-          }}>
-            <p className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase mb-2">
-              $HASH Payment Address (Base Chain)
-            </p>
-            <button onClick={copyAddress} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border transition-all hover:scale-[1.02]" style={{
-              borderColor: "hsl(var(--bloom-cyan) / 0.3)",
-              background: "hsl(var(--bloom-cyan) / 0.05)",
-            }}>
-              <code className="font-mono text-xs font-semibold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                {HASH_PAYMENT_ADDRESS}
-              </code>
-              <Copy className="w-3.5 h-3.5 text-muted-foreground" />
-            </button>
-            {copied && (
-              <p className="font-mono text-[10px] mt-2" style={{ color: "hsl(var(--bloom-cyan))" }}>✓ Address copied</p>
-            )}
           </div>
         </div>
       </section>
