@@ -517,6 +517,7 @@ export function useBlockchainIdentity() {
       txHash: state.txHash,
     };
     saveSession(update);
+    logActivity("identity_recognize", { humanId: state.humanId, displayId: state.displayId, verified: true });
     setState(s => ({ ...s, ...update }));
   }, [state.humanId, state.identityHash, state.displayId, state.deviceHash, state.userWalletAddress, state.txHash]);
 
