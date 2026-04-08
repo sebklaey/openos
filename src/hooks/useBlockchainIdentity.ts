@@ -188,36 +188,83 @@ export function useBlockchainIdentity() {
 
   // ── Session mining (background-capable) ──
   // Mining continues even when the app is in the background/hidden.
-  // Uses accelerometer + gyroscope sensors that work outside the app (PWA).
+  // Uses a Web Worker so the browser cannot throttle the interval.
+  // Also requests a Wake Lock to prevent the device from sleeping.
   useEffect(() => {
     if (state.phase !== "recognized" || !state.sessionActive) return;
 
-    // Background mining: always mine at base rate, boost when interacting
-    miningInterval.current = setInterval(() => {
-      const idle = Date.now() - lastInteraction.current;
-      const isForeground = !document.hidden;
-      // Active = foreground interaction OR background with recent sensor data
-      const isActive = idle < 30000; // 30s tolerance for background sensor events
-      
-      // Base mining rate even in background, boosted when actively interacting
-      const mineRate = isActive ? 0.001 : 0.0003; // background still mines at 30% rate
-      
-      const score = Math.min(100, Math.round((interactionEvents.current / 5) * 100));
-      
-      setState(s => ({
-        ...s,
-        sessionTokens: s.sessionTokens + mineRate,
-        isInteracting: isActive && isForeground,
-        interactionScore: isActive ? Math.max(s.interactionScore, score) : Math.max(0, s.interactionScore - 1),
-      }));
+    // Request Wake Lock to keep screen/CPU alive
+    let wakeLock: WakeLockSentinel | null = null;
+    const requestWakeLock = async () => {
+      try {
+        if ("wakeLock" in navigator) {
+          wakeLock = await (navigator as any).wakeLock.request("screen");
+          // Re-acquire on visibility change (browsers release it when hidden)
+          const onVisChange = async () => {
+            if (document.visibilityState === "visible" && !wakeLock) {
+              try { wakeLock = await (navigator as any).wakeLock.request("screen"); } catch {}
+            }
+          };
+          document.addEventListener("visibilitychange", onVisChange);
+          (requestWakeLock as any).__cleanup = () => document.removeEventListener("visibilitychange", onVisChange);
+        }
+      } catch {}
+    };
+    requestWakeLock();
 
-      if (interactionEvents.current > 0) {
-        interactionEvents.current = Math.max(0, interactionEvents.current - 0.1);
-      }
-    }, 1000);
+    // Create a Web Worker for a reliable 1s tick (not throttled in background)
+    let worker: Worker | null = null;
+    try {
+      const blob = new Blob([
+        `let i=null;self.onmessage=e=>{if(e.data==="start"){if(i)clearInterval(i);i=setInterval(()=>self.postMessage("tick"),1000)}if(e.data==="stop"){if(i){clearInterval(i);i=null}}}`
+      ], { type: "application/javascript" });
+      worker = new Worker(URL.createObjectURL(blob));
+      worker.onmessage = () => {
+        const idle = Date.now() - lastInteraction.current;
+        const isForeground = !document.hidden;
+        const isActive = idle < 30000;
+        const mineRate = isActive ? 0.001 : 0.0003;
+        const score = Math.min(100, Math.round((interactionEvents.current / 5) * 100));
+
+        setState(s => ({
+          ...s,
+          sessionTokens: s.sessionTokens + mineRate,
+          isInteracting: isActive && isForeground,
+          interactionScore: isActive ? Math.max(s.interactionScore, score) : Math.max(0, s.interactionScore - 1),
+        }));
+
+        if (interactionEvents.current > 0) {
+          interactionEvents.current = Math.max(0, interactionEvents.current - 0.1);
+        }
+      };
+      worker.postMessage("start");
+    } catch {
+      // Fallback: use setInterval if Worker fails (some iframes block it)
+      miningInterval.current = setInterval(() => {
+        const idle = Date.now() - lastInteraction.current;
+        const isForeground = !document.hidden;
+        const isActive = idle < 30000;
+        const mineRate = isActive ? 0.001 : 0.0003;
+        const score = Math.min(100, Math.round((interactionEvents.current / 5) * 100));
+
+        setState(s => ({
+          ...s,
+          sessionTokens: s.sessionTokens + mineRate,
+          isInteracting: isActive && isForeground,
+          interactionScore: isActive ? Math.max(s.interactionScore, score) : Math.max(0, s.interactionScore - 1),
+        }));
+
+        if (interactionEvents.current > 0) {
+          interactionEvents.current = Math.max(0, interactionEvents.current - 0.1);
+        }
+      }, 1000);
+    }
 
     return () => {
+      if (worker) { worker.postMessage("stop"); worker.terminate(); }
       if (miningInterval.current) clearInterval(miningInterval.current);
+      if (wakeLock) { wakeLock.release().catch(() => {}); }
+      if ((requestWakeLock as any).__cleanup) (requestWakeLock as any).__cleanup();
     };
   }, [state.phase, state.sessionActive]);
 
