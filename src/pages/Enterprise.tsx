@@ -704,56 +704,17 @@ export default function Enterprise() {
             Custom quote for your organization — from mid-size companies to global mega-platforms.
             Our enterprise team will respond within 24 hours.
           </p>
-          <form className="space-y-4 text-left" onSubmit={(e) => e.preventDefault()}>
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Company</label>
-                <input className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors" style={{
-                  background: "hsl(var(--input))",
-                  borderColor: "hsl(var(--border))",
-                  color: "hsl(var(--foreground))",
-                }} placeholder="Your company" />
-              </div>
-              <div>
-                <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Email</label>
-                <input type="email" className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors" style={{
-                  background: "hsl(var(--input))",
-                  borderColor: "hsl(var(--border))",
-                  color: "hsl(var(--foreground))",
-                }} placeholder="enterprise@company.com" />
-              </div>
-            </div>
-            <div>
-              <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Estimated Volume</label>
-              <select className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors" style={{
-                background: "hsl(var(--input))",
-                borderColor: "hsl(var(--border))",
-                color: "hsl(var(--foreground))",
-              }}>
-                <option>10,000 – 100,000 verifications / month</option>
-                <option>100,000 – 500,000 verifications / month</option>
-                <option>500,000 – 5,000,000 verifications / month</option>
-                <option>5,000,000 – 50,000,000 verifications / month</option>
-                <option>50,000,000 – 500,000,000 verifications / month</option>
-                <option>500,000,000+ verifications / month (Unlimited)</option>
-              </select>
-            </div>
-            <div>
-              <label className="font-mono text-[10px] text-muted-foreground tracking-wider uppercase block mb-1.5">Message</label>
-              <textarea rows={4} className="w-full px-4 py-3 rounded-xl font-mono text-sm border focus:outline-none transition-colors resize-none" style={{
-                background: "hsl(var(--input))",
-                borderColor: "hsl(var(--border))",
-                color: "hsl(var(--foreground))",
-              }} placeholder="Describe your use case and scale requirements..." />
-            </div>
-            <button type="submit" className="w-full py-3.5 rounded-xl font-mono text-sm font-bold tracking-wider transition-all hover:scale-[1.01]" style={{
+          <a
+            href="mailto:sebklay@me.com?subject=OpenOS%20Enterprise%20Inquiry"
+            className="inline-flex items-center gap-3 px-8 py-4 rounded-xl font-mono text-sm font-bold tracking-wider transition-all hover:scale-105"
+            style={{
               background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
               color: "hsl(var(--bloom-dark))",
               boxShadow: "0 0 30px hsl(var(--bloom-pink) / 0.2)",
-            }}>
-              SEND REQUEST
-            </button>
-          </form>
+            }}
+          >
+            <span>✉</span> sebklay@me.com
+          </a>
         </div>
       </section>
 
