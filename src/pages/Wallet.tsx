@@ -10,6 +10,16 @@ import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
 
 import { QRCodeSVG } from "qrcode.react";
 
+// Hash username with SHA-256 → hex
+async function hashUsername(name: string): Promise<string> {
+  const encoded = new TextEncoder().encode(name.trim().toLowerCase());
+  const buf = await crypto.subtle.digest("SHA-256", encoded);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+const USERNAME_STORAGE_KEY = "openos-username";
+const USERNAME_HASH_STORAGE_KEY = "openos-username-hash";
+
 type WalletTab = "balance" | "pay";
 type PayMode = "show" | "scan" | "confirm";
 
