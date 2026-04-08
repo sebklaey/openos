@@ -174,19 +174,17 @@ export default function Index() {
                 💰 Wallet
               </button>
             )}
-            {isRecognized && (
-              <button
-                onClick={() => navigate("/chain")}
-                className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border transition-colors hover:opacity-80"
-                style={{
-                  background: "hsl(var(--bloom-cyan) / 0.08)",
-                  borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                  color: "hsl(var(--bloom-cyan))",
-                }}
-              >
-                ⛓️ Chain
-              </button>
-            )}
+            <button
+              onClick={() => navigate("/chain")}
+              className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border transition-colors hover:opacity-80"
+              style={{
+                background: "hsl(var(--bloom-cyan) / 0.08)",
+                borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+                color: "hsl(var(--bloom-cyan))",
+              }}
+            >
+              ⛓️ HASHCHAIN
+            </button>
             {isRecognized && (
               <div
                 className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border"
