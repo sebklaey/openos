@@ -533,24 +533,8 @@ export default function Index() {
 
             {/* ── Session Mining + Signal Analysis side by side ── */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Session Mining */}
-              {isRecognized && (
-                <div className="bank-card p-4">
-                  <SessionMining
-                    tokens={chain.sessionTokens}
-                    isInteracting={chain.isInteracting}
-                    sessionActive={chain.sessionActive}
-                    interactionScore={chain.interactionScore}
-                    onChainBalance={chain.onChainBalance}
-                    satoshiMonth={chain.satoshiMonth}
-                    userWalletAddress={chain.userWalletAddress}
-                    isCrystallizing={chain.isCrystallizing}
-                    lastCrystallizeTx={chain.lastCrystallizeTx}
-                    onCrystallize={chain.crystallize}
-                    error={chain.error}
-                  />
-                </div>
-              )}
+
+
 
               {/* Signal analysis */}
               <div className="bank-card p-4">
