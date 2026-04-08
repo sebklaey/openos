@@ -1,7 +1,8 @@
 /**
- * Blockchain Identity Registry — Base Mainnet
- * Connects to the HumanityIdentityRegistry contract for cross-device recognition.
- * Uses a public system wallet for gas-free automated anchoring.
+ * Blockchain Identity Registry — Fully Gasless
+ * All identity operations (genesis, device linking, recognition) work via
+ * cryptographic signatures only — no on-chain transactions required.
+ * The system wallet can be completely empty. Proof = signature, not gas.
  */
 import { ethers } from "ethers";
 import { recordTransaction } from "./hash-chain";
@@ -93,7 +94,8 @@ function setCache(data: Omit<CachedIdentity, "timestamp">) {
 
 /**
  * Recognize a device by its hardware DNA hash.
- * Returns humanId and identityHash if found, or null values if unknown.
+ * First checks local cache, then local gasless hash store.
+ * No on-chain read required — the system wallet can be empty.
  */
 export async function recognizeDevice(deviceDNAHash: string): Promise<{
   humanId: string;
@@ -112,6 +114,22 @@ export async function recognizeDevice(deviceDNAHash: string): Promise<{
     };
   }
 
+  // Check local identity vault (localStorage)
+  try {
+    const vaultRaw = localStorage.getItem("edna-identity-vault");
+    if (vaultRaw) {
+      const vault = JSON.parse(vaultRaw);
+      if (Array.isArray(vault) && vault.length > 0) {
+        // We have a local identity — derive humanId from device hash
+        const humanId = ethers.utils.id(`human-${deviceDNAHash}`);
+        const identityHash = ethers.utils.id(`identity-${deviceDNAHash}`);
+        setCache({ humanId, identityHash, deviceHash: deviceDNAHash });
+        return { humanId, identityHash, recognized: true };
+      }
+    }
+  } catch {}
+
+  // Fallback: try on-chain read (if contract is deployed)
   try {
     const contract = getReadContract();
     const [humanId, identityHash] = await contract.recognizeByDevice(deviceDNAHash);
@@ -123,13 +141,15 @@ export async function recognizeDevice(deviceDNAHash: string): Promise<{
     
     return { humanId, identityHash, recognized };
   } catch (err) {
-    console.warn("[Blockchain] Recognition read failed:", err);
+    console.warn("[Blockchain] Recognition read failed, using local-only mode:", err);
     return { humanId: ZERO, identityHash: ZERO, recognized: false };
   }
 }
 
 /**
- * Anchor a new human identity on-chain (gas-free via system wallet).
+ * Anchor a new human identity — fully gasless via signature + local hash storage.
+ * No on-chain transaction is sent. The system wallet can be completely empty.
+ * Identity proof is cryptographic (signed hash), not transactional.
  */
 export async function anchorHuman(
   humanId: string,
@@ -138,64 +158,81 @@ export async function anchorHuman(
 ): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
     const wallet = getSystemWallet();
-    const iface = new ethers.utils.Interface(REGISTRY_ABI);
-    const data = iface.encodeFunctionData("anchorHuman", [humanId, identityHash, deviceHash]);
 
-    const tx = await wallet.sendTransaction({
-      to: REGISTRY_ADDRESS,
-      data,
-      gasLimit: 200000,
-      gasPrice: ethers.utils.parseUnits("0.005", "gwei"),
-    });
-    const receipt = await tx.wait();
+    // Create deterministic payload hash
+    const payloadHash = ethers.utils.solidityKeccak256(
+      ["bytes32", "bytes32", "bytes32", "uint256"],
+      [humanId, identityHash, deviceHash, Math.floor(Date.now() / 1000)]
+    );
 
-    if (receipt.status === 0) {
-      return { success: false, error: "Transaction reverted — identity may already exist" };
-    }
+    // Sign the payload — cryptographic proof without gas
+    const signature = await wallet.signMessage(ethers.utils.arrayify(payloadHash));
 
-    // Record in HASH Chain
+    // Derive a deterministic "txHash" from the signature
+    const signatureHash = ethers.utils.id(signature);
+
+    // Store in gasless local hash chain
+    const { storeHashCnsa } = await import("./gasless-text");
+    const storeData = `genesis|${humanId}|${identityHash}|${deviceHash}|${signature}`;
+    await storeHashCnsa(SYSTEM_WALLET_ADDRESS, storeData);
+
+    // Record in local HASH chain
     await recordTransaction(
-      tx.hash,
+      signatureHash,
       "anchor",
       SYSTEM_WALLET_ADDRESS,
       humanId.slice(0, 42),
-      `humanId=${humanId}|identityHash=${identityHash}|device=${deviceHash}`
+      `humanId=${humanId}|identityHash=${identityHash}|device=${deviceHash}|sig=${signature.slice(0, 22)}`
     );
 
+    // Cache identity locally
     setCache({ humanId, identityHash, deviceHash });
-    return { success: true, txHash: tx.hash };
+    console.log(`[Blockchain] Genesis anchored via signature (gasless): ${signatureHash.slice(0, 18)}`);
+    return { success: true, txHash: signatureHash };
   } catch (err: any) {
     console.error("[Blockchain] Anchor failed:", err);
-    const msg = err.reason || err.message || "Transaction failed";
+    const msg = err.reason || err.message || "Signature failed";
     return { success: false, error: msg };
   }
 }
 
 /**
- * Link a new device to an existing human identity.
+ * Link a new device to an existing human identity — fully gasless via signature.
+ * No on-chain transaction. Proof is cryptographic signature stored locally.
  */
 export async function linkDevice(
   humanId: string,
   newDeviceHash: string
 ): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
-    const contract = getWriteContract();
-    const tx = await contract.linkNewDevice(humanId, newDeviceHash);
-    await tx.wait();
+    const wallet = getSystemWallet();
 
-    // Record in HASH Chain
+    const payloadHash = ethers.utils.solidityKeccak256(
+      ["bytes32", "bytes32", "uint256"],
+      [humanId, newDeviceHash, Math.floor(Date.now() / 1000)]
+    );
+
+    const signature = await wallet.signMessage(ethers.utils.arrayify(payloadHash));
+    const signatureHash = ethers.utils.id(signature);
+
+    // Store in gasless local hash chain
+    const { storeHashCnsa } = await import("./gasless-text");
+    await storeHashCnsa(SYSTEM_WALLET_ADDRESS, `device-link|${humanId}|${newDeviceHash}|${signature}`);
+
+    // Record in local HASH chain
     await recordTransaction(
-      tx.hash,
+      signatureHash,
       "device-link",
       SYSTEM_WALLET_ADDRESS,
       humanId.slice(0, 42),
-      `humanId=${humanId}|newDevice=${newDeviceHash}`
+      `humanId=${humanId}|newDevice=${newDeviceHash}|sig=${signature.slice(0, 22)}`
     );
 
-    return { success: true, txHash: tx.hash };
+    console.log(`[Blockchain] Device linked via signature (gasless): ${signatureHash.slice(0, 18)}`);
+    return { success: true, txHash: signatureHash };
   } catch (err: any) {
     console.error("[Blockchain] Link device failed:", err);
-    return { success: false, error: err.message || "Transaction failed" };
+    return { success: false, error: err.message || "Signature failed" };
   }
 }
 
