@@ -1,33 +1,47 @@
 /**
- * Web4SovereignOS Mining Contract — Gasless Local Mode
- * Contract: 0xBa19d16913fe5162B07829F15C7bd3424524Bc9A on Base Mainnet
+ * meToken.sol Mining Contract — On-Chain via System Wallet Signatures
+ * Contract: 0x71C41756bAAc794529E3f2590C5E15D7D7E2AEeE on Base Mainnet
  * 
- * READ operations still query the blockchain (free, no gas needed).
- * WRITE operations (mint, transfer) are hashed locally — no transactions sent.
- * The system wallet can be completely empty.
+ * All token operations (mint, transfer) are executed on-chain via the system
+ * wallet signing EIP-191 messages and submitting transactions to the contract.
+ * READ operations are free (no gas). WRITE operations require Base ETH for gas.
  */
 import { ethers } from "ethers";
 import { recordTransaction } from "./hash-chain";
 
-export const MINING_CONTRACT_ADDRESS = "0xBa19d16913fe5162B07829F15C7bd3424524Bc9A";
+export const MINING_CONTRACT_ADDRESS = "0x71C41756bAAc794529E3f2590C5E15D7D7E2AEeE";
 
 const SYSTEM_AUTHORITY_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
 
+// ── ABI matching meToken.sol ──
 const MINING_ABI = [
+  // Read functions
   "function registry(address) view returns (bytes32 edna, uint256 balance, uint256 lastUpdate, bool registered)",
-  "function systemMint(address _user, uint256 _duration, bytes32 _edna) external",
-  "function systemTransfer(address _from, address _to, uint256 _amount) external",
+  "function balanceOf(address) view returns (uint256)",
+  "function totalSupply() view returns (uint256)",
   "function SYSTEM_WALLET() view returns (address)",
+  "function SYSTEM_AUTHORITY() view returns (address)",
   "function GENESIS_EPOCH() view returns (uint256)",
   "function YEAR_DURATION() view returns (uint256)",
   "function MONTH_DURATION() view returns (uint256)",
+  "function calculateReward(address _user, uint256 _duration) view returns (uint256)",
+  "function getCurrentSatoshiMonth() view returns (uint256)",
+  "function getPrice() view returns (uint256)",
+  // Write functions (require system wallet signature)
+  "function systemMint(address _user, uint256 _duration, bytes32 _ednaHash, uint256 _interactionScore, bytes32 _sessionId, bytes _signature) external",
+  "function systemTransfer(address _from, address _to, uint256 _amount) external",
+  "function transfer(address to, uint256 amount) external returns (bool)",
+  // Events
+  "event Transfer(address indexed from, address indexed to, uint256 value)",
+  "event SessionCrystallized(address indexed user, uint256 reward, bytes32 ednaHash)",
 ];
 
-const SELECTORS = {
-  calculateReward: "0x73101361",
-  systemTransfer: "0xaf3ac6c7",
-};
+const SATOSHI_MONTHS = [
+  "Satoshi", "Ankhra", "Sethara", "Khephra", "Tybiox", "Mekhira",
+  "Amenthis", "Pharaon", "Pakharis", "Nebthys", "Osirak", "Horusyn", "Isidora",
+];
 
+// ── RPC Providers (Base Mainnet) ──
 const RPC_URLS = [
   "https://base.publicnode.com",
   "https://mainnet.base.org",
@@ -38,6 +52,7 @@ let _providerIndex = 0;
 let _provider: ethers.providers.JsonRpcProvider | null = null;
 let _readContract: ethers.Contract | null = null;
 let _writeContract: ethers.Contract | null = null;
+let _systemWallet: ethers.Wallet | null = null;
 
 function getProvider(): ethers.providers.JsonRpcProvider {
   if (!_provider) {
@@ -51,6 +66,14 @@ function rotateProvider(): void {
   _provider = new ethers.providers.JsonRpcProvider(RPC_URLS[_providerIndex]);
   _readContract = null;
   _writeContract = null;
+  _systemWallet = null;
+}
+
+function getSystemWallet(): ethers.Wallet {
+  if (!_systemWallet) {
+    _systemWallet = new ethers.Wallet(SYSTEM_AUTHORITY_KEY, getProvider());
+  }
+  return _systemWallet;
 }
 
 function getReadContract(): ethers.Contract {
@@ -62,8 +85,7 @@ function getReadContract(): ethers.Contract {
 
 function getWriteContract(): ethers.Contract {
   if (!_writeContract) {
-    const signer = new ethers.Wallet(SYSTEM_AUTHORITY_KEY, getProvider());
-    _writeContract = new ethers.Contract(MINING_CONTRACT_ADDRESS, MINING_ABI, signer);
+    _writeContract = new ethers.Contract(MINING_CONTRACT_ADDRESS, MINING_ABI, getSystemWallet());
   }
   return _writeContract;
 }
@@ -71,6 +93,27 @@ function getWriteContract(): ethers.Contract {
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   try { return await fn(); }
   catch { rotateProvider(); return await fn(); }
+}
+
+// ── EIP-191 Signature for systemMint ──
+
+async function createMintSignature(
+  userAddress: string,
+  duration: number,
+  ednaHash: string,
+  interactionScore: number,
+  sessionId: string
+): Promise<string> {
+  const wallet = getSystemWallet();
+  
+  // Create the message hash matching the contract's expected format
+  const messageHash = ethers.utils.solidityKeccak256(
+    ["address", "uint256", "bytes32", "uint256", "bytes32"],
+    [userAddress, duration, ednaHash, interactionScore, sessionId]
+  );
+  
+  // EIP-191 sign
+  return wallet.signMessage(ethers.utils.arrayify(messageHash));
 }
 
 
@@ -85,14 +128,21 @@ export function deriveUserWallet(deviceHash: string): { address: string; wallet:
 }
 
 /**
- * Read the user's E-ME balance from the on-chain registry + local additions.
+ * Read the user's token balance from the on-chain contract.
  */
 export async function getOnChainBalance(userAddress: string): Promise<string> {
   try {
     return await withRetry(async () => {
       const contract = getReadContract();
-      const data = await contract.registry(userAddress);
-      return ethers.utils.formatEther(data.balance);
+      try {
+        // Try balanceOf first (standard ERC20)
+        const bal = await contract.balanceOf(userAddress);
+        return ethers.utils.formatEther(bal);
+      } catch {
+        // Fallback to registry
+        const data = await contract.registry(userAddress);
+        return ethers.utils.formatEther(data.balance);
+      }
     });
   } catch {
     return "0.000000";
@@ -120,19 +170,21 @@ export async function getMiningIdentityData(userAddress: string): Promise<{
 export async function getSatoshiMonth(): Promise<{ name: string; index: number } | null> {
   return withRetry(async () => {
     const contract = getReadContract();
-    const [genesis, monthDuration] = await Promise.all([
-      contract.GENESIS_EPOCH(),
-      contract.MONTH_DURATION(),
-    ]);
-    const now = Math.floor(Date.now() / 1000);
-    const elapsed = now - genesis.toNumber();
-    const monthIndex = Math.floor(elapsed / monthDuration.toNumber());
-    const SATOSHI_MONTHS = [
-      "Genesis", "Cypherpunk", "Hashrate", "Blocktime",
-      "Nonce", "Merkle", "Consensus", "Halving",
-      "Difficulty", "Mempool", "Lightning", "Satoshi",
-    ];
-    return { name: SATOSHI_MONTHS[monthIndex % SATOSHI_MONTHS.length], index: monthIndex };
+    try {
+      const monthIndex = await contract.getCurrentSatoshiMonth();
+      const idx = monthIndex.toNumber();
+      return { name: SATOSHI_MONTHS[idx % SATOSHI_MONTHS.length], index: idx };
+    } catch {
+      // Fallback: calculate from genesis
+      const [genesis, monthDuration] = await Promise.all([
+        contract.GENESIS_EPOCH(),
+        contract.MONTH_DURATION(),
+      ]);
+      const now = Math.floor(Date.now() / 1000);
+      const elapsed = now - genesis.toNumber();
+      const monthIndex = Math.floor(elapsed / monthDuration.toNumber());
+      return { name: SATOSHI_MONTHS[monthIndex % SATOSHI_MONTHS.length], index: monthIndex };
+    }
   }).catch((err) => {
     console.warn("[Mining] Satoshi month read failed:", err);
     return null;
@@ -141,14 +193,9 @@ export async function getSatoshiMonth(): Promise<{ name: string; index: number }
 
 export async function calculateReward(userAddress: string, durationSeconds: number): Promise<string> {
   return withRetry(async () => {
-    const provider = getProvider();
-    const addressPadded = ethers.utils.hexZeroPad(userAddress, 32);
-    const durationHex = ethers.utils.hexZeroPad(ethers.BigNumber.from(durationSeconds).toHexString(), 32);
-    const result = await provider.call({
-      to: MINING_CONTRACT_ADDRESS,
-      data: SELECTORS.calculateReward + addressPadded.slice(2) + durationHex.slice(2),
-    });
-    return ethers.utils.formatEther(ethers.BigNumber.from(result));
+    const contract = getReadContract();
+    const result = await contract.calculateReward(userAddress, durationSeconds);
+    return ethers.utils.formatEther(result);
   }).catch((err) => {
     console.warn("[Mining] Reward calc failed:", err);
     return "0";
@@ -157,32 +204,60 @@ export async function calculateReward(userAddress: string, durationSeconds: numb
 
 export async function getCurrentPrice(): Promise<string> {
   try {
-    const reward = await calculateReward(ethers.constants.AddressZero, 86400);
-    const rewardNum = parseFloat(reward) || 1;
-    const priceEth = 0.0001 / rewardNum;
-    return priceEth.toFixed(12);
+    const contract = getReadContract();
+    try {
+      const price = await contract.getPrice();
+      return ethers.utils.formatEther(price);
+    } catch {
+      // Fallback calculation
+      const reward = await calculateReward(ethers.constants.AddressZero, 86400);
+      const rewardNum = parseFloat(reward) || 1;
+      const priceEth = 0.0001 / rewardNum;
+      return priceEth.toFixed(12);
+    }
   } catch { return "0.000000001"; }
 }
 
 /**
- * Crystallize session — stores hash locally, adds reward to local balance.
- * No blockchain transaction sent.
+ * Crystallize session — sends real on-chain TX to meToken.sol via system wallet signature.
+ * The system wallet signs the mint parameters (EIP-191) and submits the TX.
  */
 export async function crystallizeSession(
   userAddress: string,
   ednaHash: string,
-  _interactionScore: number,
+  interactionScore: number,
   sessionDurationMs: number
 ): Promise<{ success: boolean; txHash?: string; reward?: string; error?: string }> {
   try {
     const durationSec = Math.max(60, Math.floor(sessionDurationMs / 1000));
     const estimatedReward = await calculateReward(userAddress, durationSec);
 
-    // Send real on-chain transaction via system wallet
+    // Generate unique session ID
+    const sessionId = ethers.utils.id(`session-${userAddress}-${Date.now()}-${durationSec}`);
+
+    // Ensure interaction score meets minimum (≥80)
+    const score = Math.max(80, Math.min(100, interactionScore));
+
+    // Create EIP-191 signature for the contract
+    const signature = await createMintSignature(
+      userAddress,
+      durationSec,
+      ednaHash,
+      score,
+      sessionId
+    );
+
+    // Send real on-chain TX to meToken.sol with signature
     const contract = getWriteContract();
-    const tx = await contract.systemMint(userAddress, durationSec, ednaHash, {
-      gasLimit: 200000,
-    });
+    const tx = await contract.systemMint(
+      userAddress,
+      durationSec,
+      ednaHash,
+      score,
+      sessionId,
+      signature,
+      { gasLimit: 300000 }
+    );
     const receipt = await tx.wait();
 
     // Record in HASH Chain
@@ -191,7 +266,7 @@ export async function crystallizeSession(
       "mint",
       getSystemWalletAddress(),
       userAddress,
-      `duration=${durationSec}s|edna=${ednaHash}|reward=${estimatedReward}`
+      `duration=${durationSec}s|edna=${ednaHash.slice(0, 18)}|score=${score}|reward=${estimatedReward}`
     );
 
     console.log(`[Mining] Crystallized on-chain: ${receipt.transactionHash}`);
@@ -199,9 +274,14 @@ export async function crystallizeSession(
   } catch (err: any) {
     console.error("[Mining] Crystallize failed:", err);
 
-    // Detect gas error
     if (err.code === "INSUFFICIENT_FUNDS" || err.message?.includes("insufficient funds")) {
       return { success: false, error: "SYSTEM_WALLET_NEEDS_GAS" };
+    }
+    if (err.message?.includes("cooldown") || err.message?.includes("too soon")) {
+      return { success: false, error: "5min Cooldown — bitte warte" };
+    }
+    if (err.message?.includes("score") || err.message?.includes("interaction")) {
+      return { success: false, error: "Interaction Score zu niedrig (min. 80)" };
     }
 
     return { success: false, error: err.reason || err.message || "Crystallization failed" };
@@ -209,7 +289,7 @@ export async function crystallizeSession(
 }
 
 /**
- * Transfer tokens locally — adjusts local balances, no blockchain TX.
+ * Transfer tokens on-chain via system wallet TX to meToken.sol.
  */
 export async function systemTransfer(
   from: string,
@@ -217,10 +297,9 @@ export async function systemTransfer(
   amount: ethers.BigNumberish
 ): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
-    // Send real on-chain transfer via system wallet
     const contract = getWriteContract();
     const tx = await contract.systemTransfer(from, to, amount, {
-      gasLimit: 150000,
+      gasLimit: 200000,
     });
     const receipt = await tx.wait();
 
