@@ -96,11 +96,15 @@ export async function publishPost(
     const calldata = STORE_SELECTOR + uint256Param.slice(2) + ethers.utils.hexlify(jsonBytes).slice(2);
 
     const wallet = getSystemWallet();
+    const nonce = await wallet.getTransactionCount("pending");
     const tx = await wallet.sendTransaction({
       to: SOCIAL_CONTRACT,
       data: calldata,
-      gasLimit: 80000 + jsonBytes.length * 16, // 16 gas per calldata byte
-      gasPrice: ethers.utils.parseUnits("0.005", "gwei"),
+      gasLimit: 80000 + jsonBytes.length * 16,
+      maxFeePerGas: ethers.utils.parseUnits("0.01", "gwei"),
+      maxPriorityFeePerGas: 0,
+      nonce,
+      type: 2,
     });
 
     console.log("[Social] Post TX sent:", tx.hash);
