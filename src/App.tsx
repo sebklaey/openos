@@ -11,6 +11,9 @@ import HashChainExplorer from "./pages/HashChainExplorer.tsx";
 import EasterEggs from "./pages/EasterEggs.tsx";
 import Documentation from "./pages/Documentation.tsx";
 import Enterprise from "./pages/Enterprise.tsx";
+import Privacy from "./pages/Privacy.tsx";
+import Terms from "./pages/Terms.tsx";
+import Refund from "./pages/Refund.tsx";
 
 
 const queryClient = new QueryClient();
@@ -30,6 +33,9 @@ const App = () => (
           <Route path="/easter-eggs" element={<EasterEggs />} />
           <Route path="/docs" element={<Documentation />} />
           <Route path="/enterprise" element={<Enterprise />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/refund" element={<Refund />} />
           
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
