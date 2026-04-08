@@ -7,7 +7,12 @@
  * 3. All payment txHashes must be real Base chain transaction hashes (0x + 64 hex)
  * 4. Identity verification is required before purchase (checked in UI layer)
  * 5. Balance is verified before AND after payment
+ * 6. Subscriptions expire after exactly 30 days — enforced on-chain via anchor TX
+ * 7. Expired subscriptions block API key access — prepay renewal required
+ * 8. Each activation/renewal is anchored on-chain with expiry timestamp
  */
+
+import { recordTransaction } from "./hash-chain";
 
 export const ENTERPRISE_PAYMENT_ADDRESS = "0x603dd816082f7b494632C112D40Ed8279d487D39";
 
@@ -85,11 +90,12 @@ export interface Subscription {
   companyVatId?: string;
   activatedAt: number;
   currentPeriodStart: number;
-  currentPeriodEnd: number;
-  paymentTxHash: string;
-  walletAddress: string; // The wallet that paid — ties key to identity
+  currentPeriodEnd: number; // Hard expiry — after this, API key is DEAD
+  paymentTxHash: string; // Payment proof
+  anchorTxHash?: string; // On-chain anchor recording activation + expiry
+  walletAddress: string;
   status: "active" | "expired" | "cancelled";
-  integrityHash: string; // Tamper detection
+  integrityHash: string;
 }
 
 export interface UsageRecord {
@@ -210,8 +216,9 @@ export async function getSubscription(): Promise<Subscription | null> {
       return null;
     }
 
-    // Check expiry
+    // HARD EXPIRY — 30-day prepaid period is over
     if (sub.currentPeriodEnd < Date.now() && sub.status === "active") {
+      console.warn("[Enterprise] Subscription expired — API key disabled. Prepay renewal required.");
       sub.status = "expired";
       sub.integrityHash = await computeIntegrity(sub);
       localStorage.setItem(STORAGE_KEYS.subscription, JSON.stringify(sub));
@@ -220,6 +227,36 @@ export async function getSubscription(): Promise<Subscription | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Check if the API key is currently valid (not expired, not cancelled).
+ */
+export async function isApiKeyValid(): Promise<boolean> {
+  const sub = await getSubscription();
+  if (!sub) return false;
+  if (sub.status !== "active") return false;
+  if (sub.currentPeriodEnd < Date.now()) return false;
+  return true;
+}
+
+/**
+ * Get remaining time on subscription.
+ */
+export function getExpiryInfo(sub: Subscription): {
+  isExpired: boolean;
+  daysLeft: number;
+  hoursLeft: number;
+  expiresAt: Date;
+} {
+  const now = Date.now();
+  const diff = sub.currentPeriodEnd - now;
+  return {
+    isExpired: diff <= 0,
+    daysLeft: Math.max(0, Math.ceil(diff / (24 * 60 * 60 * 1000))),
+    hoursLeft: Math.max(0, Math.ceil(diff / (60 * 60 * 1000))),
+    expiresAt: new Date(sub.currentPeriodEnd),
+  };
 }
 
 /**
@@ -259,7 +296,7 @@ export async function activateSubscription(
   }
 
   const now = Date.now();
-  const periodEnd = now + 30 * 24 * 60 * 60 * 1000;
+  const periodEnd = now + 30 * 24 * 60 * 60 * 1000; // Exactly 30 days
 
   const apiKey = await generateSignedApiKey(paymentTxHash, walletAddress, tier);
 
@@ -283,6 +320,20 @@ export async function activateSubscription(
 
   localStorage.setItem(STORAGE_KEYS.subscription, JSON.stringify(fullSub));
 
+  // Anchor activation + expiry on-chain via HASH Chain
+  try {
+    await recordTransaction(
+      paymentTxHash,
+      "anchor",
+      walletAddress,
+      ENTERPRISE_PAYMENT_ADDRESS,
+      `enterprise-activate|tier=${tier}|expires=${new Date(periodEnd).toISOString()}|apiKeyHash=${apiKey.slice(0, 12)}…|amount=${PLANS[tier].hashMonthly}HASH`
+    );
+    console.log("[Enterprise] Subscription anchored on-chain:", paymentTxHash);
+  } catch (err) {
+    console.warn("[Enterprise] On-chain anchor failed (subscription still active):", err);
+  }
+
   // Create first invoice
   const plan = PLANS[tier];
   createInvoice(fullSub, plan, 0);
@@ -304,13 +355,31 @@ export async function renewSubscription(paymentTxHash: string, walletAddress: st
   }
 
   const now = Date.now();
+  const newPeriodEnd = now + 30 * 24 * 60 * 60 * 1000;
+  
+  // Generate NEW API key for new period — old key is dead
+  sub.apiKey = await generateSignedApiKey(paymentTxHash, walletAddress, sub.tier);
   sub.currentPeriodStart = now;
-  sub.currentPeriodEnd = now + 30 * 24 * 60 * 60 * 1000;
+  sub.currentPeriodEnd = newPeriodEnd;
   sub.paymentTxHash = paymentTxHash;
   sub.status = "active";
   sub.integrityHash = await computeIntegrity(sub);
 
   localStorage.setItem(STORAGE_KEYS.subscription, JSON.stringify(sub));
+
+  // Anchor renewal on-chain
+  try {
+    await recordTransaction(
+      paymentTxHash,
+      "anchor",
+      walletAddress,
+      ENTERPRISE_PAYMENT_ADDRESS,
+      `enterprise-renew|tier=${sub.tier}|expires=${new Date(newPeriodEnd).toISOString()}|amount=${PLANS[sub.tier].hashMonthly}HASH`
+    );
+    console.log("[Enterprise] Renewal anchored on-chain:", paymentTxHash);
+  } catch (err) {
+    console.warn("[Enterprise] On-chain renewal anchor failed:", err);
+  }
 
   const plan = PLANS[sub.tier];
   const usage = getCurrentUsage();

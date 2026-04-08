@@ -17,7 +17,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import {
   getSubscription, activateSubscription, renewSubscription, cancelSubscription,
   getCurrentUsage, getAllUsage, getAllInvoices, getDaysRemaining, getUsagePercentage,
-  recordVerification, PLANS, ENTERPRISE_PAYMENT_ADDRESS, isValidTxHash,
+  recordVerification, PLANS, ENTERPRISE_PAYMENT_ADDRESS, isValidTxHash, getExpiryInfo,
   type Subscription, type PlanTier, type Invoice, type UsageRecord,
 } from "@/lib/enterprise-billing";
 import { generateInvoicePdf } from "@/lib/enterprise-invoice-pdf";
@@ -419,9 +419,53 @@ export default function EnterpriseAccount() {
   }
 
   // ── ACTIVE SUBSCRIPTION DASHBOARD ──
+  const expiry = getExpiryInfo(sub);
+
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
       <Nav navigate={navigate} />
+
+      {/* EXPIRED BANNER — hard block */}
+      {expiry.isExpired && (
+        <div className="border-b" style={{ borderColor: "hsl(var(--destructive) / 0.3)", background: "hsl(var(--destructive) / 0.08)" }}>
+          <div className="max-w-5xl mx-auto px-6 py-4 flex items-center gap-4">
+            <AlertTriangle className="w-6 h-6 shrink-0" style={{ color: "hsl(var(--destructive))" }} />
+            <div className="flex-1">
+              <div className="font-mono text-sm font-bold" style={{ color: "hsl(var(--destructive))" }}>
+                ⛔ API Access Expired — Prepaid Period Ended
+              </div>
+              <div className="font-mono text-[10px] text-muted-foreground">
+                Your 30-day prepaid period expired on {expiry.expiresAt.toLocaleDateString()}. 
+                API key is disabled. Renew with a new HASH payment to reactivate.
+                A new API key will be issued upon renewal.
+              </div>
+            </div>
+            <button onClick={handleRenew} disabled={renewing}
+              className="shrink-0 font-mono text-[10px] font-bold px-4 py-2.5 rounded-xl transition-all hover:scale-[1.02] disabled:opacity-50"
+              style={{ background: "hsl(var(--bloom-pink))", color: "hsl(var(--bloom-dark))" }}>
+              {renewing ? "⏳ Processing…" : `🔄 RENEW — ${plan?.hashMonthly.toLocaleString()} HASH`}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Expiring soon warning */}
+      {!expiry.isExpired && expiry.daysLeft <= 5 && (
+        <div className="border-b" style={{ borderColor: "hsl(var(--bloom-pink) / 0.3)", background: "hsl(var(--bloom-pink) / 0.05)" }}>
+          <div className="max-w-5xl mx-auto px-6 py-3 flex items-center gap-3">
+            <AlertTriangle className="w-4 h-4" style={{ color: "hsl(var(--bloom-pink))" }} />
+            <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-pink))" }}>
+              ⚠️ Subscription expires in {expiry.daysLeft} day{expiry.daysLeft !== 1 ? "s" : ""} ({expiry.hoursLeft}h). 
+              Renew now to avoid API disruption. A new API key will be issued.
+            </span>
+            <button onClick={handleRenew} disabled={renewing}
+              className="ml-auto shrink-0 font-mono text-[9px] font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-[1.02]"
+              style={{ background: "hsl(var(--bloom-pink) / 0.15)", color: "hsl(var(--bloom-pink))", border: "1px solid hsl(var(--bloom-pink) / 0.3)" }}>
+              Renew Early
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Account Header */}
       <div className="border-b" style={{ borderColor: "hsl(var(--border))" }}>
@@ -649,51 +693,97 @@ export default function EnterpriseAccount() {
         {/* ── API KEY ── */}
         {tab === "api" && (
           <div className="space-y-4">
-            {/* Security notice */}
-            <div className="rounded-xl border p-4 flex items-start gap-3" style={{
-              borderColor: "hsl(var(--bloom-cyan) / 0.2)", background: "hsl(var(--bloom-cyan) / 0.04)",
-            }}>
-              <Shield className="w-5 h-5 mt-0.5 shrink-0" style={{ color: "hsl(var(--bloom-cyan))" }} />
-              <div>
-                <div className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>Signed API Key</div>
-                <div className="font-mono text-[9px] text-muted-foreground">
-                  This key is cryptographically signed to your wallet ({sub.walletAddress.slice(0, 6)}…{sub.walletAddress.slice(-4)}) 
-                  and payment TX ({sub.paymentTxHash.slice(0, 10)}…). It cannot be forged or transferred.
+            {/* EXPIRED — block API key display */}
+            {expiry.isExpired ? (
+              <div className="rounded-xl border p-8 text-center" style={{
+                borderColor: "hsl(var(--destructive) / 0.3)", background: "hsl(var(--destructive) / 0.05)",
+              }}>
+                <Lock className="w-10 h-10 mx-auto mb-4" style={{ color: "hsl(var(--destructive))" }} />
+                <div className="font-orbitron text-lg font-bold mb-2" style={{ color: "hsl(var(--destructive))" }}>
+                  API Key Disabled
                 </div>
-              </div>
-            </div>
-
-            <div className="rounded-xl border p-5" style={{ borderColor: "hsl(var(--bloom-cyan) / 0.2)", background: "hsl(var(--card))" }}>
-              <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-4">Your API Key</div>
-              <p className="font-mono text-[10px] text-muted-foreground mb-3">
-                Use this key in the <code className="px-1 py-0.5 rounded" style={{ background: "hsl(var(--muted))" }}>Authorization</code> header.
-              </p>
-              <div className="flex items-center gap-2">
-                <code className="flex-1 font-mono text-sm font-semibold break-all px-4 py-3 rounded-xl border" style={{
-                  borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                  background: "hsl(var(--bloom-cyan) / 0.04)",
-                  color: "hsl(var(--bloom-cyan))",
-                }}>
-                  {sub.apiKey}
-                </code>
-                <button onClick={() => copyKey(sub.apiKey, setApiKeyCopied)}
-                  className="shrink-0 px-4 py-3 rounded-xl border font-mono text-[9px] font-bold transition-all hover:scale-[1.02]"
-                  style={{ borderColor: "hsl(var(--bloom-cyan) / 0.3)", color: "hsl(var(--bloom-cyan))", background: "hsl(var(--bloom-cyan) / 0.08)" }}>
-                  {apiKeyCopied ? "✓ COPIED" : "COPY"}
+                <p className="font-mono text-xs text-muted-foreground mb-4 max-w-md mx-auto">
+                  Your 30-day prepaid period expired on {expiry.expiresAt.toLocaleDateString()}.
+                  The API key <code className="px-1 py-0.5 rounded" style={{ background: "hsl(var(--muted))" }}>{sub.apiKey.slice(0, 12)}…</code> is 
+                  no longer valid. Renew your subscription to receive a new signed API key.
+                </p>
+                <button onClick={handleRenew} disabled={renewing}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-[1.02] disabled:opacity-50"
+                  style={{ background: "hsl(var(--bloom-pink))", color: "hsl(var(--bloom-dark))" }}>
+                  {renewing ? "⏳ Processing…" : `🔄 RENEW — ${plan?.hashMonthly.toLocaleString()} HASH`}
                 </button>
+                <p className="font-mono text-[9px] text-muted-foreground mt-3">
+                  On-chain payment required. New API key will be generated upon renewal.
+                </p>
               </div>
-            </div>
+            ) : (
+              <>
+                {/* Security notice */}
+                <div className="rounded-xl border p-4 flex items-start gap-3" style={{
+                  borderColor: "hsl(var(--bloom-cyan) / 0.2)", background: "hsl(var(--bloom-cyan) / 0.04)",
+                }}>
+                  <Shield className="w-5 h-5 mt-0.5 shrink-0" style={{ color: "hsl(var(--bloom-cyan))" }} />
+                  <div>
+                    <div className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>Signed API Key · Expires {expiry.expiresAt.toLocaleDateString()}</div>
+                    <div className="font-mono text-[9px] text-muted-foreground">
+                      This key is cryptographically signed to your wallet ({sub.walletAddress.slice(0, 6)}…{sub.walletAddress.slice(-4)}) 
+                      and payment TX ({sub.paymentTxHash.slice(0, 10)}…). Valid for {expiry.daysLeft} more days. 
+                      After expiry, a new prepaid payment is required.
+                    </div>
+                  </div>
+                </div>
 
-            {/* Quick start */}
-            <div className="rounded-xl border overflow-hidden" style={{ borderColor: "hsl(var(--border))" }}>
-              <div className="flex items-center gap-2 px-5 py-3 border-b" style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
-                <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--destructive) / 0.6)" }} />
-                <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--bloom-pink) / 0.5)" }} />
-                <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--bloom-cyan) / 0.5)" }} />
-                <span className="ml-3 font-mono text-[10px] text-muted-foreground">Quick Start</span>
-              </div>
-              <pre className="p-5 overflow-x-auto" style={{ background: "hsl(var(--background))" }}>
-                <code className="font-mono text-xs leading-relaxed" style={{ color: "hsl(var(--bloom-cyan) / 0.9)" }}>
+                {/* Expiry countdown */}
+                <div className="rounded-xl border p-4 flex items-center justify-between" style={{
+                  borderColor: expiry.daysLeft <= 5 ? "hsl(var(--bloom-pink) / 0.3)" : "hsl(var(--border))",
+                  background: expiry.daysLeft <= 5 ? "hsl(var(--bloom-pink) / 0.04)" : "hsl(var(--card))",
+                }}>
+                  <div>
+                    <div className="font-mono text-[9px] tracking-[2px] uppercase text-muted-foreground">Key Valid Until</div>
+                    <div className="font-mono text-sm font-bold" style={{ 
+                      color: expiry.daysLeft <= 5 ? "hsl(var(--bloom-pink))" : "hsl(var(--bloom-cyan))" 
+                    }}>
+                      {expiry.expiresAt.toLocaleDateString()} · {expiry.daysLeft}d {expiry.hoursLeft % 24}h remaining
+                    </div>
+                  </div>
+                  <div className="font-mono text-[9px] px-2 py-1 rounded" style={{
+                    background: "hsl(var(--bloom-cyan) / 0.1)", color: "hsl(var(--bloom-cyan))",
+                  }}>
+                    PREPAID 30-DAY
+                  </div>
+                </div>
+
+                <div className="rounded-xl border p-5" style={{ borderColor: "hsl(var(--bloom-cyan) / 0.2)", background: "hsl(var(--card))" }}>
+                  <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-4">Your API Key</div>
+                  <p className="font-mono text-[10px] text-muted-foreground mb-3">
+                    Use this key in the <code className="px-1 py-0.5 rounded" style={{ background: "hsl(var(--muted))" }}>Authorization</code> header.
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 font-mono text-sm font-semibold break-all px-4 py-3 rounded-xl border" style={{
+                      borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+                      background: "hsl(var(--bloom-cyan) / 0.04)",
+                      color: "hsl(var(--bloom-cyan))",
+                    }}>
+                      {sub.apiKey}
+                    </code>
+                    <button onClick={() => copyKey(sub.apiKey, setApiKeyCopied)}
+                      className="shrink-0 px-4 py-3 rounded-xl border font-mono text-[9px] font-bold transition-all hover:scale-[1.02]"
+                      style={{ borderColor: "hsl(var(--bloom-cyan) / 0.3)", color: "hsl(var(--bloom-cyan))", background: "hsl(var(--bloom-cyan) / 0.08)" }}>
+                      {apiKeyCopied ? "✓ COPIED" : "COPY"}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Quick start */}
+                <div className="rounded-xl border overflow-hidden" style={{ borderColor: "hsl(var(--border))" }}>
+                  <div className="flex items-center gap-2 px-5 py-3 border-b" style={{ background: "hsl(var(--card))", borderColor: "hsl(var(--border))" }}>
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--destructive) / 0.6)" }} />
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--bloom-pink) / 0.5)" }} />
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--bloom-cyan) / 0.5)" }} />
+                    <span className="ml-3 font-mono text-[10px] text-muted-foreground">Quick Start</span>
+                  </div>
+                  <pre className="p-5 overflow-x-auto" style={{ background: "hsl(var(--background))" }}>
+                    <code className="font-mono text-xs leading-relaxed" style={{ color: "hsl(var(--bloom-cyan) / 0.9)" }}>
 {`curl -X POST https://api.openos.id/v1/verify \\
   -H "Authorization: Bearer ${sub.apiKey}" \\
   -H "Content-Type: application/json" \\
@@ -703,33 +793,35 @@ export default function EnterpriseAccount() {
     "threshold": 5,
     "match_confidence": 1.0
   }'`}
-                </code>
-              </pre>
-            </div>
+                    </code>
+                  </pre>
+                </div>
 
-            {/* Endpoints */}
-            <div className="rounded-xl border p-5" style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--card))" }}>
-              <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-4">Available Endpoints</div>
-              <div className="space-y-3">
-                {[
-                  { method: "POST", path: "/v1/verify", desc: "Start 7-round identity verification" },
-                  { method: "GET", path: "/v1/verify/:id", desc: "Get verification result" },
-                  { method: "POST", path: "/v1/verify/:id/round", desc: "Submit round data" },
-                  { method: "GET", path: "/v1/identity/:hash", desc: "Lookup identity by proof hash" },
-                  { method: "GET", path: "/v1/usage", desc: "Current billing cycle usage" },
-                  { method: "GET", path: "/v1/health", desc: "API health check" },
-                ].map(ep => (
-                  <div key={ep.path} className="flex items-center gap-3 py-2">
-                    <span className="px-2 py-0.5 rounded font-mono text-[9px] font-bold" style={{
-                      background: ep.method === "POST" ? "hsl(var(--bloom-pink) / 0.15)" : "hsl(var(--bloom-cyan) / 0.15)",
-                      color: ep.method === "POST" ? "hsl(var(--bloom-pink))" : "hsl(var(--bloom-cyan))",
-                    }}>{ep.method}</span>
-                    <code className="font-mono text-xs" style={{ color: "hsl(var(--foreground))" }}>{ep.path}</code>
-                    <span className="font-mono text-[10px] text-muted-foreground ml-auto">{ep.desc}</span>
+                {/* Endpoints */}
+                <div className="rounded-xl border p-5" style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--card))" }}>
+                  <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-4">Available Endpoints</div>
+                  <div className="space-y-3">
+                    {[
+                      { method: "POST", path: "/v1/verify", desc: "Start 7-round identity verification" },
+                      { method: "GET", path: "/v1/verify/:id", desc: "Get verification result" },
+                      { method: "POST", path: "/v1/verify/:id/round", desc: "Submit round data" },
+                      { method: "GET", path: "/v1/identity/:hash", desc: "Lookup identity by proof hash" },
+                      { method: "GET", path: "/v1/usage", desc: "Current billing cycle usage" },
+                      { method: "GET", path: "/v1/health", desc: "API health check" },
+                    ].map(ep => (
+                      <div key={ep.path} className="flex items-center gap-3 py-2">
+                        <span className="px-2 py-0.5 rounded font-mono text-[9px] font-bold" style={{
+                          background: ep.method === "POST" ? "hsl(var(--bloom-pink) / 0.15)" : "hsl(var(--bloom-cyan) / 0.15)",
+                          color: ep.method === "POST" ? "hsl(var(--bloom-pink))" : "hsl(var(--bloom-cyan))",
+                        }}>{ep.method}</span>
+                        <code className="font-mono text-xs" style={{ color: "hsl(var(--foreground))" }}>{ep.path}</code>
+                        <span className="font-mono text-[10px] text-muted-foreground ml-auto">{ep.desc}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
