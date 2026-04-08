@@ -258,9 +258,20 @@ export default function Index() {
               }}>
                 HUMAN
               </div>
-              <p className="text-base font-semibold italic mb-1.5" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                I know you.
-              </p>
+              {currentUsername ? (
+                <>
+                  <p className="text-base font-semibold italic mb-1" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                    I know you <span style={{ color: "hsl(var(--bloom-pink))" }}>@{currentUsername}</span>
+                  </p>
+                  <p className="text-sm italic mb-1.5" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
+                    Welcome back. It's awesome you are here. <span className="font-semibold" style={{ color: "hsl(var(--bloom-pink))" }}>HL</span> — Have Love. 💖
+                  </p>
+                </>
+              ) : (
+                <p className="text-base font-semibold italic mb-1.5" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                  I know you.
+                </p>
+              )}
               <p className="font-mono text-[11px] text-muted-foreground">
                 Global Identity: {chain.displayId} · On-Chain Verified
               </p>
