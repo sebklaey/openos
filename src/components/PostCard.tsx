@@ -135,16 +135,10 @@ export default function PostCard({ post, getClassColor, userAddress, onReplyPost
           style={{ borderColor: color, color }}
           title={`Send tokens to ${post.handle}`}
         >
-          {displayName ? displayName[0].toUpperCase() : (post.author?.[2]?.toUpperCase() || "H")}
+          {post.author?.[2]?.toUpperCase() || "H"}
         </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            {displayName ? (
-              <>
-                <span className="font-semibold text-sm" style={{ color: "hsl(var(--bloom-pink))" }}>@{displayName}</span>
-                <span className="font-mono text-[10px] text-muted-foreground">{post.author}</span>
-              </>
-            ) : (
               <span className="font-semibold text-sm text-foreground">Human {post.author}</span>
             )}
             <span className="font-mono text-xs text-muted-foreground">{post.handle}</span>

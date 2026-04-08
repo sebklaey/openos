@@ -433,9 +433,9 @@ export default function Wallet() {
                   <p className="font-mono text-[8px] text-muted-foreground mt-1 leading-relaxed">
                     ⚠️ Only Web4 Wallet! — OpenOS Identity wallets of real humans are supported
                   </p>
-                  {resolvedAddress && isUsernameLike(sendTo) && (
+                  {resolvedAddress && (
                     <div className="font-mono text-[9px] mt-1 flex items-center gap-1 text-accent">
-                      ✓ Resolved: <span className="select-all">{resolvedAddress.slice(0, 8)}…{resolvedAddress.slice(-6)}</span>
+                      ✓ Address valid: <span className="select-all">{resolvedAddress.slice(0, 8)}…{resolvedAddress.slice(-6)}</span>
                     </div>
                   )}
                   {resolveError && (
