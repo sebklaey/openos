@@ -16,8 +16,8 @@ const DISCOUNT = 0.20; // 20% below market
 const plans = [
   {
     name: "Starter API",
-    desc: "Für Startups & kleine Teams",
-    verifications: "10.000",
+    desc: "For startups & small teams",
+    verifications: "10,000",
     marketPrice: MARKET_RATES.starter,
     price: +(MARKET_RATES.starter * (1 - DISCOUNT)).toFixed(3),
     hashMonthly: 1200,
@@ -33,13 +33,13 @@ const plans = [
   },
   {
     name: "Business API",
-    desc: "Für wachsende Unternehmen",
-    verifications: "100.000",
+    desc: "For growing companies",
+    verifications: "100,000",
     marketPrice: MARKET_RATES.business,
     price: +(MARKET_RATES.business * (1 - DISCOUNT)).toFixed(3),
     hashMonthly: 9600,
     features: [
-      "Alles aus Starter",
+      "Everything in Starter",
       "Behavioral Pattern Analytics",
       "Webhook Integrations",
       "Priority Support (< 4h)",
@@ -51,16 +51,16 @@ const plans = [
   },
   {
     name: "Enterprise",
-    desc: "Für Großkonzerne & Institutionen",
-    verifications: "Unbegrenzt",
+    desc: "For large corporations & institutions",
+    verifications: "Unlimited",
     marketPrice: MARKET_RATES.enterprise,
     price: +(MARKET_RATES.enterprise * (1 - DISCOUNT)).toFixed(3),
     hashMonthly: null, // custom
     features: [
-      "Alles aus Business",
+      "Everything in Business",
       "Dedicated Infrastructure",
       "On-Premise Option",
-      "Custom SLA (bis 99.99%)",
+      "Custom SLA (up to 99.99%)",
       "Dedicated Account Manager",
       "SOC 2 & GDPR Compliance",
       "Custom API Rate Limits",
