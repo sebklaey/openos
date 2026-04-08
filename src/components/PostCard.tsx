@@ -6,13 +6,19 @@ import { timeAgo } from "@/lib/social-contract";
 interface Props {
   post: OnChainPost;
   getClassColor: (c: string) => string;
+  currentUsername?: string;
 }
 
-export default function PostCard({ post, getClassColor }: Props) {
+export default function PostCard({ post, getClassColor, currentUsername }: Props) {
   const navigate = useNavigate();
   const classification = post.humanScore >= 0.8 ? "likely_human" :
     post.humanScore >= 0.5 ? "uncertain" : "likely_bot";
   const color = getClassColor(classification);
+
+  // Show username for current user's posts
+  const displayName = currentUsername && post.author === (localStorage.getItem("openos-display-id") || "")
+    ? currentUsername
+    : null;
 
   return (
     <article className="border-b border-border px-4 py-4 transition-colors hover:bg-secondary/20">
@@ -23,11 +29,19 @@ export default function PostCard({ post, getClassColor }: Props) {
           style={{ borderColor: color, color }}
           title={`Send tokens to ${post.handle}`}
         >
-          {post.author?.[2]?.toUpperCase() || "H"}
+          {displayName ? displayName[0].toUpperCase() : (post.author?.[2]?.toUpperCase() || "H")}
         </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-sm text-foreground">Human {post.author}</span>
+            {displayName ? (
+              <>
+                <span className="font-semibold text-sm" style={{ color: "hsl(var(--bloom-pink))" }}>@{displayName}</span>
+                <span className="font-mono text-[10px] text-muted-foreground">{post.author}</span>
+              </>
+            ) : (
+              <span className="font-semibold text-sm text-foreground">Human {post.author}</span>
+            )}
+            <span className="font-mono text-xs text-muted-foreground">{post.handle}</span>
             <span className="font-mono text-xs text-muted-foreground">{post.handle}</span>
             <span className="text-muted-foreground text-xs">·</span>
             <span className="text-xs text-muted-foreground">{timeAgo(post.timestamp)}</span>

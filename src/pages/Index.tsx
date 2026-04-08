@@ -129,6 +129,13 @@ export default function Index() {
   const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
   const isVerificationRequired = chain.phase === "verification-required";
 
+  const currentUsername = localStorage.getItem("openos-username") || "";
+
+  // Store displayId for PostCard matching
+  useEffect(() => {
+    if (chain.displayId) localStorage.setItem("openos-display-id", chain.displayId);
+  }, [chain.displayId]);
+
   return (
     <div className="min-h-screen bg-background">
       {showOnboarding && <Onboarding onComplete={completeOnboarding} />}
@@ -286,7 +293,7 @@ export default function Index() {
               <textarea
                 value={compose}
                 onChange={e => setCompose(e.target.value)}
-                placeholder={isRecognized ? `Post as Human ${chain.displayId}…` : "Interact naturally — your behavioral DNA is forming…"}
+                placeholder={isRecognized ? (currentUsername ? `Post as @${currentUsername}…` : `Post as Human ${chain.displayId}…`) : "Interact naturally — your behavioral DNA is forming…"}
                 rows={3}
                 className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
               />
@@ -310,7 +317,7 @@ export default function Index() {
                     color: isRecognized && compose.trim() ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
                   }}
                 >
-                  {isPosting ? "Posting…" : isRecognized ? `Post ✦ ${chain.displayId}` : "Identity forming…"}
+                  {isPosting ? "Posting…" : isRecognized ? (currentUsername ? `Post ✦ @${currentUsername}` : `Post ✦ ${chain.displayId}`) : "Identity forming…"}
                 </button>
               </div>
             </div>
@@ -375,7 +382,7 @@ export default function Index() {
               </div>
             ) : (
               posts.map(post => (
-                <PostCard key={post.id} post={post} getClassColor={getClassColor} />
+                <PostCard key={post.id} post={post} getClassColor={getClassColor} currentUsername={currentUsername} />
               ))
             )}
 
