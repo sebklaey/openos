@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useFarcaster } from "@/hooks/useFarcaster";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
+import { useActivityLogger } from "@/hooks/useActivityLogger";
 import ChladniVisualizer from "@/components/ChladniVisualizer";
 import HeartBloom from "@/components/HeartBloom";
 import GenesisButton from "@/components/GenesisButton";
@@ -27,6 +28,7 @@ export default function Index() {
   const chain = useBlockchainIdentity();
   const navigate = useNavigate();
   const { isReady: farcasterReady } = useFarcaster();
+  const { log } = useActivityLogger(chain.userWalletAddress);
   const { showOnboarding, completeOnboarding } = useOnboarding();
   const confidence = proof?.confidence ?? 0;
   const [verificationPassed, setVerificationPassed] = useState(false);
