@@ -143,6 +143,13 @@ export default function Enterprise() {
             <a href="#pricing" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
             <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API Docs</a>
             <a href="#contact" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Contact</a>
+            <button onClick={() => navigate("/enterprise/account")} className="font-mono text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-105" style={{
+              background: "hsl(var(--bloom-pink) / 0.1)",
+              color: "hsl(var(--bloom-pink))",
+              border: "1px solid hsl(var(--bloom-pink) / 0.3)",
+            }}>
+              My Account
+            </button>
           </div>
         </div>
       </nav>
@@ -295,14 +302,14 @@ export default function Enterprise() {
                   ))}
                 </ul>
 
-                <button className="w-full py-3 rounded-xl font-mono text-xs font-bold tracking-wider transition-all hover:scale-[1.02]" style={{
+                <button onClick={() => navigate("/enterprise/account")} className="w-full py-3 rounded-xl font-mono text-xs font-bold tracking-wider transition-all hover:scale-[1.02]" style={{
                   background: plan.highlight
                     ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))"
                     : "hsl(var(--secondary))",
                   color: plan.highlight ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
                   boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : "none",
                 }}>
-                  {plan.hashMonthly ? "Request API Key" : "Contact Sales"}
+                  {plan.hashMonthly ? "Get API Key →" : "Contact Sales"}
                 </button>
               </div>
             ))}
