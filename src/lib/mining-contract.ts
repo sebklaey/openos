@@ -138,12 +138,9 @@ export async function getMiningIdentityData(userAddress: string): Promise<{
   return withRetry(async () => {
     const contract = getReadContract();
     const data = await contract.registry(userAddress);
-    const localBalances = getLocalBalances();
-    const localBalance = localBalances[userAddress.toLowerCase()] || 0;
-    const totalBalance = parseFloat(ethers.utils.formatEther(data.balance)) + localBalance;
     return {
       edna: data.edna,
-      balance: totalBalance.toFixed(6),
+      balance: ethers.utils.formatEther(data.balance),
       lastUpdate: data.lastUpdate.toNumber(),
       registered: data.registered,
     };
