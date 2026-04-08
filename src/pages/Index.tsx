@@ -27,6 +27,7 @@ export default function Index() {
   const { isReady: farcasterReady } = useFarcaster();
   const { showOnboarding, completeOnboarding } = useOnboarding();
   const confidence = proof?.confidence ?? 0;
+  const [verificationPassed, setVerificationPassed] = useState(false);
   const [tab, setTab] = useState<"feed" | "identity">("feed");
   const [compose, setCompose] = useState("");
   const [posts, setPosts] = useState<OnChainPost[]>([]);
