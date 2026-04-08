@@ -141,60 +141,38 @@ export default function Index() {
     <div className="min-h-screen bg-background">
       {showOnboarding && <Onboarding onComplete={completeOnboarding} />}
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border glass">
+      <header className="sticky top-0 z-50 border-b border-border/50 glass">
         <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
           <div>
-            <div className="font-mono text-[8px] tracking-[5px] text-muted-foreground mb-0.5">OPENOS v0.1</div>
-            <div className="font-display text-sm font-bold tracking-wider" style={{ color: "hsl(var(--bloom-pink))" }}>
+            <div className="text-[11px] font-medium tracking-wide text-muted-foreground mb-0.5">OpenOS</div>
+            <div className="text-sm font-semibold tracking-wide text-foreground">
               Human Identity Protocol
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <ThemeToggle />
             <button
               onClick={() => navigate("/enterprise")}
-              className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border transition-colors hover:opacity-80"
-              style={{
-                background: "hsl(var(--bloom-pink) / 0.08)",
-                borderColor: "hsl(var(--bloom-pink) / 0.2)",
-                color: "hsl(var(--bloom-pink))",
-              }}
+              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
             >
-              🏢 Enterprise
+              Enterprise
             </button>
             {isRecognized && (
               <button
                 onClick={() => navigate("/wallet")}
-                className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border transition-colors hover:opacity-80"
-                style={{
-                  background: "hsl(var(--bloom-gold) / 0.08)",
-                  borderColor: "hsl(var(--bloom-gold) / 0.2)",
-                  color: "hsl(var(--bloom-gold))",
-                }}
+                className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-primary/30 bg-primary/8 text-primary transition-all hover:bg-primary/15 active:scale-95"
               >
-                💰 Wallet
+                Wallet
               </button>
             )}
             <button
               onClick={() => navigate("/chain")}
-              className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border transition-colors hover:opacity-80"
-              style={{
-                background: "hsl(var(--bloom-cyan) / 0.08)",
-                borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                color: "hsl(var(--bloom-cyan))",
-              }}
+              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-accent/30 bg-accent/8 text-accent transition-all hover:bg-accent/15 active:scale-95"
             >
-              ⛓️ HASHCHAIN
+              Chain
             </button>
             {isRecognized && (
-              <div
-                className="font-mono text-[10px] font-semibold px-2.5 py-1 rounded-xl border"
-                style={{
-                  background: "hsl(var(--bloom-cyan) / 0.08)",
-                  borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                  color: "hsl(var(--bloom-cyan))",
-                }}
-              >
+              <div className="font-mono text-[10px] font-medium px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
                 {chain.displayId}
               </div>
             )}
@@ -208,11 +186,11 @@ export default function Index() {
             <button
               key={t}
               onClick={() => setTab(t)}
-              className="flex-1 py-2 font-mono text-xs font-semibold tracking-wider uppercase transition-all border-b-2"
-              style={{
-                color: tab === t ? "hsl(var(--bloom-pink))" : "hsl(var(--muted-foreground))",
-                borderBottomColor: tab === t ? "hsl(var(--bloom-pink))" : "transparent",
-              }}
+              className={`flex-1 py-2.5 text-xs font-medium tracking-wide transition-all border-b-2 ${
+                tab === t
+                  ? "text-primary border-primary"
+                  : "text-muted-foreground border-transparent hover:text-foreground"
+              }`}
             >
               {t === "feed" ? "Feed" : "E-Identity"}
             </button>
@@ -222,13 +200,11 @@ export default function Index() {
 
       {/* Phase progress bar */}
       <div className="mx-auto max-w-xl px-4">
-        <div className="h-0.5 bg-muted rounded-full overflow-hidden">
+        <div className="h-[2px] bg-border/40 rounded-full overflow-hidden">
           <div
-            className="h-full rounded-full transition-all duration-700"
+            className="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-primary to-accent"
             style={{
               width: phase === "collecting" ? "15%" : phase === "forming" ? "35%" : phase === "stabilizing" ? `${35 + Math.min(65, stableCount / STABILITY_SNAPSHOTS * 65)}%` : "100%",
-              background: `linear-gradient(90deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))`,
-              boxShadow: `0 0 12px hsl(var(--bloom-pink) / 0.4)`,
             }}
           />
         </div>
@@ -238,49 +214,33 @@ export default function Index() {
 
         {/* Blockchain Identity Banner */}
         {isRecognized && (
-          <div
-            className="mb-4 rounded-2xl overflow-hidden animate-in slide-in-from-top-4 fade-in duration-700"
-            style={{
-              background: "linear-gradient(135deg, hsl(var(--bloom-cyan) / 0.08), hsl(var(--bloom-pink) / 0.04))",
-              border: "1px solid hsl(var(--bloom-cyan) / 0.15)",
-            }}
-          >
+          <div className="mb-4 bank-card-elevated overflow-hidden animate-in slide-in-from-top-4 fade-in duration-700">
             <div className="p-5">
               <div className="flex items-center gap-2 mb-3">
-                <div className="h-1.5 w-1.5 rounded-full" style={{
-                  backgroundColor: "hsl(var(--bloom-cyan))",
-                  boxShadow: "0 0 8px hsl(var(--bloom-cyan) / 0.5)",
-                }} />
-                <span className="font-mono text-[9px] tracking-[4px] uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                  {chain.txHash ? "IDENTITY ANCHORED ON-CHAIN" : "IDENTITY RECOGNIZED"}
+                <div className="h-2 w-2 rounded-full bg-accent" />
+                <span className="text-[10px] font-medium tracking-wider uppercase text-accent">
+                  {chain.txHash ? "Identity Anchored" : "Identity Recognized"}
                 </span>
-                <span className="font-mono text-[8px] px-1.5 py-0.5 rounded border" style={{
-                  borderColor: "hsl(var(--bloom-pink) / 0.2)",
-                  background: "hsl(var(--bloom-pink) / 0.1)",
-                  color: "hsl(var(--bloom-pink))",
-                }}>
+                <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground">
                   BASE
                 </span>
               </div>
 
               <p className="text-sm text-muted-foreground mb-1.5">Identified as:</p>
-              <div className="font-display text-3xl font-extrabold tracking-wider mb-2" style={{
-                color: "hsl(var(--bloom-cyan))",
-                textShadow: "0 0 40px hsl(var(--bloom-cyan) / 0.3)",
-              }}>
+              <div className="font-display text-3xl font-bold tracking-wider mb-2 text-foreground">
                 HUMAN
               </div>
               {currentUsername ? (
                 <>
-                  <p className="text-base font-semibold italic mb-1" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                    I know you <span style={{ color: "hsl(var(--bloom-pink))" }}>@{currentUsername}</span>
+                  <p className="text-base font-medium mb-1 text-accent">
+                    I know you <span className="text-primary">@{currentUsername}</span>
                   </p>
-                  <p className="text-sm italic mb-1.5" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
-                    Welcome back. It's awesome you are here. <span className="font-semibold" style={{ color: "hsl(var(--bloom-pink))" }}>HL</span> — Have Love. 💖
+                  <p className="text-sm mb-1.5 text-muted-foreground">
+                    Welcome back. It's awesome you are here. <span className="font-semibold text-primary">HL</span> — Have Love. 💖
                   </p>
                 </>
               ) : (
-                <p className="text-base font-semibold italic mb-1.5" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                <p className="text-base font-medium mb-1.5 text-accent">
                   I know you.
                 </p>
               )}
@@ -289,7 +249,7 @@ export default function Index() {
               </p>
 
               {chain.txHash && (
-                <div className="mt-2 pt-2" style={{ borderTop: "1px solid hsl(var(--bloom-cyan) / 0.1)" }}>
+                <div className="mt-3 pt-3 border-t border-border/50">
                   <a
                     href={`https://basescan.org/tx/${chain.txHash}`}
                     target="_blank"
@@ -313,29 +273,22 @@ export default function Index() {
 
             {/* Compose */}
             {isRecognized && !currentUsername ? (
-              <div className="rounded-xl border p-4 mb-3 text-center space-y-2" style={{
-                borderColor: "hsl(var(--bloom-pink) / 0.3)",
-                background: "hsl(var(--bloom-pink) / 0.05)",
-              }}>
-                <div className="font-mono text-[9px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
-                  USERNAME REQUIRED
+              <div className="bank-card p-4 mb-3 text-center space-y-2">
+                <div className="text-[10px] font-medium tracking-wide uppercase text-primary">
+                  Username Required
                 </div>
-                <p className="font-mono text-xs text-muted-foreground">
-                  Set a username in your <span style={{ color: "hsl(var(--bloom-cyan))" }}>Wallet</span> to post in the feed.
+                <p className="text-xs text-muted-foreground">
+                  Set a username in your <span className="text-accent font-medium">Wallet</span> to post in the feed.
                 </p>
                 <button
                   onClick={() => navigate("/wallet")}
-                  className="font-mono text-[10px] font-bold px-4 py-2 rounded-lg transition-all active:scale-95"
-                  style={{
-                    background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                    color: "hsl(var(--bloom-dark))",
-                  }}
+                  className="text-[11px] font-semibold px-4 py-2 rounded-xl bg-primary text-primary-foreground transition-all active:scale-95 hover:opacity-90"
                 >
                   → Set Username
                 </button>
               </div>
             ) : (
-              <div className="rounded-xl border border-border bg-card/50 p-4 mb-3">
+              <div className="bank-card p-4 mb-3">
                 <textarea
                   value={compose}
                   onChange={e => setCompose(e.target.value)}
@@ -344,7 +297,7 @@ export default function Index() {
                   className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
                 />
                 {postError && (
-                  <div className="text-xs font-mono mb-2" style={{ color: "hsl(var(--destructive))" }}>
+                  <div className="text-xs font-mono mb-2 text-destructive">
                     ⚠ {postError}
                   </div>
                 )}
@@ -355,32 +308,30 @@ export default function Index() {
                   <button
                     onClick={handlePost}
                     disabled={!isRecognized || isPosting || !compose.trim() || compose.length > 280}
-                    className="font-mono text-xs font-semibold rounded-lg px-5 py-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                    style={{
-                      background: isRecognized && compose.trim()
-                        ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))"
-                        : "hsl(var(--muted))",
-                      color: isRecognized && compose.trim() ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
-                    }}
+                    className={`text-xs font-semibold rounded-xl px-5 py-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                      isRecognized && compose.trim()
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground"
+                    }`}
                   >
-                    {isPosting ? "Posting…" : `Post ✦ @${currentUsername}`}
+                    {isPosting ? "Posting…" : `Post · @${currentUsername}`}
                   </button>
                 </div>
               </div>
             )}
 
             {/* Mini Chladni + Chain status */}
-            <div className="flex items-center gap-3 rounded-xl border border-border bg-card/30 p-3 mb-3">
+            <div className="flex items-center gap-3 bank-card p-3 mb-3">
               <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={56} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs font-semibold" style={{ color: "hsl(var(--bloom-pink) / 0.8)" }}>E-DNA Pattern</span>
-                  <span className="font-mono text-[10px] font-semibold tracking-wider" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                  <span className="text-xs font-medium text-primary">E-DNA Pattern</span>
+                  <span className="font-mono text-[10px] font-medium text-accent">
                     {chain.phase === "recognized" ? "ON-CHAIN ✦" : chain.phase.toUpperCase()}
                   </span>
                 </div>
                 {proof?.hash && (
-                  <div className="font-mono text-[11px] tracking-wider mt-0.5" style={{ color: "hsl(var(--bloom-pink))", opacity: 0.8 }}>
+                  <div className="font-mono text-[11px] tracking-wider mt-0.5 text-primary/70">
                     {proof.hash}
                   </div>
                 )}
