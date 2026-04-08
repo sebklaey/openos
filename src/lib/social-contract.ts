@@ -82,7 +82,7 @@ export async function publishPost(
   authorWalletAddress: string,
   content: string,
   humanScore: number
-): Promise<{ success: boolean; txHash?: string; error?: string }> {
+): Promise<{ success: boolean; txHash?: string; cnsaSignature?: CnsaSignature; error?: string }> {
   try {
     const payload: PostPayload = {
       a: authorDisplayId,
@@ -93,8 +93,14 @@ export async function publishPost(
       s: Math.round(humanScore * 100),
     };
 
-    const jsonBytes = ethers.utils.toUtf8Bytes(JSON.stringify(payload));
+    const jsonStr = JSON.stringify(payload);
+    const jsonBytes = ethers.utils.toUtf8Bytes(jsonStr);
     const contentHash = ethers.utils.keccak256(jsonBytes);
+
+    // CNSA 2.0: Sign post with hash-based quantum-resistant signature
+    const cnsaSig = await cnsaSign(jsonStr, CNSA_SIGNING_KEY, _cnsaKeyIndex++);
+    const sha512Hash = await sha512(jsonStr);
+    console.log(`[Social] CNSA 2.0 signed post: SHA-512=${sha512Hash.slice(0, 18)}… keyIdx=${cnsaSig.keyIndex}`);
 
     // Build calldata: selector + uint256(contentHash) + raw JSON bytes
     const uint256Param = ethers.utils.hexZeroPad(contentHash, 32);
@@ -125,10 +131,10 @@ export async function publishPost(
       "post",
       authorWalletAddress,
       SOCIAL_CONTRACT,
-      `author=${authorDisplayId}|contentHash=${contentHash}`
+      `author=${authorDisplayId}|contentHash=${contentHash}|sha512=${sha512Hash.slice(0, 18)}`
     );
 
-    return { success: true, txHash: receipt.transactionHash };
+    return { success: true, txHash: receipt.transactionHash, cnsaSignature: cnsaSig };
   } catch (err: any) {
     console.error("[Social] Post failed:", err);
     // Retry with rotated provider

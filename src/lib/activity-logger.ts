@@ -12,6 +12,11 @@
 
 import { ethers } from "ethers";
 import { storeHash, hashActivity } from "./gasless-text";
+import { sha512, hmacSha512, cnsaSign, type CnsaSignature } from "./cnsa-crypto";
+
+const CNSA_CHAIN_KEY = "cnsa2.0-activity-chain-integrity";
+let _cnsaKeyIndex = 0;
+let _cnsaChainHash = "0x" + "0".repeat(128);
 
 // ── Types ──
 
@@ -44,6 +49,8 @@ export interface ActivityEntry {
   hash: string;
   prevHash: string;
   chainIndex: number;
+  cnsaHash?: string;          // SHA-512 hash (CNSA 2.0)
+  cnsaSignature?: CnsaSignature;  // Post-quantum signature
 }
 
 // ── Singleton State ──
