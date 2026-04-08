@@ -131,5 +131,6 @@ export function useEdna() {
     proof, modes, field, ready, getClassColor,
     phase, requirements, stableCount,
     identityState, userName, matchScore, matchType, knownCount,
+    ednaInstance: ednaRef.current,
   };
 }

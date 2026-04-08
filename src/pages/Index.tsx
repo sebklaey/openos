@@ -10,6 +10,7 @@ import SignalGrid from "@/components/SignalGrid";
 import PostCard from "@/components/PostCard";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
 import SessionMining from "@/components/SessionMining";
+import VerificationChallenge from "@/components/VerificationChallenge";
 import Onboarding, { useOnboarding } from "@/components/Onboarding";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
