@@ -7,17 +7,8 @@ import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import ThemeToggle from "@/components/ThemeToggle";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
-import { registerUsername, resolveUsername, isUsernameLike } from "@/lib/username-registry";
+import { registerUsername, resolveUsername, isUsernameLike, hashUsername, isUsernameTakenOnChain, claimUsernameOnChain } from "@/lib/username-registry";
 
-
-import { QRCodeSVG } from "qrcode.react";
-
-// Hash username with SHA-256 → hex
-async function hashUsername(name: string): Promise<string> {
-  const encoded = new TextEncoder().encode(name.trim().toLowerCase());
-  const buf = await crypto.subtle.digest("SHA-256", encoded);
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-}
 
 const USERNAME_STORAGE_KEY = "openos-username";
 const USERNAME_HASH_STORAGE_KEY = "openos-username-hash";
@@ -78,23 +69,43 @@ export default function Wallet() {
 
   const handleSetUsername = useCallback(async () => {
     const trimmed = usernameInput.trim();
-    if (!trimmed) { setUsernameError("Username darf nicht leer sein."); return; }
-    if (trimmed.length < 3) { setUsernameError("Mindestens 3 Zeichen."); return; }
-    if (trimmed.length > 24) { setUsernameError("Maximal 24 Zeichen."); return; }
-    if (!/^[a-zA-Z0-9_.-]+$/.test(trimmed)) { setUsernameError("Nur Buchstaben, Zahlen, _ . - erlaubt."); return; }
+    if (!trimmed) { setUsernameError("Username must not be empty."); return; }
+    if (trimmed.length < 3) { setUsernameError("Minimum 3 characters."); return; }
+    if (trimmed.length > 24) { setUsernameError("Maximum 24 characters."); return; }
+    if (!/^[a-zA-Z0-9_.-]+$/.test(trimmed)) { setUsernameError("Only letters, numbers, _ . - allowed."); return; }
 
     setSettingUsername(true);
     setUsernameError("");
-    const hash = await hashUsername(trimmed);
-    localStorage.setItem(USERNAME_STORAGE_KEY, trimmed);
-    localStorage.setItem(USERNAME_HASH_STORAGE_KEY, hash);
-    // Register in username registry for other users to resolve
-    if (chain.userWalletAddress) {
+
+    try {
+      // Check on-chain uniqueness
+      const taken = await isUsernameTakenOnChain(trimmed);
+      if (taken) {
+        setUsernameError(`@${trimmed} is already taken. Choose a different username.`);
+        setSettingUsername(false);
+        return;
+      }
+
+      // Claim on-chain (immutable, permanent)
+      const claimResult = await claimUsernameOnChain(trimmed, chain.userWalletAddress);
+      if (!claimResult.success) {
+        setUsernameError(claimResult.error || "On-chain claim failed. Try again.");
+        setSettingUsername(false);
+        return;
+      }
+
+      // Store locally after successful on-chain claim
+      const hash = await hashUsername(trimmed);
+      localStorage.setItem(USERNAME_STORAGE_KEY, trimmed);
+      localStorage.setItem(USERNAME_HASH_STORAGE_KEY, hash);
       registerUsername(trimmed, chain.userWalletAddress, chain.displayId || "");
+      setUsername(trimmed);
+      setUsernameHash(hash);
+    } catch (err: any) {
+      setUsernameError(err.message || "Username claim failed.");
+    } finally {
+      setSettingUsername(false);
     }
-    setUsername(trimmed);
-    setUsernameHash(hash);
-    setSettingUsername(false);
   }, [usernameInput, chain.userWalletAddress, chain.displayId]);
 
   const balanceNum = parseFloat(balance) || 0;
