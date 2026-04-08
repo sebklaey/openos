@@ -195,14 +195,9 @@ export default function SessionMining({
 
         {lastCrystallizeTx && (
           <div className="mt-2 text-center">
-            <a
-              href={`https://basescan.org/tx/${lastCrystallizeTx}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-[9px] text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Last TX: {lastCrystallizeTx.slice(0, 16)}… ↗
-            </a>
+            <span className="font-mono text-[9px] text-muted-foreground">
+              Local Hash: {lastCrystallizeTx.slice(0, 16)}…{lastCrystallizeTx.slice(-6)}
+            </span>
           </div>
         )}
 
