@@ -324,35 +324,19 @@ export default function Wallet() {
             </div>
 
             {/* Wallet details */}
-            <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "hsl(var(--border))" }}>
-              <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-2">WALLET DETAILS</div>
+            <div className="bank-card p-4 space-y-3">
+              <div className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground mb-2">Wallet Details</div>
               
               {/* Full address with copy */}
               <div>
                 <div className="font-mono text-[10px] text-muted-foreground mb-1">Address</div>
                 <div className="flex items-center gap-2">
-                  <div
-                    className="flex-1 font-mono text-[11px] break-all select-all rounded-lg px-3 py-2 border"
-                    style={{
-                      borderColor: "hsl(var(--bloom-cyan) / 0.15)",
-                      background: "hsl(var(--bloom-cyan) / 0.04)",
-                      color: "hsl(var(--bloom-cyan))",
-                    }}
-                  >
+                  <div className="flex-1 font-mono text-[11px] break-all select-all rounded-lg px-3 py-2 border border-accent/20 bg-accent/4 text-accent">
                     {chain.userWalletAddress || "—"}
                   </div>
                   <button
-                    onClick={() => {
-                      if (chain.userWalletAddress) {
-                        navigator.clipboard.writeText(chain.userWalletAddress);
-                      }
-                    }}
-                    className="shrink-0 font-mono text-[9px] font-bold px-3 py-2 rounded-lg border transition-all active:scale-95"
-                    style={{
-                      borderColor: "hsl(var(--bloom-cyan) / 0.3)",
-                      background: "hsl(var(--bloom-cyan) / 0.1)",
-                      color: "hsl(var(--bloom-cyan))",
-                    }}
+                    onClick={() => { if (chain.userWalletAddress) navigator.clipboard.writeText(chain.userWalletAddress); }}
+                    className="shrink-0 font-mono text-[9px] font-medium px-3 py-2 rounded-lg border border-accent/30 bg-accent/8 text-accent transition-all active:scale-95"
                   >
                     COPY
                   </button>
@@ -363,24 +347,12 @@ export default function Wallet() {
               <div>
                 <div className="font-mono text-[10px] text-muted-foreground mb-1">Contract</div>
                 <div className="flex items-center gap-2">
-                  <div
-                    className="flex-1 font-mono text-[11px] break-all select-all rounded-lg px-3 py-2 border"
-                    style={{
-                      borderColor: "hsl(var(--bloom-pink) / 0.15)",
-                      background: "hsl(var(--bloom-pink) / 0.04)",
-                      color: "hsl(var(--bloom-pink) / 0.8)",
-                    }}
-                  >
+                  <div className="flex-1 font-mono text-[11px] break-all select-all rounded-lg px-3 py-2 border border-primary/20 bg-primary/4 text-primary/80">
                     {MINING_CONTRACT_ADDRESS}
                   </div>
                   <button
                     onClick={() => navigator.clipboard.writeText(MINING_CONTRACT_ADDRESS)}
-                    className="shrink-0 font-mono text-[9px] font-bold px-3 py-2 rounded-lg border transition-all active:scale-95"
-                    style={{
-                      borderColor: "hsl(var(--bloom-pink) / 0.3)",
-                      background: "hsl(var(--bloom-pink) / 0.1)",
-                      color: "hsl(var(--bloom-pink))",
-                    }}
+                    className="shrink-0 font-mono text-[9px] font-medium px-3 py-2 rounded-lg border border-primary/30 bg-primary/8 text-primary transition-all active:scale-95"
                   >
                     COPY
                   </button>
@@ -394,7 +366,7 @@ export default function Wallet() {
               ].map(r => (
                 <div key={r.label} className="flex justify-between">
                   <span className="font-mono text-[10px] text-muted-foreground">{r.label}</span>
-                  <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan) / 0.8)" }}>{r.value}</span>
+                  <span className="font-mono text-[10px] text-accent">{r.value}</span>
                 </div>
               ))}
 
@@ -403,11 +375,7 @@ export default function Wallet() {
                   href={`https://basescan.org/address/${chain.userWalletAddress}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block text-center font-mono text-[10px] mt-2 py-1.5 rounded-lg border transition-colors hover:text-foreground"
-                  style={{
-                    borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                    color: "hsl(var(--bloom-cyan) / 0.7)",
-                  }}
+                  className="block text-center font-mono text-[10px] mt-2 py-1.5 rounded-lg border border-accent/20 text-accent/70 transition-colors hover:text-foreground"
                 >
                   View on BaseScan ↗
                 </a>
@@ -415,23 +383,19 @@ export default function Wallet() {
             </div>
 
             {/* Username Section */}
-            <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "hsl(var(--bloom-pink) / 0.2)" }}>
-              <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-2">
-                USERNAME {isUsernameLocked && <span style={{ color: "hsl(var(--bloom-cyan))" }}>· PERMANENT 🔒</span>}
+            <div className="bank-card p-4 space-y-3">
+              <div className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground mb-2">
+                Username {isUsernameLocked && <span className="text-accent">· Permanent 🔒</span>}
               </div>
 
               {isUsernameLocked ? (
                 <>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg" style={{
-                      background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.15), hsl(var(--bloom-cyan) / 0.15))",
-                      color: "hsl(var(--bloom-cyan))",
-                      border: "1.5px solid hsl(var(--bloom-cyan) / 0.3)",
-                    }}>
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg bg-secondary text-accent border border-accent/20">
                       {username[0]?.toUpperCase()}
                     </div>
                     <div>
-                      <div className="font-mono text-sm font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                      <div className="font-mono text-sm font-semibold text-foreground">
                         @{username}
                       </div>
                       <div className="font-mono text-[9px] text-muted-foreground">
