@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Copy } from "lucide-react";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const HASH_PAYMENT_ADDRESS = "0x603dd816082f7b494632C112D40Ed8279d487D39";
 
@@ -139,7 +140,8 @@ export default function Enterprise() {
               OPEN<span style={{ color: "hsl(var(--bloom-pink))" }}>OS</span>
             </span>
           </button>
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4">
+            <ThemeToggle />
             <a href="#pricing" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
             <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API Docs</a>
             <a href="#contact" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Contact</a>

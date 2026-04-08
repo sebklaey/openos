@@ -4,6 +4,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
+import ThemeToggle from "@/components/ThemeToggle";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
 
@@ -201,6 +202,7 @@ export default function Wallet() {
             </div>
           </div>
            <div className="flex items-center gap-2">
+            <ThemeToggle />
             <button
               onClick={() => navigate("/embed")}
               className="font-mono text-[9px] font-bold px-2 py-1 rounded-lg border transition-all hover:opacity-80"

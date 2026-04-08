@@ -4,6 +4,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Key, Shield, BarChart3, FileText, RefreshCw, Copy, Download, AlertTriangle, CheckCircle, XCircle, ArrowRight } from "lucide-react";
+import ThemeToggle from "@/components/ThemeToggle";
 import {
   getSubscription, activateSubscription, renewSubscription, cancelSubscription,
   getCurrentUsage, getAllUsage, getAllInvoices, getDaysRemaining, getUsagePercentage,
@@ -539,6 +540,7 @@ function Nav({ navigate }: { navigate: (path: string) => void }) {
           </span>
         </button>
         <div className="flex items-center gap-4">
+          <ThemeToggle />
           <button onClick={() => navigate("/enterprise")} className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">
             ← Enterprise
           </button>
