@@ -129,6 +129,13 @@ export default function Index() {
   const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
   const isVerificationRequired = chain.phase === "verification-required";
 
+  const currentUsername = localStorage.getItem("openos-username") || "";
+
+  // Store displayId for PostCard matching
+  useEffect(() => {
+    if (chain.displayId) localStorage.setItem("openos-display-id", chain.displayId);
+  }, [chain.displayId]);
+
   return (
     <div className="min-h-screen bg-background">
       {showOnboarding && <Onboarding onComplete={completeOnboarding} />}
@@ -375,7 +382,7 @@ export default function Index() {
               </div>
             ) : (
               posts.map(post => (
-                <PostCard key={post.id} post={post} getClassColor={getClassColor} />
+                <PostCard key={post.id} post={post} getClassColor={getClassColor} currentUsername={currentUsername} />
               ))
             )}
 
