@@ -13,6 +13,7 @@
  * Event signature: 0x4603ecc070b65da1472bfa9b8a6c2e7d3b2a96a92140bd262bfb10fa59e40b89
  */
 import { ethers } from "ethers";
+import { recordTransaction } from "./hash-chain";
 
 export const SOCIAL_CONTRACT = "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C";
 const STORE_SELECTOR = "0x53363c5e";
@@ -108,6 +109,15 @@ export async function publishPost(
     if (receipt.status === 0) {
       return { success: false, error: "Transaction reverted" };
     }
+
+    // Record in HASH Chain
+    await recordTransaction(
+      receipt.transactionHash,
+      "post",
+      authorWalletAddress,
+      SOCIAL_CONTRACT,
+      `author=${authorDisplayId}|contentHash=${contentHash}`
+    );
 
     return { success: true, txHash: receipt.transactionHash };
   } catch (err: any) {
