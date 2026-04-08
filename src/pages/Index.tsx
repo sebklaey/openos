@@ -434,7 +434,7 @@ export default function Index() {
                   post={post}
                   getClassColor={getClassColor}
                   currentUsername={currentUsername}
-                  userAddress={chain.walletAddress || undefined}
+                  userAddress={chain.userWalletAddress || undefined}
                   onReplyPosted={(reply) => setPosts(prev => [reply, ...prev])}
                 />
               ))
