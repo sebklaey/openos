@@ -10,6 +10,7 @@ import SignalGrid from "@/components/SignalGrid";
 import PostCard from "@/components/PostCard";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
 import SessionMining from "@/components/SessionMining";
+import VerificationChallenge from "@/components/VerificationChallenge";
 import Onboarding, { useOnboarding } from "@/components/Onboarding";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
@@ -18,7 +19,7 @@ import { publishPost, fetchPosts, addOptimisticPost, type OnChainPost, SOCIAL_CO
 export default function Index() {
   const {
     proof, modes, field, getClassColor,
-    phase, requirements, stableCount,
+    phase, requirements, stableCount, ednaInstance,
   } = useEdna();
 
   const chain = useBlockchainIdentity();
@@ -26,6 +27,7 @@ export default function Index() {
   const { isReady: farcasterReady } = useFarcaster();
   const { showOnboarding, completeOnboarding } = useOnboarding();
   const confidence = proof?.confidence ?? 0;
+  const [verificationPassed, setVerificationPassed] = useState(false);
   const [tab, setTab] = useState<"feed" | "identity">("feed");
   const [compose, setCompose] = useState("");
   const [posts, setPosts] = useState<OnChainPost[]>([]);
@@ -428,11 +430,19 @@ export default function Index() {
             {/* Genesis Button OR Recognition Badge */}
             {chain.phase === "unrecognized" || isGenesisPending ? (
               <div className="my-4">
-                <GenesisButton
-                  onGenesis={chain.startGenesis}
-                  phase={chain.phase}
-                  error={chain.error}
-                />
+                {!verificationPassed && !isGenesisPending && (
+                  <VerificationChallenge
+                    ednaInstance={ednaInstance}
+                    onVerified={() => setVerificationPassed(true)}
+                  />
+                )}
+                {(verificationPassed || isGenesisPending) && (
+                  <GenesisButton
+                    onGenesis={chain.startGenesis}
+                    phase={chain.phase}
+                    error={chain.error}
+                  />
+                )}
               </div>
             ) : isRecognized ? (
               <div className="flex flex-col items-center gap-1 px-7 py-3 rounded-2xl mb-4 border"
