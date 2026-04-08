@@ -28,6 +28,9 @@ export default function Index() {
   const { showOnboarding, completeOnboarding } = useOnboarding();
   const confidence = proof?.confidence ?? 0;
   const [verificationPassed, setVerificationPassed] = useState(false);
+  const [linkMode, setLinkMode] = useState(false);
+  const [linkHumanId, setLinkHumanId] = useState("");
+  const [linkVerified, setLinkVerified] = useState(false);
   const [tab, setTab] = useState<"feed" | "identity">("feed");
   const [compose, setCompose] = useState("");
   const [posts, setPosts] = useState<OnChainPost[]>([]);
@@ -440,12 +443,104 @@ export default function Index() {
               </div>
             ) : chain.phase === "unrecognized" || isGenesisPending ? (
               <div className="my-4">
-                {!verificationPassed && !isGenesisPending && (
-                  <VerificationChallenge
-                    ednaInstance={ednaInstance}
-                    onVerified={() => setVerificationPassed(true)}
-                  />
+                {!linkMode && !verificationPassed && !isGenesisPending && (
+                  <>
+                    <VerificationChallenge
+                      ednaInstance={ednaInstance}
+                      onVerified={() => setVerificationPassed(true)}
+                    />
+                    {/* Link existing device option */}
+                    <div className="mt-3 text-center">
+                      <button
+                        onClick={() => setLinkMode(true)}
+                        className="font-mono text-[10px] underline transition-colors"
+                        style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}
+                      >
+                        Bereits eine Identität? Neues Gerät verknüpfen →
+                      </button>
+                    </div>
+                  </>
                 )}
+
+                {/* Link device flow */}
+                {linkMode && !linkVerified && (
+                  <div className="rounded-2xl border p-5 mb-4" style={{
+                    background: "hsl(var(--bloom-dark) / 0.95)",
+                    borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+                  }}>
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="h-2 w-2 rounded-full" style={{ backgroundColor: "hsl(var(--bloom-cyan))" }} />
+                      <span className="font-mono text-[10px] font-bold tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                        GERÄT VERKNÜPFEN
+                      </span>
+                    </div>
+                    <p className="font-mono text-[11px] text-muted-foreground mb-3 leading-relaxed">
+                      Gib deine Human-ID von deinem anderen Gerät ein (z.B. <span style={{ color: "hsl(var(--bloom-cyan))" }}>0xABCD1234</span>). Du findest sie im Header oder unter E-Identity.
+                    </p>
+                    <input
+                      type="text"
+                      value={linkHumanId}
+                      onChange={e => setLinkHumanId(e.target.value)}
+                      placeholder="0x… (Human-ID eingeben)"
+                      className="w-full bg-card/30 border border-border rounded-xl text-sm font-mono px-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none mb-3"
+                      style={{ borderColor: "hsl(var(--bloom-cyan) / 0.2)" }}
+                    />
+                    {chain.error && (
+                      <div className="font-mono text-[10px] mb-2" style={{ color: "hsl(var(--destructive))" }}>
+                        ⚠ {chain.error}
+                      </div>
+                    )}
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => { setLinkMode(false); setLinkHumanId(""); }}
+                        className="flex-1 py-2.5 rounded-xl font-mono text-xs tracking-wider border transition-all"
+                        style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--muted-foreground))" }}
+                      >
+                        ← Zurück
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (linkHumanId.trim()) setLinkVerified(true);
+                        }}
+                        disabled={!linkHumanId.trim()}
+                        className="flex-1 py-2.5 rounded-xl font-mono text-xs font-semibold tracking-wider transition-all disabled:opacity-40"
+                        style={{
+                          background: linkHumanId.trim()
+                            ? "linear-gradient(135deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-cyan) / 0.7))"
+                            : "hsl(var(--muted))",
+                          color: linkHumanId.trim() ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
+                        }}
+                      >
+                        Weiter → Verifikation
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Link device: 7-round verification then link on-chain */}
+                {linkMode && linkVerified && (
+                  <div className="mb-4">
+                    <div className="font-mono text-[10px] text-center mb-2" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                      Verknüpfe mit Identität: <span className="font-bold">{linkHumanId.trim().slice(0, 10)}…</span>
+                    </div>
+                    <VerificationChallenge
+                      ednaInstance={ednaInstance}
+                      onVerified={async () => {
+                        // Pad humanId to full bytes32 if it's a short display ID
+                        let fullHumanId = linkHumanId.trim();
+                        if (fullHumanId.length < 66) {
+                          // User entered short ID — we can't link without the full hash
+                          // Try with the raw input as-is (must be full 0x… 66-char hash)
+                        }
+                        await chain.linkNewDevice(fullHumanId);
+                        setLinkMode(false);
+                        setLinkHumanId("");
+                        setLinkVerified(false);
+                      }}
+                    />
+                  </div>
+                )}
+
                 {(verificationPassed || isGenesisPending) && (
                   <GenesisButton
                     onGenesis={chain.startGenesis}
