@@ -139,8 +139,7 @@ export default function PostCard({ post, getClassColor, userAddress, onReplyPost
         </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-semibold text-sm text-foreground">Human {post.author}</span>
-            )}
+            <span className="font-semibold text-sm text-foreground">Human {post.author}</span>
             <span className="font-mono text-xs text-muted-foreground">{post.handle}</span>
             <span className="text-muted-foreground text-xs">·</span>
             <span className="text-xs text-muted-foreground">{timeAgo(post.timestamp)}</span>
