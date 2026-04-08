@@ -84,7 +84,7 @@ export default function Index() {
 
   // ── Publish post on-chain ──
   const handlePost = useCallback(async () => {
-    if (!compose.trim() || !isRecognized || isPosting || !currentUsername) return;
+    if (!compose.trim() || !isRecognized || isPosting) return;
     setIsPosting(true);
     setPostError(null);
 
@@ -133,7 +133,7 @@ export default function Index() {
   const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
   const isVerificationRequired = chain.phase === "verification-required";
 
-  const currentUsername = localStorage.getItem("openos-username") || "";
+  
 
   // Store displayId for PostCard matching
   useEffect(() => {
@@ -234,20 +234,12 @@ export default function Index() {
               <div className="font-display text-3xl font-bold tracking-wider mb-2 text-foreground">
                 HUMAN
               </div>
-              {currentUsername ? (
-                <>
-                  <p className="text-base font-medium mb-1 text-accent">
-                    I know you <span className="text-primary">@{currentUsername}</span>
-                  </p>
-                  <p className="text-sm mb-1.5 text-muted-foreground">
-                    Welcome back. It's awesome you are here. <span className="font-semibold text-primary">HL</span> — Have Love. 💖
-                  </p>
-                </>
-              ) : (
-                <p className="text-base font-medium mb-1.5 text-accent">
-                  I know you.
-                </p>
-              )}
+              <p className="text-base font-medium mb-1 text-accent">
+                I know you.
+              </p>
+              <p className="text-sm mb-1.5 text-muted-foreground">
+                Welcome back. It's awesome you are here. <span className="font-semibold text-primary">HL</span> — Have Love. 💖
+              </p>
               <p className="font-mono text-[11px] text-muted-foreground">
                 Global Identity: {chain.displayId} · On-Chain Verified
               </p>
@@ -276,53 +268,36 @@ export default function Index() {
             )}
 
             {/* Compose */}
-            {isRecognized && !currentUsername ? (
-              <div className="bank-card p-4 mb-3 text-center space-y-2">
-                <div className="text-[10px] font-medium tracking-wide uppercase text-primary">
-                  Username Required
+            <div className="bank-card p-4 mb-3">
+              <textarea
+                value={compose}
+                onChange={e => setCompose(e.target.value)}
+                placeholder={isRecognized ? "Post anonymously on-chain…" : "Interact naturally — your behavioral DNA is forming…"}
+                rows={3}
+                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
+              />
+              {postError && (
+                <div className="text-xs font-mono mb-2 text-destructive">
+                  ⚠ {postError}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Set a username in your <span className="text-accent font-medium">Wallet</span> to post in the feed.
-                </p>
+              )}
+              <div className="flex items-center justify-between mt-2">
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  {compose.length}/280 · On-chain via {SOCIAL_CONTRACT.slice(0, 8)}…
+                </span>
                 <button
-                  onClick={() => navigate("/wallet")}
-                  className="text-[11px] font-semibold px-4 py-2 rounded-xl bg-primary text-primary-foreground transition-all active:scale-95 hover:opacity-90"
+                  onClick={handlePost}
+                  disabled={!isRecognized || isPosting || !compose.trim() || compose.length > 280}
+                  className={`text-xs font-semibold rounded-xl px-5 py-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+                    isRecognized && compose.trim()
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground"
+                  }`}
                 >
-                  → Set Username
+                  {isPosting ? "Posting…" : "Post"}
                 </button>
               </div>
-            ) : (
-              <div className="bank-card p-4 mb-3">
-                <textarea
-                  value={compose}
-                  onChange={e => setCompose(e.target.value)}
-                  placeholder={isRecognized ? `Post as @${currentUsername}…` : "Interact naturally — your behavioral DNA is forming…"}
-                  rows={3}
-                  className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
-                />
-                {postError && (
-                  <div className="text-xs font-mono mb-2 text-destructive">
-                    ⚠ {postError}
-                  </div>
-                )}
-                <div className="flex items-center justify-between mt-2">
-                  <span className="font-mono text-[10px] text-muted-foreground">
-                    {compose.length}/280 · On-chain via {SOCIAL_CONTRACT.slice(0, 8)}…
-                  </span>
-                  <button
-                    onClick={handlePost}
-                    disabled={!isRecognized || isPosting || !compose.trim() || compose.length > 280}
-                    className={`text-xs font-semibold rounded-xl px-5 py-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-                      isRecognized && compose.trim()
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {isPosting ? "Posting…" : `Post · @${currentUsername}`}
-                  </button>
-                </div>
-              </div>
-            )}
+            </div>
 
             {/* Mini Chladni + Chain status */}
             <div className="flex items-center gap-3 bank-card p-3 mb-3">
@@ -388,7 +363,6 @@ export default function Index() {
                   key={post.id}
                   post={post}
                   getClassColor={getClassColor}
-                  currentUsername={currentUsername}
                   userAddress={chain.userWalletAddress || undefined}
                   onReplyPosted={(reply) => setPosts(prev => [reply, ...prev])}
                 />

@@ -4,19 +4,17 @@ import { useNavigate } from "react-router-dom";
 import type { OnChainPost } from "@/lib/social-contract";
 import { publishPost, addOptimisticPost } from "@/lib/social-contract";
 import { timeAgo } from "@/lib/social-contract";
-import { learnUsername } from "@/lib/username-registry";
 import { getOnChainBalance } from "@/lib/mining-contract";
 import { transferTokens } from "@/lib/wallet-actions";
 
 interface Props {
   post: OnChainPost;
   getClassColor: (c: string) => string;
-  currentUsername?: string;
   userAddress?: string;
   onReplyPosted?: (post: OnChainPost) => void;
 }
 
-export default function PostCard({ post, getClassColor, currentUsername, userAddress, onReplyPosted }: Props) {
+export default function PostCard({ post, getClassColor, userAddress, onReplyPosted }: Props) {
   const navigate = useNavigate();
   const classification = post.humanScore >= 0.8 ? "likely_human" :
     post.humanScore >= 0.5 ? "uncertain" : "likely_bot";
@@ -30,9 +28,6 @@ export default function PostCard({ post, getClassColor, currentUsername, userAdd
   const [result, setResult] = useState<{ success: boolean; message: string } | null>(null);
   const [liked, setLiked] = useState(false);
 
-  const displayName = currentUsername && post.author === (localStorage.getItem("openos-display-id") || "")
-    ? currentUsername
-    : null;
 
   const calculate7Percent = async () => {
     if (!userAddress) return "0";
@@ -206,10 +201,6 @@ export default function PostCard({ post, getClassColor, currentUsername, userAdd
               onClick={() => {
                 const params = new URLSearchParams();
                 params.set("to", post.authorAddress);
-                if (displayName) {
-                  params.set("username", displayName);
-                  learnUsername(displayName, post.authorAddress, post.author);
-                }
                 navigate(`/wallet?${params.toString()}`);
               }}
               className="flex items-center gap-1 font-mono text-[9px] px-2 py-0.5 rounded border transition-all hover:opacity-80 active:scale-95 cursor-pointer"
