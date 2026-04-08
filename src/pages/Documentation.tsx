@@ -1,38 +1,13 @@
 import { useNavigate } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
-import { Helmet } from "react-helmet-async";
+
 
 export default function Documentation() {
   const navigate = useNavigate();
 
   return (
     <>
-      <Helmet>
-        <title>OpenOS Documentation — Web4 Human Identity Protocol on Base Blockchain</title>
-        <meta name="description" content="Complete technical documentation of OpenOS: Web4 invention, behavioral identity verification (EDNA), gasless hash chain, session mining, CNSA 2.0 post-quantum security, E-ME stablecoin, and on-chain social feed. Built on Base blockchain." />
-        <meta name="keywords" content="Web4, OpenOS, EDNA, behavioral identity, gasless blockchain, hash chain, session mining, CNSA 2.0, post-quantum cryptography, Base blockchain, human verification, decentralized identity, E-ME token, stablecoin, Sebastian Klaey" />
-        <meta property="og:title" content="OpenOS — Web4 Human Identity Protocol Documentation" />
-        <meta property="og:description" content="The invention of Web4: a gasless, identity-linked blockchain protocol where tokens grow as you use your device. Complete technical reference." />
-        <meta property="og:type" content="article" />
-        <link rel="canonical" href="https://openos.lovable.app/docs" />
-        <script type="application/ld+json">{JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "TechArticle",
-          "headline": "OpenOS — Web4 Human Identity Protocol",
-          "description": "Complete documentation of the Web4 protocol: behavioral identity, gasless hash chains, session mining, post-quantum security",
-          "author": { "@type": "Person", "name": "Sebastian Klaey" },
-          "datePublished": "2024-01-01",
-          "dateModified": "2026-04-08",
-          "publisher": { "@type": "Organization", "name": "OpenOS Protocol" },
-          "about": [
-            { "@type": "Thing", "name": "Web4" },
-            { "@type": "Thing", "name": "Behavioral Biometrics" },
-            { "@type": "Thing", "name": "Blockchain Identity" },
-            { "@type": "Thing", "name": "Post-Quantum Cryptography" }
-          ],
-          "keywords": "Web4, EDNA, behavioral identity, gasless blockchain, CNSA 2.0, Base chain, session mining"
-        })}</script>
-      </Helmet>
+      {/* SEO meta tags injected via useEffect */}
 
       <div className="min-h-screen bg-background">
         {/* Header */}
