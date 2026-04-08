@@ -12,6 +12,7 @@ import CrystallizationStatus from "@/components/CrystallizationStatus";
 import SessionMining from "@/components/SessionMining";
 import VerificationChallenge from "@/components/VerificationChallenge";
 import Onboarding, { useOnboarding } from "@/components/Onboarding";
+import ThemeToggle from "@/components/ThemeToggle";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
 import { publishPost, fetchPosts, addOptimisticPost, type OnChainPost, SOCIAL_CONTRACT } from "@/lib/social-contract";
