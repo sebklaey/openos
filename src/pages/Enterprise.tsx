@@ -1,18 +1,38 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight } from "lucide-react";
+import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Building2, Rocket, Crown, Star } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
 
-const plans = [
+interface Plan {
+  name: string;
+  tier: string;
+  desc: string;
+  verifications: string;
+  monthlyPrice: string;
+  annualPrice: string;
+  annualSavings: string;
+  monthlyPriceId: string | null;
+  annualPriceId: string | null;
+  features: string[];
+  highlight: boolean;
+  icon: typeof Shield;
+  scale: string;
+}
+
+const plans: Plan[] = [
   {
     name: "Starter API",
-    desc: "For startups & small teams",
+    tier: "STARTER",
+    desc: "For startups & indie projects",
     verifications: "10,000",
-    price: "$99",
-    period: "/mo",
-    priceId: "starter_monthly",
+    monthlyPrice: "$99",
+    annualPrice: "$79",
+    annualSavings: "Save $240/yr",
+    monthlyPriceId: "starter_monthly",
+    annualPriceId: "starter_annual",
     features: [
       "7-Round Identity Verification API",
       "REST & WebSocket Endpoints",
@@ -22,14 +42,19 @@ const plans = [
       "Basic Analytics Dashboard",
     ],
     highlight: false,
+    icon: Rocket,
+    scale: "1–10 employees",
   },
   {
     name: "Business API",
+    tier: "BUSINESS",
     desc: "For growing companies",
     verifications: "100,000",
-    price: "$799",
-    period: "/mo",
-    priceId: "business_monthly",
+    monthlyPrice: "$799",
+    annualPrice: "$639",
+    annualSavings: "Save $1,920/yr",
+    monthlyPriceId: "business_monthly",
+    annualPriceId: "business_annual",
     features: [
       "Everything in Starter",
       "Behavioral Pattern Analytics",
@@ -40,25 +65,81 @@ const plans = [
       "Multi-Region Deployment",
     ],
     highlight: true,
+    icon: Building2,
+    scale: "10–200 employees",
   },
   {
-    name: "Enterprise",
-    desc: "For large corporations & institutions",
-    verifications: "Unlimited",
-    price: "Custom",
-    period: "",
-    priceId: null,
+    name: "Enterprise Growth",
+    tier: "GROWTH",
+    desc: "For large organizations",
+    verifications: "500,000",
+    monthlyPrice: "$3,999",
+    annualPrice: "$3,199",
+    annualSavings: "Save $9,600/yr",
+    monthlyPriceId: "enterprise_growth_monthly",
+    annualPriceId: "enterprise_growth_annual",
     features: [
       "Everything in Business",
       "Dedicated Infrastructure",
-      "On-Premise Option",
-      "Custom SLA (up to 99.99%)",
-      "Dedicated Account Manager",
       "SOC 2 & GDPR Compliance",
+      "Dedicated Account Manager",
+      "99.95% Uptime SLA",
       "Custom API Rate Limits",
-      "24/7 Enterprise Support",
+      "12/5 Enterprise Support",
+      "Audit Logging & Reports",
     ],
     highlight: false,
+    icon: Shield,
+    scale: "200–5,000 employees",
+  },
+  {
+    name: "Enterprise Scale",
+    tier: "SCALE",
+    desc: "For global corporations",
+    verifications: "5,000,000",
+    monthlyPrice: "$15,999",
+    annualPrice: "$12,799",
+    annualSavings: "Save $38,400/yr",
+    monthlyPriceId: "enterprise_scale_monthly",
+    annualPriceId: "enterprise_scale_annual",
+    features: [
+      "Everything in Growth",
+      "Multi-Cluster Deployment",
+      "On-Premise / Hybrid Cloud",
+      "Custom SLA (up to 99.99%)",
+      "24/7 Enterprise Support",
+      "Geo-Redundant Architecture",
+      "Dedicated Security Team",
+      "Custom Integration Support",
+    ],
+    highlight: false,
+    icon: Crown,
+    scale: "5,000–50,000 employees",
+  },
+  {
+    name: "Enterprise Unlimited",
+    tier: "UNLIMITED",
+    desc: "For mega-scale platforms — Google, Meta, X class",
+    verifications: "Unlimited",
+    monthlyPrice: "$79,999",
+    annualPrice: "$63,999",
+    annualSavings: "Save $192,000/yr",
+    monthlyPriceId: "enterprise_unlimited_monthly",
+    annualPriceId: "enterprise_unlimited_annual",
+    features: [
+      "Everything in Scale",
+      "Unlimited Verifications",
+      "Dedicated Private Cluster",
+      "Full On-Premise Deployment",
+      "99.999% Uptime SLA",
+      "Custom API / Protocol Design",
+      "Executive Success Manager",
+      "Platform-Wide Standard Integration",
+      "Compliance: SOC 2, ISO 27001, GDPR, HIPAA",
+    ],
+    highlight: false,
+    icon: Star,
+    scale: "50,000+ employees",
   },
 ];
 
@@ -110,9 +191,17 @@ const useCases = [
   { icon: BarChart3, title: "Continuous Authentication", desc: "Ongoing session verification instead of one-time login checks." },
 ];
 
+const megaScaleExamples = [
+  { company: "Social Platforms", users: "3B+ users", example: "Verify every account as human — eliminate bot armies at scale" },
+  { company: "Search & Ad Networks", users: "5B+ queries/day", example: "Ensure ad impressions come from real humans — not click farms" },
+  { company: "E-Commerce Giants", users: "500M+ customers", example: "Standard API integration for fraud-free onboarding globally" },
+  { company: "Financial Networks", users: "200M+ accounts", example: "Behavioral KYC at scale — no document uploads, instant verification" },
+];
+
 export default function Enterprise() {
   const navigate = useNavigate();
   const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
+  const [billing, setBilling] = useState<"monthly" | "annual">("annual");
 
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
@@ -161,11 +250,14 @@ export default function Enterprise() {
             <h1 className="font-orbitron text-4xl lg:text-6xl font-black leading-tight mb-6">
               <span style={{ color: "hsl(var(--foreground))" }}>Human Identity</span>
               <br />
-              <span style={{ color: "hsl(var(--bloom-pink))" }}>Verification API</span>
+              <span style={{ color: "hsl(var(--bloom-pink))" }}>For Every Scale</span>
             </h1>
-            <p className="text-lg lg:text-xl mb-8 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
-              The world's first behavioral identity protocol. 
-              7-round verification with 100% accuracy — no documents, no biometrics, no personal data.
+            <p className="text-lg lg:text-xl mb-4 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+              From startups to platforms with billions of users — the world's first behavioral identity protocol. 
+              7-round verification with 100% accuracy.
+            </p>
+            <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
+              All plans are 20% below market rate for human identity verification.
             </p>
             <div className="flex flex-wrap gap-4">
               <a href="#pricing" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
@@ -205,7 +297,7 @@ export default function Enterprise() {
             Enterprise Use Cases
           </h2>
           <p className="font-mono text-sm text-muted-foreground max-w-2xl mx-auto">
-            From financial institutions to government agencies — OpenOS Verification secures digital identities worldwide.
+            From financial institutions to global platforms — OpenOS Verification secures digital identities at any scale.
           </p>
         </div>
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -222,81 +314,187 @@ export default function Enterprise() {
         </div>
       </section>
 
+      {/* Mega-Scale Section */}
+      <section className="py-16 border-y" style={{ borderColor: "hsl(var(--border))" }}>
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-12">
+            <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
+              Built for Platforms at Any Scale
+            </h2>
+            <p className="font-mono text-sm text-muted-foreground max-w-2xl mx-auto">
+              When Meta implements human verification as standard for 3B+ users, the API must handle it. We're ready.
+            </p>
+          </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {megaScaleExamples.map((ex) => (
+              <div key={ex.company} className="rounded-xl border p-5" style={{
+                background: "hsl(var(--card))",
+                borderColor: "hsl(var(--bloom-cyan) / 0.15)",
+              }}>
+                <div className="font-orbitron text-xs font-bold mb-1" style={{ color: "hsl(var(--bloom-pink))" }}>{ex.company}</div>
+                <div className="font-mono text-[10px] mb-3" style={{ color: "hsl(var(--bloom-cyan))" }}>{ex.users}</div>
+                <p className="font-mono text-[10px] text-muted-foreground leading-relaxed">{ex.example}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Pricing */}
       <section id="pricing" className="py-20" style={{
         background: "linear-gradient(180deg, transparent, hsl(var(--bloom-pink) / 0.03), transparent)",
       }}>
         <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-14">
+          <div className="text-center mb-8">
             <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
               API Pricing
             </h2>
-            <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              Simple, transparent pricing. Start testing immediately — upgrade anytime.
+            <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto mb-2">
+              From indie projects to global mega-platforms. All plans 20% below market rate.
+            </p>
+            <p className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
+              Annual billing saves an additional 20% on every plan.
             </p>
           </div>
 
-          <div className="grid lg:grid-cols-3 gap-6">
-            {plans.map((plan) => (
-              <div key={plan.name} className="relative rounded-2xl border p-7 flex flex-col transition-all hover:scale-[1.01]" style={{
-                background: plan.highlight ? "hsl(var(--card))" : "hsl(var(--background))",
-                borderColor: plan.highlight ? "hsl(var(--bloom-pink) / 0.4)" : "hsl(var(--border))",
-                boxShadow: plan.highlight ? "0 0 40px hsl(var(--bloom-pink) / 0.1)" : "none",
+          {/* Billing Toggle */}
+          <div className="flex items-center justify-center gap-3 mb-10">
+            <button
+              onClick={() => setBilling("monthly")}
+              className="font-mono text-xs font-semibold px-4 py-2 rounded-lg transition-all"
+              style={{
+                background: billing === "monthly" ? "hsl(var(--bloom-pink) / 0.15)" : "transparent",
+                color: billing === "monthly" ? "hsl(var(--bloom-pink))" : "hsl(var(--muted-foreground))",
+                border: `1px solid ${billing === "monthly" ? "hsl(var(--bloom-pink) / 0.4)" : "hsl(var(--border))"}`,
+              }}
+            >
+              Monthly
+            </button>
+            <button
+              onClick={() => setBilling("annual")}
+              className="font-mono text-xs font-semibold px-4 py-2 rounded-lg transition-all relative"
+              style={{
+                background: billing === "annual" ? "hsl(var(--bloom-cyan) / 0.15)" : "transparent",
+                color: billing === "annual" ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))",
+                border: `1px solid ${billing === "annual" ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))"}`,
+              }}
+            >
+              Annual
+              <span className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full font-mono text-[8px] font-bold" style={{
+                background: "hsl(var(--bloom-cyan))",
+                color: "hsl(var(--bloom-dark))",
               }}>
-                {plan.highlight && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full font-mono text-[10px] font-bold tracking-widest uppercase" style={{
-                    background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                    color: "hsl(var(--bloom-dark))",
-                  }}>
-                    Most Popular
-                  </div>
-                )}
-                <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>{plan.name}</h3>
-                <p className="font-mono text-[11px] text-muted-foreground mb-5">{plan.desc}</p>
+                -20%
+              </span>
+            </button>
+          </div>
 
-                <div className="flex items-baseline gap-1 mb-1">
-                  <span className="font-orbitron text-3xl font-black" style={{ color: "hsl(var(--bloom-pink))" }}>
-                    {plan.price}
-                  </span>
-                  {plan.period && (
-                    <span className="font-mono text-xs text-muted-foreground">{plan.period}</span>
+          {/* Plan Cards */}
+          <div className="grid lg:grid-cols-5 md:grid-cols-2 gap-4">
+            {plans.map((plan) => {
+              const price = billing === "monthly" ? plan.monthlyPrice : plan.annualPrice;
+              const priceId = billing === "monthly" ? plan.monthlyPriceId : plan.annualPriceId;
+              const isUnlimited = plan.tier === "UNLIMITED";
+
+              return (
+                <div key={plan.name} className="relative rounded-2xl border p-5 flex flex-col transition-all hover:scale-[1.01]" style={{
+                  background: plan.highlight ? "hsl(var(--card))" : isUnlimited ? "hsl(var(--card))" : "hsl(var(--background))",
+                  borderColor: plan.highlight ? "hsl(var(--bloom-pink) / 0.4)" : isUnlimited ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
+                  boxShadow: plan.highlight ? "0 0 40px hsl(var(--bloom-pink) / 0.1)" : isUnlimited ? "0 0 40px hsl(var(--bloom-cyan) / 0.1)" : "none",
+                }}>
+                  {plan.highlight && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full font-mono text-[9px] font-bold tracking-widest uppercase" style={{
+                      background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                      color: "hsl(var(--bloom-dark))",
+                    }}>
+                      Popular
+                    </div>
                   )}
-                </div>
-                <div className="font-mono text-[11px] mb-6" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                  {plan.verifications} verifications/mo
-                </div>
+                  {isUnlimited && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full font-mono text-[9px] font-bold tracking-widest uppercase" style={{
+                      background: "hsl(var(--bloom-cyan))",
+                      color: "hsl(var(--bloom-dark))",
+                    }}>
+                      Mega-Scale
+                    </div>
+                  )}
 
-                <ul className="space-y-2.5 mb-8 flex-1">
-                  {plan.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2">
-                      <Check className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: "hsl(var(--bloom-cyan))" }} />
-                      <span className="font-mono text-[11px] text-muted-foreground">{f}</span>
-                    </li>
-                  ))}
-                </ul>
+                  <div className="flex items-center gap-2 mb-2">
+                    <plan.icon className="w-4 h-4" style={{ color: isUnlimited ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))" }} />
+                    <span className="font-mono text-[9px] font-bold tracking-widest" style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>
+                      {plan.tier}
+                    </span>
+                  </div>
 
-                <button
-                  disabled={checkoutLoading}
-                  onClick={() => {
-                    if (plan.priceId) {
-                      openCheckout({ priceId: plan.priceId });
-                    } else {
-                      document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
-                    }
-                  }}
-                  className="w-full py-3 rounded-xl font-mono text-xs font-bold tracking-wider transition-all hover:scale-[1.02] disabled:opacity-50"
-                  style={{
-                    background: plan.highlight
-                      ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))"
-                      : "hsl(var(--secondary))",
-                    color: plan.highlight ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
-                    boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : "none",
-                  }}
-                >
-                  {plan.price === "Custom" ? "Contact Sales" : "Subscribe Now →"}
-                </button>
-              </div>
-            ))}
+                  <h3 className="font-orbitron text-sm font-bold mb-0.5" style={{ color: "hsl(var(--foreground))" }}>{plan.name}</h3>
+                  <p className="font-mono text-[10px] text-muted-foreground mb-1">{plan.desc}</p>
+                  <p className="font-mono text-[9px] mb-3" style={{ color: "hsl(var(--bloom-cyan) / 0.5)" }}>{plan.scale}</p>
+
+                  <div className="flex items-baseline gap-1 mb-0.5">
+                    <span className="font-orbitron text-2xl font-black" style={{ color: "hsl(var(--bloom-pink))" }}>
+                      {price}
+                    </span>
+                    <span className="font-mono text-[10px] text-muted-foreground">
+                      /mo{billing === "annual" ? " (billed yearly)" : ""}
+                    </span>
+                  </div>
+                  {billing === "annual" && (
+                    <div className="font-mono text-[9px] font-semibold mb-1" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                      {plan.annualSavings}
+                    </div>
+                  )}
+                  <div className="font-mono text-[10px] mb-4" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                    {plan.verifications} verifications/mo
+                  </div>
+
+                  <ul className="space-y-1.5 mb-5 flex-1">
+                    {plan.features.map((f) => (
+                      <li key={f} className="flex items-start gap-1.5">
+                        <Check className="w-3 h-3 mt-0.5 shrink-0" style={{ color: "hsl(var(--bloom-cyan))" }} />
+                        <span className="font-mono text-[10px] text-muted-foreground leading-relaxed">{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <button
+                    disabled={checkoutLoading}
+                    onClick={() => {
+                      if (priceId) {
+                        openCheckout({ priceId });
+                      } else {
+                        document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                      }
+                    }}
+                    className="w-full py-2.5 rounded-xl font-mono text-[11px] font-bold tracking-wider transition-all hover:scale-[1.02] disabled:opacity-50"
+                    style={{
+                      background: plan.highlight
+                        ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))"
+                        : isUnlimited
+                          ? "linear-gradient(135deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-cyan) / 0.7))"
+                          : "hsl(var(--secondary))",
+                      color: plan.highlight || isUnlimited ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
+                      boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : isUnlimited ? "0 0 20px hsl(var(--bloom-cyan) / 0.2)" : "none",
+                    }}
+                  >
+                    {isUnlimited ? "Contact Sales →" : "Subscribe Now →"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Market Rate Note */}
+          <div className="mt-8 text-center">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border" style={{
+              borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+              background: "hsl(var(--bloom-cyan) / 0.05)",
+            }}>
+              <Shield className="w-3.5 h-3.5" style={{ color: "hsl(var(--bloom-cyan))" }} />
+              <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                All prices are 20% below market rate for human identity verification agencies.
+                Enterprise annual plans save an additional 20%.
+              </span>
+            </div>
           </div>
         </div>
       </section>
@@ -355,7 +553,8 @@ export default function Enterprise() {
             Enterprise Contact
           </h2>
           <p className="font-mono text-sm text-muted-foreground mb-8">
-            Custom quote for your organization. Our enterprise team will respond within 24 hours.
+            Custom quote for your organization — from mid-size companies to global mega-platforms.
+            Our enterprise team will respond within 24 hours.
           </p>
           <form className="space-y-4 text-left" onSubmit={(e) => e.preventDefault()}>
             <div className="grid md:grid-cols-2 gap-4">
@@ -383,10 +582,12 @@ export default function Enterprise() {
                 borderColor: "hsl(var(--border))",
                 color: "hsl(var(--foreground))",
               }}>
-                <option>10,000 – 50,000 verifications / month</option>
-                <option>50,000 – 100,000 verifications / month</option>
+                <option>10,000 – 100,000 verifications / month</option>
                 <option>100,000 – 500,000 verifications / month</option>
-                <option>500,000+ verifications / month</option>
+                <option>500,000 – 5,000,000 verifications / month</option>
+                <option>5,000,000 – 50,000,000 verifications / month</option>
+                <option>50,000,000 – 500,000,000 verifications / month</option>
+                <option>500,000,000+ verifications / month (Unlimited)</option>
               </select>
             </div>
             <div>
@@ -395,7 +596,7 @@ export default function Enterprise() {
                 background: "hsl(var(--input))",
                 borderColor: "hsl(var(--border))",
                 color: "hsl(var(--foreground))",
-              }} placeholder="Describe your use case..." />
+              }} placeholder="Describe your use case and scale requirements..." />
             </div>
             <button type="submit" className="w-full py-3.5 rounded-xl font-mono text-sm font-bold tracking-wider transition-all hover:scale-[1.01]" style={{
               background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
