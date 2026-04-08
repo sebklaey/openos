@@ -454,7 +454,7 @@ export default function Wallet() {
                         @{username}
                       </div>
                       <div className="font-mono text-[9px] text-muted-foreground">
-                        Kann nicht geändert werden
+                        Permanent · On-chain claimed
                       </div>
                     </div>
                   </div>
@@ -472,7 +472,7 @@ export default function Wallet() {
               ) : (
                 <>
                   <p className="font-mono text-[10px] text-muted-foreground leading-relaxed">
-                    ⚠️ Wähle deinen Username sorgfältig — er wird gehasht und ist <span className="font-bold" style={{ color: "hsl(var(--destructive))" }}>permanent</span>. Keine Änderung möglich.
+                    ⚠️ Choose your username carefully — it is hashed and claimed <span className="font-bold" style={{ color: "hsl(var(--destructive))" }}>permanently on-chain</span>. Each username can only exist once. No changes possible.
                   </p>
                   <div className="flex items-center gap-2">
                     <div className="flex-1 relative">
@@ -481,7 +481,7 @@ export default function Wallet() {
                         value={usernameInput}
                         onChange={(e) => { setUsernameInput(e.target.value); setUsernameError(""); }}
                         maxLength={24}
-                        placeholder="dein_username"
+                        placeholder="your_username"
                         className="w-full pl-7 pr-3 py-2.5 rounded-xl font-mono text-sm border focus:outline-none transition-colors"
                         style={{
                           background: "hsl(var(--input))",
@@ -499,7 +499,7 @@ export default function Wallet() {
                         color: "hsl(var(--bloom-dark))",
                       }}
                     >
-                      {settingUsername ? "..." : "PERMANENT SETZEN"}
+                      {settingUsername ? "⟳ CLAIMING…" : "CLAIM PERMANENTLY"}
                     </button>
                   </div>
                   {usernameError && (
