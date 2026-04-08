@@ -1,7 +1,8 @@
 /**
- * Blockchain Identity Registry — Base Mainnet
- * Connects to the HumanityIdentityRegistry contract for cross-device recognition.
- * Uses a public system wallet for gas-free automated anchoring.
+ * Blockchain Identity Registry — Fully Gasless
+ * All identity operations (genesis, device linking, recognition) work via
+ * cryptographic signatures only — no on-chain transactions required.
+ * The system wallet can be completely empty. Proof = signature, not gas.
  */
 import { ethers } from "ethers";
 import { recordTransaction } from "./hash-chain";
