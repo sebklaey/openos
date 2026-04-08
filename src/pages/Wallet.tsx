@@ -84,10 +84,14 @@ export default function Wallet() {
     const hash = await hashUsername(trimmed);
     localStorage.setItem(USERNAME_STORAGE_KEY, trimmed);
     localStorage.setItem(USERNAME_HASH_STORAGE_KEY, hash);
+    // Register in username registry for other users to resolve
+    if (chain.userWalletAddress) {
+      registerUsername(trimmed, chain.userWalletAddress, chain.displayId || "");
+    }
     setUsername(trimmed);
     setUsernameHash(hash);
     setSettingUsername(false);
-  }, [usernameInput]);
+  }, [usernameInput, chain.userWalletAddress, chain.displayId]);
 
   const balanceNum = parseFloat(balance) || 0;
 
