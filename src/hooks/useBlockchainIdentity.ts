@@ -427,22 +427,18 @@ export function useBlockchainIdentity() {
           lastCrystallizeTx: result.txHash || null,
         }));
       } else {
-        const isGasError = /insufficient funds for/i.test(result.error || "");
         setState(s => ({
           ...s,
           isCrystallizing: false,
-          error: isGasError
-            ? "SYSTEM_WALLET_NEEDS_GAS"
-            : (result.error || "Crystallization failed"),
+          error: result.error || "Crystallization failed",
         }));
       }
     } catch (err: any) {
       const msg = err.message || "Crystallization failed";
-      const isGasError = /insufficient funds for/i.test(msg);
       setState(s => ({
         ...s,
         isCrystallizing: false,
-        error: isGasError ? "SYSTEM_WALLET_NEEDS_GAS" : msg,
+        error: msg,
       }));
     }
   }, [state.userWalletAddress, state.identityHash, state.interactionScore, state.sessionTokens, state.isCrystallizing]);

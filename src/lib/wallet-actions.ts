@@ -4,11 +4,8 @@
 import { ethers } from "ethers";
 import {
   getOnChainBalance,
-  getCurrentPrice,
   systemTransfer,
   calculateReward,
-  getMiningIdentityData,
-  MINING_CONTRACT_ADDRESS,
 } from "./mining-contract";
 
 /**
@@ -27,12 +24,6 @@ export async function transferTokens(
     const amountWei = ethers.utils.parseEther(amount);
     if (amountWei.lte(0)) {
       return { success: false, error: "Amount must be greater than 0" };
-    }
-
-    const balanceStr = await getOnChainBalance(senderAddress);
-    const balanceWei = ethers.utils.parseEther(balanceStr);
-    if (balanceWei.lt(amountWei)) {
-      return { success: false, error: `Insufficient balance. You have ${balanceStr} E-ME` };
     }
 
     return await systemTransfer(senderAddress, recipientAddress, amountWei);

@@ -246,14 +246,13 @@ export default function Index() {
 
               {chain.txHash && (
                 <div className="mt-3 pt-3 border-t border-border/50">
-                  <a
-                    href={`https://basescan.org/tx/${chain.txHash}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-mono text-[9px] text-muted-foreground hover:text-foreground transition-colors"
+                  <span
+                    className="font-mono text-[9px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    onClick={() => navigator.clipboard.writeText(chain.txHash!)}
+                    title="Click to copy signature hash"
                   >
-                    TX: {chain.txHash.slice(0, 16)}… ↗
-                  </a>
+                    ✦ SIG: {chain.txHash.slice(0, 16)}…
+                  </span>
                 </div>
               )}
             </div>
@@ -522,8 +521,8 @@ export default function Index() {
                   <div className="bank-card p-4 text-xs text-muted-foreground text-center">
                     {chain.phase === "initializing" ? "Extracting Hardware DNA…" : 
                      chain.phase === "scanning" ? "Querying Blockchain…" :
-                     chain.phase === "error" && chain.error !== "SYSTEM_WALLET_NEEDS_GAS" ? `Error: ${chain.error}` : 
-                     chain.phase === "error" ? null : "Processing…"}
+                     chain.phase === "error" ? `Error: ${chain.error}` : 
+                     "Processing…"}
                   </div>
                 )}
 

@@ -487,17 +487,13 @@ export default function Wallet() {
                       : "bg-destructive/8 border-destructive/20 text-destructive"
                   }`}>
                     {sendResult.success ? (
-                      <>
-                        ✓ Successfully sent!{" "}
-                        <a
-                          href={`https://basescan.org/tx/${sendResult.txHash}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline"
-                        >
-                          View TX ↗
-                        </a>
-                      </>
+                      <span
+                        className="cursor-pointer"
+                        onClick={() => sendResult.txHash && navigator.clipboard.writeText(sendResult.txHash)}
+                        title="Click to copy signature hash"
+                      >
+                        ✓ Sent! SIG: {sendResult.txHash?.slice(0, 16)}…
+                      </span>
                     ) : (
                       `✗ ${sendResult.error}`
                     )}

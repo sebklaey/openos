@@ -3,7 +3,7 @@
  * Tokens accumulate through interaction, then crystallize on-chain via Web4SovereignOS.
  */
 
-import { MINING_CONTRACT_ADDRESS, getSystemWalletAddress } from "@/lib/mining-contract";
+import { MINING_CONTRACT_ADDRESS } from "@/lib/mining-contract";
 
 interface Props {
   tokens: number;
@@ -155,59 +155,32 @@ export default function SessionMining({
             opacity: canCrystallize ? 1 : 0.5,
           }}
         >
-          {isCrystallizing ? "⟳ CRYSTALLIZING ON-CHAIN…" :
+        {isCrystallizing ? "⟳ CRYSTALLIZING…" :
            interactionScore < 80 ? `SCORE ${interactionScore}/80 — KEEP INTERACTING` :
            tokens < 0.01 ? "ACCUMULATE MORE E-ME" :
-           "✦ CRYSTALLIZE TO HASH ON-CHAIN"}
+           "✦ CRYSTALLIZE TO HASH"}
         </button>
 
-        {error === "SYSTEM_WALLET_NEEDS_GAS" && (
-          <div className="mt-3 p-3 rounded-lg border" style={{
-            background: "hsl(45, 90%, 55% / 0.08)",
-            borderColor: "hsl(45, 90%, 55% / 0.25)",
-          }}>
-            <p className="font-mono text-[10px] font-bold tracking-wider mb-1" style={{ color: "hsl(45, 90%, 55%)" }}>
-              ⛽ SYSTEM WALLET NEEDS GAS
-            </p>
-            <p className="font-mono text-[10px] text-muted-foreground mb-2 leading-relaxed">
-              Please send <span className="font-bold text-foreground">$0.20 in Base ETH</span> to:
-            </p>
-            <div
-              className="font-mono text-[9px] p-2 rounded cursor-pointer select-all break-all"
-              style={{ background: "hsl(var(--muted))", color: "hsl(var(--foreground))" }}
-              onClick={() => navigator.clipboard.writeText(getSystemWalletAddress())}
-              title="Click to copy"
-            >
-              {getSystemWalletAddress()}
-            </div>
-            <button
-              onClick={onCrystallize}
-              className="w-full mt-2 font-mono text-[10px] font-bold tracking-wider py-2 rounded-lg transition-all"
-              style={{
-                background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                color: "hsl(var(--bloom-dark))",
-              }}
-            >
-              ↻ RETRY CRYSTALLIZATION
-            </button>
+        {error && error !== "SYSTEM_WALLET_NEEDS_GAS" && (
+          <div className="mt-2 font-mono text-[9px] text-destructive text-center">
+            ✗ {error}
           </div>
         )}
 
         {lastCrystallizeTx && (
           <div className="mt-2 text-center">
-            <a
-              href={`https://basescan.org/tx/${lastCrystallizeTx}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-[9px] text-muted-foreground hover:text-foreground transition-colors"
+            <span
+              className="font-mono text-[9px] text-muted-foreground cursor-pointer hover:text-foreground transition-colors"
+              onClick={() => navigator.clipboard.writeText(lastCrystallizeTx)}
+              title="Click to copy signature hash"
             >
-              TX: {lastCrystallizeTx.slice(0, 16)}… ↗
-            </a>
+              ✦ SIG: {lastCrystallizeTx.slice(0, 16)}…
+            </span>
           </div>
         )}
 
         <p className="font-mono text-[9px] text-muted-foreground mt-2 leading-relaxed">
-          Mine E-ME through interaction. Crystallize to HASH on-chain (score ≥ 80).
+          Mine E-ME through interaction. Crystallize to HASH via signature (score ≥ 80). Gasless — 0 ETH fee.
           {!isInteracting && " Move, scroll, or type to resume mining."}
         </p>
       </div>
