@@ -5,7 +5,17 @@ const AppFooter = () => {
 
   return (
     <footer className="fixed bottom-0 left-0 right-0 glass border-t border-border/50 py-2.5 text-center font-mono text-[9px] tracking-widest text-muted-foreground z-50">
-      © 2026 OpenOS v0.1 · Human Identity Protocol · Base Chain · @sebklaey
+      <div className="flex items-center justify-center gap-3 flex-wrap">
+        <span>© 2026 OpenOS v0.1 · Human Identity Protocol · Base Chain · @sebklaey</span>
+        <span className="hidden sm:inline">·</span>
+        <div className="flex items-center gap-2">
+          <button onClick={() => navigate("/privacy")} className="hover:text-foreground transition-colors underline-offset-2 hover:underline">Privacy</button>
+          <span>·</span>
+          <button onClick={() => navigate("/terms")} className="hover:text-foreground transition-colors underline-offset-2 hover:underline">Terms</button>
+          <span>·</span>
+          <button onClick={() => navigate("/refund")} className="hover:text-foreground transition-colors underline-offset-2 hover:underline">Refund</button>
+        </div>
+      </div>
     </footer>
   );
 };
