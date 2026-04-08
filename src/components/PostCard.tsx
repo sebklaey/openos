@@ -102,9 +102,21 @@ export default function PostCard({ post, getClassColor, currentUsername, userAdd
       // 2. Post reply on-chain
       const replyContent = `↩ @${post.author?.slice(0, 8)} ${replyText.trim()}`;
       const displayId = localStorage.getItem("openos-display-id") || userAddress.slice(0, 10);
-      const res = await publishPost(replyContent, userAddress, displayId);
+      const res = await publishPost(displayId, userAddress, replyContent, 0.9);
       if (res.success && res.txHash) {
-        const optimistic = addOptimisticPost(replyContent, userAddress, displayId, res.txHash);
+        const optimistic: OnChainPost = {
+          id: res.txHash,
+          author: displayId,
+          authorAddress: userAddress,
+          handle: `@${displayId.slice(2, 8).toLowerCase()}`,
+          content: replyContent,
+          timestamp: Date.now(),
+          humanScore: 0.9,
+          txHash: res.txHash,
+          blockNumber: 0,
+          contentHash: "",
+        };
+        addOptimisticPost(optimistic);
         onReplyPosted?.(optimistic);
         setResult({ success: true, message: `✓ Antwort gepostet + ${costPreview} HASH bezahlt` });
         setTimeout(() => setShowReplyPopup(false), 1500);
