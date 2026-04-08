@@ -81,7 +81,14 @@ const result = await response.json();
 //   matches: 6,
 //   rounds_total: 7,
 //   confidence: 1.0,
-//   human_proof_hash: "0x7a4d..."
+//   human_proof_hash: "0x7a4d...",
+//   billing_proof: {
+//     call_hash: "0x3f9a...",      // keccak256 of this API call
+//     sha512_hash: "a8b2c1...",    // CNSA 2.0 SHA-512 integrity
+//     chain_index: 4821,           // position in hash chain
+//     timestamp: 1712534400,
+//     verifiable: true              // independently verifiable
+//   }
 // }`;
 
 const stats = [
@@ -319,7 +326,7 @@ export default function Enterprise() {
         <div className="mt-10 grid md:grid-cols-3 gap-5 max-w-3xl mx-auto">
           {[
             { icon: Zap, title: "SDK Support", desc: "JavaScript, Python, Go, Rust, Java" },
-            { icon: Shield, title: "On-Chain Proof", desc: "Every verification is anchored on Base Chain" },
+            { icon: Shield, title: "Verifiable Billing", desc: "Every API call hashed via GaslessText — exact, tamper-proof billing proof" },
             { icon: Globe, title: "Global CDN", desc: "Edge nodes in 40+ regions worldwide" },
           ].map((item) => (
             <div key={item.title} className="text-center p-5 rounded-xl border" style={{
