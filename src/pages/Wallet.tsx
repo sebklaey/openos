@@ -173,12 +173,41 @@ export default function Wallet() {
   useEffect(() => {
     return () => stopCamera();
   }, [stopCamera]);
+  // Resolve username → address when sendTo changes
+  useEffect(() => {
+    const trimmed = sendTo.trim();
+    if (!trimmed) {
+      setResolvedAddress("");
+      setResolveError("");
+      return;
+    }
+    if (trimmed.startsWith("0x") && trimmed.length === 42) {
+      setResolvedAddress(trimmed);
+      setResolveError("");
+      return;
+    }
+    if (isUsernameLike(trimmed)) {
+      const clean = trimmed.replace(/^@/, "");
+      const addr = resolveUsername(clean);
+      if (addr) {
+        setResolvedAddress(addr);
+        setResolveError("");
+      } else {
+        setResolvedAddress("");
+        setResolveError(`@${clean} not found — username unknown`);
+      }
+    } else {
+      setResolvedAddress("");
+      setResolveError("");
+    }
+  }, [sendTo]);
+
   const handleSend = useCallback(async () => {
-    if (sending || !sendTo || !sendAmount) return;
+    if (sending || !resolvedAddress || !sendAmount) return;
     setSending(true);
     setSendResult(null);
 
-    const result = await transferTokens(chain.userWalletAddress, sendTo, sendAmount);
+    const result = await transferTokens(chain.userWalletAddress, resolvedAddress, sendAmount);
     setSendResult(result);
     setSending(false);
 
@@ -187,8 +216,9 @@ export default function Wallet() {
       setBalance(newBal);
       setSendTo("");
       setSendAmount("");
+      setResolvedAddress("");
     }
-  }, [chain.userWalletAddress, sendTo, sendAmount, sending]);
+  }, [chain.userWalletAddress, resolvedAddress, sendAmount, sending]);
 
   const priceNum = priceUsd;
 
