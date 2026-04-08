@@ -3,7 +3,7 @@
  * Supports accelerometer/gyroscope sensors for mining outside the app.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
-import { recognizeDevice, anchorHuman, hashId, shortHash, ethers } from "@/lib/blockchain";
+import { recognizeDevice, anchorHuman, linkDevice, hashId, shortHash, ethers } from "@/lib/blockchain";
 import { getStableHardwareDNA, verifyHumanNoise, createGenesisHash } from "@/lib/hardware-dna";
 import {
   deriveUserWallet,
@@ -337,6 +337,44 @@ export function useBlockchainIdentity() {
     }
   }, [state.userWalletAddress, state.identityHash, state.interactionScore, state.sessionTokens, state.isCrystallizing]);
 
+  // ── Link new device to existing identity ──
+  const linkNewDevice = useCallback(async (existingHumanId: string) => {
+    if (!state.deviceHash) return;
+    
+    setState(s => ({ ...s, phase: "anchoring", error: null }));
+
+    try {
+      const result = await linkDevice(existingHumanId, state.deviceHash);
+
+      if (result.success) {
+        // After linking, recognize the device to get full identity data
+        const recognition = await recognizeDevice(state.deviceHash);
+        
+        setState(s => ({
+          ...s,
+          phase: "verification-required",
+          humanId: existingHumanId,
+          identityHash: recognition.identityHash || s.identityHash,
+          displayId: shortHash(existingHumanId),
+          isHuman: false,
+          txHash: result.txHash || null,
+          sessionActive: false,
+          error: null,
+        }));
+      } else {
+        setState(s => ({
+          ...s, phase: "unrecognized",
+          error: result.error || "Device linking failed",
+        }));
+      }
+    } catch (err: any) {
+      setState(s => ({
+        ...s, phase: "unrecognized",
+        error: err.message || "Device linking failed",
+      }));
+    }
+  }, [state.deviceHash]);
+
   // ── Play identity pulse ──
   const playIdentityPulse = useCallback(() => {
     try {
@@ -370,6 +408,7 @@ export function useBlockchainIdentity() {
     startGenesis,
     crystallize,
     confirmVerification,
+    linkNewDevice,
     playIdentityPulse,
   };
 }
