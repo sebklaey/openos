@@ -238,7 +238,7 @@ export default function Enterprise() {
               API Pricing
             </h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              Alle Preise 20% unter Marktdurchschnitt. Bezahlung in <span style={{ color: "hsl(var(--bloom-cyan))" }}>$HASH</span> Token.
+              All prices 20% below market average. Payment in <span style={{ color: "hsl(var(--bloom-cyan))" }}>$HASH</span> Token.
             </p>
           </div>
 
