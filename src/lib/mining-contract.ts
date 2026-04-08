@@ -219,44 +219,33 @@ export async function crystallizeSession(
     const durationSec = Math.max(60, Math.floor(sessionDurationMs / 1000));
     const estimatedReward = await calculateReward(userAddress, durationSec);
 
-    // Create local hash as pseudo-txHash
-    const localTxHash = ethers.utils.keccak256(
-      ethers.utils.solidityPack(
-        ["address", "uint256", "bytes32", "uint256"],
-        [userAddress, durationSec, ednaHash, Date.now()]
-      )
-    );
-
-    // Add reward to local balance
-    const rewardNum = parseFloat(estimatedReward) || 0;
-    if (rewardNum > 0) {
-      addLocalBalance(userAddress, rewardNum);
-    }
-
-    // Save local TX record
-    saveLocalTx({
-      id: localTxHash,
-      type: "mint",
-      from: "system",
-      to: userAddress,
-      amount: estimatedReward,
-      timestamp: Date.now(),
+    // Send real on-chain transaction via system wallet
+    const contract = getWriteContract();
+    const tx = await contract.systemMint(userAddress, durationSec, ednaHash, {
+      gasLimit: 200000,
     });
+    const receipt = await tx.wait();
 
-    // Record in HASH Chain (local)
+    // Record in HASH Chain
     await recordTransaction(
-      localTxHash,
+      receipt.transactionHash,
       "mint",
       getSystemWalletAddress(),
       userAddress,
       `duration=${durationSec}s|edna=${ednaHash}|reward=${estimatedReward}`
     );
 
-    console.log(`[Mining] Crystallized locally: ${localTxHash.slice(0, 18)}… reward=${estimatedReward}`);
-    return { success: true, txHash: localTxHash, reward: estimatedReward };
+    console.log(`[Mining] Crystallized on-chain: ${receipt.transactionHash}`);
+    return { success: true, txHash: receipt.transactionHash, reward: estimatedReward };
   } catch (err: any) {
     console.error("[Mining] Crystallize failed:", err);
-    return { success: false, error: err.message || "Crystallization failed" };
+
+    // Detect gas error
+    if (err.code === "INSUFFICIENT_FUNDS" || err.message?.includes("insufficient funds")) {
+      return { success: false, error: "SYSTEM_WALLET_NEEDS_GAS" };
+    }
+
+    return { success: false, error: err.reason || err.message || "Crystallization failed" };
   }
 }
 
