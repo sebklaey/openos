@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Building2, Rocket, Crown, Star } from "lucide-react";
+import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Building2, Rocket, Crown, Star, Key, FileText, ChevronRight, Users, Server, Clock } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
@@ -13,7 +13,7 @@ interface Plan {
   verifications: string;
   monthlyPrice: string;
   annualPrice: string;
-  annualSavings: string;
+  annualTotal: string;
   monthlyPriceId: string | null;
   annualPriceId: string | null;
   features: string[];
@@ -30,7 +30,7 @@ const plans: Plan[] = [
     verifications: "10,000",
     monthlyPrice: "$99",
     annualPrice: "$79",
-    annualSavings: "Save $240/yr",
+    annualTotal: "$948",
     monthlyPriceId: "starter_monthly",
     annualPriceId: "starter_annual",
     features: [
@@ -52,7 +52,7 @@ const plans: Plan[] = [
     verifications: "100,000",
     monthlyPrice: "$799",
     annualPrice: "$639",
-    annualSavings: "Save $1,920/yr",
+    annualTotal: "$7,668",
     monthlyPriceId: "business_monthly",
     annualPriceId: "business_annual",
     features: [
@@ -75,7 +75,7 @@ const plans: Plan[] = [
     verifications: "500,000",
     monthlyPrice: "$3,999",
     annualPrice: "$3,199",
-    annualSavings: "Save $9,600/yr",
+    annualTotal: "$38,388",
     monthlyPriceId: "enterprise_growth_monthly",
     annualPriceId: "enterprise_growth_annual",
     features: [
@@ -99,7 +99,7 @@ const plans: Plan[] = [
     verifications: "5,000,000",
     monthlyPrice: "$15,999",
     annualPrice: "$12,799",
-    annualSavings: "Save $38,400/yr",
+    annualTotal: "$153,588",
     monthlyPriceId: "enterprise_scale_monthly",
     annualPriceId: "enterprise_scale_annual",
     features: [
@@ -123,7 +123,7 @@ const plans: Plan[] = [
     verifications: "Unlimited",
     monthlyPrice: "$79,999",
     annualPrice: "$63,999",
-    annualSavings: "Save $192,000/yr",
+    annualTotal: "$767,988",
     monthlyPriceId: "enterprise_unlimited_monthly",
     annualPriceId: "enterprise_unlimited_annual",
     features: [
@@ -169,11 +169,11 @@ const result = await response.json();
 //   confidence: 1.0,
 //   human_proof_hash: "0x7a4d...",
 //   billing_proof: {
-//     call_hash: "0x3f9a...",      // keccak256 of this API call
-//     sha512_hash: "a8b2c1...",    // CNSA 2.0 SHA-512 integrity
-//     chain_index: 4821,           // position in hash chain
+//     call_hash: "0x3f9a...",
+//     sha512_hash: "a8b2c1...",
+//     chain_index: 4821,
 //     timestamp: 1712534400,
-//     verifiable: true              // independently verifiable
+//     verifiable: true
 //   }
 // }`;
 
@@ -198,6 +198,51 @@ const megaScaleExamples = [
   { company: "Financial Networks", users: "200M+ accounts", example: "Behavioral KYC at scale — no document uploads, instant verification" },
 ];
 
+const onboardingSteps = [
+  {
+    step: "01",
+    icon: FileText,
+    title: "Enterprise Agreement",
+    desc: "Select your prepaid plan, sign the enterprise agreement, and complete payment. Your entire term is secured upfront — no recurring billing surprises.",
+    time: "Same day",
+  },
+  {
+    step: "02",
+    icon: Key,
+    title: "API Credentials & Sandbox",
+    desc: "Receive your production API keys, sandbox credentials, and dedicated endpoint URLs. Full access to our testing environment with realistic verification flows.",
+    time: "Within 1 hour",
+  },
+  {
+    step: "03",
+    icon: Users,
+    title: "Dedicated Success Team",
+    desc: "Your assigned Account Manager and Solutions Engineer schedule a kickoff call. Architecture review, integration planning, and SLA confirmation.",
+    time: "Within 24 hours",
+  },
+  {
+    step: "04",
+    icon: Code,
+    title: "SDK Integration & Testing",
+    desc: "Integrate using our SDKs (JavaScript, Python, Go, Rust, Java). Your Solutions Engineer reviews your implementation and optimizes for your traffic patterns.",
+    time: "1–5 days",
+  },
+  {
+    step: "05",
+    icon: Server,
+    title: "Infrastructure Provisioning",
+    desc: "For Growth+ plans: dedicated infrastructure is provisioned in your preferred regions. Load testing, failover verification, and monitoring setup.",
+    time: "3–7 days",
+  },
+  {
+    step: "06",
+    icon: Zap,
+    title: "Production Launch",
+    desc: "Go live with full support. Real-time monitoring dashboard, alerting, and your dedicated team on standby for the first 30 days post-launch.",
+    time: "You choose",
+  },
+];
+
 export default function Enterprise() {
   const navigate = useNavigate();
   const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
@@ -212,7 +257,7 @@ export default function Enterprise() {
         background: "hsl(var(--background) / 0.85)",
       }}>
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <button onClick={() => navigate("/")} className="flex items-center gap-3 group">
+          <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{
               background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
             }}>
@@ -221,12 +266,20 @@ export default function Enterprise() {
             <span className="font-orbitron text-sm font-bold tracking-wider" style={{ color: "hsl(var(--foreground))" }}>
               OPEN<span style={{ color: "hsl(var(--bloom-pink))" }}>OS</span>
             </span>
-          </button>
+          </div>
           <div className="flex items-center gap-4">
             <ThemeToggle />
             <a href="#pricing" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
-            <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API Docs</a>
+            <a href="#onboarding" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Onboarding</a>
+            <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API</a>
             <a href="#contact" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Contact</a>
+            <button
+              onClick={() => navigate("/feed")}
+              className="font-mono text-xs px-3 py-1.5 rounded-lg border transition-all hover:bg-secondary/50"
+              style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }}
+            >
+              Social Feed
+            </button>
           </div>
         </div>
       </nav>
@@ -257,7 +310,7 @@ export default function Enterprise() {
               7-round verification with 100% accuracy.
             </p>
             <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
-              All plans are 20% below market rate for human identity verification.
+              All plans are prepaid — 20% below market rate. No recurring billing. No cancellation hassle.
             </p>
             <div className="flex flex-wrap gap-4">
               <a href="#pricing" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
@@ -267,11 +320,11 @@ export default function Enterprise() {
               }}>
                 View Plans <ArrowRight className="w-4 h-4" />
               </a>
-              <a href="#api" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-semibold border transition-all hover:scale-105" style={{
+              <a href="#onboarding" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-semibold border transition-all hover:scale-105" style={{
                 borderColor: "hsl(var(--border))",
                 color: "hsl(var(--foreground))",
               }}>
-                <Code className="w-4 h-4" /> API Documentation
+                <Rocket className="w-4 h-4" /> How Onboarding Works
               </a>
             </div>
           </div>
@@ -340,21 +393,102 @@ export default function Enterprise() {
         </div>
       </section>
 
+      {/* Enterprise Onboarding */}
+      <section id="onboarding" className="py-20">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-14">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border mb-6" style={{
+              borderColor: "hsl(var(--bloom-pink) / 0.3)",
+              background: "hsl(var(--bloom-pink) / 0.05)",
+            }}>
+              <Rocket className="w-3 h-3" style={{ color: "hsl(var(--bloom-pink))" }} />
+              <span className="font-mono text-[10px] font-semibold tracking-widest uppercase" style={{ color: "hsl(var(--bloom-pink))" }}>
+                Enterprise Onboarding
+              </span>
+            </div>
+            <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
+              From Purchase to Production in Days
+            </h2>
+            <p className="font-mono text-sm text-muted-foreground max-w-2xl mx-auto">
+              A dedicated team guides you through every step. White-glove onboarding for API customers.
+            </p>
+          </div>
+
+          <div className="max-w-4xl mx-auto">
+            {onboardingSteps.map((step, idx) => (
+              <div key={step.step} className="flex gap-6 mb-6 last:mb-0">
+                {/* Timeline */}
+                <div className="flex flex-col items-center">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center font-orbitron text-sm font-black shrink-0" style={{
+                    background: idx === 0 ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" : "hsl(var(--secondary))",
+                    color: idx === 0 ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
+                  }}>
+                    {step.step}
+                  </div>
+                  {idx < onboardingSteps.length - 1 && (
+                    <div className="w-px flex-1 my-2" style={{ background: "hsl(var(--border))" }} />
+                  )}
+                </div>
+
+                {/* Content */}
+                <div className="flex-1 rounded-xl border p-5 mb-2" style={{
+                  background: "hsl(var(--card))",
+                  borderColor: idx === 0 ? "hsl(var(--bloom-pink) / 0.3)" : "hsl(var(--border))",
+                }}>
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <step.icon className="w-4 h-4" style={{ color: "hsl(var(--bloom-pink))" }} />
+                      <h3 className="font-mono text-sm font-bold" style={{ color: "hsl(var(--foreground))" }}>{step.title}</h3>
+                    </div>
+                    <div className="flex items-center gap-1 font-mono text-[9px] px-2 py-0.5 rounded-full" style={{
+                      background: "hsl(var(--bloom-cyan) / 0.1)",
+                      color: "hsl(var(--bloom-cyan))",
+                    }}>
+                      <Clock className="w-2.5 h-2.5" />
+                      {step.time}
+                    </div>
+                  </div>
+                  <p className="font-mono text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Pricing */}
       <section id="pricing" className="py-20" style={{
         background: "linear-gradient(180deg, transparent, hsl(var(--bloom-pink) / 0.03), transparent)",
       }}>
         <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center mb-8">
+          <div className="text-center mb-6">
             <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-              API Pricing
+              API Pricing — Prepaid Plans
             </h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto mb-2">
               From indie projects to global mega-platforms. All plans 20% below market rate.
             </p>
-            <p className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
-              Annual billing saves an additional 20% on every plan.
-            </p>
+          </div>
+
+          {/* Prepay Info Banner */}
+          <div className="max-w-3xl mx-auto mb-8 rounded-xl border p-4" style={{
+            borderColor: "hsl(var(--bloom-pink) / 0.3)",
+            background: "hsl(var(--bloom-pink) / 0.05)",
+          }}>
+            <div className="flex items-start gap-3">
+              <Shield className="w-5 h-5 mt-0.5 shrink-0" style={{ color: "hsl(var(--bloom-pink))" }} />
+              <div>
+                <h3 className="font-mono text-xs font-bold mb-1" style={{ color: "hsl(var(--bloom-pink))" }}>
+                  PREPAID — NOT A SUBSCRIPTION
+                </h3>
+                <p className="font-mono text-[11px] text-muted-foreground leading-relaxed">
+                  All plans are <strong className="text-foreground">prepaid in full</strong> for the selected term (monthly or annual). 
+                  This is <strong className="text-foreground">not a subscription</strong> — there is no recurring billing and no automatic renewal. 
+                  The selected term is <strong className="text-foreground">non-cancellable and non-refundable</strong> since the full amount is paid upfront. 
+                  At the end of your term, you choose whether to purchase a new term.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* Billing Toggle */}
@@ -368,7 +502,7 @@ export default function Enterprise() {
                 border: `1px solid ${billing === "monthly" ? "hsl(var(--bloom-pink) / 0.4)" : "hsl(var(--border))"}`,
               }}
             >
-              Monthly
+              1 Month Prepay
             </button>
             <button
               onClick={() => setBilling("annual")}
@@ -379,7 +513,7 @@ export default function Enterprise() {
                 border: `1px solid ${billing === "annual" ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))"}`,
               }}
             >
-              Annual
+              12 Months Prepay
               <span className="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full font-mono text-[8px] font-bold" style={{
                 background: "hsl(var(--bloom-cyan))",
                 color: "hsl(var(--bloom-dark))",
@@ -435,16 +569,30 @@ export default function Enterprise() {
                       {price}
                     </span>
                     <span className="font-mono text-[10px] text-muted-foreground">
-                      /mo{billing === "annual" ? " (billed yearly)" : ""}
+                      /mo
                     </span>
                   </div>
+                  
                   {billing === "annual" && (
                     <div className="font-mono text-[9px] font-semibold mb-1" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                      {plan.annualSavings}
+                      {plan.annualTotal} total · paid upfront for 12 months
                     </div>
                   )}
-                  <div className="font-mono text-[10px] mb-4" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                  {billing === "monthly" && (
+                    <div className="font-mono text-[9px] font-semibold mb-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      {plan.monthlyPrice} paid upfront for 1 month
+                    </div>
+                  )}
+
+                  <div className="font-mono text-[10px] mb-1" style={{ color: "hsl(var(--bloom-cyan))" }}>
                     {plan.verifications} verifications/mo
+                  </div>
+
+                  <div className="font-mono text-[8px] mb-4 px-2 py-1 rounded-md" style={{
+                    background: "hsl(var(--bloom-pink) / 0.08)",
+                    color: "hsl(var(--bloom-pink) / 0.8)",
+                  }}>
+                    PREPAID · NON-CANCELLABLE · {billing === "annual" ? "12-MONTH" : "1-MONTH"} TERM
                   </div>
 
                   <ul className="space-y-1.5 mb-5 flex-1">
@@ -476,7 +624,7 @@ export default function Enterprise() {
                       boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : isUnlimited ? "0 0 20px hsl(var(--bloom-cyan) / 0.2)" : "none",
                     }}
                   >
-                    {isUnlimited ? "Contact Sales →" : "Subscribe Now →"}
+                    {isUnlimited ? "Contact Sales →" : `Prepay ${billing === "annual" ? "12 Months" : "1 Month"} →`}
                   </button>
                 </div>
               );
@@ -491,8 +639,7 @@ export default function Enterprise() {
             }}>
               <Shield className="w-3.5 h-3.5" style={{ color: "hsl(var(--bloom-cyan))" }} />
               <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                All prices are 20% below market rate for human identity verification agencies.
-                Enterprise annual plans save an additional 20%.
+                All prices are 20% below market rate. Annual prepay saves an additional 20%.
               </span>
             </div>
           </div>

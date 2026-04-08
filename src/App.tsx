@@ -22,8 +22,8 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Index />} />
-          
+          <Route path="/" element={<Enterprise />} />
+          <Route path="/feed" element={<Index />} />
           <Route path="/embed" element={<Embed />} />
           <Route path="/chain" element={<HashChainExplorer />} />
           <Route path="/easter-eggs" element={<EasterEggs />} />
