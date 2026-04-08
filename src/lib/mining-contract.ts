@@ -270,11 +270,21 @@ export async function systemTransfer(
     const toPadded = ethers.utils.hexZeroPad(to, 32);
     const amountHex = ethers.utils.hexZeroPad(ethers.BigNumber.from(amount).toHexString(), 32);
 
+    // Ensure system wallet has enough ETH for gas
+    const balance = await wallet.getBalance();
+    if (balance.lt(ethers.utils.parseUnits("0.0001", "ether"))) {
+      console.warn("[Mining] System wallet low on gas ETH:", ethers.utils.formatEther(balance));
+    }
+
+    const nonce = await wallet.getTransactionCount("pending");
     const tx = await wallet.sendTransaction({
       to: MINING_CONTRACT_ADDRESS,
       data: SELECTORS.systemTransfer + fromPadded.slice(2) + toPadded.slice(2) + amountHex.slice(2),
-      gasLimit: 100000,
-      gasPrice: ethers.utils.parseUnits("0.005", "gwei"),
+      gasLimit: 80000,
+      maxFeePerGas: ethers.utils.parseUnits("0.01", "gwei"),
+      maxPriorityFeePerGas: 0,
+      nonce,
+      type: 2,
     });
 
     const receipt = await tx.wait();

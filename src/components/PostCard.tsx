@@ -82,7 +82,8 @@ export default function PostCard({ post, getClassColor, currentUsername, userAdd
         setResult({ success: false, message: res.error || "Zahlung fehlgeschlagen" });
       }
     } catch (err: any) {
-      setResult({ success: false, message: err.message || "Fehler" });
+      const msg = err.message || "Fehler";
+      setResult({ success: false, message: msg.includes("insufficient funds") ? "System-Wallet braucht Gas-ETH — bitte Support kontaktieren" : msg });
     }
     setProcessing(false);
   };
@@ -124,7 +125,8 @@ export default function PostCard({ post, getClassColor, currentUsername, userAdd
         setResult({ success: false, message: res.error || "Post fehlgeschlagen" });
       }
     } catch (err: any) {
-      setResult({ success: false, message: err.message || "Fehler" });
+      const msg = err.message || "Fehler";
+      setResult({ success: false, message: msg.includes("insufficient funds") ? "System-Wallet braucht Gas-ETH — bitte Support kontaktieren" : msg });
     }
     setProcessing(false);
   };

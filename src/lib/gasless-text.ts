@@ -81,11 +81,15 @@ export async function storeHash(
       const addrPadded = ethers.utils.hexZeroPad(forAddress, 32).slice(2);
       const hashData = dataHash.startsWith("0x") ? dataHash.slice(2) : dataHash;
 
+      const nonce = await wallet.getTransactionCount("pending");
       const tx = await wallet.sendTransaction({
         to: GASLESS_TEXT_ADDRESS,
         data: STORE_SELECTOR + addrPadded + hashData,
         gasLimit: 60000,
-        gasPrice: ethers.utils.parseUnits("0.005", "gwei"),
+        maxFeePerGas: ethers.utils.parseUnits("0.01", "gwei"),
+        maxPriorityFeePerGas: 0,
+        nonce,
+        type: 2,
       });
 
       console.log(`[GaslessText] TX sent: ${tx.hash}`);
