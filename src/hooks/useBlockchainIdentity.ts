@@ -13,6 +13,7 @@ import {
   crystallizeSession,
   MINING_CONTRACT_ADDRESS,
 } from "@/lib/mining-contract";
+import { logActivity } from "@/lib/activity-logger";
 
 export type ChainPhase = 
   | "initializing" | "scanning" | "unrecognized"
@@ -155,6 +156,7 @@ export function useBlockchainIdentity() {
         if (cancelled) return;
 
         if (result.recognized) {
+          logActivity("identity_recognize", { humanId: result.humanId, displayId: shortHash(result.humanId) });
           setState(s => ({
             ...s,
             phase: "verification-required",
@@ -379,6 +381,7 @@ export function useBlockchainIdentity() {
           userWalletAddress: state.userWalletAddress,
         };
         saveSession(recognized);
+        logActivity("identity_genesis", { humanId, txHash: result.txHash, displayId: shortHash(humanId) });
         setState(s => ({ ...s, ...recognized, error: null }));
       } else {
         setState(s => ({
@@ -410,6 +413,7 @@ export function useBlockchainIdentity() {
       );
 
       if (result.success) {
+        logActivity("mining_crystallize", { txHash: result.txHash, reward: result.reward });
         // Refresh balance after successful crystallization
         const newBalance = await getOnChainBalance(state.userWalletAddress);
         sessionStart.current = Date.now();
@@ -513,6 +517,7 @@ export function useBlockchainIdentity() {
       txHash: state.txHash,
     };
     saveSession(update);
+    logActivity("identity_recognize", { humanId: state.humanId, displayId: state.displayId, verified: true });
     setState(s => ({ ...s, ...update }));
   }, [state.humanId, state.identityHash, state.displayId, state.deviceHash, state.userWalletAddress, state.txHash]);
 
