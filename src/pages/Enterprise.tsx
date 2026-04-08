@@ -12,6 +12,7 @@ const plans = [
     verifications: "10,000",
     price: "$99",
     period: "/mo",
+    priceId: "starter_monthly",
     features: [
       "7-Round Identity Verification API",
       "REST & WebSocket Endpoints",
@@ -28,6 +29,7 @@ const plans = [
     verifications: "100,000",
     price: "$799",
     period: "/mo",
+    priceId: "business_monthly",
     features: [
       "Everything in Starter",
       "Behavioral Pattern Analytics",
@@ -45,6 +47,7 @@ const plans = [
     verifications: "Unlimited",
     price: "Custom",
     period: "",
+    priceId: null,
     features: [
       "Everything in Business",
       "Dedicated Infrastructure",
