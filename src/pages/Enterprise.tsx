@@ -142,7 +142,7 @@ export default function Enterprise() {
           <div className="flex items-center gap-6">
             <a href="#pricing" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
             <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API Docs</a>
-            <a href="#contact" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Kontakt</a>
+            <a href="#contact" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Contact</a>
           </div>
         </div>
       </nav>
