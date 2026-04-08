@@ -8,12 +8,9 @@ import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
-import { registerUsername, resolveUsername, isUsernameLike, hashUsername, isUsernameTakenOnChain, claimUsernameOnChain } from "@/lib/username-registry";
+
 import { QRCodeSVG } from "qrcode.react";
 
-
-const USERNAME_STORAGE_KEY = "openos-username";
-const USERNAME_HASH_STORAGE_KEY = "openos-username-hash";
 
 type WalletTab = "balance" | "pay";
 type PayMode = "show" | "scan" | "confirm";
@@ -25,8 +22,6 @@ export default function Wallet() {
 
   const prefillTo = searchParams.get("to") || "";
   const prefillAmount = searchParams.get("amount") || "";
-  const prefillUsername = searchParams.get("username") || "";
-
   const [tab, setTab] = useState<WalletTab>(prefillTo ? "pay" : "balance");
   const [balance, setBalance] = useState("0.0");
   const [priceUsd, setPriceUsd] = useState(0);
@@ -35,7 +30,7 @@ export default function Wallet() {
 
   // Pay state
   const [payMode, setPayMode] = useState<PayMode>(prefillTo ? "confirm" : "show");
-  const [sendTo, setSendTo] = useState(prefillUsername ? `@${prefillUsername}` : prefillTo);
+  const [sendTo, setSendTo] = useState(prefillTo);
   const [sendAmount, setSendAmount] = useState(prefillAmount);
   const [resolvedAddress, setResolvedAddress] = useState(prefillTo);
   const [resolveError, setResolveError] = useState("");
@@ -47,68 +42,6 @@ export default function Wallet() {
   const streamRef = useRef<MediaStream | null>(null);
   const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Username state
-  const [username, setUsername] = useState("");
-  const [usernameHash, setUsernameHash] = useState("");
-  const [usernameInput, setUsernameInput] = useState("");
-  const [usernameError, setUsernameError] = useState("");
-  const [settingUsername, setSettingUsername] = useState(false);
-  const isUsernameLocked = !!username;
-
-  // Load stored username on mount & register in registry
-  useEffect(() => {
-    const stored = localStorage.getItem(USERNAME_STORAGE_KEY);
-    const storedHash = localStorage.getItem(USERNAME_HASH_STORAGE_KEY);
-    if (stored && storedHash) {
-      setUsername(stored);
-      setUsernameHash(storedHash);
-      // Ensure registered in registry
-      if (chain.userWalletAddress) {
-        registerUsername(stored, chain.userWalletAddress, chain.displayId || "");
-      }
-    }
-  }, [chain.userWalletAddress, chain.displayId]);
-
-  const handleSetUsername = useCallback(async () => {
-    const trimmed = usernameInput.trim();
-    if (!trimmed) { setUsernameError("Username must not be empty."); return; }
-    if (trimmed.length < 3) { setUsernameError("Minimum 3 characters."); return; }
-    if (trimmed.length > 24) { setUsernameError("Maximum 24 characters."); return; }
-    if (!/^[a-zA-Z0-9_.-]+$/.test(trimmed)) { setUsernameError("Only letters, numbers, _ . - allowed."); return; }
-
-    setSettingUsername(true);
-    setUsernameError("");
-
-    try {
-      // Check on-chain uniqueness
-      const taken = await isUsernameTakenOnChain(trimmed);
-      if (taken) {
-        setUsernameError(`@${trimmed} is already taken. Choose a different username.`);
-        setSettingUsername(false);
-        return;
-      }
-
-      // Claim on-chain (immutable, permanent)
-      const claimResult = await claimUsernameOnChain(trimmed, chain.userWalletAddress);
-      if (!claimResult.success) {
-        setUsernameError(claimResult.error || "On-chain claim failed. Try again.");
-        setSettingUsername(false);
-        return;
-      }
-
-      // Store locally after successful on-chain claim
-      const hash = await hashUsername(trimmed);
-      localStorage.setItem(USERNAME_STORAGE_KEY, trimmed);
-      localStorage.setItem(USERNAME_HASH_STORAGE_KEY, hash);
-      registerUsername(trimmed, chain.userWalletAddress, chain.displayId || "");
-      setUsername(trimmed);
-      setUsernameHash(hash);
-    } catch (err: any) {
-      setUsernameError(err.message || "Username claim failed.");
-    } finally {
-      setSettingUsername(false);
-    }
-  }, [usernameInput, chain.userWalletAddress, chain.displayId]);
 
   const balanceNum = parseFloat(balance) || 0;
 
@@ -190,7 +123,7 @@ export default function Wallet() {
   useEffect(() => {
     return () => stopCamera();
   }, [stopCamera]);
-  // Resolve username → address when sendTo changes
+  // Resolve address when sendTo changes
   useEffect(() => {
     const trimmed = sendTo.trim();
     if (!trimmed) {
@@ -201,21 +134,9 @@ export default function Wallet() {
     if (trimmed.startsWith("0x") && trimmed.length === 42) {
       setResolvedAddress(trimmed);
       setResolveError("");
-      return;
-    }
-    if (isUsernameLike(trimmed)) {
-      const clean = trimmed.replace(/^@/, "");
-      const addr = resolveUsername(clean);
-      if (addr) {
-        setResolvedAddress(addr);
-        setResolveError("");
-      } else {
-        setResolvedAddress("");
-        setResolveError(`@${clean} not found — username unknown`);
-      }
     } else {
       setResolvedAddress("");
-      setResolveError("");
+      setResolveError("Enter a valid 0x address");
     }
   }, [sendTo]);
 
@@ -382,66 +303,6 @@ export default function Wallet() {
               )}
             </div>
 
-            {/* Username Section */}
-            <div className="bank-card p-4 space-y-3">
-              <div className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground mb-2">
-                Username {isUsernameLocked && <span className="text-accent">· Permanent 🔒</span>}
-              </div>
-
-              {isUsernameLocked ? (
-                <>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg bg-secondary text-accent border border-accent/20">
-                      {username[0]?.toUpperCase()}
-                    </div>
-                    <div>
-                      <div className="font-mono text-sm font-semibold text-foreground">
-                        @{username}
-                      </div>
-                      <div className="font-mono text-[9px] text-muted-foreground">
-                        Permanent · On-chain claimed
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <div className="font-mono text-[10px] text-muted-foreground mb-1">Username Hash (SHA-256)</div>
-                    <div className="font-mono text-[10px] break-all select-all rounded-lg px-3 py-2 border border-primary/15 bg-primary/4 text-primary/70">
-                      {usernameHash}
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="font-mono text-[10px] text-muted-foreground leading-relaxed">
-                    ⚠️ Choose your username carefully — it is hashed and claimed <span className="font-bold" style={{ color: "hsl(var(--destructive))" }}>permanently on-chain</span>. Each username can only exist once. No changes possible.
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-muted-foreground">@</span>
-                      <input
-                        value={usernameInput}
-                        onChange={(e) => { setUsernameInput(e.target.value); setUsernameError(""); }}
-                        maxLength={24}
-                        placeholder="your_username"
-                        className={`w-full pl-7 pr-3 py-2.5 rounded-xl font-mono text-sm border bg-input text-foreground focus:outline-none transition-colors ${
-                          usernameError ? "border-destructive/50" : "border-border"
-                        }`}
-                      />
-                    </div>
-                    <button
-                      onClick={handleSetUsername}
-                      disabled={settingUsername || !usernameInput.trim()}
-                      className="shrink-0 font-mono text-[9px] font-semibold px-4 py-2.5 rounded-xl bg-primary text-primary-foreground transition-all active:scale-95 disabled:opacity-40"
-                    >
-                      {settingUsername ? "⟳ CLAIMING…" : "CLAIM PERMANENTLY"}
-                    </button>
-                  </div>
-                  {usernameError && (
-                    <p className="font-mono text-[10px] text-destructive">{usernameError}</p>
-                  )}
-                </>
-              )}
-            </div>
           </div>
         )}
 
@@ -572,9 +433,9 @@ export default function Wallet() {
                   <p className="font-mono text-[8px] text-muted-foreground mt-1 leading-relaxed">
                     ⚠️ Only Web4 Wallet! — OpenOS Identity wallets of real humans are supported
                   </p>
-                  {resolvedAddress && isUsernameLike(sendTo) && (
+                  {resolvedAddress && (
                     <div className="font-mono text-[9px] mt-1 flex items-center gap-1 text-accent">
-                      ✓ Resolved: <span className="select-all">{resolvedAddress.slice(0, 8)}…{resolvedAddress.slice(-6)}</span>
+                      ✓ Address valid: <span className="select-all">{resolvedAddress.slice(0, 8)}…{resolvedAddress.slice(-6)}</span>
                     </div>
                   )}
                   {resolveError && (
