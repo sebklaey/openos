@@ -169,9 +169,9 @@ export default function Enterprise() {
               <span style={{ color: "hsl(var(--bloom-pink))" }}>Verification API</span>
             </h1>
             <p className="text-lg lg:text-xl mb-8 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
-              Das weltweit erste verhaltensbasierte Identitätsprotokoll. 
-              7-Runden-Verifikation mit 100% Genauigkeit — keine Dokumente, keine Biometrie, keine persönlichen Daten.{" "}
-              <span className="font-semibold" style={{ color: "hsl(var(--bloom-cyan))" }}>20% günstiger als marktübliche Lösungen.</span>
+              The world's first behavioral identity protocol. 
+              7-round verification with 100% accuracy — no documents, no biometrics, no personal data.{" "}
+              <span className="font-semibold" style={{ color: "hsl(var(--bloom-cyan))" }}>20% cheaper than market alternatives.</span>
             </p>
             <div className="flex flex-wrap gap-4">
               <a href="#pricing" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
@@ -179,7 +179,7 @@ export default function Enterprise() {
                 color: "hsl(var(--bloom-dark))",
                 boxShadow: "0 0 30px hsl(var(--bloom-pink) / 0.3)",
               }}>
-                Pläne ansehen <ArrowRight className="w-4 h-4" />
+                View Plans <ArrowRight className="w-4 h-4" />
               </a>
               <a href="#api" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-semibold border transition-all hover:scale-105" style={{
                 borderColor: "hsl(var(--border))",
