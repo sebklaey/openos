@@ -44,7 +44,41 @@ export interface ChainIdentity {
 }
 
 const ZERO = ethers.constants.HashZero;
+const SESSION_KEY = "openos-verified-session";
 
+/** Persist verified session so navigation doesn't require re-verification */
+function saveSession(state: Partial<ChainIdentity>) {
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      phase: state.phase,
+      humanId: state.humanId,
+      identityHash: state.identityHash,
+      deviceHash: state.deviceHash,
+      displayId: state.displayId,
+      isHuman: state.isHuman,
+      txHash: state.txHash,
+      userWalletAddress: state.userWalletAddress,
+      sessionActive: state.sessionActive,
+      sessionStartTime: state.sessionStartTime,
+      timestamp: Date.now(),
+    }));
+  } catch {}
+}
+
+function loadSession(): Partial<ChainIdentity> | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    // Session valid for 4 hours
+    if (Date.now() - data.timestamp > 4 * 3600000) {
+      sessionStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    if (data.phase === "recognized" && data.isHuman) return data;
+    return null;
+  } catch { return null; }
+}
 const INITIAL: ChainIdentity = {
   phase: "initializing",
   humanId: ZERO,
