@@ -10,7 +10,7 @@ import GenesisButton from "@/components/GenesisButton";
 import SignalGrid from "@/components/SignalGrid";
 import PostCard from "@/components/PostCard";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
-import SessionMining from "@/components/SessionMining";
+
 import VerificationChallenge from "@/components/VerificationChallenge";
 import Onboarding, { useOnboarding } from "@/components/Onboarding";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -166,14 +166,8 @@ export default function Index() {
             >
               Docs
             </button>
-            {isRecognized && (
-              <button
-                onClick={() => navigate("/wallet")}
-                className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-primary/30 bg-primary/8 text-primary transition-all hover:bg-primary/15 active:scale-95"
-              >
-                Wallet
-              </button>
-            )}
+
+
             
             {isRecognized && (
               <div className="font-mono text-[10px] font-medium px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
@@ -320,24 +314,8 @@ export default function Index() {
               </div>
             </div>
 
-            {/* Session Mining */}
-            {isRecognized && (
-              <div className="mb-3">
-                <SessionMining
-                  tokens={chain.sessionTokens}
-                  isInteracting={chain.isInteracting}
-                  sessionActive={chain.sessionActive}
-                  interactionScore={chain.interactionScore}
-                  onChainBalance={chain.onChainBalance}
-                  satoshiMonth={chain.satoshiMonth}
-                  userWalletAddress={chain.userWalletAddress}
-                  isCrystallizing={chain.isCrystallizing}
-                  lastCrystallizeTx={chain.lastCrystallizeTx}
-                  onCrystallize={chain.crystallize}
-                  error={chain.error}
-                />
-              </div>
-            )}
+
+
 
             {/* On-Chain Feed */}
             {loadingFeed ? (
