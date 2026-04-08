@@ -319,18 +319,20 @@ export function useBlockchainIdentity() {
       const result = await anchorHuman(humanId, genesisHash, state.deviceHash);
 
       if (result.success) {
-        setState(s => ({
-          ...s,
-          phase: "recognized",
+        const recognized = {
+          phase: "recognized" as ChainPhase,
           humanId,
           identityHash: genesisHash,
           displayId: shortHash(humanId),
+          deviceHash: state.deviceHash,
           isHuman: true,
           txHash: result.txHash || null,
           sessionActive: true,
-          error: null,
           sessionStartTime: Date.now(),
-        }));
+          userWalletAddress: state.userWalletAddress,
+        };
+        saveSession(recognized);
+        setState(s => ({ ...s, ...recognized, error: null }));
       } else {
         setState(s => ({
           ...s, phase: "unrecognized",
