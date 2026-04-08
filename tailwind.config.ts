@@ -15,7 +15,7 @@ export default {
     extend: {
       fontFamily: {
         mono: ["JetBrains Mono", "monospace"],
-        sans: ["Space Grotesk", "sans-serif"],
+        sans: ["Inter", "Space Grotesk", "sans-serif"],
         display: ["Orbitron", "sans-serif"],
       },
       colors: {

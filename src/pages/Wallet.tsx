@@ -242,40 +242,29 @@ export default function Wallet() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border glass">
+      <header className="sticky top-0 z-50 border-b border-border/50 glass">
         <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
           <button
             onClick={() => navigate("/")}
-            className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
             ← Back
           </button>
           <div className="text-center">
-            <div className="font-mono text-[8px] tracking-[5px] text-muted-foreground">OPENOS v0.1</div>
-            <div className="font-display text-sm font-bold tracking-wider" style={{ color: "hsl(var(--bloom-pink))" }}>
+            <div className="text-[10px] font-medium text-muted-foreground">OpenOS</div>
+            <div className="text-sm font-semibold tracking-wide text-foreground">
               E-ME Wallet
             </div>
           </div>
-           <div className="flex items-center gap-2">
+           <div className="flex items-center gap-1.5">
             <ThemeToggle />
             <button
               onClick={() => navigate("/embed")}
-              className="font-mono text-[9px] font-bold px-2 py-1 rounded-lg border transition-all hover:opacity-80"
-              style={{
-                borderColor: "hsl(var(--bloom-gold) / 0.3)",
-                color: "hsl(var(--bloom-gold))",
-                background: "hsl(var(--bloom-gold) / 0.08)",
-              }}
+              className="text-[9px] font-medium px-2 py-1 rounded-xl border border-primary/30 bg-primary/8 text-primary transition-all hover:bg-primary/15 active:scale-95"
             >
-              🔌 Embed
+              Embed
             </button>
-            <div className="font-mono text-[10px] px-2 py-1 rounded-lg border"
-              style={{
-                borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                color: "hsl(var(--bloom-cyan))",
-                background: "hsl(var(--bloom-cyan) / 0.08)",
-              }}
-            >
+            <div className="font-mono text-[10px] px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
               {chain.displayId || "—"}
             </div>
           </div>
@@ -287,11 +276,11 @@ export default function Wallet() {
             <button
               key={t}
               onClick={() => setTab(t)}
-              className="flex-1 py-2 font-mono text-[9px] font-semibold tracking-wider uppercase transition-all border-b-2"
-              style={{
-                color: tab === t ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))",
-                borderBottomColor: tab === t ? "hsl(var(--bloom-cyan))" : "transparent",
-              }}
+              className={`flex-1 py-2.5 text-[10px] font-medium tracking-wide transition-all border-b-2 ${
+                tab === t
+                  ? "text-primary border-primary"
+                  : "text-muted-foreground border-transparent hover:text-foreground"
+              }`}
             >
               {t === "balance" ? "💰 Balance" : "💳 KLAEY Pay"}
             </button>
@@ -305,26 +294,17 @@ export default function Wallet() {
         {tab === "balance" && (
           <div className="space-y-4">
             {/* Main balance card */}
-            <div
-              className="rounded-2xl border p-6 text-center"
-              style={{
-                borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                background: "linear-gradient(135deg, hsl(var(--bloom-cyan) / 0.06), hsl(var(--bloom-pink) / 0.03))",
-              }}
-            >
-              <div className="font-mono text-[9px] tracking-[4px] uppercase mb-2" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
-                YOUR E-ME BALANCE
+            <div className="bank-card-elevated p-6 text-center">
+              <div className="text-[10px] font-medium tracking-wide uppercase mb-2 text-muted-foreground">
+                Your E-ME Balance
               </div>
-              <div className="font-display text-5xl font-extrabold mb-1" style={{
-                color: "hsl(var(--bloom-cyan))",
-                textShadow: "0 0 40px hsl(var(--bloom-cyan) / 0.3)",
-              }}>
+              <div className="font-display text-5xl font-bold mb-1 text-foreground">
                 {balanceNum.toFixed(4)}
               </div>
-              <div className="font-mono text-sm font-bold mb-3" style={{ color: "hsl(var(--bloom-pink))" }}>
+              <div className="text-sm font-semibold mb-3 text-primary">
                 HASH
               </div>
-              <div className="font-mono text-lg font-semibold" style={{ color: "hsl(var(--bloom-gold))" }}>
+              <div className="font-mono text-lg font-semibold text-accent">
                 ≈ ${usdValue.toFixed(2)} USD
               </div>
             </div>
@@ -332,47 +312,31 @@ export default function Wallet() {
             {/* Market info */}
             <div className="grid grid-cols-3 gap-2">
               {[
-                { label: "Price", value: `$${priceNum.toFixed(6)}`, color: "hsl(var(--bloom-cyan))" },
-                { label: "Balance", value: `${balanceNum.toFixed(2)} E-ME`, color: "hsl(var(--bloom-pink))" },
-                { label: "Status", value: registered ? "REGISTERED" : "PENDING", color: "hsl(var(--bloom-gold))" },
+                { label: "Price", value: `$${priceNum.toFixed(6)}`, cls: "text-accent" },
+                { label: "Balance", value: `${balanceNum.toFixed(2)} E-ME`, cls: "text-primary" },
+                { label: "Status", value: registered ? "REGISTERED" : "PENDING", cls: "text-foreground" },
               ].map(s => (
-                <div key={s.label} className="rounded-xl border p-3 text-center" style={{ borderColor: "hsl(var(--border))" }}>
-                  <div className="font-mono text-[9px] tracking-wider text-muted-foreground mb-1">{s.label.toUpperCase()}</div>
-                  <div className="font-mono text-sm font-bold" style={{ color: s.color }}>{s.value}</div>
+                <div key={s.label} className="bank-card p-3 text-center">
+                  <div className="text-[9px] font-medium tracking-wider text-muted-foreground mb-1">{s.label.toUpperCase()}</div>
+                  <div className={`font-mono text-sm font-semibold ${s.cls}`}>{s.value}</div>
                 </div>
               ))}
             </div>
 
             {/* Wallet details */}
-            <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "hsl(var(--border))" }}>
-              <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-2">WALLET DETAILS</div>
+            <div className="bank-card p-4 space-y-3">
+              <div className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground mb-2">Wallet Details</div>
               
               {/* Full address with copy */}
               <div>
                 <div className="font-mono text-[10px] text-muted-foreground mb-1">Address</div>
                 <div className="flex items-center gap-2">
-                  <div
-                    className="flex-1 font-mono text-[11px] break-all select-all rounded-lg px-3 py-2 border"
-                    style={{
-                      borderColor: "hsl(var(--bloom-cyan) / 0.15)",
-                      background: "hsl(var(--bloom-cyan) / 0.04)",
-                      color: "hsl(var(--bloom-cyan))",
-                    }}
-                  >
+                  <div className="flex-1 font-mono text-[11px] break-all select-all rounded-lg px-3 py-2 border border-accent/20 bg-accent/4 text-accent">
                     {chain.userWalletAddress || "—"}
                   </div>
                   <button
-                    onClick={() => {
-                      if (chain.userWalletAddress) {
-                        navigator.clipboard.writeText(chain.userWalletAddress);
-                      }
-                    }}
-                    className="shrink-0 font-mono text-[9px] font-bold px-3 py-2 rounded-lg border transition-all active:scale-95"
-                    style={{
-                      borderColor: "hsl(var(--bloom-cyan) / 0.3)",
-                      background: "hsl(var(--bloom-cyan) / 0.1)",
-                      color: "hsl(var(--bloom-cyan))",
-                    }}
+                    onClick={() => { if (chain.userWalletAddress) navigator.clipboard.writeText(chain.userWalletAddress); }}
+                    className="shrink-0 font-mono text-[9px] font-medium px-3 py-2 rounded-lg border border-accent/30 bg-accent/8 text-accent transition-all active:scale-95"
                   >
                     COPY
                   </button>
@@ -383,24 +347,12 @@ export default function Wallet() {
               <div>
                 <div className="font-mono text-[10px] text-muted-foreground mb-1">Contract</div>
                 <div className="flex items-center gap-2">
-                  <div
-                    className="flex-1 font-mono text-[11px] break-all select-all rounded-lg px-3 py-2 border"
-                    style={{
-                      borderColor: "hsl(var(--bloom-pink) / 0.15)",
-                      background: "hsl(var(--bloom-pink) / 0.04)",
-                      color: "hsl(var(--bloom-pink) / 0.8)",
-                    }}
-                  >
+                  <div className="flex-1 font-mono text-[11px] break-all select-all rounded-lg px-3 py-2 border border-primary/20 bg-primary/4 text-primary/80">
                     {MINING_CONTRACT_ADDRESS}
                   </div>
                   <button
                     onClick={() => navigator.clipboard.writeText(MINING_CONTRACT_ADDRESS)}
-                    className="shrink-0 font-mono text-[9px] font-bold px-3 py-2 rounded-lg border transition-all active:scale-95"
-                    style={{
-                      borderColor: "hsl(var(--bloom-pink) / 0.3)",
-                      background: "hsl(var(--bloom-pink) / 0.1)",
-                      color: "hsl(var(--bloom-pink))",
-                    }}
+                    className="shrink-0 font-mono text-[9px] font-medium px-3 py-2 rounded-lg border border-primary/30 bg-primary/8 text-primary transition-all active:scale-95"
                   >
                     COPY
                   </button>
@@ -414,7 +366,7 @@ export default function Wallet() {
               ].map(r => (
                 <div key={r.label} className="flex justify-between">
                   <span className="font-mono text-[10px] text-muted-foreground">{r.label}</span>
-                  <span className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan) / 0.8)" }}>{r.value}</span>
+                  <span className="font-mono text-[10px] text-accent">{r.value}</span>
                 </div>
               ))}
 
@@ -423,11 +375,7 @@ export default function Wallet() {
                   href={`https://basescan.org/address/${chain.userWalletAddress}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block text-center font-mono text-[10px] mt-2 py-1.5 rounded-lg border transition-colors hover:text-foreground"
-                  style={{
-                    borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                    color: "hsl(var(--bloom-cyan) / 0.7)",
-                  }}
+                  className="block text-center font-mono text-[10px] mt-2 py-1.5 rounded-lg border border-accent/20 text-accent/70 transition-colors hover:text-foreground"
                 >
                   View on BaseScan ↗
                 </a>
@@ -435,23 +383,19 @@ export default function Wallet() {
             </div>
 
             {/* Username Section */}
-            <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: "hsl(var(--bloom-pink) / 0.2)" }}>
-              <div className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground mb-2">
-                USERNAME {isUsernameLocked && <span style={{ color: "hsl(var(--bloom-cyan))" }}>· PERMANENT 🔒</span>}
+            <div className="bank-card p-4 space-y-3">
+              <div className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground mb-2">
+                Username {isUsernameLocked && <span className="text-accent">· Permanent 🔒</span>}
               </div>
 
               {isUsernameLocked ? (
                 <>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg" style={{
-                      background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.15), hsl(var(--bloom-cyan) / 0.15))",
-                      color: "hsl(var(--bloom-cyan))",
-                      border: "1.5px solid hsl(var(--bloom-cyan) / 0.3)",
-                    }}>
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-lg bg-secondary text-accent border border-accent/20">
                       {username[0]?.toUpperCase()}
                     </div>
                     <div>
-                      <div className="font-mono text-sm font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                      <div className="font-mono text-sm font-semibold text-foreground">
                         @{username}
                       </div>
                       <div className="font-mono text-[9px] text-muted-foreground">
@@ -461,11 +405,7 @@ export default function Wallet() {
                   </div>
                   <div>
                     <div className="font-mono text-[10px] text-muted-foreground mb-1">Username Hash (SHA-256)</div>
-                    <div className="font-mono text-[10px] break-all select-all rounded-lg px-3 py-2 border" style={{
-                      borderColor: "hsl(var(--bloom-pink) / 0.15)",
-                      background: "hsl(var(--bloom-pink) / 0.04)",
-                      color: "hsl(var(--bloom-pink) / 0.7)",
-                    }}>
+                    <div className="font-mono text-[10px] break-all select-all rounded-lg px-3 py-2 border border-primary/15 bg-primary/4 text-primary/70">
                       {usernameHash}
                     </div>
                   </div>
@@ -483,28 +423,21 @@ export default function Wallet() {
                         onChange={(e) => { setUsernameInput(e.target.value); setUsernameError(""); }}
                         maxLength={24}
                         placeholder="your_username"
-                        className="w-full pl-7 pr-3 py-2.5 rounded-xl font-mono text-sm border focus:outline-none transition-colors"
-                        style={{
-                          background: "hsl(var(--input))",
-                          borderColor: usernameError ? "hsl(var(--destructive) / 0.5)" : "hsl(var(--border))",
-                          color: "hsl(var(--foreground))",
-                        }}
+                        className={`w-full pl-7 pr-3 py-2.5 rounded-xl font-mono text-sm border bg-input text-foreground focus:outline-none transition-colors ${
+                          usernameError ? "border-destructive/50" : "border-border"
+                        }`}
                       />
                     </div>
                     <button
                       onClick={handleSetUsername}
                       disabled={settingUsername || !usernameInput.trim()}
-                      className="shrink-0 font-mono text-[9px] font-bold px-4 py-2.5 rounded-xl transition-all active:scale-95 disabled:opacity-40"
-                      style={{
-                        background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))",
-                        color: "hsl(var(--bloom-dark))",
-                      }}
+                      className="shrink-0 font-mono text-[9px] font-semibold px-4 py-2.5 rounded-xl bg-primary text-primary-foreground transition-all active:scale-95 disabled:opacity-40"
                     >
                       {settingUsername ? "⟳ CLAIMING…" : "CLAIM PERMANENTLY"}
                     </button>
                   </div>
                   {usernameError && (
-                    <p className="font-mono text-[10px]" style={{ color: "hsl(var(--destructive))" }}>{usernameError}</p>
+                    <p className="font-mono text-[10px] text-destructive">{usernameError}</p>
                   )}
                 </>
               )}
@@ -525,12 +458,11 @@ export default function Wallet() {
                     if (m !== "scan") stopCamera();
                     if (m === "scan") startCamera();
                   }}
-                  className="flex-1 py-2 font-mono text-[9px] font-bold tracking-wider rounded-lg border transition-all"
-                  style={{
-                    borderColor: payMode === m ? "hsl(var(--bloom-pink))" : "hsl(var(--border))",
-                    background: payMode === m ? "hsl(var(--bloom-pink) / 0.1)" : "transparent",
-                    color: payMode === m ? "hsl(var(--bloom-pink))" : "hsl(var(--muted-foreground))",
-                  }}
+                  className={`flex-1 py-2 text-[10px] font-medium tracking-wide rounded-xl border transition-all ${
+                    payMode === m
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                  }`}
                 >
                   {m === "show" ? "📲 My QR" : m === "scan" ? "📷 Scan" : "💸 Send"}
                 </button>
@@ -539,67 +471,46 @@ export default function Wallet() {
 
             {/* SHOW MY QR */}
             {payMode === "show" && (
-              <div
-                className="rounded-2xl border p-6 text-center space-y-4"
-                style={{
-                  borderColor: "hsl(var(--bloom-pink) / 0.2)",
-                  background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.04), transparent)",
-                }}
-              >
-                <div className="font-mono text-[9px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
-                  SHOW THIS QR TO RECEIVE
+              <div className="bank-card-elevated p-6 text-center space-y-4">
+                <div className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground">
+                  Show this QR to receive
                 </div>
 
                 {chain.userWalletAddress && (
                   <div className="flex justify-center">
-                    <div className="bg-white p-4 rounded-2xl shadow-lg">
+                    <div className="bg-white p-4 rounded-2xl shadow-md">
                       <QRCodeSVG
                         value={`ethereum:${chain.userWalletAddress}`}
                         size={200}
                         level="H"
                         bgColor="#ffffff"
-                        fgColor="#0b0d11"
+                        fgColor="#1a1c2a"
                       />
                     </div>
                   </div>
                 )}
 
-                <div className="font-mono text-[10px] break-all select-all rounded-lg px-3 py-2 border" style={{
-                  borderColor: "hsl(var(--bloom-cyan) / 0.15)",
-                  background: "hsl(var(--bloom-cyan) / 0.04)",
-                  color: "hsl(var(--bloom-cyan))",
-                }}>
+                <div className="font-mono text-[10px] break-all select-all rounded-lg px-3 py-2 border border-accent/15 bg-accent/4 text-accent">
                   {chain.userWalletAddress || "—"}
                 </div>
 
                 <button
                   onClick={() => chain.userWalletAddress && navigator.clipboard.writeText(chain.userWalletAddress)}
-                  className="font-mono text-[9px] font-bold px-4 py-2 rounded-lg border transition-all active:scale-95"
-                  style={{
-                    borderColor: "hsl(var(--bloom-cyan) / 0.3)",
-                    background: "hsl(var(--bloom-cyan) / 0.1)",
-                    color: "hsl(var(--bloom-cyan))",
-                  }}
+                  className="font-mono text-[9px] font-medium px-4 py-2 rounded-xl border border-accent/30 bg-accent/8 text-accent transition-all active:scale-95"
                 >
-                  📋 COPY ADDRESS
+                  📋 Copy Address
                 </button>
               </div>
             )}
 
             {/* SCAN QR */}
             {payMode === "scan" && (
-              <div
-                className="rounded-2xl border p-5 space-y-4"
-                style={{
-                  borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                  background: "linear-gradient(135deg, hsl(var(--bloom-cyan) / 0.04), transparent)",
-                }}
-              >
-                <div className="font-mono text-[9px] tracking-[3px] uppercase text-center" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
-                  📷 SCAN QR CODE
+              <div className="bank-card p-5 space-y-4">
+                <div className="text-[10px] font-medium tracking-wide uppercase text-center text-muted-foreground">
+                  📷 Scan QR Code
                 </div>
 
-                <div className="relative rounded-xl overflow-hidden border" style={{ borderColor: "hsl(var(--bloom-cyan) / 0.3)" }}>
+                <div className="relative rounded-xl overflow-hidden border border-accent/30">
                   <video
                     ref={videoRef}
                     autoPlay
@@ -607,26 +518,18 @@ export default function Wallet() {
                     muted
                     className="w-full aspect-square object-cover bg-black"
                   />
-                  {/* Scan overlay */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="w-48 h-48 border-2 rounded-2xl" style={{
-                      borderColor: "hsl(var(--bloom-cyan) / 0.6)",
-                      boxShadow: "0 0 20px hsl(var(--bloom-cyan) / 0.2)",
-                    }} />
+                    <div className="w-48 h-48 border-2 border-accent/50 rounded-2xl" />
                   </div>
                   <canvas ref={canvasRef} className="hidden" />
                 </div>
 
                 {scannedAddress && (
                   <div className="space-y-2">
-                    <div className="font-mono text-[9px] tracking-wider uppercase" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
-                      ✓ ADDRESS DETECTED
+                    <div className="font-mono text-[9px] tracking-wider uppercase text-accent">
+                      ✓ Address Detected
                     </div>
-                    <div className="font-mono text-[10px] break-all rounded-lg px-3 py-2 border" style={{
-                      borderColor: "hsl(var(--bloom-cyan) / 0.3)",
-                      background: "hsl(var(--bloom-cyan) / 0.08)",
-                      color: "hsl(var(--bloom-cyan))",
-                    }}>
+                    <div className="font-mono text-[10px] break-all rounded-lg px-3 py-2 border border-accent/20 bg-accent/4 text-accent">
                       {scannedAddress}
                     </div>
                     <button
@@ -635,18 +538,14 @@ export default function Wallet() {
                         setPayMode("confirm");
                         stopCamera();
                       }}
-                      className="w-full font-mono text-xs font-bold tracking-wider py-3 rounded-lg transition-all"
-                      style={{
-                        background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                        color: "hsl(var(--bloom-dark))",
-                      }}
+                      className="w-full text-xs font-semibold tracking-wide py-3 rounded-xl bg-primary text-primary-foreground transition-all active:scale-95"
                     >
-                      💸 SEND TO THIS ADDRESS
+                      💸 Send to this address
                     </button>
                   </div>
                 )}
 
-                <p className="font-mono text-[9px] text-muted-foreground text-center leading-relaxed">
+                <p className="text-[9px] text-muted-foreground text-center leading-relaxed">
                   Point the camera at the recipient's QR code
                 </p>
               </div>
@@ -654,41 +553,36 @@ export default function Wallet() {
 
             {/* CONFIRM & SEND */}
             {payMode === "confirm" && (
-              <div
-                className="rounded-2xl border p-5 space-y-4"
-                style={{
-                  borderColor: "hsl(var(--bloom-pink) / 0.2)",
-                  background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.04), transparent)",
-                }}
-              >
-                <div className="font-mono text-[9px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
-                  💸 CONFIRM PAYMENT
+              <div className="bank-card p-5 space-y-4">
+                <div className="text-[10px] font-medium tracking-wide uppercase text-primary">
+                  💸 Confirm Payment
                 </div>
 
                 <div>
-                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Recipient (Address or @username)</label>
+                  <label className="text-[10px] text-muted-foreground mb-1 block">Recipient (Address or @username)</label>
                   <input
                     type="text"
                     value={sendTo}
                     onChange={e => setSendTo(e.target.value)}
                     placeholder="0x… or @username"
-                    className="w-full bg-background border rounded-lg px-3 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                    style={{ borderColor: resolveError ? "hsl(var(--destructive) / 0.5)" : resolvedAddress && sendTo.includes("@") ? "hsl(var(--bloom-cyan) / 0.5)" : "hsl(var(--border))" }}
+                    className={`w-full bg-input border rounded-xl px-3 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary ${
+                      resolveError ? "border-destructive/50" : resolvedAddress && sendTo.includes("@") ? "border-accent/50" : "border-border"
+                    }`}
                   />
                   {resolvedAddress && isUsernameLike(sendTo) && (
-                    <div className="font-mono text-[9px] mt-1 flex items-center gap-1" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                    <div className="font-mono text-[9px] mt-1 flex items-center gap-1 text-accent">
                       ✓ Resolved: <span className="select-all">{resolvedAddress.slice(0, 8)}…{resolvedAddress.slice(-6)}</span>
                     </div>
                   )}
                   {resolveError && (
-                    <div className="font-mono text-[9px] mt-1" style={{ color: "hsl(var(--destructive))" }}>
+                    <div className="font-mono text-[9px] mt-1 text-destructive">
                       ✗ {resolveError}
                     </div>
                   )}
                 </div>
 
                 <div>
-                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Amount</label>
+                  <label className="text-[10px] text-muted-foreground mb-1 block">Amount</label>
                   <div className="relative">
                     <input
                       type="number"
@@ -696,16 +590,11 @@ export default function Wallet() {
                       onChange={e => setSendAmount(e.target.value)}
                       placeholder="0.00"
                       step="0.001"
-                      className="w-full bg-background border rounded-lg px-3 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 pr-20"
-                      style={{ borderColor: "hsl(var(--border))" }}
+                      className="w-full bg-input border border-border rounded-xl px-3 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 pr-20"
                     />
                     <button
                       onClick={() => setSendAmount(balance)}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[9px] font-bold px-2 py-0.5 rounded"
-                      style={{
-                        background: "hsl(var(--bloom-pink) / 0.15)",
-                        color: "hsl(var(--bloom-pink))",
-                      }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[9px] font-medium px-2 py-0.5 rounded-md bg-primary/15 text-primary"
                     >
                       MAX
                     </button>
@@ -718,27 +607,21 @@ export default function Wallet() {
                 <button
                   onClick={handleSend}
                   disabled={sending || !resolvedAddress || !sendAmount || !!resolveError}
-                  className="w-full font-mono text-xs font-bold tracking-wider py-3 rounded-lg transition-all"
-                  style={{
-                    background: resolvedAddress && sendAmount && !sending
-                      ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))"
-                      : "hsl(var(--muted))",
-                    color: resolvedAddress && sendAmount ? "hsl(var(--bloom-dark))" : "hsl(var(--muted-foreground))",
-                    opacity: resolvedAddress && sendAmount && !sending ? 1 : 0.5,
-                  }}
+                  className={`w-full text-xs font-semibold tracking-wide py-3 rounded-xl transition-all ${
+                    resolvedAddress && sendAmount && !sending
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-muted-foreground opacity-50"
+                  }`}
                 >
-                  {sending ? "⟳ SENDING…" : "💸 SEND NOW"}
+                  {sending ? "⟳ Sending…" : "💸 Send Now"}
                 </button>
 
                 {sendResult && (
-                  <div
-                    className="rounded-lg p-3 font-mono text-[10px]"
-                    style={{
-                      background: sendResult.success ? "hsl(var(--bloom-cyan) / 0.08)" : "hsl(var(--destructive) / 0.08)",
-                      border: `1px solid ${sendResult.success ? "hsl(var(--bloom-cyan) / 0.2)" : "hsl(var(--destructive) / 0.2)"}`,
-                      color: sendResult.success ? "hsl(var(--bloom-cyan))" : "hsl(var(--destructive))",
-                    }}
-                  >
+                  <div className={`rounded-xl p-3 font-mono text-[10px] border ${
+                    sendResult.success
+                      ? "bg-accent/8 border-accent/20 text-accent"
+                      : "bg-destructive/8 border-destructive/20 text-destructive"
+                  }`}>
                     {sendResult.success ? (
                       <>
                         ✓ Successfully sent!{" "}

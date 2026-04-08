@@ -6,12 +6,7 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      className="font-mono text-[10px] font-semibold px-2 py-1 rounded-xl border transition-all hover:opacity-80"
-      style={{
-        background: "hsl(var(--muted) / 0.5)",
-        borderColor: "hsl(var(--border))",
-        color: "hsl(var(--foreground))",
-      }}
+      className="font-mono text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
       title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
     >
       {theme === "dark" ? "☀️" : "🌙"}
