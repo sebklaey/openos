@@ -258,36 +258,26 @@ export async function systemTransfer(
   amount: ethers.BigNumberish
 ): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
-    const amountStr = ethers.utils.formatEther(amount);
-    const amountNum = parseFloat(amountStr);
-
-    const localTxHash = ethers.utils.keccak256(
-      ethers.utils.solidityPack(
-        ["address", "address", "uint256", "uint256"],
-        [from, to, amount, Date.now()]
-      )
-    );
-
-    // Deduct from sender, add to receiver (local)
-    addLocalBalance(from, -amountNum);
-    addLocalBalance(to, amountNum);
-
-    saveLocalTx({
-      id: localTxHash,
-      type: "transfer",
-      from,
-      to,
-      amount: amountStr,
-      timestamp: Date.now(),
+    // Send real on-chain transfer via system wallet
+    const contract = getWriteContract();
+    const tx = await contract.systemTransfer(from, to, amount, {
+      gasLimit: 150000,
     });
+    const receipt = await tx.wait();
 
-    await recordTransaction(localTxHash, "transfer", from, to, `amount=${amountStr}`);
+    const amountStr = ethers.utils.formatEther(amount);
+    await recordTransaction(receipt.transactionHash, "transfer", from, to, `amount=${amountStr}`);
 
-    console.log(`[Mining] Transfer stored locally: ${localTxHash.slice(0, 18)}…`);
-    return { success: true, txHash: localTxHash };
+    console.log(`[Mining] Transfer on-chain: ${receipt.transactionHash}`);
+    return { success: true, txHash: receipt.transactionHash };
   } catch (err: any) {
     console.error("[Mining] Transfer failed:", err);
-    return { success: false, error: err.message || "Transfer failed" };
+
+    if (err.code === "INSUFFICIENT_FUNDS" || err.message?.includes("insufficient funds")) {
+      return { success: false, error: "SYSTEM_WALLET_NEEDS_GAS" };
+    }
+
+    return { success: false, error: err.reason || err.message || "Transfer failed" };
   }
 }
 
