@@ -458,12 +458,11 @@ export default function Wallet() {
                     if (m !== "scan") stopCamera();
                     if (m === "scan") startCamera();
                   }}
-                  className="flex-1 py-2 font-mono text-[9px] font-bold tracking-wider rounded-lg border transition-all"
-                  style={{
-                    borderColor: payMode === m ? "hsl(var(--bloom-pink))" : "hsl(var(--border))",
-                    background: payMode === m ? "hsl(var(--bloom-pink) / 0.1)" : "transparent",
-                    color: payMode === m ? "hsl(var(--bloom-pink))" : "hsl(var(--muted-foreground))",
-                  }}
+                  className={`flex-1 py-2 text-[10px] font-medium tracking-wide rounded-xl border transition-all ${
+                    payMode === m
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                  }`}
                 >
                   {m === "show" ? "📲 My QR" : m === "scan" ? "📷 Scan" : "💸 Send"}
                 </button>
@@ -472,49 +471,34 @@ export default function Wallet() {
 
             {/* SHOW MY QR */}
             {payMode === "show" && (
-              <div
-                className="rounded-2xl border p-6 text-center space-y-4"
-                style={{
-                  borderColor: "hsl(var(--bloom-pink) / 0.2)",
-                  background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.04), transparent)",
-                }}
-              >
-                <div className="font-mono text-[9px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>
-                  SHOW THIS QR TO RECEIVE
+              <div className="bank-card-elevated p-6 text-center space-y-4">
+                <div className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground">
+                  Show this QR to receive
                 </div>
 
                 {chain.userWalletAddress && (
                   <div className="flex justify-center">
-                    <div className="bg-white p-4 rounded-2xl shadow-lg">
+                    <div className="bg-white p-4 rounded-2xl shadow-md">
                       <QRCodeSVG
                         value={`ethereum:${chain.userWalletAddress}`}
                         size={200}
                         level="H"
                         bgColor="#ffffff"
-                        fgColor="#0b0d11"
+                        fgColor="#1a1c2a"
                       />
                     </div>
                   </div>
                 )}
 
-                <div className="font-mono text-[10px] break-all select-all rounded-lg px-3 py-2 border" style={{
-                  borderColor: "hsl(var(--bloom-cyan) / 0.15)",
-                  background: "hsl(var(--bloom-cyan) / 0.04)",
-                  color: "hsl(var(--bloom-cyan))",
-                }}>
+                <div className="font-mono text-[10px] break-all select-all rounded-lg px-3 py-2 border border-accent/15 bg-accent/4 text-accent">
                   {chain.userWalletAddress || "—"}
                 </div>
 
                 <button
                   onClick={() => chain.userWalletAddress && navigator.clipboard.writeText(chain.userWalletAddress)}
-                  className="font-mono text-[9px] font-bold px-4 py-2 rounded-lg border transition-all active:scale-95"
-                  style={{
-                    borderColor: "hsl(var(--bloom-cyan) / 0.3)",
-                    background: "hsl(var(--bloom-cyan) / 0.1)",
-                    color: "hsl(var(--bloom-cyan))",
-                  }}
+                  className="font-mono text-[9px] font-medium px-4 py-2 rounded-xl border border-accent/30 bg-accent/8 text-accent transition-all active:scale-95"
                 >
-                  📋 COPY ADDRESS
+                  📋 Copy Address
                 </button>
               </div>
             )}
