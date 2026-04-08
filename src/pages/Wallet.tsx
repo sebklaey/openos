@@ -242,40 +242,29 @@ export default function Wallet() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border glass">
+      <header className="sticky top-0 z-50 border-b border-border/50 glass">
         <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
           <button
             onClick={() => navigate("/")}
-            className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
             ← Back
           </button>
           <div className="text-center">
-            <div className="font-mono text-[8px] tracking-[5px] text-muted-foreground">OPENOS v0.1</div>
-            <div className="font-display text-sm font-bold tracking-wider" style={{ color: "hsl(var(--bloom-pink))" }}>
+            <div className="text-[10px] font-medium text-muted-foreground">OpenOS</div>
+            <div className="text-sm font-semibold tracking-wide text-foreground">
               E-ME Wallet
             </div>
           </div>
-           <div className="flex items-center gap-2">
+           <div className="flex items-center gap-1.5">
             <ThemeToggle />
             <button
               onClick={() => navigate("/embed")}
-              className="font-mono text-[9px] font-bold px-2 py-1 rounded-lg border transition-all hover:opacity-80"
-              style={{
-                borderColor: "hsl(var(--bloom-gold) / 0.3)",
-                color: "hsl(var(--bloom-gold))",
-                background: "hsl(var(--bloom-gold) / 0.08)",
-              }}
+              className="text-[9px] font-medium px-2 py-1 rounded-xl border border-primary/30 bg-primary/8 text-primary transition-all hover:bg-primary/15 active:scale-95"
             >
-              🔌 Embed
+              Embed
             </button>
-            <div className="font-mono text-[10px] px-2 py-1 rounded-lg border"
-              style={{
-                borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                color: "hsl(var(--bloom-cyan))",
-                background: "hsl(var(--bloom-cyan) / 0.08)",
-              }}
-            >
+            <div className="font-mono text-[10px] px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
               {chain.displayId || "—"}
             </div>
           </div>
@@ -287,11 +276,11 @@ export default function Wallet() {
             <button
               key={t}
               onClick={() => setTab(t)}
-              className="flex-1 py-2 font-mono text-[9px] font-semibold tracking-wider uppercase transition-all border-b-2"
-              style={{
-                color: tab === t ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))",
-                borderBottomColor: tab === t ? "hsl(var(--bloom-cyan))" : "transparent",
-              }}
+              className={`flex-1 py-2.5 text-[10px] font-medium tracking-wide transition-all border-b-2 ${
+                tab === t
+                  ? "text-primary border-primary"
+                  : "text-muted-foreground border-transparent hover:text-foreground"
+              }`}
             >
               {t === "balance" ? "💰 Balance" : "💳 KLAEY Pay"}
             </button>
@@ -305,26 +294,17 @@ export default function Wallet() {
         {tab === "balance" && (
           <div className="space-y-4">
             {/* Main balance card */}
-            <div
-              className="rounded-2xl border p-6 text-center"
-              style={{
-                borderColor: "hsl(var(--bloom-cyan) / 0.2)",
-                background: "linear-gradient(135deg, hsl(var(--bloom-cyan) / 0.06), hsl(var(--bloom-pink) / 0.03))",
-              }}
-            >
-              <div className="font-mono text-[9px] tracking-[4px] uppercase mb-2" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
-                YOUR E-ME BALANCE
+            <div className="bank-card-elevated p-6 text-center">
+              <div className="text-[10px] font-medium tracking-wide uppercase mb-2 text-muted-foreground">
+                Your E-ME Balance
               </div>
-              <div className="font-display text-5xl font-extrabold mb-1" style={{
-                color: "hsl(var(--bloom-cyan))",
-                textShadow: "0 0 40px hsl(var(--bloom-cyan) / 0.3)",
-              }}>
+              <div className="font-display text-5xl font-bold mb-1 text-foreground">
                 {balanceNum.toFixed(4)}
               </div>
-              <div className="font-mono text-sm font-bold mb-3" style={{ color: "hsl(var(--bloom-pink))" }}>
+              <div className="text-sm font-semibold mb-3 text-primary">
                 HASH
               </div>
-              <div className="font-mono text-lg font-semibold" style={{ color: "hsl(var(--bloom-gold))" }}>
+              <div className="font-mono text-lg font-semibold text-accent">
                 ≈ ${usdValue.toFixed(2)} USD
               </div>
             </div>
@@ -332,13 +312,13 @@ export default function Wallet() {
             {/* Market info */}
             <div className="grid grid-cols-3 gap-2">
               {[
-                { label: "Price", value: `$${priceNum.toFixed(6)}`, color: "hsl(var(--bloom-cyan))" },
-                { label: "Balance", value: `${balanceNum.toFixed(2)} E-ME`, color: "hsl(var(--bloom-pink))" },
-                { label: "Status", value: registered ? "REGISTERED" : "PENDING", color: "hsl(var(--bloom-gold))" },
+                { label: "Price", value: `$${priceNum.toFixed(6)}`, cls: "text-accent" },
+                { label: "Balance", value: `${balanceNum.toFixed(2)} E-ME`, cls: "text-primary" },
+                { label: "Status", value: registered ? "REGISTERED" : "PENDING", cls: "text-foreground" },
               ].map(s => (
-                <div key={s.label} className="rounded-xl border p-3 text-center" style={{ borderColor: "hsl(var(--border))" }}>
-                  <div className="font-mono text-[9px] tracking-wider text-muted-foreground mb-1">{s.label.toUpperCase()}</div>
-                  <div className="font-mono text-sm font-bold" style={{ color: s.color }}>{s.value}</div>
+                <div key={s.label} className="bank-card p-3 text-center">
+                  <div className="text-[9px] font-medium tracking-wider text-muted-foreground mb-1">{s.label.toUpperCase()}</div>
+                  <div className={`font-mono text-sm font-semibold ${s.cls}`}>{s.value}</div>
                 </div>
               ))}
             </div>

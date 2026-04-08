@@ -705,29 +705,34 @@ export default function Index() {
 
 /** Chain status badge component */
 function ChainStatusBadge({ phase }: { phase: string }) {
-  const colors: Record<string, { bg: string; border: string; text: string; label: string }> = {
-    initializing: { bg: "hsl(var(--muted))", border: "hsl(var(--border))", text: "hsl(var(--muted-foreground))", label: "INIT" },
-    scanning: { bg: "hsl(var(--bloom-cyan) / 0.08)", border: "hsl(var(--bloom-cyan) / 0.2)", text: "hsl(var(--bloom-cyan))", label: "SCANNING" },
-    unrecognized: { bg: "hsl(var(--bloom-pink) / 0.08)", border: "hsl(var(--bloom-pink) / 0.2)", text: "hsl(var(--bloom-pink))", label: "NEW DEVICE" },
-    "verification-required": { bg: "hsl(var(--bloom-pink) / 0.1)", border: "hsl(var(--bloom-pink) / 0.3)", text: "hsl(var(--bloom-pink))", label: "VERIFY ◉" },
-    "genesis-pending": { bg: "hsl(var(--bloom-pink) / 0.1)", border: "hsl(var(--bloom-pink) / 0.3)", text: "hsl(var(--bloom-pink))", label: "GENESIS…" },
-    "genesis-verified": { bg: "hsl(var(--bloom-cyan) / 0.1)", border: "hsl(var(--bloom-cyan) / 0.3)", text: "hsl(var(--bloom-cyan))", label: "VERIFIED ✦" },
-    anchoring: { bg: "hsl(var(--bloom-cyan) / 0.1)", border: "hsl(var(--bloom-cyan) / 0.3)", text: "hsl(var(--bloom-cyan))", label: "ANCHORING…" },
-    recognized: { bg: "hsl(var(--bloom-cyan) / 0.08)", border: "hsl(var(--bloom-cyan) / 0.2)", text: "hsl(var(--bloom-cyan))", label: "✦ HUMAN" },
-    error: { bg: "hsl(var(--destructive) / 0.08)", border: "hsl(var(--destructive) / 0.2)", text: "hsl(var(--destructive))", label: "ERROR" },
+  const colors: Record<string, { label: string; variant: string }> = {
+    initializing: { label: "INIT", variant: "muted" },
+    scanning: { label: "SCANNING", variant: "accent" },
+    unrecognized: { label: "NEW DEVICE", variant: "primary" },
+    "verification-required": { label: "VERIFY", variant: "primary" },
+    "genesis-pending": { label: "GENESIS…", variant: "primary" },
+    "genesis-verified": { label: "VERIFIED ✦", variant: "accent" },
+    anchoring: { label: "ANCHORING…", variant: "accent" },
+    recognized: { label: "✦ HUMAN", variant: "accent" },
+    error: { label: "ERROR", variant: "destructive" },
   };
 
   const c = colors[phase] || colors.initializing;
+  const isActive = phase === "recognized" || phase === "scanning";
 
   return (
-    <div
-      className="font-mono text-[10px] font-semibold tracking-wider px-3 py-1.5 rounded-full border flex items-center gap-1.5"
-      style={{ background: c.bg, borderColor: c.border, color: c.text }}
-    >
-      <span className="h-1.5 w-1.5 rounded-full" style={{
-        backgroundColor: c.text,
-        animation: phase === "recognized" ? "pulse 2s ease-in-out infinite" : phase === "scanning" ? "pulse 1s ease infinite" : "none",
-      }} />
+    <div className={`text-[10px] font-medium tracking-wide px-2.5 py-1 rounded-full border flex items-center gap-1.5 ${
+      c.variant === "accent" ? "border-accent/30 bg-accent/8 text-accent" :
+      c.variant === "primary" ? "border-primary/30 bg-primary/8 text-primary" :
+      c.variant === "destructive" ? "border-destructive/30 bg-destructive/8 text-destructive" :
+      "border-border bg-secondary text-muted-foreground"
+    }`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${
+        c.variant === "accent" ? "bg-accent" :
+        c.variant === "primary" ? "bg-primary" :
+        c.variant === "destructive" ? "bg-destructive" :
+        "bg-muted-foreground"
+      } ${isActive ? "animate-pulse" : ""}`} />
       {c.label}
     </div>
   );
