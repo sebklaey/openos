@@ -254,7 +254,7 @@ export default function Enterprise() {
                     background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
                     color: "hsl(var(--bloom-dark))",
                   }}>
-                    Beliebtester Plan
+                    Most Popular
                   </div>
                 )}
                 <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>{plan.name}</h3>
@@ -276,13 +276,13 @@ export default function Enterprise() {
                     {plan.hashMonthly ? `$${plan.price.toFixed(3)}` : "Custom"}
                   </span>
                   {plan.hashMonthly && (
-                    <span className="font-mono text-xs text-muted-foreground">/ Verifikation</span>
+                    <span className="font-mono text-xs text-muted-foreground">/ verification</span>
                   )}
                 </div>
                 <div className="font-mono text-[11px] mb-6" style={{ color: "hsl(var(--bloom-cyan))" }}>
                   {plan.hashMonthly
-                    ? <>{plan.verifications} Verifikationen/Mo · <span className="font-bold">{plan.hashMonthly.toLocaleString()} HASH/Mo</span></>
-                    : <>Unbegrenzte Verifikationen · individuelles Angebot</>
+                    ? <>{plan.verifications} verifications/mo · <span className="font-bold">{plan.hashMonthly.toLocaleString()} HASH/mo</span></>
+                    : <>Unlimited verifications · custom quote</>
                   }
                 </div>
 
@@ -302,7 +302,7 @@ export default function Enterprise() {
                   color: plan.highlight ? "hsl(var(--bloom-dark))" : "hsl(var(--foreground))",
                   boxShadow: plan.highlight ? "0 0 20px hsl(var(--bloom-pink) / 0.2)" : "none",
                 }}>
-                  {plan.hashMonthly ? "API Key anfordern" : "Vertrieb kontaktieren"}
+                  {plan.hashMonthly ? "Request API Key" : "Contact Sales"}
                 </button>
               </div>
             ))}
@@ -326,7 +326,7 @@ export default function Enterprise() {
               <Copy className="w-3.5 h-3.5 text-muted-foreground" />
             </button>
             {copied && (
-              <p className="font-mono text-[10px] mt-2" style={{ color: "hsl(var(--bloom-cyan))" }}>✓ Adresse kopiert</p>
+              <p className="font-mono text-[10px] mt-2" style={{ color: "hsl(var(--bloom-cyan))" }}>✓ Address copied</p>
             )}
           </div>
         </div>
@@ -339,7 +339,7 @@ export default function Enterprise() {
             Simple Integration
           </h2>
           <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-            Ein API Call — 7 Runden Verifikation. Ergebnisse in unter 200ms.
+            One API call — 7 rounds of verification. Results in under 200ms.
           </p>
         </div>
         <div className="max-w-3xl mx-auto rounded-2xl border overflow-hidden" style={{
@@ -364,8 +364,8 @@ export default function Enterprise() {
         <div className="mt-10 grid md:grid-cols-3 gap-5 max-w-3xl mx-auto">
           {[
             { icon: Zap, title: "SDK Support", desc: "JavaScript, Python, Go, Rust, Java" },
-            { icon: Shield, title: "On-Chain Proof", desc: "Jede Verifikation wird auf Base Chain verankert" },
-            { icon: Globe, title: "Global CDN", desc: "Edge-Nodes in 40+ Regionen weltweit" },
+            { icon: Shield, title: "On-Chain Proof", desc: "Every verification is anchored on Base Chain" },
+            { icon: Globe, title: "Global CDN", desc: "Edge nodes in 40+ regions worldwide" },
           ].map((item) => (
             <div key={item.title} className="text-center p-5 rounded-xl border" style={{
               background: "hsl(var(--card))",
