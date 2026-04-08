@@ -123,6 +123,7 @@ export default function Index() {
 
   const isRecognized = chain.phase === "recognized";
   const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
+  const isVerificationRequired = chain.phase === "verification-required";
 
   return (
     <div className="min-h-screen bg-background">
@@ -427,8 +428,17 @@ export default function Index() {
               ))}
             </div>
 
-            {/* Genesis Button OR Recognition Badge */}
-            {chain.phase === "unrecognized" || isGenesisPending ? (
+            {/* Returning user: must re-verify identity */}
+            {isVerificationRequired ? (
+              <div className="my-4">
+                <VerificationChallenge
+                  ednaInstance={ednaInstance}
+                  onVerified={() => chain.confirmVerification()}
+                  isRegisteredDevice={true}
+                  displayId={chain.displayId}
+                />
+              </div>
+            ) : chain.phase === "unrecognized" || isGenesisPending ? (
               <div className="my-4">
                 {!verificationPassed && !isGenesisPending && (
                   <VerificationChallenge
