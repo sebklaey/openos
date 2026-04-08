@@ -8,6 +8,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import { getOnChainBalance, getCurrentPrice, MINING_CONTRACT_ADDRESS, getMiningIdentityData } from "@/lib/mining-contract";
 import { transferTokens, getUsdEstimate } from "@/lib/wallet-actions";
+import { subscribeHashLedgerUpdates } from "@/lib/hash-ledger-sync";
 
 import { QRCodeSVG } from "qrcode.react";
 
@@ -45,28 +46,41 @@ export default function Wallet() {
 
   const balanceNum = parseFloat(balance) || 0;
 
+  const refreshWalletData = useCallback(async () => {
+    if (!chain.userWalletAddress) return;
+
+    const [bal, identity, est] = await Promise.all([
+      getOnChainBalance(chain.userWalletAddress),
+      getMiningIdentityData(chain.userWalletAddress),
+      getUsdEstimate(1),
+    ]);
+    setBalance(bal);
+    setRegistered(identity?.registered || false);
+    setPriceUsd(est.pricePerToken);
+
+    const balNum = parseFloat(bal) || 0;
+    setUsdValue(est.pricePerToken * balNum);
+  }, [chain.userWalletAddress]);
+
   // Fetch data
   useEffect(() => {
     if (!chain.userWalletAddress) return;
 
-    const fetchAll = async () => {
-      const [bal, identity, est] = await Promise.all([
-        getOnChainBalance(chain.userWalletAddress),
-        getMiningIdentityData(chain.userWalletAddress),
-        getUsdEstimate(1),
-      ]);
-      setBalance(bal);
-      setRegistered(identity?.registered || false);
-      setPriceUsd(est.pricePerToken);
+    void refreshWalletData();
+    const interval = setInterval(() => {
+      void refreshWalletData();
+    }, 15000);
+    const unsubscribe = subscribeHashLedgerUpdates(({ addresses }) => {
+      const walletAddress = chain.userWalletAddress.toLowerCase();
+      if (addresses.length > 0 && !addresses.includes(walletAddress)) return;
+      void refreshWalletData();
+    });
 
-      const balNum = parseFloat(bal) || 0;
-      setUsdValue(est.pricePerToken * balNum);
+    return () => {
+      clearInterval(interval);
+      unsubscribe();
     };
-
-    fetchAll();
-    const interval = setInterval(fetchAll, 15000);
-    return () => clearInterval(interval);
-  }, [chain.userWalletAddress]);
+  }, [chain.userWalletAddress, refreshWalletData]);
 
 
 
@@ -150,13 +164,12 @@ export default function Wallet() {
     setSending(false);
 
     if (result.success) {
-      const newBal = await getOnChainBalance(chain.userWalletAddress);
-      setBalance(newBal);
+      await refreshWalletData();
       setSendTo("");
       setSendAmount("");
       setResolvedAddress("");
     }
-  }, [chain.userWalletAddress, resolvedAddress, sendAmount, sending]);
+  }, [chain.userWalletAddress, refreshWalletData, resolvedAddress, sendAmount, sending]);
 
   const priceNum = priceUsd;
 

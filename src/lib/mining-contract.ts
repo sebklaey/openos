@@ -10,6 +10,7 @@
 import { ethers } from "ethers";
 import { storeHash } from "./gasless-text";
 import { sha512 } from "./cnsa-crypto";
+import { notifyHashLedgerSync } from "./hash-ledger-sync";
 
 export const MINING_CONTRACT_ADDRESS = "0x71C41756bAAc794529E3f2590C5E15D7D7E2AEeE";
 
@@ -192,6 +193,11 @@ export async function crystallizeSession(
     };
     ledger.push(entry);
     saveLedger(ledger);
+    notifyHashLedgerSync({
+      addresses: [userAddress],
+      txHash: signatureHash,
+      reason: "mint",
+    });
 
     // Also store in gasless hash chain for integrity
     const sha512Hash = await sha512(`mint|${userAddress}|${reward}|${signatureHash}`);
@@ -244,6 +250,11 @@ export async function systemTransfer(
       signatureHash,
     });
     saveLedger(ledger);
+    notifyHashLedgerSync({
+      addresses: [from, to],
+      txHash: signatureHash,
+      reason: "transfer",
+    });
 
     // Store in gasless hash chain
     const sha512Hash = await sha512(`transfer|${from}|${to}|${amountStr}|${signatureHash}`);
