@@ -23,6 +23,7 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Enterprise />} />
+          <Route path="/identity" element={<Index />} />
           <Route path="/feed" element={<Index />} />
           <Route path="/embed" element={<Embed />} />
           <Route path="/chain" element={<HashChainExplorer />} />
