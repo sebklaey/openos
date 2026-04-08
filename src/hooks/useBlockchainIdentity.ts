@@ -114,15 +114,39 @@ export function useBlockchainIdentity() {
     
     (async () => {
       try {
+        // Check for existing verified session first
+        const saved = loadSession();
+        
         const deviceHash = await getStableHardwareDNA();
         if (cancelled) return;
 
-        // Derive user wallet from hardware DNA
         const { address: userWalletAddress } = deriveUserWallet(deviceHash);
         
+        // If we have a valid saved session for this device, restore it immediately
+        if (saved && saved.deviceHash === deviceHash && saved.phase === "recognized") {
+          const [balance, month] = await Promise.all([
+            getOnChainBalance(userWalletAddress),
+            getSatoshiMonth(),
+          ]);
+          if (cancelled) return;
+
+          setState(s => ({
+            ...s,
+            ...saved,
+            phase: "recognized" as ChainPhase,
+            deviceHash,
+            userWalletAddress,
+            isHuman: true,
+            sessionActive: true,
+            onChainBalance: balance,
+            satoshiMonth: month?.name || "",
+            satoshiMonthIndex: month?.index || 0,
+          }));
+          return;
+        }
+
         setState(s => ({ ...s, phase: "scanning", deviceHash, userWalletAddress }));
 
-        // Parallel: query blockchain identity + on-chain balance + satoshi month
         const [result, balance, month] = await Promise.all([
           recognizeDevice(deviceHash),
           getOnChainBalance(userWalletAddress),
@@ -131,7 +155,6 @@ export function useBlockchainIdentity() {
         if (cancelled) return;
 
         if (result.recognized) {
-          // Device is registered on-chain — require 7-round verification before granting access
           setState(s => ({
             ...s,
             phase: "verification-required",
