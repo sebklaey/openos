@@ -178,10 +178,10 @@ const result = await response.json();
 // }`;
 
 const stats = [
-  { value: "99.97%", label: "Verification Accuracy" },
-  { value: "<200ms", label: "Average Response Time" },
-  { value: "50M+", label: "Verifications / Month" },
-  { value: "142", label: "Enterprise Clients" },
+  { value: "7", label: "Verification Rounds" },
+  { value: "<500ms", label: "Average Response Time" },
+  { value: "E-DNA", label: "Behavioral Biometrics" },
+  { value: "Base L2", label: "On-Chain Anchoring" },
 ];
 
 const useCases = [
