@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useFarcaster } from "@/hooks/useFarcaster";
 import { useEdna } from "@/hooks/useEdna";
@@ -8,15 +8,12 @@ import ChladniVisualizer from "@/components/ChladniVisualizer";
 import HeartBloom from "@/components/HeartBloom";
 import GenesisButton from "@/components/GenesisButton";
 import SignalGrid from "@/components/SignalGrid";
-import PostCard from "@/components/PostCard";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
-
 import VerificationChallenge from "@/components/VerificationChallenge";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
-import { publishPost, fetchPosts, addOptimisticPost, type OnChainPost, SOCIAL_CONTRACT } from "@/lib/social-contract";
 
 export default function Index() {
   const {
@@ -28,120 +25,22 @@ export default function Index() {
   const navigate = useNavigate();
   const { isReady: farcasterReady } = useFarcaster();
   const { log } = useActivityLogger(chain.userWalletAddress);
-  
   const confidence = proof?.confidence ?? 0;
   const [verificationPassed, setVerificationPassed] = useState(false);
   const [linkMode, setLinkMode] = useState(false);
   const [linkHumanId, setLinkHumanId] = useState("");
   const [linkVerified, setLinkVerified] = useState(false);
-  const [tab, setTab] = useState<"feed" | "identity">("feed");
-  const [compose, setCompose] = useState("");
-  const [posts, setPosts] = useState<OnChainPost[]>([]);
-  const [isPosting, setIsPosting] = useState(false);
-  const [loadingFeed, setLoadingFeed] = useState(true);
-  const [postError, setPostError] = useState<string | null>(null);
-
-  // ── Merge chain posts with local optimistic posts ──
-  const mergePosts = useCallback((chainPosts: OnChainPost[]) => {
-    setPosts(prev => {
-      // Keep optimistic posts (blockNumber === 0) that aren't yet on-chain
-      const chainIds = new Set(chainPosts.map(p => p.id));
-      const pendingOptimistic = prev.filter(p => p.blockNumber === 0 && !chainIds.has(p.id));
-      const merged = [...pendingOptimistic, ...chainPosts];
-      merged.sort((a, b) => b.timestamp - a.timestamp);
-      return merged;
-    });
-  }, []);
-
-  // ── Load posts from chain ──
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const onChainPosts = await fetchPosts();
-        if (!cancelled) {
-          mergePosts(onChainPosts);
-          setLoadingFeed(false);
-        }
-      } catch {
-        if (!cancelled) setLoadingFeed(false);
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
-  // ── Real-time polling every 5s ──
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      try {
-        const onChainPosts = await fetchPosts();
-        mergePosts(onChainPosts);
-      } catch {}
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [mergePosts]);
-
-  // ── Publish post on-chain ──
-  const handlePost = useCallback(async () => {
-    if (!compose.trim() || !isRecognized || isPosting) return;
-    setIsPosting(true);
-    setPostError(null);
-
-    try {
-      const result = await publishPost(
-        chain.displayId,
-        chain.userWalletAddress,
-        compose.trim(),
-        confidence
-      );
-
-      if (result.success) {
-        log("post_create", { txHash: result.txHash, contentLength: compose.trim().length });
-        // Optimistic: show post instantly in feed
-        const optimisticPost: OnChainPost = {
-          id: result.txHash || `pending-${Date.now()}`,
-          author: chain.displayId,
-          authorAddress: chain.userWalletAddress,
-          handle: `@${chain.displayId.slice(2, 8).toLowerCase()}`,
-          content: compose.trim(),
-          timestamp: Math.floor(Date.now() / 1000),
-          humanScore: confidence,
-          txHash: result.txHash || "",
-          blockNumber: 0,
-          contentHash: "",
-        };
-        addOptimisticPost(optimisticPost);
-        setPosts(prev => [optimisticPost, ...prev]);
-        setCompose("");
-        // Also refresh from chain after propagation
-        setTimeout(async () => {
-          const updated = await fetchPosts();
-          mergePosts(updated);
-        }, 3000);
-      } else {
-        setPostError(result.error || "Post failed");
-      }
-    } catch (err: any) {
-      setPostError(err.message || "Post failed");
-    } finally {
-      setIsPosting(false);
-    }
-  }, [compose, chain.phase, isPosting, chain.displayId, chain.userWalletAddress, confidence]);
 
   const isRecognized = chain.phase === "recognized";
   const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
   const isVerificationRequired = chain.phase === "verification-required";
 
-  
-
-  // Store displayId for PostCard matching
   useEffect(() => {
     if (chain.displayId) localStorage.setItem("openos-display-id", chain.displayId);
   }, [chain.displayId]);
 
   return (
     <div className="min-h-screen bg-background">
-      
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border/50 glass">
         <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
@@ -165,9 +64,6 @@ export default function Index() {
             >
               Docs
             </button>
-
-
-            
             {isRecognized && (
               <div className="font-mono text-[10px] font-medium px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
                 {chain.displayId}
@@ -175,23 +71,6 @@ export default function Index() {
             )}
             <ChainStatusBadge phase={chain.phase} />
           </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="mx-auto max-w-xl flex">
-          {(["feed", "identity"] as const).map(t => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`flex-1 py-2.5 text-xs font-medium tracking-wide transition-all border-b-2 ${
-                tab === t
-                  ? "text-primary border-primary"
-                  : "text-muted-foreground border-transparent hover:text-foreground"
-              }`}
-            >
-              {t === "feed" ? "Feed" : "E-Identity"}
-            </button>
-          ))}
         </div>
       </header>
 
@@ -252,330 +131,226 @@ export default function Index() {
           </div>
         )}
 
-        {/* FEED TAB */}
-        {tab === "feed" && (
-          <div>
-            {phase !== "crystallized" && (
-              <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
-            )}
+        {/* E-Identity */}
+        <div className="pt-3 space-y-4">
+          <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
 
-            {/* Compose */}
-            <div className="bank-card p-4 mb-3">
-              <textarea
-                value={compose}
-                onChange={e => setCompose(e.target.value)}
-                placeholder={isRecognized ? "Post anonymously on-chain…" : "Interact naturally — your behavioral DNA is forming…"}
-                rows={3}
-                className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none leading-relaxed"
-              />
-              {postError && (
-                <div className="text-xs font-mono mb-2 text-destructive">
-                  ⚠ {postError}
+          {/* Top row: HeartBloom + Status side by side */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Heart-Bloom Visualizer */}
+            <div className="bank-card p-3 flex flex-col items-center justify-center">
+              <div className="relative">
+                <div className="rounded-xl overflow-hidden border border-border/50">
+                  <HeartBloom
+                    isRecognized={isRecognized}
+                    isInteracting={chain.isInteracting}
+                    identityHash={chain.identityHash}
+                    size={200}
+                  />
                 </div>
-              )}
-              <div className="flex items-center justify-between mt-2">
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  {compose.length}/280 · On-chain via {SOCIAL_CONTRACT.slice(0, 8)}…
-                </span>
-                <button
-                  onClick={handlePost}
-                  disabled={!isRecognized || isPosting || !compose.trim() || compose.length > 280}
-                  className={`text-xs font-semibold rounded-xl px-5 py-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-                    isRecognized && compose.trim()
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {isPosting ? "Posting…" : "Post"}
-                </button>
-              </div>
-            </div>
-
-            {/* Mini Chladni + Chain status */}
-            <div className="flex items-center gap-3 bank-card p-3 mb-3">
-              <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={56} />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-primary">E-DNA Pattern</span>
-                  <span className="font-mono text-[10px] font-medium text-accent">
-                    {chain.phase === "recognized" ? "ON-CHAIN ✦" : chain.phase.toUpperCase()}
-                  </span>
-                </div>
-                {proof?.hash && (
-                  <div className="font-mono text-[11px] tracking-wider mt-0.5 text-primary/70">
-                    {proof.hash}
+                {isRecognized && (
+                  <div className="absolute bottom-2 left-0 right-0 text-center">
+                    <span className="glass px-2.5 py-0.5 rounded-lg font-mono text-[10px] tracking-widest text-accent">
+                      {chain.displayId}
+                    </span>
                   </div>
                 )}
-                <div className="font-mono text-[10px] text-muted-foreground mt-0.5">
-                  {isRecognized ? `✦ Human ${chain.displayId} — I know you`
-                    : "Pattern evolving — interact naturally"}
-                </div>
               </div>
             </div>
 
-
-
-
-            {/* On-Chain Feed */}
-            {loadingFeed ? (
-              <div className="text-center py-12">
-                <div className="font-mono text-xs text-muted-foreground animate-pulse">
-                  Loading on-chain feed from Base…
+            {/* Right side: Status + Chladni */}
+            <div className="flex flex-col gap-3">
+              {isVerificationRequired ? (
+                <div className="bank-card p-3">
+                  <VerificationChallenge
+                    ednaInstance={ednaInstance}
+                    onVerified={() => chain.confirmVerification()}
+                    isRegisteredDevice={true}
+                    displayId={chain.displayId}
+                  />
                 </div>
-              </div>
-            ) : posts.length === 0 ? (
-              <div className="text-center py-12 border border-dashed border-border rounded-xl">
-                <div className="text-2xl mb-2">✦</div>
-                <div className="font-mono text-xs text-muted-foreground">
-                  No posts yet. Be the first human to post on-chain.
-                </div>
-                <div className="font-mono text-[9px] text-muted-foreground mt-1">
-                  Contract: {SOCIAL_CONTRACT}
-                </div>
-              </div>
-            ) : (
-              posts.map(post => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  getClassColor={getClassColor}
-                  userAddress={chain.userWalletAddress || undefined}
-                  onReplyPosted={(reply) => setPosts(prev => [reply, ...prev])}
-                />
-              ))
-            )}
+              ) : chain.phase === "unrecognized" || isGenesisPending ? (
+                <div className="bank-card p-3">
+                  {!linkMode && !verificationPassed && !isGenesisPending && (
+                    <>
+                      <VerificationChallenge
+                        ednaInstance={ednaInstance}
+                        onVerified={() => setVerificationPassed(true)}
+                      />
+                      <div className="mt-2 text-center">
+                        <button
+                          onClick={() => setLinkMode(true)}
+                          className="text-[10px] underline text-accent/70 transition-colors hover:text-accent"
+                        >
+                          Bereits eine Identität? Neues Gerät verknüpfen →
+                        </button>
+                      </div>
+                    </>
+                  )}
 
-            <div className="text-center py-8 text-muted-foreground font-mono text-[11px] leading-loose border-t border-border mt-3">
-              <p>Every post is stored permanently on Base blockchain.</p>
-              <p>No servers. No databases. Pure on-chain text storage.</p>
-              <p>Contract: {SOCIAL_CONTRACT.slice(0, 10)}…{SOCIAL_CONTRACT.slice(-6)}</p>
-            </div>
-          </div>
-        )}
-
-        {/* IDENTITY TAB */}
-        {tab === "identity" && (
-          <div className="pt-3 space-y-4">
-            <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
-
-            {/* ── Top row: HeartBloom + Status side by side ── */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Heart-Bloom Visualizer */}
-              <div className="bank-card p-3 flex flex-col items-center justify-center">
-                <div className="relative">
-                  <div className="rounded-xl overflow-hidden border border-border/50">
-                    <HeartBloom
-                      isRecognized={isRecognized}
-                      isInteracting={chain.isInteracting}
-                      identityHash={chain.identityHash}
-                      size={200}
-                    />
-                  </div>
-                  {isRecognized && (
-                    <div className="absolute bottom-2 left-0 right-0 text-center">
-                      <span className="glass px-2.5 py-0.5 rounded-lg font-mono text-[10px] tracking-widest text-accent">
-                        {chain.displayId}
-                      </span>
+                  {linkMode && !linkVerified && (
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <div className="h-2 w-2 rounded-full bg-accent" />
+                        <span className="text-[10px] font-semibold tracking-wide uppercase text-accent">
+                          Gerät verknüpfen
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        Gib deine Human-ID von deinem anderen Gerät ein (z.B. <span className="text-accent">0xABCD1234</span>).
+                      </p>
+                      <input
+                        type="text"
+                        value={linkHumanId}
+                        onChange={e => setLinkHumanId(e.target.value)}
+                        placeholder="0x… (Human-ID eingeben)"
+                        className="w-full bg-input border border-border rounded-xl text-sm font-mono px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:outline-none"
+                      />
+                      {chain.error && (
+                        <div className="text-[10px] text-destructive">⚠ {chain.error}</div>
+                      )}
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => { setLinkMode(false); setLinkHumanId(""); }}
+                          className="flex-1 py-2 rounded-xl text-xs border border-border text-muted-foreground transition-all"
+                        >
+                          ← Zurück
+                        </button>
+                        <button
+                          onClick={() => { if (linkHumanId.trim()) setLinkVerified(true); }}
+                          disabled={!linkHumanId.trim()}
+                          className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all disabled:opacity-40 ${
+                            linkHumanId.trim() ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          Weiter → Verifikation
+                        </button>
+                      </div>
                     </div>
                   )}
-                </div>
-              </div>
 
-              {/* Right side: Status + Chladni */}
-              <div className="flex flex-col gap-3">
-                {/* Identity status badge */}
-                {isVerificationRequired ? (
-                  <div className="bank-card p-3">
-                    <VerificationChallenge
-                      ednaInstance={ednaInstance}
-                      onVerified={() => chain.confirmVerification()}
-                      isRegisteredDevice={true}
-                      displayId={chain.displayId}
-                    />
-                  </div>
-                ) : chain.phase === "unrecognized" || isGenesisPending ? (
-                  <div className="bank-card p-3">
-                    {!linkMode && !verificationPassed && !isGenesisPending && (
-                      <>
-                        <VerificationChallenge
-                          ednaInstance={ednaInstance}
-                          onVerified={() => setVerificationPassed(true)}
-                        />
-                        <div className="mt-2 text-center">
-                          <button
-                            onClick={() => setLinkMode(true)}
-                            className="text-[10px] underline text-accent/70 transition-colors hover:text-accent"
-                          >
-                            Bereits eine Identität? Neues Gerät verknüpfen →
-                          </button>
-                        </div>
-                      </>
-                    )}
-
-                    {linkMode && !linkVerified && (
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 w-2 rounded-full bg-accent" />
-                          <span className="text-[10px] font-semibold tracking-wide uppercase text-accent">
-                            Gerät verknüpfen
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-muted-foreground leading-relaxed">
-                          Gib deine Human-ID von deinem anderen Gerät ein (z.B. <span className="text-accent">0xABCD1234</span>).
-                        </p>
-                        <input
-                          type="text"
-                          value={linkHumanId}
-                          onChange={e => setLinkHumanId(e.target.value)}
-                          placeholder="0x… (Human-ID eingeben)"
-                          className="w-full bg-input border border-border rounded-xl text-sm font-mono px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:outline-none"
-                        />
-                        {chain.error && (
-                          <div className="text-[10px] text-destructive">⚠ {chain.error}</div>
-                        )}
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => { setLinkMode(false); setLinkHumanId(""); }}
-                            className="flex-1 py-2 rounded-xl text-xs border border-border text-muted-foreground transition-all"
-                          >
-                            ← Zurück
-                          </button>
-                          <button
-                            onClick={() => { if (linkHumanId.trim()) setLinkVerified(true); }}
-                            disabled={!linkHumanId.trim()}
-                            className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all disabled:opacity-40 ${
-                              linkHumanId.trim() ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"
-                            }`}
-                          >
-                            Weiter → Verifikation
-                          </button>
-                        </div>
+                  {linkMode && linkVerified && (
+                    <div>
+                      <div className="text-[10px] text-center mb-2 text-accent">
+                        Verknüpfe mit Identität: <span className="font-bold">{linkHumanId.trim().slice(0, 10)}…</span>
                       </div>
-                    )}
-
-                    {linkMode && linkVerified && (
-                      <div>
-                        <div className="text-[10px] text-center mb-2 text-accent">
-                          Verknüpfe mit Identität: <span className="font-bold">{linkHumanId.trim().slice(0, 10)}…</span>
-                        </div>
-                        <VerificationChallenge
-                          ednaInstance={ednaInstance}
-                          onVerified={async () => {
-                            let fullHumanId = linkHumanId.trim();
-                            await chain.linkNewDevice(fullHumanId);
-                            setLinkMode(false);
-                            setLinkHumanId("");
-                            setLinkVerified(false);
-                          }}
-                        />
-                      </div>
-                    )}
-
-                    {(verificationPassed || isGenesisPending) && (
-                      <GenesisButton
-                        onGenesis={chain.startGenesis}
-                        phase={chain.phase}
-                        error={chain.error}
+                      <VerificationChallenge
+                        ednaInstance={ednaInstance}
+                        onVerified={async () => {
+                          let fullHumanId = linkHumanId.trim();
+                          await chain.linkNewDevice(fullHumanId);
+                          setLinkMode(false);
+                          setLinkHumanId("");
+                          setLinkVerified(false);
+                        }}
                       />
-                    )}
-                  </div>
-                ) : isRecognized ? (
-                  <div className="bank-card p-4 flex flex-col items-center gap-1 text-center">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xl">✦</span>
-                      <span className="font-display text-sm font-bold tracking-wider text-accent">
-                        IDENTIFIED AS HUMAN
-                      </span>
                     </div>
-                    <span className="text-xs font-medium text-accent">
-                      I know you.
-                    </span>
-                    <span className="font-mono text-[10px] text-muted-foreground mt-1">
-                      {chain.displayId} · Base Chain
-                    </span>
-                  </div>
-                ) : (
-                  <div className="bank-card p-4 text-xs text-muted-foreground text-center">
-                    {chain.phase === "initializing" ? "Extracting Hardware DNA…" : 
-                     chain.phase === "scanning" ? "Querying Blockchain…" :
-                     chain.phase === "error" ? `Error: ${chain.error}` : 
-                     "Processing…"}
-                  </div>
-                )}
+                  )}
 
-                {/* Chladni Pattern */}
-                <div className="bank-card p-3 flex flex-col items-center">
-                  <div className="rounded-xl overflow-hidden border border-border/30">
-                    <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={140} />
+                  {(verificationPassed || isGenesisPending) && (
+                    <GenesisButton
+                      onGenesis={chain.startGenesis}
+                      phase={chain.phase}
+                      error={chain.error}
+                    />
+                  )}
+                </div>
+              ) : isRecognized ? (
+                <div className="bank-card p-4 flex flex-col items-center gap-1 text-center">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl">✦</span>
+                    <span className="font-display text-sm font-bold tracking-wider text-accent">
+                      IDENTIFIED AS HUMAN
+                    </span>
                   </div>
-                  <span className="mt-1.5 text-[9px] font-medium tracking-wider uppercase text-primary/60">
-                    Behavioral DNA
+                  <span className="text-xs font-medium text-accent">
+                    I know you.
+                  </span>
+                  <span className="font-mono text-[10px] text-muted-foreground mt-1">
+                    {chain.displayId} · Base Chain
                   </span>
                 </div>
-              </div>
-            </div>
-
-            {/* ── Stats row ── */}
-            <div className="grid grid-cols-4 gap-2">
-              {[
-                { label: "Events", value: proof?.events ?? 0, cls: "text-muted-foreground" },
-                { label: "Signals", value: proof?.signalCount ?? 0, cls: "text-primary" },
-                { label: "Stability", value: `${Math.min(stableCount, STABILITY_SNAPSHOTS)}/${STABILITY_SNAPSHOTS}`, cls: stableCount >= STABILITY_SNAPSHOTS ? "text-accent" : "text-primary/70" },
-                { label: "Time", value: `${Math.floor(proof?.elapsed ?? 0)}s`, cls: "text-muted-foreground" },
-              ].map((s, i) => (
-                <div key={i} className="bank-card p-3 text-center">
-                  <div className={`font-mono text-lg font-semibold ${s.cls}`}>{s.value}</div>
-                  <div className="text-[9px] font-medium tracking-wider uppercase text-muted-foreground mt-0.5">{s.label}</div>
+              ) : (
+                <div className="bank-card p-4 text-xs text-muted-foreground text-center">
+                  {chain.phase === "initializing" ? "Extracting Hardware DNA…" : 
+                   chain.phase === "scanning" ? "Querying Blockchain…" :
+                   chain.phase === "error" ? `Error: ${chain.error}` : 
+                   "Processing…"}
                 </div>
-              ))}
-            </div>
+              )}
 
-            {/* ── Signal Analysis ── */}
-            <div className="bank-card p-4">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[11px] font-medium tracking-wide uppercase text-primary/70">
-                  Live Signal Analysis
+              {/* Chladni Pattern */}
+              <div className="bank-card p-3 flex flex-col items-center">
+                <div className="rounded-xl overflow-hidden border border-border/30">
+                  <ChladniVisualizer modes={modes} field={field} confidence={confidence} size={140} />
+                </div>
+                <span className="mt-1.5 text-[9px] font-medium tracking-wider uppercase text-primary/60">
+                  Behavioral DNA
                 </span>
-                <span className="text-[9px] text-muted-foreground">● CORE · ○ device</span>
-              </div>
-              <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
-            </div>
-
-            {/* ── Contract info + Input row ── */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bank-card p-3">
-                <div className="text-[9px] font-medium tracking-wide uppercase text-muted-foreground mb-2">Infrastructure</div>
-                <div className="font-mono text-[9px] text-muted-foreground space-y-1.5">
-                  <div className="flex justify-between">
-                    <span>Registry</span>
-                    <span className="text-accent/60">{getRegistryAddress().slice(0, 10)}…{getRegistryAddress().slice(-6)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Network</span>
-                    <span className="text-accent/60">Base Mainnet</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Device Hash</span>
-                    <span className="text-primary/60">{chain.deviceHash ? chain.deviceHash.slice(0, 10) + "…" : "—"}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>E-DNA ID</span>
-                    <span className="text-accent/60">{chain.displayId || "—"}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bank-card p-3 flex flex-col justify-center">
-                <div className="text-[9px] font-medium tracking-wide uppercase text-muted-foreground mb-2">Pattern Input</div>
-                <input
-                  type="text"
-                  placeholder="Type to shape your pattern…"
-                  className="w-full bg-input border border-border rounded-xl text-sm px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/30"
-                />
               </div>
             </div>
           </div>
-        )}
+
+          {/* Stats row */}
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              { label: "Events", value: proof?.events ?? 0, cls: "text-muted-foreground" },
+              { label: "Signals", value: proof?.signalCount ?? 0, cls: "text-primary" },
+              { label: "Stability", value: `${Math.min(stableCount, STABILITY_SNAPSHOTS)}/${STABILITY_SNAPSHOTS}`, cls: stableCount >= STABILITY_SNAPSHOTS ? "text-accent" : "text-primary/70" },
+              { label: "Time", value: `${Math.floor(proof?.elapsed ?? 0)}s`, cls: "text-muted-foreground" },
+            ].map((s, i) => (
+              <div key={i} className="bank-card p-3 text-center">
+                <div className={`font-mono text-lg font-semibold ${s.cls}`}>{s.value}</div>
+                <div className="text-[9px] font-medium tracking-wider uppercase text-muted-foreground mt-0.5">{s.label}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Signal Analysis */}
+          <div className="bank-card p-4">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] font-medium tracking-wide uppercase text-primary/70">
+                Live Signal Analysis
+              </span>
+              <span className="text-[9px] text-muted-foreground">● CORE · ○ device</span>
+            </div>
+            <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
+          </div>
+
+          {/* Contract info + Input row */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bank-card p-3">
+              <div className="text-[9px] font-medium tracking-wide uppercase text-muted-foreground mb-2">Infrastructure</div>
+              <div className="font-mono text-[9px] text-muted-foreground space-y-1.5">
+                <div className="flex justify-between">
+                  <span>Registry</span>
+                  <span className="text-accent/60">{getRegistryAddress().slice(0, 10)}…{getRegistryAddress().slice(-6)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Network</span>
+                  <span className="text-accent/60">Base Mainnet</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Device Hash</span>
+                  <span className="text-primary/60">{chain.deviceHash ? chain.deviceHash.slice(0, 10) + "…" : "—"}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>E-DNA ID</span>
+                  <span className="text-accent/60">{chain.displayId || "—"}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bank-card p-3 flex flex-col justify-center">
+              <div className="text-[9px] font-medium tracking-wide uppercase text-muted-foreground mb-2">Pattern Input</div>
+              <input
+                type="text"
+                placeholder="Type to shape your pattern…"
+                className="w-full bg-input border border-border rounded-xl text-sm px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/30"
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
       <AppFooter />
