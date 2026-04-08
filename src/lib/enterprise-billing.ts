@@ -296,7 +296,7 @@ export async function activateSubscription(
   }
 
   const now = Date.now();
-  const periodEnd = now + 30 * 24 * 60 * 60 * 1000;
+  const periodEnd = now + 30 * 24 * 60 * 60 * 1000; // Exactly 30 days
 
   const apiKey = await generateSignedApiKey(paymentTxHash, walletAddress, tier);
 
@@ -319,6 +319,20 @@ export async function activateSubscription(
   const fullSub: Subscription = { ...sub, integrityHash };
 
   localStorage.setItem(STORAGE_KEYS.subscription, JSON.stringify(fullSub));
+
+  // Anchor activation + expiry on-chain via HASH Chain
+  try {
+    await recordTransaction(
+      paymentTxHash,
+      "anchor",
+      walletAddress,
+      ENTERPRISE_PAYMENT_ADDRESS,
+      `enterprise-activate|tier=${tier}|expires=${new Date(periodEnd).toISOString()}|apiKeyHash=${apiKey.slice(0, 12)}…|amount=${PLANS[tier].hashMonthly}HASH`
+    );
+    console.log("[Enterprise] Subscription anchored on-chain:", paymentTxHash);
+  } catch (err) {
+    console.warn("[Enterprise] On-chain anchor failed (subscription still active):", err);
+  }
 
   // Create first invoice
   const plan = PLANS[tier];
