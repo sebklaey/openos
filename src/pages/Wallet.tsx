@@ -649,15 +649,25 @@ export default function Wallet() {
                 </div>
 
                 <div>
-                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Recipient</label>
+                  <label className="font-mono text-[10px] text-muted-foreground mb-1 block">Recipient (Address or @username)</label>
                   <input
                     type="text"
                     value={sendTo}
                     onChange={e => setSendTo(e.target.value)}
-                    placeholder="0x…"
+                    placeholder="0x… or @username"
                     className="w-full bg-background border rounded-lg px-3 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                    style={{ borderColor: "hsl(var(--border))" }}
+                    style={{ borderColor: resolveError ? "hsl(var(--destructive) / 0.5)" : resolvedAddress && sendTo.includes("@") ? "hsl(var(--bloom-cyan) / 0.5)" : "hsl(var(--border))" }}
                   />
+                  {resolvedAddress && isUsernameLike(sendTo) && (
+                    <div className="font-mono text-[9px] mt-1 flex items-center gap-1" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                      ✓ Resolved: <span className="select-all">{resolvedAddress.slice(0, 8)}…{resolvedAddress.slice(-6)}</span>
+                    </div>
+                  )}
+                  {resolveError && (
+                    <div className="font-mono text-[9px] mt-1" style={{ color: "hsl(var(--destructive))" }}>
+                      ✗ {resolveError}
+                    </div>
+                  )}
                 </div>
 
                 <div>
