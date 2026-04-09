@@ -1,4 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { isGenesisAllowed, getDeviceGenesisLock } from "@/lib/hardware-dna";
+import { shortHash } from "@/lib/blockchain";
 
 interface Props {
   onGenesis: () => void;
@@ -11,9 +13,11 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
   const [progress, setProgress] = useState(0);
   const holdTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   const startTime = useRef(0);
+  const genesisAllowed = isGenesisAllowed();
+  const genesisLock = getDeviceGenesisLock();
 
   const startHold = useCallback(() => {
-    if (phase === "genesis-pending" || phase === "anchoring") return;
+    if (phase === "genesis-pending" || phase === "anchoring" || !genesisAllowed) return;
     setHolding(true);
     startTime.current = Date.now();
     
@@ -43,15 +47,18 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
   }, []);
 
   const isPending = phase === "genesis-pending" || phase === "genesis-verified" || phase === "anchoring";
-  const statusText = phase === "genesis-pending" 
-    ? "Scanning Life..." 
-    : phase === "genesis-verified" 
-      ? "Human Verified ✦" 
-      : phase === "anchoring" 
-        ? "Anchoring on Chain..."
-        : holding 
-          ? "Hold... Detecting Humanity"
-          : "Touch to Prove Humanity";
+  const isLocked = !genesisAllowed;
+  const statusText = isLocked
+    ? `Gerät gesperrt · ${shortHash(genesisLock?.humanId || "")}`
+    : phase === "genesis-pending" 
+      ? "Scanning Life..." 
+      : phase === "genesis-verified" 
+        ? "Human Verified ✦" 
+        : phase === "anchoring" 
+          ? "Anchoring on Chain..."
+          : holding 
+            ? "Hold... Detecting Humanity"
+            : "Touch to Prove Humanity";
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -62,8 +69,8 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
         onMouseLeave={endHold}
         onTouchStart={startHold}
         onTouchEnd={endHold}
-        disabled={isPending}
-        className="relative w-44 h-44 rounded-full border-2 flex items-center justify-center cursor-pointer select-none transition-all duration-500 group"
+        disabled={isPending || isLocked}
+        className={`relative w-44 h-44 rounded-full border-2 flex items-center justify-center cursor-pointer select-none transition-all duration-500 group ${isLocked ? "opacity-40 cursor-not-allowed" : ""}`}
         style={{
           borderColor: isPending
             ? "hsl(var(--bloom-cyan))"
@@ -127,7 +134,9 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
           {statusText}
         </p>
         <p className="font-mono text-[9px] text-muted-foreground mt-1">
-          3-second hold · Vibration analysis · Hardware DNA fusion
+          {isLocked
+            ? "Ein Genesis-Moment pro Gerät · Identität bereits verankert"
+            : "3-second hold · Hardware DNA · One genesis per device"}
         </p>
       </div>
 

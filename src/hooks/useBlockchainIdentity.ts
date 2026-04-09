@@ -6,7 +6,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { recognizeDevice, recognizeByBehavior, anchorHuman, linkDevice, hashId, shortHash, ethers } from "@/lib/blockchain";
 import { getWeightedVector, cosSim, loadVault, MATCH_THRESHOLD } from "@/lib/identity";
-import { getStableHardwareDNA, verifyHumanNoise, createGenesisHash } from "@/lib/hardware-dna";
+import { getStableHardwareDNA, verifyHumanNoise, createGenesisHash, isGenesisAllowed, setDeviceGenesisLock, getDeviceGenesisLock } from "@/lib/hardware-dna";
 import {
   deriveUserWallet,
   getOnChainBalance,
@@ -163,6 +163,9 @@ export function useBlockchainIdentity() {
           return;
         }
 
+        // Check genesis lock — if device already has an identity, use it
+        const genesisLock = getDeviceGenesisLock();
+        
         setState(s => ({ ...s, phase: "scanning", deviceHash, userWalletAddress }));
 
         const [result, balance, month] = await Promise.all([
@@ -180,6 +183,20 @@ export function useBlockchainIdentity() {
             humanId: result.humanId,
             identityHash: result.identityHash,
             displayId: shortHash(result.humanId),
+            isHuman: false,
+            sessionActive: false,
+            onChainBalance: balance,
+            satoshiMonth: month?.name || "",
+            satoshiMonthIndex: month?.index || 0,
+          }));
+        } else if (genesisLock) {
+          // Device has a genesis lock but chain doesn't recognize it
+          // Auto-restore from lock (device = identity)
+          setState(s => ({
+            ...s,
+            phase: "verification-required",
+            humanId: genesisLock.humanId,
+            displayId: shortHash(genesisLock.humanId),
             isHuman: false,
             sessionActive: false,
             onChainBalance: balance,
@@ -338,6 +355,16 @@ export function useBlockchainIdentity() {
 
   // ── Genesis ──
   const startGenesis = useCallback(async () => {
+    // Enforce: only ONE genesis per device
+    if (!isGenesisAllowed()) {
+      const lock = getDeviceGenesisLock();
+      setState(s => ({
+        ...s, phase: "error",
+        error: `Dieses Gerät hat bereits eine Identität: ${shortHash(lock?.humanId || "")}. Nur ein Genesis-Moment pro Gerät erlaubt.`,
+      }));
+      return;
+    }
+
     setState(s => ({ ...s, phase: "genesis-pending" }));
 
     try {
@@ -377,6 +404,8 @@ export function useBlockchainIdentity() {
           sessionStartTime: Date.now(),
           userWalletAddress: state.userWalletAddress,
         };
+        // Lock this device — no second genesis ever
+        setDeviceGenesisLock(humanId, state.deviceHash);
         saveSession(recognized);
         logActivity("identity_genesis", { 
           humanId, 
