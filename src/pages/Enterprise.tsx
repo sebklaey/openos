@@ -103,7 +103,7 @@ export default function Enterprise() {
       }}>
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src={web4Logo} alt="Web4 Logo" width={32} height={32} className="shrink-0" />
+            <img src={web4Logo} alt="Web4 Logo" width={48} height={48} className="shrink-0" />
             <span className="font-orbitron text-sm font-bold tracking-wider" style={{ color: "hsl(var(--foreground))" }}>
               OPEN<span style={{ color: "hsl(var(--bloom-pink))" }}>OS</span>
             </span>
