@@ -173,13 +173,7 @@ export function useEdna() {
       setMatchType(result.matchType);
       setKnownCount(result.knownCount);
 
-      // Record visit for Genesis Protocol v2 (once per crystallization)
-      if (!visitRecordedRef.current) {
-        visitRecordedRef.current = true;
-        const raw = getRawVector(sig);
-        const updated = recordVisit(weighted, raw, elapsed);
-        setGenesisProtocol(updated);
-      }
+      // Genesis visit already recorded automatically on app open (autoVisitRef)
     } else if (reqTime && reqEvents && reqActive) {
       setPhase("stabilizing");
     } else if (totalEvents >= 50 && Object.keys(sig).length >= 4) {
