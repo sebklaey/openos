@@ -59,7 +59,7 @@ const betaFeatures = [
   "24-Round Identity Verification API",
   "REST Endpoints",
   "Sandbox Environment",
-  "1,000 API Calls / Month",
+  "Unlimited API Calls — Free Forever",
   "Community Support",
   "Basic Analytics Dashboard",
   "On-Chain Proof Anchoring (Base L2)",
@@ -152,20 +152,20 @@ export default function Enterprise() {
             }}>
               <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "hsl(var(--bloom-cyan))" }} />
               <span className="font-mono text-[10px] font-semibold tracking-widest uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                Public Beta — Free Access
+                Free Forever — Identity is Payment
               </span>
             </div>
             <h1 className="font-orbitron text-4xl lg:text-6xl font-black leading-tight mb-6">
               <span style={{ color: "hsl(var(--foreground))" }}>OpenAPI</span>
               <br />
-              <span style={{ color: "hsl(var(--bloom-pink))" }}>Free During Beta</span>
+              <span style={{ color: "hsl(var(--bloom-pink))" }}>Free Forever</span>
             </h1>
             <p className="text-lg lg:text-xl mb-4 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
               The world's first behavioral identity protocol.
               24-round verification powered by E-DNA biometrics.
             </p>
             <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
-              Free API access during public beta. Rate limited. No credit card required.
+              Free API access — forever. No credits, no limits. You verify humans, we collect identity data.
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
               <a href="#api-key" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
