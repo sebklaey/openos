@@ -383,6 +383,9 @@ export default function Index() {
           {/* ePsychogram — Weekly MT-Analysis */}
           <EPsychogram identityHash={chain.identityHash || ""} />
 
+          {/* Stress-Test — Cold-Start Precision */}
+          <StressTestPanel identityHash={chain.identityHash || ""} ednaInstance={ednaInstance || null} modes={modes || []} />
+
           {/* Contract info + Input row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="bank-card p-3">
