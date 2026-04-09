@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import web4Logo from "@/assets/web4-logo.png";
 import { useNavigate } from "react-router-dom";
 import { useFarcaster } from "@/hooks/useFarcaster";
@@ -29,6 +29,7 @@ export default function Index() {
   const { log } = useActivityLogger(chain.userWalletAddress);
   const confidence = proof?.confidence ?? 0;
   const [verificationPassed, setVerificationPassed] = useState(false);
+  const genesisTriggeredRef = useRef(false);
   const [linkMode, setLinkMode] = useState(false);
   const [linkHumanId, setLinkHumanId] = useState("");
   const [linkVerified, setLinkVerified] = useState(false);
@@ -40,6 +41,14 @@ export default function Index() {
   useEffect(() => {
     if (chain.displayId) localStorage.setItem("openos-display-id", chain.displayId);
   }, [chain.displayId]);
+
+  // Auto-trigger Genesis when 24x verification passes
+  useEffect(() => {
+    if (verificationPassed && !genesisTriggeredRef.current && chain.phase === "unrecognized") {
+      genesisTriggeredRef.current = true;
+      chain.startGenesis();
+    }
+  }, [verificationPassed, chain]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -271,11 +280,17 @@ export default function Index() {
                   )}
 
                   {(verificationPassed || isGenesisPending) && (
-                    <GenesisButton
-                      onGenesis={chain.startGenesis}
-                      phase={chain.phase}
-                      error={chain.error}
-                    />
+                    <div className="text-center py-3">
+                      <div className="flex items-center justify-center gap-2 mb-2">
+                        <div className="h-2 w-2 rounded-full bg-accent animate-pulse" />
+                        <span className="font-mono text-[10px] font-semibold tracking-wider uppercase text-accent">
+                          {isGenesisPending ? "Genesis in Progress…" : "Genesis Starting…"}
+                        </span>
+                      </div>
+                      {chain.error && (
+                        <p className="font-mono text-[9px] text-destructive">{chain.error}</p>
+                      )}
+                    </div>
                   )}
                 </div>
               ) : isRecognized ? (
