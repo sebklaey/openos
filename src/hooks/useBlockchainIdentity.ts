@@ -65,6 +65,7 @@ function saveSession(state: Partial<ChainIdentity>) {
       sessionActive: state.sessionActive,
       sessionStartTime: state.sessionStartTime,
       timestamp: Date.now(),
+      epoch: GENESIS_EPOCH,
     }));
   } catch {}
 }
