@@ -50,11 +50,7 @@ export default function Index() {
     if (chain?.displayId) localStorage.setItem("openos-display-id", chain.displayId);
   }, [chain?.displayId]);
 
-  useEffect(() => {
-    if (isVerificationRequired && bgVerified && chain) {
-      chain.confirmVerification();
-    }
-  }, [isVerificationRequired, bgVerified, chain]);
+  // Old verification auto-confirm removed — Genesis Protocol only
 
   if (!gv || !chain || !edna) {
     return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" /></div>;
