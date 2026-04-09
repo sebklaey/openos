@@ -4,6 +4,7 @@
  */
 import { useState, useEffect } from "react";
 import { useGlobalVerification } from "@/components/GlobalVerification";
+import BilliardBall from "@/components/BilliardBall";
 import { sha512, hmacSha512, createIntegrityEnvelope, getSecurityReport } from "@/lib/cnsa-crypto";
 import { supabase } from "@/integrations/supabase/client";
 import { REGISTRY_ADDRESS, FORWARDER_ADDRESS, SYSTEM_WALLET_ADDRESS } from "@/lib/blockchain";
