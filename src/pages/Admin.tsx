@@ -165,6 +165,18 @@ export default function Admin() {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => {
+                if (window.confirm("Alle lokalen Identitäten löschen? Dies kann nicht rückgängig gemacht werden.")) {
+                  const result = clearAllLocalIdentities();
+                  alert(`${result.cleared.length} Einträge gelöscht. Seite wird neu geladen.`);
+                  window.location.reload();
+                }
+              }}
+              className="text-[9px] font-mono px-3 py-1.5 rounded-full border border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
+            >
+              ✕ Identitäten löschen
+            </button>
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/40"
               style={{ background: "hsl(var(--bloom-cyan) / 0.08)" }}>
               <CheckCircle2 className="w-3 h-3" style={{ color: "hsl(var(--bloom-cyan))" }} />
