@@ -6,7 +6,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { recognizeDevice, recognizeByBehavior, anchorHuman, linkDevice, hashId, shortHash, ethers } from "@/lib/blockchain";
 import { getWeightedVector, cosSim, loadVault, MATCH_THRESHOLD } from "@/lib/identity";
-import { getStableHardwareDNA, verifyHumanNoise, createGenesisHash, isGenesisAllowed, setDeviceGenesisLock, getDeviceGenesisLock } from "@/lib/hardware-dna";
+import { getStableHardwareDNA, verifyHumanNoise, createGenesisHash, isGenesisAllowed, setDeviceGenesisLock, getDeviceGenesisLock, GENESIS_EPOCH } from "@/lib/hardware-dna";
 import {
   deriveUserWallet,
   getOnChainBalance,
