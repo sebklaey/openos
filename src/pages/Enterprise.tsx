@@ -57,12 +57,13 @@ const useCases = [
 
 const humanProofFeatures = [
   "7-Round Human Proof Verification",
-  "REST API — Unlimited Calls",
+  "REST API — Unlimited Calls in Beta",
   "Bot / Human Detection",
   "On-Chain Proof Anchoring (Base L2)",
   "Community Support",
   "Basic Analytics Dashboard",
   "Sandbox Environment",
+  "Post-Beta: Prepaid credits at market rate",
 ];
 
 const identityBetaFeatures = [
@@ -71,8 +72,10 @@ const identityBetaFeatures = [
   "Cross-Device Identity Pairing",
   "Genesis Protocol (C/B/A Certificates)",
   "REST Endpoints",
-  "1,000 API Calls / Month (Beta)",
+  "Not available in Beta — requires Genesis identities",
   "On-Chain Proof Anchoring (Base L2)",
+  "Post-Beta: Premium pricing · Above market rate",
+  "Continuous A+ Verification: Highest tier pricing",
 ];
 
 function generateMockKey(): string {
@@ -145,20 +148,20 @@ export default function Enterprise() {
             }}>
               <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "hsl(var(--bloom-cyan))" }} />
               <span className="font-mono text-[10px] font-semibold tracking-widest uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                Free Forever — Identity is Payment
+                Beta Phase — All API Calls Free
               </span>
             </div>
             <h1 className="font-orbitron text-4xl lg:text-6xl font-black leading-tight mb-6">
               <span style={{ color: "hsl(var(--foreground))" }}>OpenAPI</span>
               <br />
-              <span style={{ color: "hsl(var(--bloom-pink))" }}>Free Forever</span>
+              <span style={{ color: "hsl(var(--bloom-pink))" }}>Beta — Free Now</span>
             </h1>
             <p className="text-lg lg:text-xl mb-4 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
               The world's first behavioral identity protocol.
-              Human Proof verification — free forever. Identity verification — public beta, free now.
+              Human Proof & Identity verification — free during Beta. Paid API after Beta launch.
             </p>
             <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
-              «Is it a human?» → Free forever. «Which human is it?» → Free in beta, paid in alpha phase when Genesis users arrive.
+              «Is it a human?» → Beta free, then prepaid at market rate. «Which human is it?» → Not available until Genesis identities exist. Then premium A+ pricing.
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
               <a href="#api-key" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
@@ -166,7 +169,7 @@ export default function Enterprise() {
                 color: "hsl(var(--bloom-dark))",
                 boxShadow: "0 0 30px hsl(var(--bloom-pink) / 0.3)",
               }}>
-                Get Free API Key <Key className="w-4 h-4" />
+                Get Beta API Key <Key className="w-4 h-4" />
               </a>
               <a href="#api" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-semibold border transition-all hover:scale-105" style={{
                 borderColor: "hsl(var(--border))",
@@ -222,10 +225,10 @@ export default function Enterprise() {
         <div className="max-w-5xl mx-auto px-6">
           <div className="text-center mb-10">
             <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-              Get Your Free API Key
+              Get Your Beta API Key
             </h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              No credit card. No signup. Just click and start building.
+              Free during Beta. No credit card required. Start building now.
             </p>
           </div>
 
@@ -242,8 +245,9 @@ export default function Enterprise() {
                   background: "hsl(var(--bloom-cyan))",
                   color: "hsl(var(--bloom-dark))",
                 }}>
-                  Free Forever
+                  Beta — Free
                 </div>
+                <span className="font-mono text-[10px] text-muted-foreground">Then prepaid</span>
               </div>
 
               <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>
@@ -253,7 +257,7 @@ export default function Enterprise() {
                 Standard OpenOS Protocol
               </p>
               <p className="font-mono text-[10px] mb-4" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                «Is it a human?» — Bot detection, free forever.
+                «Is it a human?» — Free in Beta. Then prepaid at market rate.
               </p>
 
               <ul className="space-y-2 mb-6">
@@ -267,14 +271,14 @@ export default function Enterprise() {
 
               <div className="flex items-baseline gap-2 mb-4">
                 <span className="font-orbitron text-3xl font-black" style={{ color: "hsl(var(--bloom-cyan))" }}>$0</span>
-                <span className="font-mono text-sm text-muted-foreground">/forever</span>
+                <span className="font-mono text-sm text-muted-foreground">/beta</span>
               </div>
               <div className="rounded-lg p-2 text-center" style={{
                 background: "hsl(var(--bloom-cyan) / 0.08)",
                 border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
               }}>
                 <p className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                  ∞ Unlimited API Calls · No Credit Card · No Limits
+                  Beta: Unlimited · Post-Beta: Prepaid per API call
                 </p>
               </div>
             </div>
@@ -290,9 +294,9 @@ export default function Enterprise() {
                   background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))",
                   color: "hsl(var(--bloom-dark))",
                 }}>
-                  Public Beta — Free
+                  Not Available in Beta
                 </div>
-                <span className="font-mono text-[10px] text-muted-foreground">Paid in Alpha</span>
+                <span className="font-mono text-[10px] text-muted-foreground">Requires Genesis</span>
               </div>
 
               <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>
@@ -302,7 +306,7 @@ export default function Enterprise() {
                 E-DNA Behavioral Biometrics
               </p>
               <p className="font-mono text-[10px] mb-4" style={{ color: "hsl(var(--bloom-pink))" }}>
-                «Which human is it?» — Paid when Genesis users arrive.
+                «Which human is it?» — A+ Gold Standard. Available when Genesis identities exist. Premium pricing.
               </p>
 
               <ul className="space-y-2 mb-6">
@@ -315,21 +319,15 @@ export default function Enterprise() {
               </ul>
 
               <div className="flex items-baseline gap-2 mb-4">
-                <span className="font-orbitron text-3xl font-black" style={{ color: "hsl(var(--bloom-pink))" }}>$0</span>
-                <span className="font-mono text-sm text-muted-foreground">/beta</span>
-                <span className="font-mono text-[10px] px-2 py-0.5 rounded-full ml-2" style={{
-                  background: "hsl(var(--bloom-pink) / 0.1)",
-                  color: "hsl(var(--bloom-pink))",
-                }}>
-                  Free during beta
-                </span>
+                <span className="font-orbitron text-3xl font-black" style={{ color: "hsl(var(--bloom-pink))" }}>—</span>
+                <span className="font-mono text-sm text-muted-foreground">Coming soon</span>
               </div>
               <div className="rounded-lg p-2 text-center" style={{
                 background: "hsl(var(--bloom-pink) / 0.05)",
                 border: "1px solid hsl(var(--bloom-pink) / 0.15)",
               }}>
                 <p className="font-mono text-[10px]" style={{ color: "hsl(var(--muted-foreground))" }}>
-                  1,000 calls/month · Rate limited · Renewable · Pricing in Alpha phase
+                  Premium API · A+ Gold Standard · Continuous verification · Above market rate
                 </p>
               </div>
             </div>
@@ -342,7 +340,7 @@ export default function Enterprise() {
             borderColor: "hsl(var(--border))",
           }}>
             <h3 className="font-orbitron text-base font-bold mb-4 text-center" style={{ color: "hsl(var(--foreground))" }}>
-              Get Your Free API Key
+              Get Your Beta API Key
             </h3>
             {!apiKey ? (
               <button
@@ -361,7 +359,7 @@ export default function Enterprise() {
                   </span>
                 ) : (
                   <span className="flex items-center justify-center gap-2">
-                    <Key className="w-4 h-4" /> Generate Free API Key
+                    <Key className="w-4 h-4" /> Generate Beta API Key
                   </span>
                 )}
               </button>
@@ -377,7 +375,7 @@ export default function Enterprise() {
                     </span>
                     <div className="flex items-center gap-1 font-mono text-[9px]" style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>
                       <Clock className="w-3 h-3" />
-                      Valid for Human Proof (forever) + Identity Beta
+                      Valid for Human Proof Beta
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -410,7 +408,7 @@ export default function Enterprise() {
 
           {/* Pricing note */}
           <p className="text-center font-mono text-[10px] text-muted-foreground mt-6">
-            Human Proof API — free forever, no limits. Identity Verification — free during public beta, pricing in alpha phase.
+            Human Proof API — free during Beta, then prepaid at market rate. Identity API — available post-Beta with premium pricing.
             <br />
             OpenOS Protocol by Sebastian Kläy · SEBKLAEY mint hash Agency · Bern, Switzerland
           </p>
