@@ -9,6 +9,7 @@ import HeartBloom from "@/components/HeartBloom";
 import GenesisButton from "@/components/GenesisButton";
 import SignalGrid from "@/components/SignalGrid";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
+import GenesisCalendar from "@/components/GenesisCalendar";
 import BilliardBall from "@/components/BilliardBall";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
@@ -166,6 +167,9 @@ export default function Index() {
 
         {/* E-Identity */}
         <div className="pt-3 space-y-4">
+          {/* Genesis Protocol Calendar — always visible */}
+          <GenesisCalendar protocol={gv!.edna.genesisProtocol} />
+
           <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
 
           {/* Top row: HeartBloom + Status side by side */}
@@ -212,8 +216,8 @@ export default function Index() {
                 )}
               </div>
 
-              {/* Genesis button when background verified */}
-              {bgVerified && !isRecognized && (
+              {/* Genesis button — only when Protocol v2 says genesis-ready AND background verified */}
+              {bgVerified && !isRecognized && gv!.edna.genesisProtocol.phase === "genesis-ready" && (
                 <div className="bank-card p-3">
                   {!linkMode ? (
                     <>

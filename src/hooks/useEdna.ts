@@ -7,6 +7,10 @@ import {
   resolveIdentity, loadVault, saveVault, MATCH_THRESHOLD,
   signLearningRefinement,
 } from "@/lib/identity";
+import {
+  loadProtocol, recordVisit, applyConfidenceDecay,
+  type GenesisProtocolState,
+} from "@/lib/genesis-protocol";
 
 export function useEdna() {
   const ednaRef = useRef<EDNAInstance | null>(null);
@@ -22,6 +26,13 @@ export function useEdna() {
   const snapshotsRef = useRef<number[][]>([]);
   const identityLockedRef = useRef(false);
   const learningCountRef = useRef(0);
+  const visitRecordedRef = useRef(false);
+
+  // Genesis Protocol v2 state
+  const [genesisProtocol, setGenesisProtocol] = useState<GenesisProtocolState>(() => {
+    const state = loadProtocol();
+    return applyConfidenceDecay(state);
+  });
 
   // Identity state
   const [identityState, setIdentityState] = useState<IdentityState>("scanning");
@@ -132,6 +143,14 @@ export function useEdna() {
       setMatchScore(result.matchScore);
       setMatchType(result.matchType);
       setKnownCount(result.knownCount);
+
+      // Record visit for Genesis Protocol v2 (once per crystallization)
+      if (!visitRecordedRef.current) {
+        visitRecordedRef.current = true;
+        const raw = getRawVector(sig);
+        const updated = recordVisit(weighted, raw, elapsed);
+        setGenesisProtocol(updated);
+      }
     } else if (reqTime && reqEvents && reqActive) {
       setPhase("stabilizing");
     } else if (totalEvents >= 50 && Object.keys(sig).length >= 4) {
@@ -172,5 +191,6 @@ export function useEdna() {
     phase, requirements, stableCount,
     identityState, userName, matchScore, matchType, knownCount,
     ednaInstance: ednaRef.current,
+    genesisProtocol,
   };
 }
