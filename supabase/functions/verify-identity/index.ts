@@ -343,7 +343,9 @@ Deno.serve(async (req) => {
         cycle: genesisProgress.current_cycle,
         totalVisits: genesisProgress.total_visits,
         isGenesisReady: genesisProgress.is_genesis_ready,
-        proofHash: genesisProgress.proof_hash, // keccak256 — verifiable on-chain proof
+        proofHash: genesisProgress.proof_hash,
+        impostorRejected: genesisProgress.impostor_rejected || false,
+        matchScore: genesisProgress.match_score,
       } : null,
     }),
     { status: 200, headers: corsHeaders }
