@@ -214,17 +214,7 @@ async function flushBatch(): Promise<void> {
   const hashes = [..._batchQueue];
   _batchQueue = [];
   
-  // Create a Merkle root from all hashes
-  const merkleRoot = hashes.length === 1
-    ? hashes[0]
-    : ethers.utils.solidityKeccak256(
-        ["bytes32[]".replace("[]", "")].concat(Array(hashes.length - 1).fill("bytes32")),
-        hashes.length <= 4
-          ? hashes
-          : [hashes[0], hashes[Math.floor(hashes.length / 2)], hashes[hashes.length - 1]]
-      );
-  
-  // Simple combined hash for any size
+  // Create a combined hash from all hashes (sequential chaining)
   let combinedHash = hashes[0];
   for (let i = 1; i < hashes.length; i++) {
     combinedHash = ethers.utils.solidityKeccak256(
@@ -232,6 +222,8 @@ async function flushBatch(): Promise<void> {
       [combinedHash, hashes[i]]
     );
   }
+  
+  // combinedHash is already computed above
   
   try {
     const result = await storeHash(_userAddress, combinedHash);
