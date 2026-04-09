@@ -480,11 +480,13 @@ export function getPhaseProgress(state: GenesisProtocolState): {
   totalDaysAll: number;
   totalTimeOpenMs: number;
   estimatedDaysRemaining: number;
+  // Post-Genesis refinement data
+  postGenesis: GenesisProtocolState["postGenesis"];
+  genesisCompletedAt: number | null;
 } {
   const cycle = state.cycles[state.currentCycle];
   const cyclePhaseLabel = PHASE_CONFIG[cycle.phase]?.label || cycle.phase;
 
-  // Overall progress: each cycle = 33%, within cycle = sub-progress
   let completedCycles = state.cycles.filter(c => c.phase === "cycle-complete").length;
   const cycleProgress = Math.min(1, cycle.totalVisits / 170);
   const overallProgress = (completedCycles / TOTAL_CYCLES) + (cycleProgress / TOTAL_CYCLES);
@@ -502,7 +504,7 @@ export function getPhaseProgress(state: GenesisProtocolState): {
     totalCycles: TOTAL_CYCLES,
     cycle,
     cyclePhase: cycle.phase,
-    cyclePhaseLabel,
+    cyclePhaseLabel: state.isGenesisReady ? "Genesis Abgeschlossen — Identität lebt" : cyclePhaseLabel,
     overallProgress: Math.min(1, overallProgress),
     crossCycleMatch: state.crossCycleMatch,
     isGenesisReady: state.isGenesisReady,
@@ -510,6 +512,8 @@ export function getPhaseProgress(state: GenesisProtocolState): {
     totalDaysAll,
     totalTimeOpenMs: state.totalTimeOpenMs,
     estimatedDaysRemaining,
+    postGenesis: state.postGenesis,
+    genesisCompletedAt: state.genesisCompletedAt,
   };
 }
 
