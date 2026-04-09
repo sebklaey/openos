@@ -145,6 +145,8 @@ const INITIAL_STATE: GenesisProtocolState = {
   genesisPhase: "cycle-1",
   crossCycleMatch: 0,
   isGenesisReady: false,
+  genesisCompletedAt: null,
+  postGenesis: null,
   visitCalendar: {},
   totalVisitsAllCycles: 0,
   globalFirstVisit: 0,
