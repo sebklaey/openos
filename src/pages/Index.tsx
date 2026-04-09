@@ -216,8 +216,8 @@ export default function Index() {
                 )}
               </div>
 
-              {/* Genesis button — only when Protocol v2 says genesis-ready AND background verified */}
-              {bgVerified && !isRecognized && gv!.edna.genesisProtocol.phase === "genesis-ready" && (
+              {/* Genesis button — only when all 3 cycles complete AND cross-verified */}
+              {bgVerified && !isRecognized && gv!.edna.genesisProtocol.isGenesisReady && (
                 <div className="bank-card p-3">
                   {!linkMode ? (
                     <>

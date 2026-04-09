@@ -1,112 +1,144 @@
 /**
- * Genesis Protocol v2 — "Absolute Certainty"
+ * Genesis Protocol v2 — "Absolute Certainty" with 3-Cycle Verification
  * 
- * 5 phases over ~6 months of passive behavioral observation.
- * User does NOTHING — just opens the app. System collects in background.
- * Genesis only triggers at 99.99% recognition confidence.
+ * The ENTIRE 5-phase analysis (collection → recognition → deepening → 
+ * stabilization → cycle-complete) is repeated 3 TIMES from scratch.
+ * All 3 cycles must independently reach 99.99% confidence AND 
+ * produce the same identity vector (cross-cycle match ≥ 0.9999).
  * 
+ * Only then is the TRUE Genesis moment unlocked.
+ * 
+ * User does NOTHING — just keeps the app open. Background collection.
  * ONE genesis per device, cryptographically anchored.
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Klaey
  */
 
-import { IDENTITY_KEYS, SIGNAL_WEIGHTS, CORE_KEYS, cosSim } from "./identity";
+import { cosSim } from "./identity";
 import { hashId } from "./blockchain";
 import { storeHashCnsa } from "./gasless-text";
 
-// ── Phase definitions ──
-export type GenesisPhase = 
-  | "collection"      // Day 1–30: Raw data, 30+ visits
-  | "recognition"     // Day 30–50: Testing re-recognition, >85% match
-  | "deepening"       // Day 50–100: Variance envelope, different states
-  | "stabilization"   // Day 100–170: <0.5% drift over 70 days
-  | "genesis-ready";  // 170+ visits, ≥99.99% confidence
+// ── Phase definitions (per cycle) ──
+export type CyclePhase = 
+  | "collection"      // 30+ visits, 30+ days
+  | "recognition"     // 50+ visits, 50+ days, >85% match
+  | "deepening"       // 100+ visits, 100+ days
+  | "stabilization"   // 150+ visits, 170+ days, drift <0.5%
+  | "cycle-complete"; // 170+ visits, ≥99.99% confidence
 
-export interface PhaseRequirements {
-  collection: { minVisits: 30; minDays: 30; minSignals: 7 };
-  recognition: { minVisits: 50; minDays: 50; minMatchRate: 0.85 };
-  deepening: { minVisits: 100; minDays: 100; minVarianceProfiles: 20 };
-  stabilization: { minVisits: 150; minDays: 170; maxDrift: 0.005; minConsistency: 0.9999 };
-  "genesis-ready": { minVisits: 170; minConfidence: 0.9999 };
-}
+// Overall protocol phase
+export type GenesisPhase = 
+  | "cycle-1" | "cycle-2" | "cycle-3"
+  | "cross-cycle-verification"
+  | "genesis-ready";
 
 export const PHASE_CONFIG = {
   collection:    { minVisits: 30,  minDays: 30,  label: "Datensammlung" },
   recognition:   { minVisits: 50,  minDays: 50,  label: "Wiedererkennung" },
   deepening:     { minVisits: 100, minDays: 100, label: "Vertiefung" },
   stabilization: { minVisits: 150, minDays: 170, label: "Stabilisierung" },
-  "genesis-ready": { minVisits: 170, minDays: 170, label: "Genesis Bereit" },
+  "cycle-complete": { minVisits: 170, minDays: 170, label: "Zyklus Abgeschlossen" },
 } as const;
+
+export const TOTAL_CYCLES = 3;
 
 // ── Storage ──
 const PROTOCOL_KEY = "openos-genesis-protocol-v2";
 
 export interface VisitRecord {
   timestamp: number;
-  vector: number[];       // Weighted behavioral vector
-  rawVector: number[];    // Raw signal values
-  matchScore: number;     // How well this matched the running identity
+  vector: number[];
+  rawVector: number[];
+  matchScore: number;
   dayOfWeek: number;
   hourOfDay: number;
   sessionDuration: number;
 }
 
 export interface VarianceEnvelope {
-  mean: number[];         // Mean vector across all visits
-  stdDev: number[];       // Standard deviation per signal
-  min: number[];          // Minimum observed per signal
-  max: number[];          // Maximum observed per signal
+  mean: number[];
+  stdDev: number[];
+  min: number[];
+  max: number[];
   sampleCount: number;
 }
 
-export interface GenesisProtocolState {
-  phase: GenesisPhase;
+export interface CycleState {
+  cycleNumber: number;       // 1, 2, or 3
+  phase: CyclePhase;
   visits: VisitRecord[];
   firstVisit: number;
   lastVisit: number;
   totalVisits: number;
-  uniqueDays: string[];       // ISO date strings
-  
-  // Recognition tracking
+  uniqueDays: string[];
   consecutiveMatches: number;
   totalMatches: number;
   totalAttempts: number;
   matchRate: number;
-  
-  // Variance envelope
   envelope: VarianceEnvelope | null;
+  driftHistory: number[];
+  consistencyScore: number;
+  confidence: number;
+  checkpointHashes: string[];
+  completedAt: number | null;
+  // Final identity vector when cycle completes
+  finalVector: number[] | null;
+}
+
+export interface GenesisProtocolState {
+  // 3 cycles
+  cycles: CycleState[];
+  currentCycle: number;       // 0, 1, or 2 (index)
   
-  // Stability tracking
-  driftHistory: number[];     // Drift % over last N sessions
-  consistencyScore: number;   // 0–1
+  // Overall
+  genesisPhase: GenesisPhase;
+  crossCycleMatch: number;    // cosine similarity between cycle final vectors
+  isGenesisReady: boolean;
   
-  // Confidence
-  confidence: number;         // Final confidence 0–1
+  // Calendar (global across all cycles)
+  visitCalendar: Record<string, number>;
+  totalVisitsAllCycles: number;
+  globalFirstVisit: number;
   
-  // Checkpoint chain
-  checkpointHashes: string[]; // SHA-512 signed checkpoints per phase
-  
-  // Calendar data
-  visitCalendar: Record<string, number>; // "2026-04-09" → visit count that day
+  // Timing
+  totalTimeOpenMs: number;    // Total milliseconds app was open
+  lastOpenTimestamp: number;  // For tracking open-time
+}
+
+function createEmptyCycle(num: number): CycleState {
+  return {
+    cycleNumber: num,
+    phase: "collection",
+    visits: [],
+    firstVisit: 0,
+    lastVisit: 0,
+    totalVisits: 0,
+    uniqueDays: [],
+    consecutiveMatches: 0,
+    totalMatches: 0,
+    totalAttempts: 0,
+    matchRate: 0,
+    envelope: null,
+    driftHistory: [],
+    consistencyScore: 0,
+    confidence: 0,
+    checkpointHashes: [],
+    completedAt: null,
+    finalVector: null,
+  };
 }
 
 const INITIAL_STATE: GenesisProtocolState = {
-  phase: "collection",
-  visits: [],
-  firstVisit: 0,
-  lastVisit: 0,
-  totalVisits: 0,
-  uniqueDays: [],
-  consecutiveMatches: 0,
-  totalMatches: 0,
-  totalAttempts: 0,
-  matchRate: 0,
-  envelope: null,
-  driftHistory: [],
-  consistencyScore: 0,
-  confidence: 0,
-  checkpointHashes: [],
+  cycles: [createEmptyCycle(1), createEmptyCycle(2), createEmptyCycle(3)],
+  currentCycle: 0,
+  genesisPhase: "cycle-1",
+  crossCycleMatch: 0,
+  isGenesisReady: false,
   visitCalendar: {},
+  totalVisitsAllCycles: 0,
+  globalFirstVisit: 0,
+  totalTimeOpenMs: 0,
+  lastOpenTimestamp: Date.now(),
 };
 
 // ── Load / Save ──
@@ -114,28 +146,31 @@ const INITIAL_STATE: GenesisProtocolState = {
 export function loadProtocol(): GenesisProtocolState {
   try {
     const raw = localStorage.getItem(PROTOCOL_KEY);
-    if (!raw) return { ...INITIAL_STATE };
-    return JSON.parse(raw);
-  } catch { return { ...INITIAL_STATE }; }
+    if (!raw) return { ...INITIAL_STATE, cycles: [createEmptyCycle(1), createEmptyCycle(2), createEmptyCycle(3)] };
+    const parsed = JSON.parse(raw);
+    // Migration from v1 (no cycles field)
+    if (!parsed.cycles) {
+      return { ...INITIAL_STATE, cycles: [createEmptyCycle(1), createEmptyCycle(2), createEmptyCycle(3)] };
+    }
+    return parsed;
+  } catch { return { ...INITIAL_STATE, cycles: [createEmptyCycle(1), createEmptyCycle(2), createEmptyCycle(3)] }; }
 }
 
 export function saveProtocol(state: GenesisProtocolState) {
   try {
     localStorage.setItem(PROTOCOL_KEY, JSON.stringify(state));
-  } catch { }
+  } catch {}
 }
 
-// ── Variance Envelope calculation ──
+// ── Variance Envelope ──
 
 function computeEnvelope(visits: VisitRecord[]): VarianceEnvelope {
   const n = visits.length;
   if (n === 0) return { mean: [], stdDev: [], min: [], max: [], sampleCount: 0 };
-  
   const dim = visits[0].vector.length;
   const mean = new Array(dim).fill(0);
   const min = new Array(dim).fill(Infinity);
   const max = new Array(dim).fill(-Infinity);
-  
   for (const v of visits) {
     for (let i = 0; i < dim; i++) {
       mean[i] += v.vector[i];
@@ -144,125 +179,97 @@ function computeEnvelope(visits: VisitRecord[]): VarianceEnvelope {
     }
   }
   for (let i = 0; i < dim; i++) mean[i] /= n;
-  
   const stdDev = new Array(dim).fill(0);
   for (const v of visits) {
-    for (let i = 0; i < dim; i++) {
-      stdDev[i] += (v.vector[i] - mean[i]) ** 2;
-    }
+    for (let i = 0; i < dim; i++) stdDev[i] += (v.vector[i] - mean[i]) ** 2;
   }
   for (let i = 0; i < dim; i++) stdDev[i] = Math.sqrt(stdDev[i] / n);
-  
   return { mean, stdDev, min, max, sampleCount: n };
 }
 
-// ── Drift calculation ──
-
 function calculateDrift(envelope: VarianceEnvelope, newVector: number[]): number {
   if (!envelope.mean.length) return 1;
-  const sim = cosSim(envelope.mean, newVector);
-  return 1 - sim; // 0 = no drift, 1 = total drift
+  return 1 - cosSim(envelope.mean, newVector);
 }
 
-// ── Confidence calculation ──
+// ── Confidence per cycle ──
 
-function calculateConfidence(state: GenesisProtocolState): number {
-  const { totalVisits, matchRate, driftHistory, uniqueDays, envelope } = state;
-  
-  // Visit factor (0–1): ramp up over 170 visits
+function calculateCycleConfidence(cycle: CycleState): number {
+  const { totalVisits, matchRate, driftHistory, uniqueDays, envelope } = cycle;
   const visitFactor = Math.min(1, totalVisits / 170);
-  
-  // Time factor (0–1): needs 170+ days
   const dayCount = uniqueDays.length;
   const timeFactor = Math.min(1, dayCount / 170);
-  
-  // Match rate factor
   const matchFactor = matchRate;
-  
-  // Stability factor: low drift over recent sessions
   const recentDrifts = driftHistory.slice(-30);
   const avgDrift = recentDrifts.length > 0 
-    ? recentDrifts.reduce((a, b) => a + b, 0) / recentDrifts.length 
-    : 1;
-  const stabilityFactor = Math.max(0, 1 - avgDrift * 200); // drift < 0.005 → ~1.0
-  
-  // Variance coverage: how many different "states" were observed
+    ? recentDrifts.reduce((a, b) => a + b, 0) / recentDrifts.length : 1;
+  const stabilityFactor = Math.max(0, 1 - avgDrift * 200);
   const varianceFactor = envelope && envelope.sampleCount >= 20 
-    ? Math.min(1, envelope.sampleCount / 100)
-    : 0;
-  
-  // Adversarial check: too-perfect consistency is suspicious
+    ? Math.min(1, envelope.sampleCount / 100) : 0;
   const tooConsistent = matchRate > 0.999 && totalVisits < 50;
   const adversarialPenalty = tooConsistent ? 0.5 : 1.0;
-  
-  // Weighted confidence
   const raw = (
-    visitFactor * 0.15 +
-    timeFactor * 0.20 +
-    matchFactor * 0.30 +
-    stabilityFactor * 0.20 +
-    varianceFactor * 0.15
+    visitFactor * 0.15 + timeFactor * 0.20 + matchFactor * 0.30 +
+    stabilityFactor * 0.20 + varianceFactor * 0.15
   ) * adversarialPenalty;
-  
   return Math.min(0.9999, raw);
 }
 
-// ── Phase determination ──
+// ── Phase per cycle ──
 
-function determinePhase(state: GenesisProtocolState): GenesisPhase {
-  const dayCount = state.uniqueDays.length;
-  const { totalVisits, matchRate, driftHistory, confidence } = state;
-  
-  // Genesis-ready check
-  if (
-    totalVisits >= 170 &&
-    dayCount >= 170 &&
-    confidence >= 0.9999 &&
-    matchRate >= 0.9999
-  ) {
-    return "genesis-ready";
+function determineCyclePhase(cycle: CycleState): CyclePhase {
+  const dayCount = cycle.uniqueDays.length;
+  const { totalVisits, matchRate, driftHistory, confidence } = cycle;
+
+  if (totalVisits >= 170 && dayCount >= 170 && confidence >= 0.9999 && matchRate >= 0.9999) {
+    return "cycle-complete";
   }
-  
-  // Stabilization check
   const recentDrifts = driftHistory.slice(-30);
   const avgDrift = recentDrifts.length > 10
-    ? recentDrifts.reduce((a, b) => a + b, 0) / recentDrifts.length
-    : 1;
-  if (
-    totalVisits >= 100 &&
-    dayCount >= 100 &&
-    avgDrift < 0.005
-  ) {
-    return "stabilization";
-  }
-  
-  // Deepening check
-  if (
-    totalVisits >= 50 &&
-    dayCount >= 50 &&
-    matchRate >= 0.85
-  ) {
-    return "deepening";
-  }
-  
-  // Recognition check
-  if (
-    totalVisits >= 30 &&
-    dayCount >= 30
-  ) {
-    return "recognition";
-  }
-  
+    ? recentDrifts.reduce((a, b) => a + b, 0) / recentDrifts.length : 1;
+  if (totalVisits >= 100 && dayCount >= 100 && avgDrift < 0.005) return "stabilization";
+  if (totalVisits >= 50 && dayCount >= 50 && matchRate >= 0.85) return "deepening";
+  if (totalVisits >= 30 && dayCount >= 30) return "recognition";
   return "collection";
+}
+
+// ── Cross-cycle verification ──
+
+function verifyCrossCycleMatch(cycles: CycleState[]): number {
+  const completed = cycles.filter(c => c.phase === "cycle-complete" && c.finalVector);
+  if (completed.length < 2) return 0;
+  
+  let minSim = 1;
+  for (let i = 0; i < completed.length; i++) {
+    for (let j = i + 1; j < completed.length; j++) {
+      const sim = cosSim(completed[i].finalVector!, completed[j].finalVector!);
+      if (sim < minSim) minSim = sim;
+    }
+  }
+  return minSim;
 }
 
 // ── Sign checkpoint via CNSA ──
 
-async function signCheckpoint(phase: GenesisPhase, state: GenesisProtocolState) {
+async function signCheckpoint(label: string, state: GenesisProtocolState) {
   try {
-    const data = `genesis-checkpoint|${phase}|visits:${state.totalVisits}|days:${state.uniqueDays.length}|conf:${state.confidence.toFixed(6)}|match:${state.matchRate.toFixed(6)}|${Date.now()}`;
+    const cycle = state.cycles[state.currentCycle];
+    const data = `genesis-v2-checkpoint|${label}|cycle:${state.currentCycle + 1}|visits:${cycle.totalVisits}|days:${cycle.uniqueDays.length}|conf:${cycle.confidence.toFixed(6)}|crossMatch:${state.crossCycleMatch.toFixed(6)}|${Date.now()}`;
     await storeHashCnsa("0x0000000000000000000000000000000000000000", data);
-  } catch { }
+  } catch {}
+}
+
+// ── Update open time ──
+
+export function updateOpenTime(state: GenesisProtocolState): GenesisProtocolState {
+  const now = Date.now();
+  if (state.lastOpenTimestamp) {
+    const delta = Math.min(now - state.lastOpenTimestamp, 60000); // cap at 60s per tick
+    state.totalTimeOpenMs += delta;
+  }
+  state.lastOpenTimestamp = now;
+  saveProtocol(state);
+  return state;
 }
 
 // ── Main: Record a visit ──
@@ -275,165 +282,192 @@ export function recordVisit(
   const state = loadProtocol();
   const now = Date.now();
   const today = new Date().toISOString().slice(0, 10);
-  const dayOfWeek = new Date().getDay();
-  const hourOfDay = new Date().getHours();
-  
-  // Initialize first visit
-  if (!state.firstVisit) state.firstVisit = now;
-  state.lastVisit = now;
-  
-  // Calculate match score against envelope
-  let matchScore = 0;
-  if (state.envelope && state.envelope.mean.length > 0) {
-    matchScore = cosSim(state.envelope.mean, weightedVector);
-  }
-  
-  // Record visit
-  const visit: VisitRecord = {
-    timestamp: now,
-    vector: weightedVector,
-    rawVector,
-    matchScore,
-    dayOfWeek,
-    hourOfDay,
-    sessionDuration,
-  };
-  
-  // Keep last 500 visits for envelope (capped for storage)
-  state.visits.push(visit);
-  if (state.visits.length > 500) state.visits = state.visits.slice(-500);
-  
-  state.totalVisits++;
-  
-  // Update calendar
+
+  if (!state.globalFirstVisit) state.globalFirstVisit = now;
+  state.totalVisitsAllCycles++;
   state.visitCalendar[today] = (state.visitCalendar[today] || 0) + 1;
-  
-  // Update unique days
-  if (!state.uniqueDays.includes(today)) {
-    state.uniqueDays.push(today);
+
+  // If all cycles complete and cross-verified, don't record more
+  if (state.isGenesisReady) {
+    saveProtocol(state);
+    return state;
   }
-  
-  // Update envelope
-  state.envelope = computeEnvelope(state.visits);
-  
-  // Update match tracking
-  if (state.totalVisits > 1) {
-    state.totalAttempts++;
-    if (matchScore >= 0.88) {
-      state.totalMatches++;
-      state.consecutiveMatches++;
+
+  const cycle = state.cycles[state.currentCycle];
+  if (!cycle.firstVisit) cycle.firstVisit = now;
+  cycle.lastVisit = now;
+
+  // Match score against cycle's envelope
+  let matchScore = 0;
+  if (cycle.envelope && cycle.envelope.mean.length > 0) {
+    matchScore = cosSim(cycle.envelope.mean, weightedVector);
+  }
+
+  const visit: VisitRecord = {
+    timestamp: now, vector: weightedVector, rawVector, matchScore,
+    dayOfWeek: new Date().getDay(), hourOfDay: new Date().getHours(), sessionDuration,
+  };
+
+  cycle.visits.push(visit);
+  if (cycle.visits.length > 500) cycle.visits = cycle.visits.slice(-500);
+  cycle.totalVisits++;
+
+  if (!cycle.uniqueDays.includes(today)) cycle.uniqueDays.push(today);
+
+  cycle.envelope = computeEnvelope(cycle.visits);
+
+  if (cycle.totalVisits > 1) {
+    cycle.totalAttempts++;
+    if (matchScore >= 0.88) { cycle.totalMatches++; cycle.consecutiveMatches++; }
+    else { cycle.consecutiveMatches = 0; }
+    cycle.matchRate = cycle.totalAttempts > 0 ? cycle.totalMatches / cycle.totalAttempts : 0;
+  }
+
+  if (cycle.envelope) {
+    const drift = calculateDrift(cycle.envelope, weightedVector);
+    cycle.driftHistory.push(drift);
+    if (cycle.driftHistory.length > 100) cycle.driftHistory = cycle.driftHistory.slice(-100);
+  }
+
+  cycle.confidence = calculateCycleConfidence(cycle);
+
+  const oldPhase = cycle.phase;
+  cycle.phase = determineCyclePhase(cycle);
+
+  // Phase transition signing
+  if (cycle.phase !== oldPhase) {
+    const hash = hashId(`checkpoint-c${state.currentCycle + 1}-${cycle.phase}-${now}`);
+    cycle.checkpointHashes.push(hash);
+    signCheckpoint(`cycle${state.currentCycle + 1}-${cycle.phase}`, state);
+  }
+
+  // Consistency score
+  const recentDrifts = cycle.driftHistory.slice(-30);
+  cycle.consistencyScore = recentDrifts.length > 0
+    ? 1 - (recentDrifts.reduce((a, b) => a + b, 0) / recentDrifts.length) : 0;
+
+  // If cycle just completed, lock its final vector and advance
+  if (cycle.phase === "cycle-complete" && !cycle.completedAt) {
+    cycle.completedAt = now;
+    cycle.finalVector = cycle.envelope!.mean.slice();
+
+    // Move to next cycle or cross-verify
+    if (state.currentCycle < TOTAL_CYCLES - 1) {
+      state.currentCycle++;
+      state.genesisPhase = `cycle-${state.currentCycle + 1}` as GenesisPhase;
+      signCheckpoint(`cycle${state.currentCycle}-complete`, state);
     } else {
-      state.consecutiveMatches = 0;
+      // All 3 cycles done — cross-verify
+      state.genesisPhase = "cross-cycle-verification";
+      state.crossCycleMatch = verifyCrossCycleMatch(state.cycles);
+      
+      if (state.crossCycleMatch >= 0.9999) {
+        state.genesisPhase = "genesis-ready";
+        state.isGenesisReady = true;
+        signCheckpoint("genesis-ready-3cycles", state);
+      }
     }
-    state.matchRate = state.totalAttempts > 0 ? state.totalMatches / state.totalAttempts : 0;
   }
-  
-  // Update drift
-  if (state.envelope) {
-    const drift = calculateDrift(state.envelope, weightedVector);
-    state.driftHistory.push(drift);
-    if (state.driftHistory.length > 100) state.driftHistory = state.driftHistory.slice(-100);
-  }
-  
-  // Calculate confidence
-  state.confidence = calculateConfidence(state);
-  
-  // Determine phase
-  const oldPhase = state.phase;
-  state.phase = determinePhase(state);
-  
-  // Sign checkpoint on phase transition
-  if (state.phase !== oldPhase) {
-    const hash = hashId(`checkpoint-${state.phase}-${now}-${state.totalVisits}`);
-    state.checkpointHashes.push(hash);
-    signCheckpoint(state.phase, state);
-  }
-  
-  // Update consistency score
-  const recentDrifts = state.driftHistory.slice(-30);
-  state.consistencyScore = recentDrifts.length > 0
-    ? 1 - (recentDrifts.reduce((a, b) => a + b, 0) / recentDrifts.length)
-    : 0;
-  
+
   saveProtocol(state);
   return state;
 }
 
 // ── Calendar helpers ──
 
-export function getVisitCalendar(state: GenesisProtocolState): Record<string, number> {
-  return state.visitCalendar;
-}
-
 export function getEstimatedGenesisDate(state: GenesisProtocolState): Date | null {
-  if (state.phase === "genesis-ready") return new Date();
-  
-  const dayCount = state.uniqueDays.length;
-  const remaining = Math.max(0, 170 - dayCount);
-  
-  // Estimate based on visit frequency
-  if (dayCount < 2) return null;
-  
-  const firstDay = new Date(state.firstVisit).getTime();
-  const elapsed = Date.now() - firstDay;
-  const avgDaysPerVisitDay = elapsed / (dayCount * 86400000);
-  
-  const estimatedMs = remaining * avgDaysPerVisitDay * 86400000;
-  return new Date(Date.now() + estimatedMs);
+  if (state.isGenesisReady) return new Date();
+
+  // Calculate total visits/days needed across remaining cycles
+  let totalDaysNeeded = 0;
+  for (let i = state.currentCycle; i < TOTAL_CYCLES; i++) {
+    const cycle = state.cycles[i];
+    const daysHave = cycle.uniqueDays.length;
+    totalDaysNeeded += Math.max(0, 170 - daysHave);
+  }
+
+  if (totalDaysNeeded === 0) return new Date();
+
+  // Estimate based on visit frequency from all data
+  const allDays = Object.keys(state.visitCalendar).length;
+  if (allDays < 2) return null;
+
+  const elapsed = Date.now() - state.globalFirstVisit;
+  const avgMsPerDay = elapsed / allDays;
+  return new Date(Date.now() + totalDaysNeeded * avgMsPerDay);
 }
 
 export function getPhaseProgress(state: GenesisProtocolState): {
-  phase: GenesisPhase;
-  phaseLabel: string;
-  phaseIndex: number;
-  totalPhases: number;
+  genesisPhase: GenesisPhase;
+  currentCycle: number;
+  totalCycles: number;
+  cycle: CycleState;
+  cyclePhase: CyclePhase;
+  cyclePhaseLabel: string;
   overallProgress: number;
-  visits: number;
-  days: number;
-  matchRate: number;
-  confidence: number;
-  daysRemaining: number;
-  visitsRemaining: number;
+  crossCycleMatch: number;
   isGenesisReady: boolean;
+  totalVisitsAll: number;
+  totalDaysAll: number;
+  totalTimeOpenMs: number;
+  estimatedDaysRemaining: number;
 } {
-  const phases: GenesisPhase[] = ["collection", "recognition", "deepening", "stabilization", "genesis-ready"];
-  const phaseIndex = phases.indexOf(state.phase);
-  const dayCount = state.uniqueDays.length;
-  
-  // Overall progress: weighted by visits and days
-  const visitProgress = Math.min(1, state.totalVisits / 170);
-  const dayProgress = Math.min(1, dayCount / 170);
-  const overallProgress = (visitProgress * 0.4 + dayProgress * 0.4 + state.confidence * 0.2);
-  
+  const cycle = state.cycles[state.currentCycle];
+  const cyclePhaseLabel = PHASE_CONFIG[cycle.phase]?.label || cycle.phase;
+
+  // Overall progress: each cycle = 33%, within cycle = sub-progress
+  let completedCycles = state.cycles.filter(c => c.phase === "cycle-complete").length;
+  const cycleProgress = Math.min(1, cycle.totalVisits / 170);
+  const overallProgress = (completedCycles / TOTAL_CYCLES) + (cycleProgress / TOTAL_CYCLES);
+
+  const totalDaysAll = Object.keys(state.visitCalendar).length;
+
+  let estimatedDaysRemaining = 0;
+  for (let i = state.currentCycle; i < TOTAL_CYCLES; i++) {
+    estimatedDaysRemaining += Math.max(0, 170 - state.cycles[i].uniqueDays.length);
+  }
+
   return {
-    phase: state.phase,
-    phaseLabel: PHASE_CONFIG[state.phase].label,
-    phaseIndex,
-    totalPhases: 5,
-    overallProgress,
-    visits: state.totalVisits,
-    days: dayCount,
-    matchRate: state.matchRate,
-    confidence: state.confidence,
-    daysRemaining: Math.max(0, 170 - dayCount),
-    visitsRemaining: Math.max(0, 170 - state.totalVisits),
-    isGenesisReady: state.phase === "genesis-ready",
+    genesisPhase: state.genesisPhase,
+    currentCycle: state.currentCycle + 1,
+    totalCycles: TOTAL_CYCLES,
+    cycle,
+    cyclePhase: cycle.phase,
+    cyclePhaseLabel,
+    overallProgress: Math.min(1, overallProgress),
+    crossCycleMatch: state.crossCycleMatch,
+    isGenesisReady: state.isGenesisReady,
+    totalVisitsAll: state.totalVisitsAllCycles,
+    totalDaysAll,
+    totalTimeOpenMs: state.totalTimeOpenMs,
+    estimatedDaysRemaining,
   };
 }
 
 // ── Confidence Decay ──
-// If user is absent 30+ days, confidence decays slowly
 
 export function applyConfidenceDecay(state: GenesisProtocolState): GenesisProtocolState {
-  if (!state.lastVisit) return state;
-  
-  const daysSinceLastVisit = (Date.now() - state.lastVisit) / 86400000;
-  if (daysSinceLastVisit > 30) {
-    const decayFactor = Math.max(0.5, 1 - (daysSinceLastVisit - 30) * 0.005);
-    state.confidence *= decayFactor;
-    state.phase = determinePhase(state);
+  const cycle = state.cycles[state.currentCycle];
+  if (!cycle.lastVisit) return state;
+  const daysSince = (Date.now() - cycle.lastVisit) / 86400000;
+  if (daysSince > 30) {
+    const decay = Math.max(0.5, 1 - (daysSince - 30) * 0.005);
+    cycle.confidence *= decay;
+    cycle.phase = determineCyclePhase(cycle);
     saveProtocol(state);
   }
-  
   return state;
+}
+
+// ── Format time helper ──
+
+export function formatOpenTime(ms: number): string {
+  const hours = Math.floor(ms / 3600000);
+  const mins = Math.floor((ms % 3600000) / 60000);
+  if (hours > 24) {
+    const days = Math.floor(hours / 24);
+    const h = hours % 24;
+    return `${days}d ${h}h ${mins}m`;
+  }
+  return `${hours}h ${mins}m`;
 }
