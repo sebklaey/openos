@@ -83,14 +83,10 @@ export default function BilliardBall({ active }: Props) {
 
     canvas.addEventListener("mousedown", onDown);
     canvas.addEventListener("touchstart", onDown, { passive: true });
-    window.addEventListener("mouseup", onUp);
-    window.addEventListener("touchend", onUp);
 
     return () => {
       canvas.removeEventListener("mousedown", onDown);
       canvas.removeEventListener("touchstart", onDown);
-      window.removeEventListener("mouseup", onUp);
-      window.removeEventListener("touchend", onUp);
     };
   }, [active]);
 
