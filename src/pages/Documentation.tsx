@@ -122,7 +122,6 @@ export default function Documentation() {
             <ul className="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
               <li><strong>Behavioral Identity Verification</strong> — Proves you're human through how you interact, not what you type</li>
               <li><strong>On-Chain Identity Anchoring</strong> — Your identity is permanently registered on the Base blockchain</li>
-              <li><strong>On-Chain Social Feed</strong> — Post messages permanently stored on the blockchain</li>
               <li><strong>Post-Quantum Security</strong> — All data protected by NSA CNSA 2.0 standard cryptography</li>
               <li><strong>Enterprise API</strong> — Identity verification as a service for businesses</li>
             </ul>
