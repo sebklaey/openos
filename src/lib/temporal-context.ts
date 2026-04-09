@@ -379,17 +379,17 @@ export function generateRapport(): WeeklyRapport | null {
   
   // Summary
   const contextLabel: Record<BehavioralContext, string> = {
-    home: "Zuhause", work: "Arbeit", transit: "Unterwegs", outdoor: "Draussen", unknown: "Unbestimmt"
+    home: "Home", work: "Work", transit: "Transit", outdoor: "Outdoor", unknown: "Unknown"
   };
   const summary = [
-    `Woche ${now.toISOString().split("T")[0]}: Stimmungstrend ${
-      moodTrend === "improving" ? "↑ verbessernd" : 
-      moodTrend === "declining" ? "↓ abnehmend" : 
-      moodTrend === "volatile" ? "↕ volatil" : "→ stabil"
+    `Week ${now.toISOString().split("T")[0]}: Mood trend ${
+      moodTrend === "improving" ? "↑ improving" : 
+      moodTrend === "declining" ? "↓ declining" : 
+      moodTrend === "volatile" ? "↕ volatile" : "→ stable"
     }.`,
-    `Hauptkontext: ${dominantContexts.map(c => contextLabel[c]).join(", ")}.`,
-    `Track-Fusion: ${(trackFusionScore * 100).toFixed(1)}%.`,
-    stressIndicators.length ? `⚠ ${stressIndicators.join(", ")}.` : "Keine Stressindikatoren.",
+    `Primary context: ${dominantContexts.map(c => contextLabel[c]).join(", ")}.`,
+    `Track fusion: ${(trackFusionScore * 100).toFixed(1)}%.`,
+    stressIndicators.length ? `⚠ ${stressIndicators.join(", ")}.` : "No stress indicators.",
   ].join(" ");
   
   const rapport: WeeklyRapport = {

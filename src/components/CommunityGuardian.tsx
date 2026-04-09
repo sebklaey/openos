@@ -51,7 +51,7 @@ export default function CommunityGuardian({ identityHash, currentVector }: Props
                 Track 6 — Community Guardian
               </div>
               <div className="text-[9px] text-muted-foreground">
-                Hüter der Allgemeinheit · Population Analysis
+                Guardian of Commonality · Population Analysis
               </div>
             </div>
           </div>

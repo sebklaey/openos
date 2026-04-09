@@ -435,10 +435,10 @@ export default function Stats() {
 
         {/* ═══ KPI OVERVIEW ═══ */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <KPICard icon={<Users className="w-4 h-4" />} label="Identitäten" value={analytics.total} sub="Einzigartige Profile" />
-          <KPICard icon={<Shield className="w-4 h-4" />} label="Wiedererkennungsrate" value={`${analytics.recognitionRate.toFixed(1)}%`} sub={`${analytics.returningUsers} wiederkehrend`} />
-          <KPICard icon={<Activity className="w-4 h-4" />} label="Gesamt-Besuche" value={analytics.totalVisits} sub={`Ø ${analytics.avgVisits.toFixed(1)} pro Identität`} />
-          <KPICard icon={<Fingerprint className="w-4 h-4" />} label="Kollisionsrate" value={`${analytics.collisionRate.toFixed(2)}%`} sub={`${analytics.collisionPairs} / ${analytics.totalPairs} Paare`} color={analytics.collisionRate > 1 ? "text-destructive" : "text-primary"} />
+          <KPICard icon={<Users className="w-4 h-4" />} label="Identities" value={analytics.total} sub="Unique Profiles" />
+          <KPICard icon={<Shield className="w-4 h-4" />} label="Recognition Rate" value={`${analytics.recognitionRate.toFixed(1)}%`} sub={`${analytics.returningUsers} returning`} />
+          <KPICard icon={<Activity className="w-4 h-4" />} label="Total Visits" value={analytics.totalVisits} sub={`Ø ${analytics.avgVisits.toFixed(1)} per identity`} />
+          <KPICard icon={<Fingerprint className="w-4 h-4" />} label="Collision Rate" value={`${analytics.collisionRate.toFixed(2)}%`} sub={`${analytics.collisionPairs} / ${analytics.totalPairs} pairs`} color={analytics.collisionRate > 1 ? "text-destructive" : "text-primary"} />
         </div>
 
         {/* System Parameters */}
@@ -543,8 +543,8 @@ export default function Stats() {
                 <ResponsiveContainer width="100%" height="100%">
                   <ScatterChart>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="age" name="Alter (Tage)" tick={{ fontSize: 9 }} />
-                    <YAxis dataKey="visits" name="Besuche" tick={{ fontSize: 9 }} />
+                    <XAxis dataKey="age" name="Age (Days)" tick={{ fontSize: 9 }} />
+                    <YAxis dataKey="visits" name="Visits" tick={{ fontSize: 9 }} />
                     <Tooltip cursor={{ strokeDasharray: "3 3" }} />
                     <Legend />
                     <Scatter name="Identitäten" data={analytics.visitScatter} fill="#FF2E63" />
@@ -611,11 +611,11 @@ export default function Stats() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-xs">Name</TableHead>
-                      <TableHead className="text-xs">Erstellt</TableHead>
-                      <TableHead className="text-xs">Zuletzt</TableHead>
-                      <TableHead className="text-xs">Besuche</TableHead>
-                      <TableHead className="text-xs">Geräte</TableHead>
-                      <TableHead className="text-xs">Vektor ‖v‖</TableHead>
+                      <TableHead className="text-xs">Created</TableHead>
+                      <TableHead className="text-xs">Last Seen</TableHead>
+                      <TableHead className="text-xs">Visits</TableHead>
+                      <TableHead className="text-xs">Devices</TableHead>
+                      <TableHead className="text-xs">Vector ‖v‖</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -642,14 +642,14 @@ export default function Stats() {
         {/* Methodology */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> Methodologie & Limitierungen</CardTitle>
+            <CardTitle className="text-sm flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> Methodology & Limitations</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground space-y-2">
-            <p><strong>Identitätsvektor:</strong> 13-dimensionaler verhaltensbiometrischer Fingerabdruck, gewichtet nach zeitlicher Stabilität. Kosinus-Ähnlichkeit mit Schwelle {MATCH_THRESHOLD * 100}% für Wiedererkennung.</p>
-            <p><strong>Signalquellen:</strong> Rein universelle Verhaltenssignale (Tastatur-Timing, Mausbewegung, Scroll-Verhalten, Korrekturmuster). Keine geräteabhängigen Sensoren.</p>
-            <p><strong>24x Verifikation:</strong> 24 Messrunden mit Schwelle 20/24 Matches. Läuft automatisch im Hintergrund auf allen Seiten.</p>
-            <p><strong>Activity Chain:</strong> Jede Aktion wird keccak256 + SHA-512 (CNSA 2.0) gehasht, post-quanten-signiert, und gasless on-chain geankert.</p>
-            <p><strong>Limitierungen:</strong> Lokaler Speicher (localStorage), keine server-seitige Verifikation. Kurze Sessions ({"<"}{MIN_TIME_SEC}s) können zu instabilen Vektoren führen.</p>
+            <p><strong>Identity Vector:</strong> 13-dimensional behavioral biometric fingerprint, weighted by temporal stability. Cosine similarity with threshold {MATCH_THRESHOLD * 100}% for recognition.</p>
+            <p><strong>Signal Sources:</strong> Purely universal behavioral signals (keyboard timing, mouse movement, scroll behavior, correction patterns). No device-dependent sensors.</p>
+            <p><strong>24x Verification:</strong> 24 measurement rounds with threshold 20/24 matches. Runs automatically in the background on all pages.</p>
+            <p><strong>Activity Chain:</strong> Every action is hashed with keccak256 + SHA-512 (CNSA 2.0), post-quantum signed, and gasless anchored on-chain.</p>
+            <p><strong>Limitations:</strong> Local storage (localStorage), no server-side verification. Short sessions ({"<"}{MIN_TIME_SEC}s) may lead to unstable vectors.</p>
           </CardContent>
         </Card>
       </main>

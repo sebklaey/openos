@@ -389,7 +389,7 @@ export default function Index() {
           {/* Stress-Test — Cold-Start Precision */}
           <StressTestPanel identityHash={chain.identityHash || ""} ednaInstance={ednaInstance || null} modes={modes || []} />
 
-          {/* Adversarial Waldo — "Wette, dass er es NICHT ist" */}
+          {/* Adversarial Waldo — "Bet he's NOT the same" */}
           <AdversarialWaldo identityHash={chain.identityHash || ""} ednaInstance={ednaInstance || null} modes={modes || []} />
 
           {/* Track 5 — Temporal Context & Mood Analysis */}
