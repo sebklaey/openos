@@ -6,7 +6,7 @@
  */
 import { storeHashCnsa, hashActivity } from "./gasless-text";
 
-export type TrackName = "edna" | "epsychogram" | "stress-test" | "waldo" | "temporal";
+export type TrackName = "edna" | "epsychogram" | "stress-test" | "waldo" | "temporal" | "community-guardian";
 
 const SIGN_LOG_KEY = "openos-autosign-log";
 const MAX_LOG = 200;
@@ -69,7 +69,7 @@ export function getSignLog(): SignLogEntry[] {
 /** Count total signatures across all tracks */
 export function getSignCount(): Record<TrackName, number> {
   const log = getSignLog();
-  const counts: Record<TrackName, number> = { edna: 0, epsychogram: 0, "stress-test": 0, waldo: 0, temporal: 0 };
+  const counts: Record<TrackName, number> = { edna: 0, epsychogram: 0, "stress-test": 0, waldo: 0, temporal: 0, "community-guardian": 0 };
   for (const e of log) counts[e.track] = (counts[e.track] || 0) + 1;
   return counts;
 }
