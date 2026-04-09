@@ -176,6 +176,8 @@ const INITIAL_STATE: GenesisProtocolState = {
   crossCycleMatch: 0,
   isGenesisReady: false,
   genesisCompletedAt: null,
+  certificates: [],
+  currentStandard: null,
   postGenesis: null,
   visitCalendar: {},
   totalVisitsAllCycles: 0,
