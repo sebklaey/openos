@@ -211,6 +211,7 @@ async function processGenesisVisit(
     confidence,
     current_cycle: currentCycle,
     is_genesis_ready: isGenesisReady,
+    proof_hash: proofHash, // keccak256 signed proof — verifiable, free
   };
 }
 
