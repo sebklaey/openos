@@ -8,7 +8,7 @@ import {
   signLearningRefinement,
 } from "@/lib/identity";
 import {
-  loadProtocol, recordVisit, applyConfidenceDecay,
+  loadProtocol, recordVisit, applyConfidenceDecay, updateOpenTime,
   type GenesisProtocolState,
 } from "@/lib/genesis-protocol";
 
