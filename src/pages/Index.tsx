@@ -195,6 +195,9 @@ export default function Index() {
           {/* Genesis Protocol Calendar — always visible */}
           <GenesisCalendar protocol={gv!.edna.genesisProtocol} />
 
+          {/* Device Pairing — connect multiple devices */}
+          <DevicePairing identityHash={chain?.identityHash || ""} />
+
           <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
 
           {/* Top row: HeartBloom + Status side by side */}
