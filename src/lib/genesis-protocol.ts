@@ -450,10 +450,29 @@ export function recordVisit(
   cycle.consistencyScore = recentDrifts.length > 0
     ? 1 - (recentDrifts.reduce((a, b) => a + b, 0) / recentDrifts.length) : 0;
 
-  // If cycle just completed, lock its final vector and advance
+  // If cycle just completed, lock its final vector and award certificate
   if (cycle.phase === "cycle-complete" && !cycle.completedAt) {
     cycle.completedAt = now;
     cycle.finalVector = cycle.envelope!.mean.slice();
+
+    // Award certificate for this cycle
+    const standardMap: Record<number, CertificateStandard> = { 0: "C", 1: "B", 2: "A" };
+    const standard = standardMap[state.currentCycle];
+    const certHash = hashId(`genesis-cert-${standard}-${now}-${cycle.confidence}`);
+    
+    const certificate: GenesisCertificate = {
+      standard,
+      cycleNumber: state.currentCycle + 1,
+      awardedAt: now,
+      confidence: cycle.confidence,
+      totalVisits: cycle.totalVisits,
+      uniqueDays: cycle.uniqueDays.length,
+      identityVector: cycle.finalVector.slice(),
+      checkpointHash: certHash,
+    };
+    state.certificates.push(certificate);
+    state.currentStandard = standard;
+    signCheckpoint(`genesis-${standard}-awarded`, state);
 
     // Move to next cycle or cross-verify
     if (state.currentCycle < TOTAL_CYCLES - 1) {
@@ -469,7 +488,7 @@ export function recordVisit(
         state.genesisPhase = "genesis-ready";
         state.isGenesisReady = true;
         state.genesisCompletedAt = now;
-        signCheckpoint("genesis-ready-3cycles", state);
+        signCheckpoint("genesis-ready-3cycles-standard-A", state);
       }
     }
   }
