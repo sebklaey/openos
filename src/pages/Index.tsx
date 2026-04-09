@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useFarcaster } from "@/hooks/useFarcaster";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useActivityLogger } from "@/hooks/useActivityLogger";
+import { useSessionHeartbeat } from "@/hooks/useSessionHeartbeat";
 import ChladniVisualizer from "@/components/ChladniVisualizer";
 import HeartBloom from "@/components/HeartBloom";
 import GenesisButton from "@/components/GenesisButton";
