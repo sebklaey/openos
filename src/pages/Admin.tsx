@@ -17,13 +17,15 @@ export default function Admin() {
   const [secReport] = useState(getSecurityReport());
 
   const verified = gv?.verified || false;
+  const isRecognized = gv?.isRecognized || false;
   const displayId = gv?.displayId || null;
-  const isAuthorized = verified && displayId?.endsWith(AUTHORIZED_ID.slice(2));
+  const isAuthenticated = verified || isRecognized;
+  const isAuthorized = isAuthenticated && displayId?.endsWith(AUTHORIZED_ID.slice(2));
   const progress = ((gv?.completedCount || 0) / (gv?.totalRounds || 24)) * 100;
 
   // Generate CNSA session token on verification
   useEffect(() => {
-    if (!verified || !displayId) return;
+    if (!isAuthenticated || !displayId) return;
     (async () => {
       const token = await hmacSha512(
         `openos:admin:${Date.now()}`,
@@ -37,10 +39,10 @@ export default function Admin() {
       );
       setIntegrityValid(!!envelope.hmacTag);
     })();
-  }, [verified, displayId]);
+  }, [isAuthenticated, displayId]);
 
   // ── Not yet verified: show login gate ──
-  if (!verified) {
+  if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
         <div className="w-full max-w-md text-center space-y-6">
