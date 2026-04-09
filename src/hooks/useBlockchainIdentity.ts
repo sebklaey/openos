@@ -75,6 +75,11 @@ function loadSession(): Partial<ChainIdentity> | null {
     const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const data = JSON.parse(raw);
+    // Epoch check — old sessions are VOID
+    if (!data.epoch || data.epoch !== GENESIS_EPOCH) {
+      sessionStorage.removeItem(SESSION_KEY);
+      return null;
+    }
     // Session valid for 4 hours
     if (Date.now() - data.timestamp > 4 * 3600000) {
       sessionStorage.removeItem(SESSION_KEY);
