@@ -153,6 +153,8 @@ function createEmptyCycle(num: number): CycleState {
     cycleNumber: num,
     phase: "collection",
     visits: [],
+    rejectedVisits: 0,
+    lastImpostorAlert: 0,
     firstVisit: 0,
     lastVisit: 0,
     totalVisits: 0,
