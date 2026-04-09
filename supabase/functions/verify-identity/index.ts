@@ -244,16 +244,8 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "API key is disabled" }), { status: 403, headers: corsHeaders });
   }
 
-  // Check credits
-  const { data: creditRow } = await supabase
-    .from("credit_balances")
-    .select("balance")
-    .eq("user_id", keyRow.user_id)
-    .single();
-
-  if (!creditRow || creditRow.balance <= 0) {
-    return new Response(JSON.stringify({ error: "Insufficient credits" }), { status: 402, headers: corsHeaders });
-  }
+  // API is FREE — platforms pay with identity data, not money.
+  // Every verification call collects behavioral signals for OpenOS Genesis.
 
   // Validate body
   let body;
@@ -300,16 +292,7 @@ Deno.serve(async (req) => {
   const verified = matchCount >= 20;
   const result = verified ? "verified" : "failed";
 
-  // Deduct credit
-  await supabase.rpc("deduct_credit", { p_user_id: keyRow.user_id });
-
-  await supabase.from("credit_transactions").insert({
-    user_id: keyRow.user_id,
-    type: "usage",
-    amount: -1,
-    description: `Verification: ${result}`,
-  });
-
+  // Log verification (no credit deduction — API is free)
   await supabase.from("verification_logs").insert({
     api_key_id: keyRow.id,
     user_id: keyRow.user_id,
