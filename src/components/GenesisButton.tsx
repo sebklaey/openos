@@ -134,7 +134,9 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
           {statusText}
         </p>
         <p className="font-mono text-[9px] text-muted-foreground mt-1">
-          3-second hold · Vibration analysis · Hardware DNA fusion
+          {isLocked
+            ? "Ein Genesis-Moment pro Gerät · Identität bereits verankert"
+            : "3-second hold · Hardware DNA · One genesis per device"}
         </p>
       </div>
 
