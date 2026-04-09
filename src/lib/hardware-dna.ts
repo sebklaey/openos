@@ -11,6 +11,13 @@ import { hashId, fuseHashes } from "./blockchain";
 const GENESIS_LOCK_KEY = "openos-genesis-lock";
 
 /**
+ * GENESIS EPOCH — increment this to invalidate ALL existing identities globally.
+ * Any genesis lock or session with a different epoch is treated as invalid.
+ * Epoch 2 = all pre-protocol-v2 identities are void.
+ */
+export const GENESIS_EPOCH = 2;
+
+/**
  * Detect device type — informational only.
  */
 export function detectDeviceType(): string {
