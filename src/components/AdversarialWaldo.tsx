@@ -12,8 +12,8 @@ import { runWaldoRound, computeEnvelope, type WaldoRound, type WaldoInput, type 
 
 interface Props {
   identityHash: string;
-  ednaInstance: { getVector?: () => number[] } | null;
-  modes: number[];
+  ednaInstance: EDNAInstance | null;
+  modes: EDNAMode[];
 }
 
 const ROUNDS_PER_SESSION = 3;
