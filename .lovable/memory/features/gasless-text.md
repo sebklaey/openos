@@ -5,7 +5,7 @@ type: feature
 ---
 ## Web4 "Proof of Signature" System
 
-System Wallet: 0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218
+System Wallet: 0xa8159DD0024067485D7CAe7c479EEc79191AfFA1
 Contract (anchor only): 0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C
 
 ### Principle
