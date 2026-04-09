@@ -6,9 +6,9 @@
   },
   "miniapp": {
     "version": "1",
-    "name": "OpenOS Identity",
-    "subtitle": "Enterprise Human Identity Verification",
-    "description": "Enterprise-grade human identity verification API powered by E-DNA behavioral biometrics. 7-round verification with 99.97% accuracy.",
+    "name": "OpenOS",
+    "subtitle": "Human Identity Verification by SEBKLAEY mint hash Agency",
+    "description": "OpenOS by Sebastian Kläy — SEBKLAEY mint hash Agency, Bern, Switzerland. Human identity verification API powered by E-DNA behavioral biometrics.",
     "homeUrl": "https://openos.lovable.app",
     "iconUrl": "https://openos.lovable.app/app-icon.png",
     "splashImageUrl": "https://openos.lovable.app/splash.png",
@@ -17,8 +17,8 @@
     "tagline": "Verify. Identify. Be Human.",
     "primaryCategory": "developer-tools",
     "tags": ["blockchain", "identity", "verification", "base", "api", "e-dna"],
-    "ogTitle": "OpenOS — Enterprise Identity API",
-    "ogDescription": "Enterprise-grade E-DNA behavioral biometrics API. 7-round verification, 99.97% accuracy.",
+    "ogTitle": "OpenOS — Human Identity Verification API",
+    "ogDescription": "OpenOS by Sebastian Kläy — SEBKLAEY mint hash Agency. Human identity verification via E-DNA behavioral biometrics.",
     "ogImageUrl": "https://openos.lovable.app/og-image.jpg",
     "requiredChains": ["eip155:8453"]
   }
