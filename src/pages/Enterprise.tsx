@@ -1,5 +1,6 @@
 import { useState } from "react";
-import web4Logo from "@/assets/web4-logo.png";
+import { useEdna } from "@/hooks/useEdna";
+import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { useNavigate } from "react-router-dom";
 import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Key, Copy, Clock } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
