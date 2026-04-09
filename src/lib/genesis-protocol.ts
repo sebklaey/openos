@@ -94,6 +94,17 @@ export interface GenesisProtocolState {
   genesisPhase: GenesisPhase;
   crossCycleMatch: number;    // cosine similarity between cycle final vectors
   isGenesisReady: boolean;
+  genesisCompletedAt: number | null;  // When genesis moment happened
+  
+  // Post-Genesis: continuous identity refinement
+  postGenesis: {
+    totalRefinements: number;
+    lastRefinement: number;
+    identityVector: number[];       // Living identity vector — always evolving
+    driftHistory: number[];         // Track how identity shifts over time
+    stabilityScore: number;         // How stable the identity is (0-1)
+    adaptationRate: number;         // How fast the identity adapts (lower = more stable)
+  } | null;
   
   // Calendar (global across all cycles)
   visitCalendar: Record<string, number>;
@@ -134,6 +145,8 @@ const INITIAL_STATE: GenesisProtocolState = {
   genesisPhase: "cycle-1",
   crossCycleMatch: 0,
   isGenesisReady: false,
+  genesisCompletedAt: null,
+  postGenesis: null,
   visitCalendar: {},
   totalVisitsAllCycles: 0,
   globalFirstVisit: 0,
@@ -272,6 +285,60 @@ export function updateOpenTime(state: GenesisProtocolState): GenesisProtocolStat
   return state;
 }
 
+// ── Post-Genesis: Continuous Identity Refinement ──
+// After Genesis, every visit continues to refine the identity vector.
+// The identity is ALIVE — it adapts to the human's natural evolution
+// while maintaining its core signature. Adaptation rate decreases over
+// time so the identity becomes more stable but never frozen.
+
+function refinePostGenesis(state: GenesisProtocolState, newVector: number[]) {
+  if (!state.postGenesis) {
+    // Initialize post-genesis from the final cross-cycle mean
+    const completedCycles = state.cycles.filter(c => c.finalVector);
+    const dim = completedCycles[0]?.finalVector?.length || newVector.length;
+    const mean = new Array(dim).fill(0);
+    for (const c of completedCycles) {
+      for (let i = 0; i < dim; i++) mean[i] += (c.finalVector?.[i] || 0);
+    }
+    for (let i = 0; i < dim; i++) mean[i] /= completedCycles.length || 1;
+
+    state.postGenesis = {
+      totalRefinements: 0,
+      lastRefinement: Date.now(),
+      identityVector: mean,
+      driftHistory: [],
+      stabilityScore: 1.0,
+      adaptationRate: 0.05, // Start at 5% adaptation per visit
+    };
+  }
+
+  const pg = state.postGenesis;
+  pg.totalRefinements++;
+  pg.lastRefinement = Date.now();
+
+  // Calculate drift from current identity
+  const drift = 1 - cosSim(pg.identityVector, newVector);
+  pg.driftHistory.push(drift);
+  if (pg.driftHistory.length > 200) pg.driftHistory = pg.driftHistory.slice(-200);
+
+  // Adaptive learning rate — decreases logarithmically over time
+  // After 1000 refinements: ~1%, after 10000: ~0.5%
+  pg.adaptationRate = Math.max(0.001, 0.05 / Math.log2(pg.totalRefinements + 2));
+
+  // Exponential moving average: blend new vector into living identity
+  const alpha = pg.adaptationRate;
+  for (let i = 0; i < pg.identityVector.length; i++) {
+    if (i < newVector.length) {
+      pg.identityVector[i] = pg.identityVector[i] * (1 - alpha) + newVector[i] * alpha;
+    }
+  }
+
+  // Stability score — based on recent drift variance
+  const recentDrifts = pg.driftHistory.slice(-50);
+  const avgDrift = recentDrifts.reduce((a, b) => a + b, 0) / recentDrifts.length;
+  pg.stabilityScore = Math.max(0, Math.min(1, 1 - avgDrift * 100));
+}
+
 // ── Main: Record a visit ──
 
 export function recordVisit(
@@ -287,8 +354,9 @@ export function recordVisit(
   state.totalVisitsAllCycles++;
   state.visitCalendar[today] = (state.visitCalendar[today] || 0) + 1;
 
-  // If all cycles complete and cross-verified, don't record more
+  // Post-Genesis: continue refining the living identity
   if (state.isGenesisReady) {
+    refinePostGenesis(state, weightedVector);
     saveProtocol(state);
     return state;
   }
@@ -364,6 +432,7 @@ export function recordVisit(
       if (state.crossCycleMatch >= 0.9999) {
         state.genesisPhase = "genesis-ready";
         state.isGenesisReady = true;
+        state.genesisCompletedAt = now;
         signCheckpoint("genesis-ready-3cycles", state);
       }
     }
@@ -411,11 +480,13 @@ export function getPhaseProgress(state: GenesisProtocolState): {
   totalDaysAll: number;
   totalTimeOpenMs: number;
   estimatedDaysRemaining: number;
+  // Post-Genesis refinement data
+  postGenesis: GenesisProtocolState["postGenesis"];
+  genesisCompletedAt: number | null;
 } {
   const cycle = state.cycles[state.currentCycle];
   const cyclePhaseLabel = PHASE_CONFIG[cycle.phase]?.label || cycle.phase;
 
-  // Overall progress: each cycle = 33%, within cycle = sub-progress
   let completedCycles = state.cycles.filter(c => c.phase === "cycle-complete").length;
   const cycleProgress = Math.min(1, cycle.totalVisits / 170);
   const overallProgress = (completedCycles / TOTAL_CYCLES) + (cycleProgress / TOTAL_CYCLES);
@@ -433,7 +504,7 @@ export function getPhaseProgress(state: GenesisProtocolState): {
     totalCycles: TOTAL_CYCLES,
     cycle,
     cyclePhase: cycle.phase,
-    cyclePhaseLabel,
+    cyclePhaseLabel: state.isGenesisReady ? "Genesis Abgeschlossen — Identität lebt" : cyclePhaseLabel,
     overallProgress: Math.min(1, overallProgress),
     crossCycleMatch: state.crossCycleMatch,
     isGenesisReady: state.isGenesisReady,
@@ -441,6 +512,8 @@ export function getPhaseProgress(state: GenesisProtocolState): {
     totalDaysAll,
     totalTimeOpenMs: state.totalTimeOpenMs,
     estimatedDaysRemaining,
+    postGenesis: state.postGenesis,
+    genesisCompletedAt: state.genesisCompletedAt,
   };
 }
 
