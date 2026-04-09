@@ -1,9 +1,11 @@
 /**
  * useBlockchainIdentity — React hook for on-chain identity + background mining.
- * Supports accelerometer/gyroscope sensors for mining outside the app.
+ * Identity is behavioral (device-independent) and anchored on-chain via GaslessText.
+ * Cross-device recognition reads identity hash from the blockchain.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
-import { recognizeDevice, anchorHuman, linkDevice, hashId, shortHash, ethers } from "@/lib/blockchain";
+import { recognizeDevice, recognizeByBehavior, anchorHuman, linkDevice, hashId, shortHash, ethers } from "@/lib/blockchain";
+import { getWeightedVector, cosSim, loadVault, MATCH_THRESHOLD } from "@/lib/identity";
 import { getStableHardwareDNA, verifyHumanNoise, createGenesisHash } from "@/lib/hardware-dna";
 import {
   deriveUserWallet,
