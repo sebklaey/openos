@@ -432,6 +432,7 @@ export function recordVisit(
       if (state.crossCycleMatch >= 0.9999) {
         state.genesisPhase = "genesis-ready";
         state.isGenesisReady = true;
+        state.genesisCompletedAt = now;
         signCheckpoint("genesis-ready-3cycles", state);
       }
     }
