@@ -209,8 +209,8 @@ export default function Documentation() {
 
 
 
-          {/* ─── 7. CNSA ─── */}
-          <Section num="7" title="Post-Quantum Security (CNSA 2.0)">
+          {/* ─── 6. CNSA ─── */}
+          <Section num="6" title="Post-Quantum Security (CNSA 2.0)">
             <P>
               All cryptographic operations in OpenOS are protected by the <strong>NSA Commercial National Security Algorithm Suite 2.0</strong> (CNSA 2.0) — the same standard required for U.S. national security systems. This provides protection against both current and future quantum computer attacks.
             </P>
@@ -228,8 +228,8 @@ export default function Documentation() {
             </P>
           </Section>
 
-          {/* ─── 8. ENTERPRISE ─── */}
-          <Section num="8" title="Enterprise API">
+          {/* ─── 7. ENTERPRISE ─── */}
+          <Section num="7" title="Enterprise API">
             <P>
               Businesses can purchase API access to the identity verification engine. Three subscription tiers with USD pricing and integrated payment processing:
             </P>
@@ -263,8 +263,8 @@ export default function Documentation() {
             </P>
           </Section>
 
-          {/* ─── 9. IP ─── */}
-          <Section num="9" title="Intellectual Property">
+          {/* ─── 8. IP ─── */}
+          <Section num="8" title="Intellectual Property">
             <P>
               The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Klaey</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
