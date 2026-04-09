@@ -3,7 +3,8 @@ import {
   Phase, IdentityState, Requirements, INITIAL_REQUIREMENTS,
   CORE_KEYS, MIN_TIME_SEC, MIN_EVENTS, MIN_ACTIVE_SIGNALS,
   MIN_CORE_SIGNALS, MIN_MEAN_CONFIDENCE, STABILITY_SNAPSHOTS,
-  STABILITY_THRESHOLD, getWeightedVector, cosSim, resolveIdentity, loadVault,
+  STABILITY_THRESHOLD, getWeightedVector, getRawVector, cosSim,
+  resolveIdentity, loadVault, saveVault, MATCH_THRESHOLD,
 } from "@/lib/identity";
 
 export function useEdna() {
