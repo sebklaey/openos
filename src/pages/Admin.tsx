@@ -17,8 +17,10 @@ export default function Admin() {
   const [secReport] = useState(getSecurityReport());
 
   const verified = gv?.verified || false;
+  const isRecognized = gv?.isRecognized || false;
   const displayId = gv?.displayId || null;
-  const isAuthorized = verified && displayId?.endsWith(AUTHORIZED_ID.slice(2));
+  const isAuthenticated = verified || isRecognized;
+  const isAuthorized = isAuthenticated && displayId?.endsWith(AUTHORIZED_ID.slice(2));
   const progress = ((gv?.completedCount || 0) / (gv?.totalRounds || 24)) * 100;
 
   // Generate CNSA session token on verification
