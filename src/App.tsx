@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { GlobalVerificationProvider } from "@/components/GlobalVerification";
 import Index from "./pages/Index.tsx";
 
 import NotFound from "./pages/NotFound.tsx";
@@ -25,22 +26,24 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Enterprise />} />
-          <Route path="/identity" element={<Index />} />
-          <Route path="/embed" element={<Embed />} />
-          <Route path="/chain" element={<HashChainExplorer />} />
-          <Route path="/easter-eggs" element={<EasterEggs />} />
-          <Route path="/docs" element={<Documentation />} />
-          <Route path="/enterprise" element={<Enterprise />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/terms" element={<Terms />} />
-          <Route path="/refund" element={<Refund />} />
-          <Route path="/stats" element={<Stats />} />
-          
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <GlobalVerificationProvider>
+          <Routes>
+            <Route path="/" element={<Enterprise />} />
+            <Route path="/identity" element={<Index />} />
+            <Route path="/embed" element={<Embed />} />
+            <Route path="/chain" element={<HashChainExplorer />} />
+            <Route path="/easter-eggs" element={<EasterEggs />} />
+            <Route path="/docs" element={<Documentation />} />
+            <Route path="/enterprise" element={<Enterprise />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/refund" element={<Refund />} />
+            <Route path="/stats" element={<Stats />} />
+            
+            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </GlobalVerificationProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
