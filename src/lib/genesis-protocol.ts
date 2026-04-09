@@ -26,11 +26,37 @@ export type CyclePhase =
   | "stabilization"   // 150+ visits, 170+ days, drift <0.5%
   | "cycle-complete"; // 170+ visits, ≥99.99% confidence
 
+// Certificate standards — one per completed cycle
+export type CertificateStandard = "C" | "B" | "A";
+
+export interface GenesisCertificate {
+  standard: CertificateStandard;
+  cycleNumber: number;
+  awardedAt: number;
+  confidence: number;
+  totalVisits: number;
+  uniqueDays: number;
+  identityVector: number[];
+  checkpointHash: string;
+}
+
 // Overall protocol phase
 export type GenesisPhase = 
   | "cycle-1" | "cycle-2" | "cycle-3"
   | "cross-cycle-verification"
   | "genesis-ready";
+
+export const CERTIFICATE_LABELS: Record<CertificateStandard, string> = {
+  C: "Standard C — Basis-Identität",
+  B: "Standard B — Verifizierte Identität",
+  A: "Standard A — Absolute Identität",
+};
+
+export const CERTIFICATE_COLORS: Record<CertificateStandard, string> = {
+  C: "hsl(45, 90%, 55%)",   // Bronze/Gold
+  B: "hsl(210, 70%, 65%)",  // Silver/Blue
+  A: "hsl(142, 70%, 55%)",  // Green/Platinum
+};
 
 export const PHASE_CONFIG = {
   collection:    { minVisits: 30,  minDays: 30,  label: "Datensammlung" },
@@ -95,6 +121,10 @@ export interface GenesisProtocolState {
   crossCycleMatch: number;    // cosine similarity between cycle final vectors
   isGenesisReady: boolean;
   genesisCompletedAt: number | null;  // When genesis moment happened
+  
+  // 3-tier certificates — awarded after each cycle
+  certificates: GenesisCertificate[];
+  currentStandard: CertificateStandard | null;  // highest earned
   
   // Post-Genesis: continuous identity refinement
   postGenesis: {
