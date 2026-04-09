@@ -243,7 +243,7 @@ export default function Enterprise() {
       <section id="api-key" className="py-20" style={{
         background: "linear-gradient(180deg, transparent, hsl(var(--bloom-pink) / 0.03), transparent)",
       }}>
-        <div className="max-w-2xl mx-auto px-6">
+        <div className="max-w-5xl mx-auto px-6">
           <div className="text-center mb-10">
             <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
               Get Your Free API Key
@@ -430,8 +430,6 @@ export default function Enterprise() {
                 </div>
               </div>
             )}
-          </div>
-
           </div>
 
           {/* Pricing note */}
