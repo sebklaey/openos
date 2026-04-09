@@ -11,7 +11,7 @@
  *   published in the Web4Anchor contract for trust reference
  * - Works completely offline
  * 
- * Contract reference (anchor only): 0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C
+ * Contract reference (anchor only): 0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218
  * System Wallet: 0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218
  */
 import { ethers } from "ethers";
@@ -19,7 +19,7 @@ import { sha512, createIntegrityEnvelope, type CnsaIntegrityEnvelope } from "./c
 
 // ── Contract & System Identity ──
 
-export const GASLESS_TEXT_ADDRESS = "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C";
+export const GASLESS_TEXT_ADDRESS = "0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218";
 export const SYSTEM_SIGNER = "0xa8159DD0024067485D7CAe7c479EEc79191AfFA1";
 
 // System wallet — used ONLY for local signing, never sends transactions
