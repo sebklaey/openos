@@ -8,7 +8,7 @@
  * API access is ONLY granted while identity collection runs in the background.
  * The human proof and Genesis data collection are intertwined.
  * 
- * @license BSL-1.1 | © 2024-2026 Sebastian Klaey
+ * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";

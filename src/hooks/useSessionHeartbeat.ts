@@ -5,7 +5,7 @@
  * Server detects when same device (IP) has multiple browsers open
  * and returns fused identity data from ALL active sessions.
  * 
- * @license BSL-1.1 | © 2024-2026 Sebastian Klaey
+ * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";

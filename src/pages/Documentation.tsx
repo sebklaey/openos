@@ -12,8 +12,8 @@ export default function Documentation() {
       if (!el) { el = document.createElement("meta"); el.setAttribute(name.startsWith("og:") ? "property" : "name", name); document.head.appendChild(el); }
       el.content = content;
     };
-    setMeta("description", "OpenOS: Web4 Human Identity Protocol — passwordless behavioral identity, post-quantum security. Built on Base blockchain by Sebastian Klaey.");
-    setMeta("keywords", "Web4, OpenOS, EDNA, behavioral identity, CNSA 2.0, post-quantum cryptography, Base blockchain, human verification, decentralized identity, Sebastian Klaey");
+    setMeta("description", "OpenOS: Web4 Human Identity Protocol — passwordless behavioral identity, post-quantum security. Built on Base blockchain by Sebastian Kläy.");
+    setMeta("keywords", "Web4, OpenOS, EDNA, behavioral identity, CNSA 2.0, post-quantum cryptography, Base blockchain, human verification, decentralized identity, Sebastian Kläy");
     setMeta("og:title", "OpenOS — Web4 Human Identity Protocol Documentation");
     setMeta("og:description", "The invention of Web4: a passwordless identity protocol where your behavioral fingerprint proves you're human.");
     setMeta("og:type", "article");
@@ -24,7 +24,7 @@ export default function Documentation() {
       "@context": "https://schema.org", "@type": "TechArticle",
       "headline": "OpenOS — Web4 Human Identity Protocol",
       "description": "Overview of the Web4 protocol: behavioral identity, post-quantum security",
-      "author": { "@type": "Person", "name": "Sebastian Klaey" },
+      "author": { "@type": "Person", "name": "Sebastian Kläy" },
       "datePublished": "2024-01-01", "dateModified": "2026-04-08",
       "publisher": { "@type": "Organization", "name": "OpenOS Protocol by Sebastian Kläy · SEBKLAEY mint hash Agency" },
       "keywords": "Web4, EDNA, behavioral identity, CNSA 2.0, Base chain"
@@ -379,7 +379,7 @@ Types: {
           {/* ─── 9. IP ─── */}
           <Section num="9" title="Intellectual Property">
             <P>
-              The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Klaey</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
+              The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Kläy</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
             <SubSection title="Protected Technologies">
               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">

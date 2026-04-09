@@ -2,7 +2,7 @@
  * Clear ALL local identity data from the system.
  * Removes genesis protocol state, genesis locks, sessions, and E-DNA vaults.
  * 
- * @license BSL-1.1 | © 2024-2026 Sebastian Klaey
+ * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 
 const KEYS_TO_CLEAR = [

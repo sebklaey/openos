@@ -11,7 +11,7 @@
  * User does NOTHING — just keeps the app open. Background collection.
  * ONE genesis per device, cryptographically anchored.
  * 
- * @license BSL-1.1 | © 2024-2026 Sebastian Klaey
+ * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 
 import { cosSim } from "./identity";
