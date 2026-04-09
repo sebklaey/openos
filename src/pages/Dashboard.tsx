@@ -285,27 +285,48 @@ export default function Dashboard() {
             <div className="rounded-xl border border-border/60 p-6 text-center" style={{ background: "hsl(var(--card))" }}>
               <div className="font-orbitron text-4xl font-bold text-foreground mb-2">{balance}</div>
               <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Verification Credits</div>
-              <p className="text-xs text-muted-foreground mt-2">1 credit = 1 identity verification</p>
-              <div className="flex gap-3 justify-center mt-6">
-                {[
-                  { amount: 1000, price: "$9" },
-                  { amount: 5000, price: "$39" },
-                  { amount: 25000, price: "$149" },
-                ].map(pkg => (
-                  <button
-                    key={pkg.amount}
-                    className="rounded-xl border border-border/60 px-5 py-4 hover:border-primary/50 transition-all group"
-                    style={{ background: "hsl(var(--background))" }}
-                  >
-                    <div className="font-orbitron text-lg font-bold text-foreground group-hover:text-primary transition-colors">
-                      {pkg.amount.toLocaleString()}
+              <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full" style={{ background: "hsl(var(--accent) / 0.15)" }}>
+                <div className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
+                <span className="font-mono text-[9px] font-bold text-accent uppercase tracking-wider">Beta — All API Calls Free</span>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border/60 p-5" style={{ background: "hsl(var(--card))" }}>
+              <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Post-Beta Pricing</h3>
+              <div className="grid gap-3">
+                <div className="rounded-lg border border-border/40 p-4" style={{ background: "hsl(var(--background))" }}>
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm">🛡️</span>
+                      <span className="font-mono text-xs font-bold text-foreground">Human Proof</span>
                     </div>
-                    <div className="font-mono text-[10px] text-muted-foreground">credits</div>
-                    <div className="font-mono text-sm font-semibold mt-2" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                      {pkg.price}
+                    <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-accent/20 text-accent">Beta: Free</span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mb-2">Bot-detection & human verification. Replaces CAPTCHAs.</p>
+                  <div className="font-mono text-[10px] text-muted-foreground">Post-Beta: <span className="text-foreground font-semibold">Prepaid credits · Market-rate per API call</span></div>
+                </div>
+
+                <div className="rounded-lg border border-border/40 p-4" style={{ background: "hsl(var(--background))" }}>
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm">◈</span>
+                      <span className="font-mono text-xs font-bold text-foreground">Human Identity</span>
                     </div>
-                  </button>
-                ))}
+                    <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Not yet available</span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mb-2">A+ Gold Standard identity — stronger than bank-grade KYC. Requires completed Genesis.</p>
+                  <div className="font-mono text-[10px] text-muted-foreground">Post-Beta: <span className="text-foreground font-semibold">Premium pricing · Above market rate per API call</span></div>
+                </div>
+
+                <div className="rounded-lg border border-border/40 p-4 relative overflow-hidden" style={{ background: "hsl(var(--background))" }}>
+                  <div className="absolute top-0 right-0 px-2 py-0.5 rounded-bl-lg text-[8px] font-mono font-bold bg-primary text-primary-foreground">PREMIUM</div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-sm">🔒</span>
+                    <span className="font-mono text-xs font-bold text-foreground">Continuous A+ Verification</span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mb-2">Real-time continuous identity verification while browsing. Persistent live authentication throughout the entire session.</p>
+                  <div className="font-mono text-[10px] text-muted-foreground">Post-Beta: <span className="text-foreground font-semibold">Highest tier · Continuous API billing</span></div>
+                </div>
               </div>
             </div>
 
@@ -314,7 +335,7 @@ export default function Dashboard() {
                 <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Transaction History</h3>
               </div>
               {transactions.length === 0 ? (
-                <div className="px-4 py-8 text-center text-sm text-muted-foreground">No transactions yet</div>
+                <div className="px-4 py-8 text-center text-sm text-muted-foreground">No transactions yet — Beta: all calls free</div>
               ) : (
                 <div className="divide-y divide-border/30">
                   {transactions.map(tx => (
