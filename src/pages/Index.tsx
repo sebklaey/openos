@@ -113,7 +113,19 @@ export default function Index() {
                 Welcome back. It's awesome you are here. Love. 💖
               </p>
               <p className="font-mono text-[11px] text-muted-foreground">
-                Global Identity: {chain.displayId} · On-Chain Verified
+                Global Identity: {chain.displayId} ·{" "}
+                {chain.txHash ? (
+                  <a
+                    href={`https://basescan.org/tx/${chain.txHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline transition-colors"
+                  >
+                    On-Chain Verified ↗
+                  </a>
+                ) : (
+                  <span>On-Chain Verified</span>
+                )}
               </p>
 
               {chain.txHash && (
