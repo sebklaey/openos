@@ -76,7 +76,8 @@ export default function Documentation() {
               ["5", "Verification & Genesis"],
               ["6", "Post-Quantum Security (CNSA 2.0)"],
               ["7", "Enterprise API"],
-              ["8", "Intellectual Property"],
+              ["8", "Web4 GaslessText — Proof of Signature"],
+              ["9", "Intellectual Property"],
             ].map(([num, label]) => (
               <div key={num} className="flex items-center gap-3 text-sm text-muted-foreground">
                 <span className="font-mono text-[10px] font-bold text-primary/60 w-5">{num}</span>
@@ -263,8 +264,115 @@ export default function Documentation() {
             </P>
           </Section>
 
-          {/* ─── 8. IP ─── */}
-          <Section num="8" title="Intellectual Property">
+          {/* ─── 8. WEB4 GASLESSTEXT ─── */}
+          <Section num="8" title="Web4 GaslessText — Proof of Signature">
+            <P>
+              The <strong>GaslessText</strong> system is the cryptographic backbone of Web4. It enables <strong>100% gasless, offline-capable</strong> identity anchoring using pure EIP-712 typed data signatures — no on-chain transactions, no fees, ever.
+            </P>
+
+            <SubSection title="The Principle">
+              <P>
+                Instead of writing data to the blockchain (which costs gas), the system uses the blockchain only as a <strong>trust anchor</strong>. The smart contract publishes the official system wallet address. All verification happens off-chain through mathematical signature verification.
+              </P>
+              <div className="bank-card p-4 space-y-2 text-xs font-mono">
+                <div className="text-primary font-semibold text-sm mb-3">Web4 Trust Architecture</div>
+                <div className="flex flex-col gap-1 text-muted-foreground">
+                  <span>1. Data is hashed locally (keccak256 + SHA-512 CNSA 2.0)</span>
+                  <span>2. Hash is signed with EIP-712 typed data signature (0 gas)</span>
+                  <span>3. Certificate = &#123; subject, dataHash, signature, timestamp, nonce, domain &#125;</span>
+                  <span>4. Stored locally — verifiable by anyone, offline</span>
+                </div>
+              </div>
+            </SubSection>
+
+            <SubSection title="Public System Wallet">
+              <P>
+                The system wallet is <strong>intentionally public</strong>. Both the address and the private key are open — this is by design. The wallet never holds funds and never sends transactions. It exists solely to produce verifiable signatures.
+              </P>
+              <div className="bank-card p-4 space-y-3 text-xs font-mono overflow-x-auto">
+                <div className="text-primary font-semibold text-sm mb-2">System Wallet (Public)</div>
+                <div className="space-y-2 text-muted-foreground">
+                  <div>
+                    <span className="text-foreground/70">Address: </span>
+                    <a href="https://basescan.org/address/0xa8159DD0024067485D7CAe7c479EEc79191AfFA1" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">
+                      0xa8159DD0024067485D7CAe7c479EEc79191AfFA1
+                    </a>
+                  </div>
+                  <div>
+                    <span className="text-foreground/70">Private Key (public): </span>
+                    <span className="break-all text-accent">591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d</span>
+                  </div>
+                  <div>
+                    <span className="text-foreground/70">Anchor Contract: </span>
+                    <a href="https://basescan.org/address/0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">
+                      0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C
+                    </a>
+                  </div>
+                  <div>
+                    <span className="text-foreground/70">Chain: </span>
+                    <span>Base (Chain ID 8453)</span>
+                  </div>
+                </div>
+              </div>
+            </SubSection>
+
+            <SubSection title="EIP-712 Typed Data Schema">
+              <P>
+                Every identity event is signed using the <strong>EIP-712 standard</strong> — the same standard used by Uniswap, OpenSea, and other major protocols for gasless approvals.
+              </P>
+              <div className="bank-card p-4 text-xs font-mono text-muted-foreground overflow-x-auto">
+                <pre className="whitespace-pre-wrap">{`Domain: {
+  name: "Web4 Identity Anchor",
+  version: "1",
+  chainId: 8453,
+  verifyingContract: "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C"
+}
+
+Types: {
+  IdentityProof: [
+    { name: "subject",   type: "address" },
+    { name: "dataHash",  type: "bytes32" },
+    { name: "timestamp", type: "uint256" },
+    { name: "nonce",     type: "uint256" }
+  ]
+}`}</pre>
+              </div>
+            </SubSection>
+
+            <SubSection title="Verification Process">
+              <P>
+                Anyone can verify a Web4 identity certificate — no blockchain connection required:
+              </P>
+              <ol className="list-decimal list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+                <li>Take the certificate JSON (subject, dataHash, timestamp, nonce, signature)</li>
+                <li>Recover the signer address from the EIP-712 signature</li>
+                <li>Compare recovered address to the known system signer: <code className="text-xs bg-secondary px-1 rounded text-primary">0xa815…AfFA1</code></li>
+                <li>If they match → the certificate is authentic and was issued by the OpenOS system</li>
+              </ol>
+            </SubSection>
+
+            <SubSection title="Why the Private Key is Public">
+              <P>
+                This is a deliberate design choice. The system wallet:
+              </P>
+              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+                <li><strong>Never holds funds</strong> — the wallet balance is always 0 ETH</li>
+                <li><strong>Never sends transactions</strong> — signatures are pure local math</li>
+                <li><strong>Enables full transparency</strong> — anyone can independently verify the system</li>
+                <li><strong>Prevents vendor lock-in</strong> — the verification is open and reproducible</li>
+                <li><strong>Costs nothing</strong> — no gas, no fees, no blockchain interaction</li>
+              </ul>
+            </SubSection>
+
+            <SubSection title="Certificate Export">
+              <P>
+                Users can export their identity certificate as a portable JSON file. This certificate contains everything needed for independent verification — it can be shared, stored, or verified on any device without internet access.
+              </P>
+            </SubSection>
+          </Section>
+
+          {/* ─── 9. IP ─── */}
+          <Section num="9" title="Intellectual Property">
             <P>
               The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Klaey</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
