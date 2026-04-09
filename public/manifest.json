@@ -4,8 +4,8 @@
   "description": "OpenOS by Sebastian Kläy — SEBKLAEY mint hash Agency. Human identity verification API powered by E-DNA behavioral biometrics.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b0d11",
-  "theme_color": "#FF2E63",
+  "background_color": "#191a22",
+  "theme_color": "#191a22",
   "orientation": "portrait-primary",
   "categories": ["business", "developer-tools", "security"],
   "icons": [
