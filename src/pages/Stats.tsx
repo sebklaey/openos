@@ -642,14 +642,14 @@ export default function Stats() {
         {/* Methodology */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> Methodologie & Limitierungen</CardTitle>
+            <CardTitle className="text-sm flex items-center gap-2"><AlertTriangle className="w-4 h-4" /> Methodology & Limitations</CardTitle>
           </CardHeader>
           <CardContent className="text-xs text-muted-foreground space-y-2">
-            <p><strong>Identitätsvektor:</strong> 13-dimensionaler verhaltensbiometrischer Fingerabdruck, gewichtet nach zeitlicher Stabilität. Kosinus-Ähnlichkeit mit Schwelle {MATCH_THRESHOLD * 100}% für Wiedererkennung.</p>
-            <p><strong>Signalquellen:</strong> Rein universelle Verhaltenssignale (Tastatur-Timing, Mausbewegung, Scroll-Verhalten, Korrekturmuster). Keine geräteabhängigen Sensoren.</p>
-            <p><strong>24x Verifikation:</strong> 24 Messrunden mit Schwelle 20/24 Matches. Läuft automatisch im Hintergrund auf allen Seiten.</p>
-            <p><strong>Activity Chain:</strong> Jede Aktion wird keccak256 + SHA-512 (CNSA 2.0) gehasht, post-quanten-signiert, und gasless on-chain geankert.</p>
-            <p><strong>Limitierungen:</strong> Lokaler Speicher (localStorage), keine server-seitige Verifikation. Kurze Sessions ({"<"}{MIN_TIME_SEC}s) können zu instabilen Vektoren führen.</p>
+            <p><strong>Identity Vector:</strong> 13-dimensional behavioral biometric fingerprint, weighted by temporal stability. Cosine similarity with threshold {MATCH_THRESHOLD * 100}% for recognition.</p>
+            <p><strong>Signal Sources:</strong> Purely universal behavioral signals (keyboard timing, mouse movement, scroll behavior, correction patterns). No device-dependent sensors.</p>
+            <p><strong>24x Verification:</strong> 24 measurement rounds with threshold 20/24 matches. Runs automatically in the background on all pages.</p>
+            <p><strong>Activity Chain:</strong> Every action is hashed with keccak256 + SHA-512 (CNSA 2.0), post-quantum signed, and gasless anchored on-chain.</p>
+            <p><strong>Limitations:</strong> Local storage (localStorage), no server-side verification. Short sessions ({"<"}{MIN_TIME_SEC}s) may lead to unstable vectors.</p>
           </CardContent>
         </Card>
       </main>
