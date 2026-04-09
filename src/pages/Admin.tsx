@@ -39,7 +39,7 @@ export default function Admin() {
       );
       setIntegrityValid(!!envelope.hmacTag);
     })();
-  }, [verified, displayId]);
+  }, [isAuthenticated, displayId]);
 
   // ── Not yet verified: show login gate ──
   if (!verified) {
