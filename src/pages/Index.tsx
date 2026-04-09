@@ -12,6 +12,7 @@ import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useActivityLogger } from "@/hooks/useActivityLogger";
 import { useSessionHeartbeat } from "@/hooks/useSessionHeartbeat";
 import ChladniVisualizer from "@/components/ChladniVisualizer";
+import CnsaEnvelopeDisplay from "@/components/CnsaEnvelopeDisplay";
 import HeartBloom from "@/components/HeartBloom";
 import GenesisButton from "@/components/GenesisButton";
 import SignalGrid from "@/components/SignalGrid";
@@ -382,6 +383,9 @@ export default function Index() {
             </div>
             <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
           </div>
+
+          {/* CNSA 2.0 Integrity Envelopes */}
+          <CnsaEnvelopeDisplay identityHash={chain.identityHash || ""} />
 
           {/* ePsychogram — Weekly MT-Analysis */}
           <EPsychogram identityHash={chain.identityHash || ""} />
