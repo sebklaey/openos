@@ -654,7 +654,7 @@ export function getPhaseProgress(state: GenesisProtocolState): {
     totalCycles: TOTAL_CYCLES,
     cycle,
     cyclePhase: cycle.phase,
-    cyclePhaseLabel: state.currentStandard === "A+" ? "A+ Gold — 100% Zentralbank-Sicherheit" : state.isGenesisReady ? "Genesis Abgeschlossen — Standard A" : cyclePhaseLabel,
+    cyclePhaseLabel: state.currentStandard === "A+" ? "A+ Gold — 100% Central Bank Security" : state.isGenesisReady ? "Genesis Complete — Standard A" : cyclePhaseLabel,
     overallProgress: Math.min(1, overallProgress),
     crossCycleMatch: state.crossCycleMatch,
     isGenesisReady: state.isGenesisReady,

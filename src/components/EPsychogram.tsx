@@ -205,15 +205,15 @@ export default function EPsychogram({ identityHash, vectors, chladniModes }: Pro
 
           {/* Week info */}
           <div className="flex justify-between text-[9px] text-muted-foreground">
-            <span>Woche: {data.weekStart}</span>
-            <span>{data.visitCount} Besuche analysiert</span>
-            <span>{data.signedLocally ? "✓ Signiert" : "○ Pending"}</span>
+            <span>Week: {data.weekStart}</span>
+            <span>{data.visitCount} visits analyzed</span>
+            <span>{data.signedLocally ? "✓ Signed" : "○ Pending"}</span>
           </div>
 
           {/* History timeline */}
           {history.length > 1 && (
             <div className="pt-2 border-t border-border/20">
-              <div className="text-[9px] text-muted-foreground mb-1.5">Verlauf (letzte {history.length} Wochen)</div>
+              <div className="text-[9px] text-muted-foreground mb-1.5">History (last {history.length} weeks)</div>
               <div className="flex gap-1">
                 {history.map((h, i) => {
                   const avg = h.psychoVector.length > 0
@@ -241,7 +241,7 @@ export default function EPsychogram({ identityHash, vectors, chladniModes }: Pro
             Noch keine wöchentliche Analyse verfügbar.
           </p>
           <p className="text-[9px] text-muted-foreground/60">
-            Die MT-Analyse startet automatisch nach mindestens 2 Besuchen pro Woche.
+            MT-Analysis starts automatically after at least 2 visits per week.
           </p>
           {vectors && vectors.length >= 2 && (
             <button

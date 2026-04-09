@@ -209,7 +209,7 @@ export default function StressTestPanel({ identityHash, ednaInstance, modes }: P
             Stress-Test
           </h3>
           <p className="text-[10px] text-muted-foreground mt-0.5">
-            Cold-Start Precision · 20 Tests/Woche · &lt;2s 100% Erkennung
+            Cold-Start Precision · 20 Tests/Week · &lt;2s 100% Recognition
           </p>
         </div>
         {testing && (
@@ -223,11 +223,11 @@ export default function StressTestPanel({ identityHash, ednaInstance, modes }: P
       {/* Progress bar */}
       <div className="space-y-1">
         <div className="flex justify-between text-[9px] text-muted-foreground">
-          <span>{completed}/{TESTS_PER_DAY} Tests diese Woche</span>
+          <span>{completed}/{TESTS_PER_DAY} tests this week</span>
           {!isWeekDone && countdown > 0 && (
-            <span>Nächster in {Math.floor(countdown / 60)}:{(countdown % 60).toString().padStart(2, "0")}</span>
+            <span>Next in {Math.floor(countdown / 60)}:{(countdown % 60).toString().padStart(2, "0")}</span>
           )}
-          {isWeekDone && <span className="text-accent">✓ Woche abgeschlossen</span>}
+          {isWeekDone && <span className="text-accent">✓ Week complete</span>}
         </div>
         <div className="h-1.5 rounded-full bg-secondary/50 overflow-hidden">
           <div

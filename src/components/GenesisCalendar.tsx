@@ -60,7 +60,7 @@ export default function GenesisCalendar({ protocol }: Props) {
         <div className="flex items-center gap-2">
           <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: phaseColor, boxShadow: `0 0 12px ${phaseColor}66` }} />
           <span className="font-mono text-[11px] font-bold tracking-[2px] uppercase" style={{ color: phaseColor }}>
-            {currentStandard === "A+" ? "🏆 A+ GOLD — 100% ZENTRALBANK-SICHERHEIT" : progress.isGenesisReady ? "STANDARD A — ABSOLUTE IDENTITY" : `Cycle ${currentCycle}/${totalCycles} · ${cyclePhaseLabel}`}
+            {currentStandard === "A+" ? "🏆 A+ GOLD — 100% CENTRAL BANK SECURITY" : progress.isGenesisReady ? "STANDARD A — ABSOLUTE IDENTITY" : `Cycle ${currentCycle}/${totalCycles} · ${cyclePhaseLabel}`}
           </span>
         </div>
         <div className="flex items-center gap-2">

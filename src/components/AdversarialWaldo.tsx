@@ -177,7 +177,7 @@ export default function AdversarialWaldo({ identityHash, ednaInstance, modes }: 
               Adversarial Waldo
             </div>
             <div className="text-[9px] text-muted-foreground">
-              "Wette, dass er es NICHT ist" · {session.rounds.length}/{ROUNDS_PER_SESSION} Runden heute
+              "Bet he's NOT the same" · {session.rounds.length}/{ROUNDS_PER_SESSION} rounds today
             </div>
           </div>
         </div>
@@ -187,7 +187,7 @@ export default function AdversarialWaldo({ identityHash, ednaInstance, modes }: 
             className="text-[9px] font-medium px-2.5 py-1.5 rounded-lg border transition-all hover:scale-105 active:scale-95"
             style={{ borderColor: "hsl(var(--bloom-pink) / 0.4)", color: "hsl(var(--bloom-pink))", background: "hsl(var(--bloom-pink) / 0.08)" }}
           >
-            ▶ Runde starten
+            ▶ Start Round
           </button>
         )}
         {isRunning && (
@@ -289,7 +289,7 @@ export default function AdversarialWaldo({ identityHash, ednaInstance, modes }: 
                   r.attacks.some(a => a.attackSucceeded) ? "hsl(var(--destructive))" :
                   "hsl(var(--bloom-cyan))",
               }}
-              title={`Runde ${r.roundNumber}: ${(r.identityCertainty * 100).toFixed(1)}%`}
+              title={`Round ${r.roundNumber}: ${(r.identityCertainty * 100).toFixed(1)}%`}
             />
           ))}
           {Array.from({ length: roundsLeft }).map((_, i) => (
