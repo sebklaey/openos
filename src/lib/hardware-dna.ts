@@ -83,7 +83,14 @@ export function getDeviceGenesisLock(): { humanId: string; deviceHash: string; c
   try {
     const raw = localStorage.getItem(GENESIS_LOCK_KEY);
     if (!raw) return null;
-    return JSON.parse(raw);
+    const data = JSON.parse(raw);
+    // Epoch check — old identities are VOID
+    if (!data.epoch || data.epoch !== GENESIS_EPOCH) {
+      // Invalidate old genesis lock
+      localStorage.removeItem(GENESIS_LOCK_KEY);
+      return null;
+    }
+    return data;
   } catch {
     return null;
   }
@@ -99,6 +106,7 @@ export function setDeviceGenesisLock(humanId: string, deviceHash: string): void 
       humanId,
       deviceHash,
       createdAt: Date.now(),
+      epoch: GENESIS_EPOCH,
     }));
   } catch {}
 }
