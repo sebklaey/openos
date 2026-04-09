@@ -13,6 +13,7 @@ import CrystallizationStatus from "@/components/CrystallizationStatus";
 import VerificationChallenge from "@/components/VerificationChallenge";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
+import ShieldHero from "@/components/ShieldHero";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
 
@@ -89,6 +90,9 @@ export default function Index() {
           />
         </div>
       </div>
+
+      {/* Shield Hero Animation */}
+      <ShieldHero />
 
       <div className="mx-auto max-w-xl px-4 py-3 pb-24">
 
