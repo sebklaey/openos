@@ -9,7 +9,6 @@ export default function Refund() {
     <div className="min-h-screen bg-background">
       <nav className="border-b sticky top-0 z-50 backdrop-blur-xl border-border bg-background/85">
         <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
           <button onClick={() => navigate("/")} className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{
               background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
@@ -20,7 +19,10 @@ export default function Refund() {
               OPEN<span style={{ color: "hsl(var(--bloom-pink))" }}>OS</span>
             </span>
           </button>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <button onClick={() => navigate("/stats")} className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Stats</button>
+            <ThemeToggle />
+          </div>
         </div>
       </nav>
 
