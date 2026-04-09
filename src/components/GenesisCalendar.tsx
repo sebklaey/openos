@@ -60,7 +60,7 @@ export default function GenesisCalendar({ protocol }: Props) {
         <div className="flex items-center gap-2">
           <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: phaseColor, boxShadow: `0 0 12px ${phaseColor}66` }} />
           <span className="font-mono text-[11px] font-bold tracking-[2px] uppercase" style={{ color: phaseColor }}>
-            {progress.isGenesisReady ? "STANDARD A — ABSOLUTE IDENTITY" : `Cycle ${currentCycle}/${totalCycles} · ${cyclePhaseLabel}`}
+            {currentStandard === "A+" ? "🏆 A+ GOLD — 100% ZENTRALBANK-SICHERHEIT" : progress.isGenesisReady ? "STANDARD A — ABSOLUTE IDENTITY" : `Cycle ${currentCycle}/${totalCycles} · ${cyclePhaseLabel}`}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -98,12 +98,14 @@ export default function GenesisCalendar({ protocol }: Props) {
               </div>
             </div>
           ))}
-          {Array.from({ length: 3 - certificates.length }).map((_, i) => {
-            const standards: ("C" | "B" | "A")[] = ["C", "B", "A"];
-            const nextStd = standards[certificates.length + i];
-            return (
+          {/* Show remaining unearned certificates including A+ */}
+          {(() => {
+            const allStandards: ("C" | "B" | "A" | "A+")[] = ["C", "B", "A", "A+"];
+            const earned = certificates.map(c => c.standard);
+            const remaining = allStandards.filter(s => !earned.includes(s));
+            return remaining.map(nextStd => (
               <div key={nextStd} className="flex-1 p-2 rounded-lg text-center opacity-20" style={{
-                border: "1px solid hsl(var(--muted))",
+                border: nextStd === "A+" ? "1px dashed hsl(48, 100%, 50%)" : "1px solid hsl(var(--muted))",
               }}>
                 <div className="font-mono text-[13px] font-bold text-muted-foreground">{nextStd}</div>
                 <div className="font-mono text-[7px] text-muted-foreground mt-0.5">
@@ -111,8 +113,8 @@ export default function GenesisCalendar({ protocol }: Props) {
                 </div>
                 <div className="font-mono text-[7px] text-muted-foreground">—</div>
               </div>
-            );
-          })}
+            ));
+          })()}
         </div>
       )}
 
