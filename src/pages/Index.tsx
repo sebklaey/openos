@@ -67,7 +67,7 @@ export default function Index() {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border/50 glass">
-        <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">
             <img src={web4Logo} alt="Web4 Logo" width={48} height={48} className="shrink-0" />
             <div>
@@ -100,7 +100,7 @@ export default function Index() {
       </header>
 
       {/* Phase progress bar */}
-      <div className="mx-auto max-w-xl px-4">
+      <div className="mx-auto max-w-7xl px-4">
         <div className="h-[2px] bg-border/40 rounded-full overflow-hidden">
           <div
             className="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-primary to-accent"
@@ -114,7 +114,7 @@ export default function Index() {
       {/* Shield Hero Animation */}
       <ShieldHero isHumanRecognized={isRecognized} identityId={chain.displayId} />
 
-      <div className="mx-auto max-w-xl px-4 py-3 pb-24">
+      <div className="mx-auto max-w-7xl px-4 py-3 pb-24">
 
         {/* Blockchain Identity Banner */}
         {isRecognized && (
