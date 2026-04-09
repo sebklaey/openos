@@ -71,7 +71,7 @@ export default function Index() {
           <div className="flex items-center gap-2.5">
             <img src={web4Logo} alt="Web4 Logo" width={48} height={48} className="shrink-0" />
             <div>
-              <div className="text-[11px] font-medium tracking-wide text-muted-foreground mb-0.5">OpenOS</div>
+              <div className="text-[11px] font-medium tracking-wide text-muted-foreground mb-0.5">OpenOS · Beta</div>
               <div className="text-sm font-semibold tracking-wide text-foreground">
                 Human Identity Protocol
               </div>
