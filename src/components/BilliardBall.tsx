@@ -110,8 +110,11 @@ export default function BilliardBall({ active }: Props) {
 
     const loop = () => {
       if (!running) return;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const container = containerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
       const b = ballRef.current;
 
       // Physics
@@ -201,10 +204,12 @@ export default function BilliardBall({ active }: Props) {
   if (!active) return null;
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="fixed inset-0 z-30 pointer-events-auto"
-      style={{ touchAction: "none" }}
-    />
+    <div ref={containerRef} className="relative w-full rounded-xl overflow-hidden" style={{ height: "300px" }}>
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 z-30 pointer-events-auto"
+        style={{ touchAction: "pan-y" }}
+      />
+    </div>
   );
 }
