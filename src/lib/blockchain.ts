@@ -181,7 +181,7 @@ export async function anchorHuman(
   identityHash: string,
   deviceHash: string,
   behavioralHash?: string
-): Promise<{ success: boolean; txHash?: string; onChain: boolean; error?: string }> {
+): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
     const wallet = getSystemWallet();
 
