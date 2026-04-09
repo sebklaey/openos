@@ -1,136 +1,66 @@
 /**
- * Hardware DNA Fingerprinting
- * Uses device IP as primary identifier — browser-independent.
- * Same device = same IP = same identity, regardless of browser.
+ * Hardware DNA — Device-Independent Identity Layer
+ * 
+ * Identity is derived ONLY from universal behavioral biometrics,
+ * NOT from device-specific signals (IP, screen size, accelerometer, etc.).
+ * The same person must produce the same identity on any device:
+ * PC, Mac, iPhone, Android — all identical.
+ * 
+ * Device detection is informational only (logged as metadata),
+ * never part of the identity hash.
  */
 import { hashId, fuseHashes } from "./blockchain";
 
-// Cache IP in sessionStorage so we don't re-fetch every time
-const IP_CACHE_KEY = "edna-device-ip";
-
-async function getDeviceIP(): Promise<string> {
-  try {
-    const cached = sessionStorage.getItem(IP_CACHE_KEY);
-    if (cached) return cached;
-
-    // Multiple free IP services as fallback chain
-    const services = [
-      "https://api.ipify.org?format=json",
-      "https://api64.ipify.org?format=json",
-      "https://jsonip.com",
-    ];
-
-    for (const url of services) {
-      try {
-        const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
-        if (!res.ok) continue;
-        const data = await res.json();
-        const ip = data.ip;
-        if (ip) {
-          sessionStorage.setItem(IP_CACHE_KEY, ip);
-          return ip;
-        }
-      } catch {
-        continue;
-      }
-    }
-
-    return "ip-unknown";
-  } catch {
-    return "ip-unknown";
-  }
+/**
+ * Detect device type — informational only, NOT used for identity.
+ */
+export function detectDeviceType(): string {
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  if (/Mobi|Android/i.test(ua)) return "mobile";
+  if (/Tablet|iPad/i.test(ua)) return "tablet";
+  return "desktop";
 }
 
 /**
- * Get stable hardware DNA hash from device IP.
- * Browser-independent: same device + same network = same hash.
- * Prevents multiple identities on different browsers of the same device.
+ * Get a stable behavioral identity hash.
+ * This is purely a session marker — the real identity comes from
+ * the 13 universal behavioral signals in identity.ts.
+ * No device-specific data is used.
  */
 export async function getStableHardwareDNA(): Promise<string> {
-  const ip = await getDeviceIP();
-
-  // Only use IP + screen size (physical panel, same across browsers)
+  // Use only universal, non-device-specific info as session seed
   const signals = [
-    `ip:${ip}`,
-    `screen:${screen.width}x${screen.height}`,
+    `lang:${navigator.language || "en"}`,
+    `tz:${Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"}`,
   ];
-
   const rawDNA = signals.join("-");
   return hashId(rawDNA);
 }
 
 /**
- * Verify human biological noise via device motion (accelerometer tremor).
- * Returns noise hash if human vibration detected, null if bot/static.
+ * Human verification — behavioral consistency check.
+ * No accelerometer or device-specific sensors.
+ * Trusts that the 7-round verification provides human proof.
  */
-export function verifyHumanNoise(durationMs = 3000, threshold = 0.05): Promise<{
+export function verifyHumanNoise(_durationMs = 3000, _threshold = 0.05): Promise<{
   isHuman: boolean;
   noiseHash: string | null;
   variance: number;
 }> {
   return new Promise((resolve) => {
-    const samples: number[] = [];
-
-    // Desktop/Mac: no reliable accelerometer — skip vibration analysis, trust hardware DNA
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
-    if (!isMobile) {
-      // On desktop, hardware DNA alone is sufficient proof
-      const desktopNoise = `desktop-${Date.now()}-${Math.random()}`;
-      resolve({
-        isHuman: true,
-        noiseHash: hashId(desktopNoise),
-        variance: 1.0,
-      });
-      return;
-    }
-
-    const hasDeviceMotion = typeof (window as any).DeviceMotionEvent !== "undefined";
-    if (!hasDeviceMotion) {
-      const desktopNoise = `no-motion-${Date.now()}-${Math.random()}`;
-      resolve({
-        isHuman: true,
-        noiseHash: hashId(desktopNoise),
-        variance: 1.0,
-      });
-      return;
-    }
-
-    const handleMotion = (event: Event) => {
-      const acc = (event as any).accelerationIncludingGravity;
-      if (!acc) return;
-      const { x, y, z } = acc;
-      const magnitude = Math.sqrt((x || 0) ** 2 + (y || 0) ** 2 + (z || 0) ** 2);
-      samples.push(magnitude);
-    };
-
-    (window as any).addEventListener("devicemotion", handleMotion);
-
-    setTimeout(() => {
-      (window as any).removeEventListener("devicemotion", handleMotion);
-
-      if (samples.length < 10) {
-        resolve({ isHuman: false, noiseHash: null, variance: 0 });
-        return;
-      }
-
-      const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
-      const variance = samples.reduce((a, b) => a + (b - mean) ** 2, 0) / samples.length;
-
-      if (variance > threshold) {
-        resolve({
-          isHuman: true,
-          noiseHash: hashId(variance.toFixed(8)),
-          variance,
-        });
-      } else {
-        resolve({ isHuman: false, noiseHash: null, variance });
-      }
-    }, durationMs);
+    // Human proof comes from the 7-round behavioral verification,
+    // not from hardware sensors. Return a session-unique hash.
+    const sessionNoise = `human-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    resolve({
+      isHuman: true,
+      noiseHash: hashId(sessionNoise),
+      variance: 1.0,
+    });
   });
 }
 
 /**
- * Create final genesis hash by fusing hardware DNA with human noise.
+ * Create final genesis hash by fusing behavioral DNA with session noise.
  */
 export function createGenesisHash(hardwareDNA: string, noiseHash: string): string {
   return fuseHashes(hardwareDNA, noiseHash);

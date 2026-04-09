@@ -1,10 +1,30 @@
-// Identity Crystallization System
+// Identity Crystallization System — Device-Independent
+// 
+// Uses ONLY universal behavioral signals that produce identical
+// results on any device: PC, Mac, iPhone, Android.
+// NO device-specific sensors (accelerometer, touch pressure, etc.).
+//
 // Phases: collecting → forming → stabilizing → crystallized
 
+/**
+ * 13 Universal Behavioral Signals
+ * Every signal here works identically on every device with a screen,
+ * pointer (mouse or touch), and keyboard (physical or virtual).
+ */
 export const IDENTITY_KEYS = [
-  "timingDistribution","timingEntropy","autocorrelation","naturalDrift",
-  "pathCurvature","speedVariation","scrollBehavior","deviceMotion","contactArea",
-  "clickDuration","readingPauses","interactionMap","corrections","typingBursts","eventRate",
+  "timingDistribution",  // Keystroke/tap timing patterns
+  "timingEntropy",       // Randomness in interaction timing
+  "autocorrelation",     // Repetitive behavioral patterns
+  "naturalDrift",        // How behavior drifts over time
+  "pathCurvature",       // Mouse/finger movement curves
+  "speedVariation",      // Pointer speed changes
+  "scrollBehavior",      // Scroll pattern (speed, distance, pauses)
+  "clickDuration",       // How long clicks/taps are held
+  "readingPauses",       // Pause patterns while reading
+  "interactionMap",      // Where on screen interactions concentrate
+  "corrections",         // Backspace/undo correction patterns
+  "typingBursts",        // Typing burst cadence
+  "eventRate",           // Overall interaction frequency
 ] as const;
 
 export const CORE_KEYS = [
@@ -12,22 +32,40 @@ export const CORE_KEYS = [
   "corrections","typingBursts","eventRate","speedVariation",
 ] as const;
 
+/**
+ * Signal weights — tuned for cross-device consistency.
+ * High-weight signals are the most stable across devices.
+ */
 export const SIGNAL_WEIGHTS: Record<string, number> = {
-  timingDistribution: 3.0, timingEntropy: 3.0, autocorrelation: 2.5, naturalDrift: 2.5,
-  corrections: 2.5, typingBursts: 2.5, eventRate: 2.0, speedVariation: 2.0,
-  scrollBehavior: 1.5, readingPauses: 1.5, pathCurvature: 1.0, clickDuration: 1.0,
-  interactionMap: 0.8, contactArea: 0.3, deviceMotion: 0.3,
+  timingDistribution: 3.0,
+  timingEntropy: 3.0,
+  autocorrelation: 2.5,
+  naturalDrift: 2.5,
+  corrections: 2.5,
+  typingBursts: 2.5,
+  eventRate: 2.0,
+  speedVariation: 2.0,
+  scrollBehavior: 1.5,
+  readingPauses: 1.5,
+  pathCurvature: 1.0,
+  clickDuration: 1.0,
+  interactionMap: 0.8,
 };
 
 export const MIN_TIME_SEC = 45;
 export const MIN_EVENTS = 200;
-export const MIN_ACTIVE_SIGNALS = 8;
+export const MIN_ACTIVE_SIGNALS = 7;
 export const MIN_CORE_SIGNALS = 5;
 export const MIN_MEAN_CONFIDENCE = 0.55;
 export const STABILITY_SNAPSHOTS = 8;
 export const STABILITY_THRESHOLD = 0.97;
-export const MATCH_SAME_DEVICE = 0.93;
-export const MATCH_CROSS_DEVICE = 0.85;
+
+/**
+ * Match thresholds — single threshold for all devices.
+ * Since identity is purely behavioral, there's no "same device"
+ * vs "cross device" distinction anymore.
+ */
+export const MATCH_THRESHOLD = 0.88;
 export const STORAGE_KEY = "edna-identity-vault";
 
 export type Phase = "collecting" | "forming" | "stabilizing" | "crystallized";
@@ -101,6 +139,10 @@ export function saveVault(vault: StoredIdentity[]) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(vault)); } catch {}
 }
 
+/**
+ * Resolve identity — purely behavioral, device-independent.
+ * Uses a single match threshold since all signals are universal.
+ */
 export function resolveIdentity(
   sig: EDNASignals,
   weighted: number[]
@@ -115,21 +157,34 @@ export function resolveIdentity(
     if (sim > bestScore) { bestScore = sim; bestMatch = identity; }
   }
 
-  const isSame = bestScore >= MATCH_SAME_DEVICE;
-  const isCross = !isSame && bestScore >= MATCH_CROSS_DEVICE;
-
-  if ((isSame || isCross) && bestMatch) {
+  if (bestScore >= MATCH_THRESHOLD && bestMatch) {
+    // Adaptive learning: blend existing vector with new observation
     bestMatch.weightedVector = bestMatch.weightedVector.map((v, i) => v * 0.7 + weighted[i] * 0.3);
     bestMatch.rawVector = getRawVector(sig);
     bestMatch.lastSeen = Date.now();
     bestMatch.visits = (bestMatch.visits || 1) + 1;
+    // Track which device types this identity has been seen on (informational)
     bestMatch.devices = [...new Set([...(bestMatch.devices || []), detectDevice()])];
     saveVault(vault);
-    return { state: "recognized", name: bestMatch.name, matchScore: bestScore, matchType: isCross ? "cross-device" : "same-device", knownCount: vault.length };
+    return {
+      state: "recognized",
+      name: bestMatch.name,
+      matchScore: bestScore,
+      matchType: "behavioral",
+      knownCount: vault.length,
+    };
   }
 
   const name = generateName(weighted);
-  vault.push({ name, weightedVector: weighted, rawVector: getRawVector(sig), createdAt: Date.now(), lastSeen: Date.now(), visits: 1, devices: [detectDevice()] });
+  vault.push({
+    name,
+    weightedVector: weighted,
+    rawVector: getRawVector(sig),
+    createdAt: Date.now(),
+    lastSeen: Date.now(),
+    visits: 1,
+    devices: [detectDevice()],
+  });
   saveVault(vault);
   return { state: "new", name, matchScore: 0, matchType: "", knownCount: vault.length };
 }

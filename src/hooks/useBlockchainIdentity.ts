@@ -297,52 +297,21 @@ export function useBlockchainIdentity() {
   }, []);
 
   // ── Background sensor mining (accelerometer/gyroscope outside app) ──
+  // Session activity tracking — universal pointer/keyboard events only (no device-specific sensors)
   useEffect(() => {
     if (state.phase !== "recognized") return;
 
-    let sensorCleanups: (() => void)[] = [];
-
-    // Use Generic Sensor API for background-capable motion detection
-    try {
-      if ("Accelerometer" in window) {
-        const accel = new (window as any).Accelerometer({ frequency: 2 });
-        accel.addEventListener("reading", () => {
-          lastInteraction.current = Date.now();
-          interactionEvents.current = Math.min(10, interactionEvents.current + 0.5);
-        });
-        accel.start();
-        sensorCleanups.push(() => accel.stop());
-      }
-    } catch {}
-
-    try {
-      if ("Gyroscope" in window) {
-        const gyro = new (window as any).Gyroscope({ frequency: 2 });
-        gyro.addEventListener("reading", () => {
-          lastInteraction.current = Date.now();
-          interactionEvents.current = Math.min(10, interactionEvents.current + 0.3);
-        });
-        gyro.start();
-        sensorCleanups.push(() => gyro.stop());
-      }
-    } catch {}
-
-    // Fallback: DeviceMotion (works on most mobile browsers)
-    const motionHandler = (e: DeviceMotionEvent) => {
-      const acc = e.accelerationIncludingGravity;
-      if (!acc) return;
-      const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
-      // Only count if there's actual movement (not just gravity ~9.8)
-      if (Math.abs(mag - 9.8) > 0.3) {
-        lastInteraction.current = Date.now();
-        interactionEvents.current = Math.min(10, interactionEvents.current + 0.3);
-      }
+    const handleActivity = () => {
+      lastInteraction.current = Date.now();
+      interactionEvents.current = Math.min(10, interactionEvents.current + 0.5);
     };
-    window.addEventListener("devicemotion", motionHandler, { passive: true } as any);
+
+    window.addEventListener("pointerdown", handleActivity, { passive: true });
+    window.addEventListener("keydown", handleActivity, { passive: true });
 
     return () => {
-      sensorCleanups.forEach(fn => fn());
-      window.removeEventListener("devicemotion", motionHandler);
+      window.removeEventListener("pointerdown", handleActivity);
+      window.removeEventListener("keydown", handleActivity);
     };
   }, [state.phase]);
 

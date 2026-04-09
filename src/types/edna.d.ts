@@ -1,3 +1,8 @@
+/**
+ * E-DNA Signal Types — Device-Independent
+ * Only universal behavioral signals that work identically
+ * on every device (PC/Mac/iPhone/Android).
+ */
 declare interface EDNASignals {
   timingDistribution?: number;
   timingEntropy?: number;
@@ -6,12 +11,9 @@ declare interface EDNASignals {
   pathCurvature?: number;
   speedVariation?: number;
   scrollBehavior?: number;
-  deviceMotion?: number;
-  contactArea?: number;
   clickDuration?: number;
   readingPauses?: number;
   interactionMap?: number;
-  motionCharacter?: number;
   corrections?: number;
   typingBursts?: number;
   eventRate?: number;
@@ -24,7 +26,6 @@ declare interface EDNAResult {
   events: number;
   elapsed: number;
   signalCount?: number;
-  hasGyro: boolean;
   hash?: string;
   samples?: number[];
 }
