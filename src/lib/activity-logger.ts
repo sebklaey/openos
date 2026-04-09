@@ -236,7 +236,7 @@ async function flushBatch(): Promise<void> {
   try {
     const result = await storeHash(_userAddress, combinedHash);
     if (result.success) {
-      console.log(`[ActivityLogger] Flushed ${hashes.length} activities → ${result.txHash?.slice(0, 18)}…`);
+      console.log(`[ActivityLogger] Flushed ${hashes.length} activities → ${result.sigHash?.slice(0, 18)}…`);
     } else {
       console.warn("[ActivityLogger] Flush failed:", result.error);
       // Re-queue failed hashes

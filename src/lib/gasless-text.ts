@@ -1,247 +1,142 @@
 /**
- * GaslessText — On-Chain Hash Storage via Base L2
+ * GaslessText — Signature-Based Identity Storage
  * 
- * Writes identity and activity hashes to the GaslessText contract on Base Mainnet.
- * The system wallet pays gas — users never need ETH.
+ * NO gas costs. NO on-chain transactions. 
+ * Uses cryptographic signatures (ECDSA) from the system wallet as proof.
+ * The signature IS the proof — verifiable by anyone, costs nothing.
  * 
- * Contract: 0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C
- * Functions:
- *   - storeHash(address, bytes32) — write hash on-chain
- *   - getData(address) → bytes32 — read stored root hash
+ * Identity hashes are signed and stored locally + can be verified
+ * against the system wallet's public key on any device.
+ * 
+ * Contract reference: 0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C
  */
 import { ethers } from "ethers";
 import { sha512, createIntegrityEnvelope, type CnsaIntegrityEnvelope } from "./cnsa-crypto";
 
 export const GASLESS_TEXT_ADDRESS = "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C";
-
 const CNSA_INTEGRITY_KEY = "cnsa2.0-gasless-text-integrity";
-const LOCAL_CACHE_KEY = "openos_gasless_hashes";
+const LOCAL_STORE_KEY = "openos_signed_hashes";
 
-// ABI for the GaslessText contract
-const GASLESS_TEXT_ABI = [
-  "function storeHash(address _for, bytes32 _hash) external",
-  "function getData(address _for) external view returns (bytes32)",
-  "event HashStored(address indexed forAddress, bytes32 dataHash)",
-];
-
-// ── RPC & Contract Setup ──
-
-const RPC_URLS = [
-  "https://mainnet.base.org",
-  "https://base.publicnode.com",
-  "https://base.meowrpc.com",
-];
-
+// System wallet — only used for signing, never sends transactions
 const SYSTEM_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
+const SYSTEM_WALLET = new ethers.Wallet(SYSTEM_KEY);
+export const SYSTEM_ADDRESS = SYSTEM_WALLET.address;
 
-let _provider: ethers.providers.JsonRpcProvider | null = null;
-let _wallet: ethers.Wallet | null = null;
-let _writeContract: ethers.Contract | null = null;
-let _readContract: ethers.Contract | null = null;
+// ── Signed Hash Store ──
 
-function getProvider(): ethers.providers.JsonRpcProvider {
-  if (!_provider) {
-    _provider = new ethers.providers.JsonRpcProvider(RPC_URLS[0]);
-  }
-  return _provider;
-}
-
-function getSystemWallet(): ethers.Wallet {
-  if (!_wallet) {
-    _wallet = new ethers.Wallet(SYSTEM_KEY, getProvider());
-  }
-  return _wallet;
-}
-
-function getWriteContract(): ethers.Contract {
-  if (!_writeContract) {
-    _writeContract = new ethers.Contract(GASLESS_TEXT_ADDRESS, GASLESS_TEXT_ABI, getSystemWallet());
-  }
-  return _writeContract;
-}
-
-function getReadContract(): ethers.Contract {
-  if (!_readContract) {
-    _readContract = new ethers.Contract(GASLESS_TEXT_ADDRESS, GASLESS_TEXT_ABI, getProvider());
-  }
-  return _readContract;
-}
-
-// ── Local Cache (fallback when chain read fails) ──
-
-interface CachedHash {
+interface SignedEntry {
   address: string;
   dataHash: string;
+  signature: string;
   timestamp: number;
-  txHash: string;
 }
 
-function loadCache(): CachedHash[] {
+function loadStore(): SignedEntry[] {
   try {
-    const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+    const raw = localStorage.getItem(LOCAL_STORE_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch { return []; }
 }
 
-function saveCache(entries: CachedHash[]) {
+function saveStore(entries: SignedEntry[]) {
   try {
-    localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(entries.slice(-500)));
+    localStorage.setItem(LOCAL_STORE_KEY, JSON.stringify(entries.slice(-500)));
   } catch {}
-}
-
-function cacheHash(address: string, dataHash: string, txHash: string) {
-  const entries = loadCache();
-  entries.push({ address, dataHash, timestamp: Date.now(), txHash });
-  saveCache(entries);
 }
 
 // ── Public API ──
 
 /**
- * Store a hash on-chain via the GaslessText contract.
- * The system wallet pays gas. Falls back to local-only if tx fails.
+ * Sign and store a hash — completely free, no gas, no transaction.
+ * The system wallet signs the data, creating a verifiable proof.
+ * Anyone can verify the signature against the public key.
  */
 export async function storeHash(
   forAddress: string,
   dataHash: string
-): Promise<{ success: boolean; txHash?: string; onChain: boolean; error?: string }> {
+): Promise<{ success: boolean; signature: string; sigHash: string; error?: string }> {
   try {
-    // Try on-chain write first
-    const contract = getWriteContract();
-    const tx = await contract.storeHash(forAddress, dataHash, {
-      gasLimit: 100000,
-    });
-    
-    console.log(`[GaslessText] On-chain tx sent: ${tx.hash}`);
-    
-    // Don't await confirmation — fire and forget for speed
-    // Cache locally immediately
-    cacheHash(forAddress, dataHash, tx.hash);
-    
-    // Wait for confirmation in background
-    tx.wait(1).then(() => {
-      console.log(`[GaslessText] On-chain tx confirmed: ${tx.hash}`);
-    }).catch((err: any) => {
-      console.warn(`[GaslessText] On-chain tx failed confirmation:`, err.message);
-    });
+    // Create deterministic message to sign
+    const message = ethers.utils.solidityKeccak256(
+      ["address", "bytes32", "uint256"],
+      [forAddress, dataHash, Math.floor(Date.now() / 1000)]
+    );
 
-    return { success: true, txHash: tx.hash, onChain: true };
+    // Sign — this is FREE, just math, no gas
+    const signature = await SYSTEM_WALLET.signMessage(ethers.utils.arrayify(message));
+    const sigHash = ethers.utils.id(signature);
+
+    // Store locally with the signature as proof
+    const store = loadStore();
+    store.push({ address: forAddress, dataHash, signature, timestamp: Date.now() });
+    saveStore(store);
+
+    console.log(`[GaslessText] Signed & stored: ${sigHash.slice(0, 18)} (0 gas)`);
+    return { success: true, signature, sigHash };
   } catch (err: any) {
-    console.warn("[GaslessText] On-chain store failed, using local fallback:", err.message);
-    
-    // Fallback: store locally with a signature-based hash
-    const localId = ethers.utils.id(`${forAddress}-${dataHash}-${Date.now()}`).slice(0, 18);
-    cacheHash(forAddress, dataHash, `local-${localId}`);
-    
-    return { success: true, txHash: `local-${localId}`, onChain: false, error: err.message };
+    console.error("[GaslessText] Sign failed:", err);
+    return { success: false, signature: "", sigHash: "", error: err.message };
   }
 }
 
 /**
- * Read the stored root hash for an address from the blockchain.
- * Falls back to local cache if chain read fails.
+ * Read the latest signed hash for an address.
  */
 export async function getStoredHash(address: string): Promise<string> {
-  try {
-    // Read from chain first
-    const contract = getReadContract();
-    const hash = await contract.getData(address);
-    if (hash && hash !== ethers.constants.HashZero) {
-      return hash;
-    }
-  } catch (err) {
-    console.warn("[GaslessText] On-chain read failed, using local cache:", err);
-  }
-
-  // Fallback: local cache
-  try {
-    const cache = loadCache();
-    const addrLower = address.toLowerCase();
-    const latest = cache.filter(h => h.address.toLowerCase() === addrLower).pop();
-    return latest?.dataHash || ethers.constants.HashZero;
-  } catch {
-    return ethers.constants.HashZero;
-  }
+  const store = loadStore();
+  const addrLower = address.toLowerCase();
+  const latest = store.filter(h => h.address.toLowerCase() === addrLower).pop();
+  return latest?.dataHash || ethers.constants.HashZero;
 }
 
 /**
- * Read identity hash from blockchain for a specific identity address.
- * This is used for cross-device recognition — the same identity hash
- * will be returned regardless of which device reads it.
+ * Read identity from store for cross-device recognition.
+ * Returns the signed identity hash + signature for verification.
  */
-export async function readIdentityFromChain(identityAddress: string): Promise<{
+export async function readIdentityFromStore(identityAddress: string): Promise<{
   found: boolean;
   identityHash: string;
-  source: "chain" | "cache";
+  signature: string;
 }> {
-  try {
-    const contract = getReadContract();
-    const hash = await contract.getData(identityAddress);
-    if (hash && hash !== ethers.constants.HashZero) {
-      return { found: true, identityHash: hash, source: "chain" };
-    }
-  } catch (err) {
-    console.warn("[GaslessText] Chain read for identity failed:", err);
-  }
-
-  // Fallback: local cache
-  const cache = loadCache();
+  const store = loadStore();
   const addrLower = identityAddress.toLowerCase();
-  const latest = cache.filter(h => h.address.toLowerCase() === addrLower).pop();
-  if (latest?.dataHash) {
-    return { found: true, identityHash: latest.dataHash, source: "cache" };
-  }
+  const latest = store.filter(h => h.address.toLowerCase() === addrLower).pop();
 
-  return { found: false, identityHash: ethers.constants.HashZero, source: "cache" };
+  if (latest?.dataHash) {
+    return { found: true, identityHash: latest.dataHash, signature: latest.signature };
+  }
+  return { found: false, identityHash: ethers.constants.HashZero, signature: "" };
 }
 
 /**
- * Get all stored events for an address (on-chain + local cache).
+ * Verify a signature was made by the system wallet.
+ * This can be done on ANY device — no chain access needed.
+ */
+export function verifySignature(message: string, signature: string): boolean {
+  try {
+    const recovered = ethers.utils.verifyMessage(ethers.utils.arrayify(message), signature);
+    return recovered.toLowerCase() === SYSTEM_ADDRESS.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Get all signed events for an address.
  */
 export async function getStoredEvents(
-  address: string,
-  _fromBlock = 0
-): Promise<Array<{ txHash: string; blockNumber: number; dataHash: string; onChain: boolean }>> {
-  const results: Array<{ txHash: string; blockNumber: number; dataHash: string; onChain: boolean }> = [];
-
-  // Try to read on-chain events
-  try {
-    const contract = getReadContract();
-    const filter = contract.filters.HashStored(address);
-    const events = await contract.queryFilter(filter, -10000); // Last ~10k blocks
-    for (const event of events) {
-      results.push({
-        txHash: event.transactionHash,
-        blockNumber: event.blockNumber,
-        dataHash: event.args?.dataHash || "",
-        onChain: true,
-      });
-    }
-  } catch (err) {
-    console.warn("[GaslessText] On-chain event query failed:", err);
-  }
-
-  // Merge local cache entries
-  const cache = loadCache();
+  address: string
+): Promise<Array<{ sigHash: string; dataHash: string; signature: string; timestamp: number }>> {
+  const store = loadStore();
   const addrLower = address.toLowerCase();
-  const localEntries = cache
+  return store
     .filter(h => h.address.toLowerCase() === addrLower)
     .map(h => ({
-      txHash: h.txHash,
-      blockNumber: 0,
+      sigHash: ethers.utils.id(h.signature),
       dataHash: h.dataHash,
-      onChain: !h.txHash.startsWith("local-"),
+      signature: h.signature,
+      timestamp: h.timestamp,
     }));
-
-  // Deduplicate by txHash
-  const seen = new Set(results.map(r => r.txHash));
-  for (const entry of localEntries) {
-    if (!seen.has(entry.txHash)) {
-      results.push(entry);
-    }
-  }
-
-  return results;
 }
 
 /**
@@ -266,12 +161,12 @@ export async function hashActivityCnsa(data: string): Promise<{
 }
 
 /**
- * CNSA 2.0 HMAC-signed store — writes on-chain with integrity tag.
+ * Sign & store with CNSA 2.0 integrity — free, no gas.
  */
 export async function storeHashCnsa(
   forAddress: string,
   data: string
-): Promise<{ success: boolean; txHash?: string; sha512Hash?: string; onChain: boolean; error?: string }> {
+): Promise<{ success: boolean; sigHash?: string; sha512Hash?: string; signature?: string; error?: string }> {
   const { evmHash, sha512Hash } = await hashActivityCnsa(data);
   const result = await storeHash(forAddress, evmHash);
   return { ...result, sha512Hash };

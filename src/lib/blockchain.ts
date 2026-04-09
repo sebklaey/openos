@@ -12,7 +12,7 @@
  */
 import { ethers } from "ethers";
 import { recordTransaction } from "./hash-chain";
-import { storeHash as gaslessStoreHash, readIdentityFromChain, storeHashCnsa } from "./gasless-text";
+import { storeHash as gaslessStoreHash, readIdentityFromStore, storeHashCnsa } from "./gasless-text";
 
 // ── Contract Addresses (Base Mainnet) ──
 export const REGISTRY_ADDRESS = "0xd915C931c9d579E8C0aE45D1DFe8Ba4af5A7Df86";
@@ -130,16 +130,15 @@ export async function recognizeByBehavior(behavioralHash: string): Promise<{
   // Derive the on-chain identity address from behavioral hash
   const identityAddress = behavioralHashToAddress(behavioralHash);
 
-  // Read from blockchain via GaslessText contract
-  const chainResult = await readIdentityFromChain(identityAddress);
+  // Read from signed store (signature-verified, no gas)
+  const storeResult = await readIdentityFromStore(identityAddress);
   
-  if (chainResult.found) {
-    // Parse the stored data: it contains humanId
-    const humanId = chainResult.identityHash; // The hash stored IS the humanId
+  if (storeResult.found) {
+    const humanId = storeResult.identityHash;
     const identityHash = behavioralHash;
     
     setCache({ humanId, identityHash, behavioralHash });
-    return { humanId, identityHash, recognized: true, source: chainResult.source };
+    return { humanId, identityHash, recognized: true, source: "cache" };
   }
 
   return { humanId: ZERO, identityHash: ZERO, recognized: false, source: "none" };
@@ -182,7 +181,7 @@ export async function anchorHuman(
   identityHash: string,
   deviceHash: string,
   behavioralHash?: string
-): Promise<{ success: boolean; txHash?: string; onChain: boolean; error?: string }> {
+): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
     const wallet = getSystemWallet();
 
@@ -196,20 +195,15 @@ export async function anchorHuman(
     const signature = await wallet.signMessage(ethers.utils.arrayify(payloadHash));
     const signatureHash = ethers.utils.id(signature);
 
-    // ── Write identity to blockchain via GaslessText ──
-    // If we have a behavioral hash, derive a deterministic address and store on-chain
-    let onChainResult = { success: true, txHash: signatureHash, onChain: false as boolean };
+    // ── Sign identity via GaslessText (0 gas, signature only) ──
+    let sigResult = { success: true, sigHash: signatureHash };
     
     if (behavioralHash) {
       const identityAddress = behavioralHashToAddress(behavioralHash);
-      // Store the humanId on-chain keyed by the behavioral identity address
-      const chainResult = await gaslessStoreHash(identityAddress, humanId);
-      onChainResult = {
-        success: chainResult.success,
-        txHash: chainResult.txHash || signatureHash,
-        onChain: chainResult.onChain,
-      };
-      console.log(`[Blockchain] Identity anchored on-chain at ${identityAddress}: ${chainResult.txHash}`);
+      // Sign & store the humanId keyed by behavioral identity address
+      const result = await gaslessStoreHash(identityAddress, humanId);
+      sigResult = { success: result.success, sigHash: result.sigHash || signatureHash };
+      console.log(`[Blockchain] Identity signed at ${identityAddress}: ${result.sigHash} (0 gas)`);
     }
 
     // Also store full genesis data via CNSA hash
@@ -218,25 +212,24 @@ export async function anchorHuman(
 
     // Record in local HASH chain
     await recordTransaction(
-      onChainResult.txHash || signatureHash,
+      sigResult.sigHash,
       "anchor",
       SYSTEM_WALLET_ADDRESS,
       humanId.slice(0, 42),
-      `humanId=${humanId}|identityHash=${identityHash}|behavioral=${behavioralHash?.slice(0, 18) || "none"}|onChain=${onChainResult.onChain}`
+      `humanId=${humanId}|identityHash=${identityHash}|behavioral=${behavioralHash?.slice(0, 18) || "none"}|signed=true`
     );
 
     // Cache identity locally
     setCache({ humanId, identityHash, behavioralHash: behavioralHash || deviceHash });
-    console.log(`[Blockchain] Genesis anchored${onChainResult.onChain ? " ON-CHAIN" : " (signed)"}: ${(onChainResult.txHash || signatureHash).slice(0, 18)}`);
+    console.log(`[Blockchain] Genesis signed (0 gas): ${sigResult.sigHash.slice(0, 18)}`);
     
     return { 
       success: true, 
-      txHash: onChainResult.txHash || signatureHash,
-      onChain: onChainResult.onChain,
+      txHash: sigResult.sigHash,
     };
   } catch (err: any) {
     console.error("[Blockchain] Anchor failed:", err);
-    return { success: false, error: err.reason || err.message || "Anchor failed", onChain: false };
+    return { success: false, error: err.reason || err.message || "Anchor failed" };
   }
 }
 
