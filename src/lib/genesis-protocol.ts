@@ -300,8 +300,9 @@ export function recordVisit(
   state.totalVisitsAllCycles++;
   state.visitCalendar[today] = (state.visitCalendar[today] || 0) + 1;
 
-  // If all cycles complete and cross-verified, don't record more
+  // Post-Genesis: continue refining the living identity
   if (state.isGenesisReady) {
+    refinePostGenesis(state, weightedVector);
     saveProtocol(state);
     return state;
   }
