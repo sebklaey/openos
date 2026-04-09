@@ -78,48 +78,24 @@ export default function Index() {
             </div>
           </div>
           <div className="flex items-center gap-1.5">
-            <ThemeToggle />
-            <button
-              onClick={() => navigate("/enterprise")}
-              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
-            >
-              Enterprise
-            </button>
-            <button
-              onClick={() => navigate("/docs")}
-              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
-            >
-              Docs
-            </button>
-            <button
-              onClick={() => navigate("/stats")}
-              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
-            >
-              Stats
-            </button>
-            <button
-              onClick={() => navigate("/human")}
-              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border transition-all hover:scale-105 active:scale-95"
-              style={{ borderColor: "hsl(var(--bloom-pink) / 0.5)", color: "hsl(var(--bloom-pink))", background: "hsl(var(--bloom-pink) / 0.08)" }}
-            >
-              ◈ Human Proof
-            </button>
             {isRecognized && (
               <div className="font-mono text-[10px] font-medium px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
                 {chain.displayId}
               </div>
             )}
             <ChainStatusBadge phase={chain.phase} />
-          {/* Cross-Browser Detection Indicator */}
-          {crossBrowser.isMultiBrowser && (
-            <div className="flex items-center gap-1 px-2 py-1 rounded-full text-[8px] font-mono"
-              style={{ background: "hsl(var(--bloom-cyan) / 0.1)", border: "1px solid hsl(var(--bloom-cyan) / 0.25)" }}>
-              <span style={{ color: "hsl(var(--bloom-cyan))" }}>◉</span>
-              <span className="text-muted-foreground">
-                {crossBrowser.activeBrowsers} Browser · {(crossBrowser.crossBrowserSimilarity * 100).toFixed(0)}% Match
-              </span>
-            </div>
-          )}
+            {/* Cross-Browser Detection Indicator */}
+            {crossBrowser.isMultiBrowser && (
+              <div className="flex items-center gap-1 px-2 py-1 rounded-full text-[8px] font-mono"
+                style={{ background: "hsl(var(--bloom-cyan) / 0.1)", border: "1px solid hsl(var(--bloom-cyan) / 0.25)" }}>
+                <span style={{ color: "hsl(var(--bloom-cyan))" }}>◉</span>
+                <span className="text-muted-foreground">
+                  {crossBrowser.activeBrowsers} Browser · {(crossBrowser.crossBrowserSimilarity * 100).toFixed(0)}% Match
+                </span>
+              </div>
+            )}
+            {/* Hamburger Menu */}
+            <HamburgerMenu navigate={navigate} />
           </div>
         </div>
       </header>
