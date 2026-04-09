@@ -93,6 +93,8 @@ export interface CycleState {
   cycleNumber: number;       // 1, 2, or 3
   phase: CyclePhase;
   visits: VisitRecord[];
+  rejectedVisits: number;       // Count of visits rejected as impostor
+  lastImpostorAlert: number;    // Timestamp of last impostor detection
   firstVisit: number;
   lastVisit: number;
   totalVisits: number;
