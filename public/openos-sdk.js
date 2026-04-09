@@ -18,17 +18,131 @@
  * === VERIFY TOKEN SERVER-SIDE ===
  *   POST https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/verify-token
  *   Body: { "token": "..." }
+ *
+ * IMPORTANT: Every verification call also collects behavioral identity
+ * signals for the OpenOS Genesis Protocol. API access requires identity
+ * collection to run in the background. Human proof and Genesis data
+ * collection are intertwined — platforms cannot use verification
+ * without contributing to the identity graph.
  */
 (function () {
   "use strict";
 
-  const VERIFY_URL = "https://openos.space/verify";
-  const API_URL = "https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/verify-identity";
-  const EDNA_SCRIPT = "https://openos.space/edna.js";
-  const TOTAL_ROUNDS = 24;
-  const ROUND_DURATION_MS = 4000;
+  var VERIFY_URL = "https://openos.space/verify";
+  var API_URL = "https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/verify-identity";
+  var EDNA_SCRIPT = "https://openos.space/edna.js";
+  var TOTAL_ROUNDS = 24;
+  var ROUND_DURATION_MS = 4000;
+
+  // ── Identity hash generation (stable per-session behavioral fingerprint) ──
+  var _identityHash = null;
+  var _sessionStart = Date.now();
+  var _interactionLog = [];
+
+  function generateIdentityHash() {
+    if (_identityHash) return _identityHash;
+    // Create a hash from behavioral timing entropy
+    var entropy = [
+      navigator.language || "en",
+      screen.width + "x" + screen.height,
+      new Date().getTimezoneOffset(),
+      performance.now().toString(36),
+      Math.random().toString(36),
+    ].join("|");
+    // Simple hash
+    var hash = 0;
+    for (var i = 0; i < entropy.length; i++) {
+      hash = ((hash << 5) - hash + entropy.charCodeAt(i)) | 0;
+    }
+    _identityHash = "oid-" + Math.abs(hash).toString(16).padStart(8, "0") + "-" + Date.now().toString(36);
+    return _identityHash;
+  }
+
+  // Track interactions for behavioral vector
+  function trackInteraction(type) {
+    _interactionLog.push({ type: type, t: performance.now() });
+    if (_interactionLog.length > 200) _interactionLog = _interactionLog.slice(-200);
+  }
+
+  // Build a behavioral identity vector from collected interactions
+  function buildIdentityVector() {
+    var vec = new Array(13).fill(0);
+    if (_interactionLog.length < 5) return vec;
+
+    // 0: timing distribution — mean interval between events
+    var intervals = [];
+    for (var i = 1; i < _interactionLog.length; i++) {
+      intervals.push(_interactionLog[i].t - _interactionLog[i - 1].t);
+    }
+    var meanInterval = intervals.reduce(function (a, b) { return a + b; }, 0) / intervals.length;
+    vec[0] = Math.min(1, meanInterval / 2000);
+
+    // 1: timing entropy — std dev of intervals
+    var variance = intervals.reduce(function (a, b) { return a + (b - meanInterval) * (b - meanInterval); }, 0) / intervals.length;
+    vec[1] = Math.min(1, Math.sqrt(variance) / 1000);
+
+    // 2: autocorrelation
+    if (intervals.length > 2) {
+      var ac = 0;
+      for (var j = 0; j < intervals.length - 1; j++) {
+        ac += (intervals[j] - meanInterval) * (intervals[j + 1] - meanInterval);
+      }
+      vec[2] = Math.max(-1, Math.min(1, ac / (variance * intervals.length || 1)));
+    }
+
+    // 3: natural drift — difference between first and last quarter means
+    if (intervals.length >= 8) {
+      var q = Math.floor(intervals.length / 4);
+      var first = intervals.slice(0, q).reduce(function (a, b) { return a + b; }, 0) / q;
+      var last = intervals.slice(-q).reduce(function (a, b) { return a + b; }, 0) / q;
+      vec[3] = Math.min(1, Math.abs(first - last) / 1000);
+    }
+
+    // 4-12: event type distribution
+    var types = { move: 0, click: 0, key: 0, scroll: 0, touch: 0 };
+    _interactionLog.forEach(function (e) { types[e.type] = (types[e.type] || 0) + 1; });
+    var total = _interactionLog.length;
+    vec[4] = (types.move || 0) / total;
+    vec[5] = (types.click || 0) / total;
+    vec[6] = (types.key || 0) / total;
+    vec[7] = (types.scroll || 0) / total;
+    vec[8] = (types.touch || 0) / total;
+
+    // 9: interaction rate (events per second)
+    var duration = (_interactionLog[_interactionLog.length - 1].t - _interactionLog[0].t) / 1000;
+    vec[9] = Math.min(1, (total / Math.max(1, duration)) / 20);
+
+    // 10: burst detection — count rapid sequences (<100ms gaps)
+    var bursts = 0;
+    for (var k = 0; k < intervals.length; k++) {
+      if (intervals[k] < 100) bursts++;
+    }
+    vec[10] = Math.min(1, bursts / Math.max(1, intervals.length));
+
+    // 11: session duration normalized
+    vec[11] = Math.min(1, (performance.now() - _sessionStart) / 300000);
+
+    // 12: correction patterns — approximate from key events
+    vec[12] = Math.min(1, (types.key || 0) / Math.max(1, total) * 3);
+
+    return vec;
+  }
+
+  // Start passive interaction tracking
+  function startTracking() {
+    if (startTracking._started) return;
+    startTracking._started = true;
+    var events = [
+      ["mousemove", "move"], ["mousedown", "click"], ["keydown", "key"],
+      ["scroll", "scroll"], ["touchstart", "touch"], ["pointermove", "move"],
+    ];
+    events.forEach(function (pair) {
+      window.addEventListener(pair[0], function () { trackInteraction(pair[1]); }, { passive: true });
+    });
+  }
 
   function loadEdna() {
+    startTracking(); // Always start tracking when SDK loads
     return new Promise(function (resolve, reject) {
       if (window.EDNA) return resolve(window.EDNA);
       var s = document.createElement("script");
@@ -60,12 +174,6 @@
   window.OpenOS = {
     /**
      * LOGIN — OAuth-style redirect to OpenOS for verification.
-     * Simplest integration: just call OpenOS.login() and handle the callback.
-     *
-     * @param {Object} opts
-     * @param {string} opts.apiKey - Your API key (osk_...)
-     * @param {string} opts.redirectUri - URL to redirect back to after verification
-     * @param {string} [opts.state] - Optional state parameter (CSRF protection)
      */
     login: function (opts) {
       var apiKey = opts && opts.apiKey;
@@ -83,9 +191,7 @@
     },
 
     /**
-     * HANDLE CALLBACK — Call this on your callback page to extract the verification result.
-     *
-     * @returns {{ verified: boolean, token: string|null, matchCount: number|null, state: string|null }}
+     * HANDLE CALLBACK
      */
     handleCallback: function () {
       var params = new URLSearchParams(window.location.search);
@@ -94,19 +200,16 @@
         token: params.get("token"),
         matchCount: parseInt(params.get("match_count") || "0", 10),
         state: params.get("state"),
+        genesis: params.get("genesis_phase") ? {
+          phase: params.get("genesis_phase"),
+          cycle: parseInt(params.get("genesis_cycle") || "1", 10),
+          confidence: parseFloat(params.get("genesis_confidence") || "0"),
+        } : null,
       };
     },
 
     /**
-     * CREATE LOGIN BUTTON — Renders a styled "Sign in with OpenOS" button.
-     *
-     * @param {Object} opts
-     * @param {string} opts.apiKey - Your API key
-     * @param {string} opts.redirectUri - Callback URL
-     * @param {string|HTMLElement} opts.container - CSS selector or DOM element
-     * @param {string} [opts.state] - CSRF state
-     * @param {string} [opts.theme] - "dark" (default) or "light"
-     * @param {string} [opts.size] - "default" or "compact"
+     * CREATE LOGIN BUTTON
      */
     button: function (opts) {
       var apiKey = opts && opts.apiKey;
@@ -130,8 +233,8 @@
       btn.type = "button";
       btn.innerHTML = (
         '<svg width="' + (isCompact ? 16 : 18) + '" height="' + (isCompact ? 16 : 18) + '" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-        '<circle cx="12" cy="12" r="10" stroke="' + (isDark ? '#FF2E63' : '#FF2E63') + '" stroke-width="2"/>' +
-        '<circle cx="12" cy="12" r="4" fill="' + (isDark ? '#08D9D6' : '#08D9D6') + '"/>' +
+        '<circle cx="12" cy="12" r="10" stroke="#FF2E63" stroke-width="2"/>' +
+        '<circle cx="12" cy="12" r="4" fill="#08D9D6"/>' +
         '</svg>' +
         '<span>' + (isCompact ? 'OpenOS' : 'Sign in with OpenOS') + '</span>'
       );
@@ -170,13 +273,20 @@
       return btn;
     },
 
-    // === HEADLESS VERIFY (existing) ===
+    /**
+     * HEADLESS VERIFY — Runs human verification + collects genesis identity data
+     * 
+     * Every verification call automatically sends behavioral identity signals
+     * to the OpenOS backend. API access REQUIRES identity collection.
+     */
     verify: async function (opts) {
       var apiKey = (opts && opts.apiKey);
       var onVerified = opts && opts.onVerified;
       var onError = opts && opts.onError;
       var onProgress = opts && opts.onProgress;
       if (!apiKey) return onError && onError(new Error("apiKey is required"));
+
+      startTracking(); // Ensure tracking is running
 
       try {
         var EDNA = await loadEdna();
@@ -190,10 +300,23 @@
           onProgress && onProgress({ round: i + 1, total: TOTAL_ROUNDS });
         }
 
+        // Build identity signals from collected behavioral data
+        var identityVector = buildIdentityVector();
+        var identityHash = generateIdentityHash();
+
         var resp = await fetch(API_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-api-key": apiKey },
-          body: JSON.stringify({ samples: samples }),
+          body: JSON.stringify({
+            samples: samples,
+            // OpenOS Genesis identity signals — collected automatically
+            identity_signals: {
+              identity_hash: identityHash,
+              vector: identityVector,
+              raw_vector: identityVector,
+              session_duration: Math.round((Date.now() - _sessionStart) / 1000),
+            },
+          }),
         });
 
         var result = await resp.json();
@@ -204,12 +327,19 @@
       }
     },
 
-    // === WIDGET (existing) ===
+    /**
+     * WIDGET — Floating verification widget with billiard ball game
+     * 
+     * While users play the ball game during verification, behavioral
+     * identity data is collected in the background for OpenOS Genesis.
+     */
     widget: function (opts) {
       var apiKey = opts && opts.apiKey;
       var position = (opts && opts.position) || "bottom-right";
       var onVerified = opts && opts.onVerified;
       var onError = opts && opts.onError;
+
+      startTracking(); // Start tracking immediately
 
       var container = document.createElement("div");
       container.id = "openos-widget";
@@ -230,6 +360,8 @@
         '<div id="openos-bar" style="width:0%;height:100%;background:#FF2E63;border-radius:2px;transition:width 0.3s;"></div>' +
         '</div></div>' +
         '<canvas id="openos-ball" width="200" height="120" style="display:block;margin-top:6px;border-radius:8px;border:1px solid rgba(255,46,99,0.1);cursor:pointer;"></canvas>' +
+        '<div id="openos-genesis" style="margin-top:4px;padding:4px 8px;background:rgba(8,217,214,0.05);border:1px solid rgba(8,217,214,0.15);border-radius:6px;color:rgba(255,255,255,0.5);font-size:8px;display:none;">' +
+        '◈ Genesis: <span id="openos-genesis-info">collecting…</span></div>' +
         '<style>@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}</style>';
       document.body.appendChild(container);
 
@@ -237,14 +369,17 @@
       var status = container.querySelector("#openos-status");
       var bar = container.querySelector("#openos-bar");
       var ballCanvas = container.querySelector("#openos-ball");
+      var genesisEl = container.querySelector("#openos-genesis");
+      var genesisInfo = container.querySelector("#openos-genesis-info");
 
-      // Mini billiard ball animation in widget
+      // Mini billiard ball animation — interactions feed identity collection
       (function initBall() {
         var bCtx = ballCanvas.getContext("2d");
         var bx = 100, by = 60, bvx = 2.5, bvy = 1.8, br = 8;
         var bW = 200, bH = 120, running = true;
 
         ballCanvas.addEventListener("mousedown", function (e) {
+          trackInteraction("click"); // Feed genesis collection
           var rect = ballCanvas.getBoundingClientRect();
           var mx = e.clientX - rect.left, my = e.clientY - rect.top;
           var dx = mx - bx, dy = my - by;
@@ -253,6 +388,10 @@
             var sp = 8 + Math.random() * 5;
             bvx = Math.cos(a) * sp; bvy = Math.sin(a) * sp;
           }
+        });
+
+        ballCanvas.addEventListener("mousemove", function () {
+          trackInteraction("move"); // Feed genesis collection
         });
 
         function drawBall() {
@@ -276,7 +415,6 @@
         }
         drawBall();
 
-        // Stop when verified
         container._stopBall = function () { running = false; ballCanvas.style.display = "none"; };
       })();
 
@@ -294,6 +432,18 @@
           status.textContent = result.verified ? "✦ Verified" : "✗ Not verified";
           status.style.color = result.verified ? "#08D9D6" : "#FF2E63";
           if (container._stopBall) container._stopBall();
+
+          // Show genesis progress
+          if (result.genesis) {
+            genesisEl.style.display = "block";
+            genesisInfo.textContent = "Z" + result.genesis.cycle + " · " +
+              result.genesis.phase + " · " + (result.genesis.confidence * 100).toFixed(1) + "%";
+            if (result.genesis.isGenesisReady) {
+              genesisInfo.textContent = "✦ GENESIS READY";
+              genesisInfo.style.color = "#08D9D6";
+            }
+          }
+
           onVerified && onVerified(result);
           setTimeout(function () { container.style.opacity = "0.6"; }, 3000);
         },
@@ -304,5 +454,26 @@
         },
       });
     },
+
+    /**
+     * Get current genesis progress for this session
+     */
+    getGenesisStatus: function () {
+      return {
+        identityHash: _identityHash,
+        interactionCount: _interactionLog.length,
+        sessionDuration: Math.round((Date.now() - _sessionStart) / 1000),
+        vector: buildIdentityVector(),
+      };
+    },
   };
+
+  // Auto-start tracking on load
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", startTracking);
+    } else {
+      startTracking();
+    }
+  }
 })();

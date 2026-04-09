@@ -2,7 +2,8 @@
  * /admin — Admin panel protected by OpenOS Human Identity Verification.
  * Shows real blockchain data, verification state, and CNSA security info.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { clearAllLocalIdentities } from "@/lib/clear-identities";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
 import { sha512, hmacSha512, createIntegrityEnvelope, getSecurityReport } from "@/lib/cnsa-crypto";
@@ -164,6 +165,18 @@ export default function Admin() {
             </div>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => {
+                if (window.confirm("Alle lokalen Identitäten löschen? Dies kann nicht rückgängig gemacht werden.")) {
+                  const result = clearAllLocalIdentities();
+                  alert(`${result.cleared.length} Einträge gelöscht. Seite wird neu geladen.`);
+                  window.location.reload();
+                }
+              }}
+              className="text-[9px] font-mono px-3 py-1.5 rounded-full border border-destructive/30 text-destructive hover:bg-destructive/10 transition-colors"
+            >
+              ✕ Identitäten löschen
+            </button>
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/40"
               style={{ background: "hsl(var(--bloom-cyan) / 0.08)" }}>
               <CheckCircle2 className="w-3 h-3" style={{ color: "hsl(var(--bloom-cyan))" }} />

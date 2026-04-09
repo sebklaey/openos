@@ -122,6 +122,110 @@ export type Database = {
         }
         Relationships: []
       }
+      genesis_progress: {
+        Row: {
+          confidence: number
+          created_at: string
+          cross_cycle_match: number
+          current_cycle: number
+          cycle_data: Json
+          envelope: Json | null
+          id: string
+          identity_hash: string
+          is_genesis_ready: boolean
+          match_rate: number
+          phase: string
+          total_visits: number
+          unique_days: string[]
+          updated_at: string
+        }
+        Insert: {
+          confidence?: number
+          created_at?: string
+          cross_cycle_match?: number
+          current_cycle?: number
+          cycle_data?: Json
+          envelope?: Json | null
+          id?: string
+          identity_hash: string
+          is_genesis_ready?: boolean
+          match_rate?: number
+          phase?: string
+          total_visits?: number
+          unique_days?: string[]
+          updated_at?: string
+        }
+        Update: {
+          confidence?: number
+          created_at?: string
+          cross_cycle_match?: number
+          current_cycle?: number
+          cycle_data?: Json
+          envelope?: Json | null
+          id?: string
+          identity_hash?: string
+          is_genesis_ready?: boolean
+          match_rate?: number
+          phase?: string
+          total_visits?: number
+          unique_days?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      genesis_visits: {
+        Row: {
+          api_key_id: string | null
+          created_at: string
+          cycle_number: number
+          day_of_week: number
+          hour_of_day: number
+          id: string
+          identity_hash: string
+          match_score: number
+          raw_vector: Json
+          session_duration: number
+          source: string
+          vector: Json
+        }
+        Insert: {
+          api_key_id?: string | null
+          created_at?: string
+          cycle_number?: number
+          day_of_week?: number
+          hour_of_day?: number
+          id?: string
+          identity_hash: string
+          match_score?: number
+          raw_vector?: Json
+          session_duration?: number
+          source?: string
+          vector?: Json
+        }
+        Update: {
+          api_key_id?: string | null
+          created_at?: string
+          cycle_number?: number
+          day_of_week?: number
+          hour_of_day?: number
+          id?: string
+          identity_hash?: string
+          match_score?: number
+          raw_vector?: Json
+          session_duration?: number
+          source?: string
+          vector?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "genesis_visits_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean | null
