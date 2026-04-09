@@ -19,7 +19,10 @@ export default function Refund() {
               OPEN<span style={{ color: "hsl(var(--bloom-pink))" }}>OS</span>
             </span>
           </button>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <button onClick={() => navigate("/stats")} className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Stats</button>
+            <ThemeToggle />
+          </div>
         </div>
       </nav>
 

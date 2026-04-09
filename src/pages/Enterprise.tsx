@@ -119,6 +119,12 @@ export default function Enterprise() {
             <a href="#api-key" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Get API Key</a>
             <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API Docs</a>
             <button
+              onClick={() => navigate("/stats")}
+              className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Stats
+            </button>
+            <button
               onClick={() => navigate("/identity")}
               className="font-mono text-xs px-3 py-1.5 rounded-lg border transition-all hover:bg-secondary/50"
               style={{ borderColor: "hsl(var(--bloom-pink) / 0.4)", color: "hsl(var(--bloom-pink))" }}

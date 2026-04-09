@@ -72,6 +72,12 @@ export default function Index() {
             >
               Docs
             </button>
+            <button
+              onClick={() => navigate("/stats")}
+              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
+            >
+              Stats
+            </button>
             {isRecognized && (
               <div className="font-mono text-[10px] font-medium px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
                 {chain.displayId}

@@ -85,12 +85,20 @@ export default function HashChainExplorer() {
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border/50 glass">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-          <button
-            onClick={() => navigate("/")}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            ← Back
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate("/")}
+              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              ← Back
+            </button>
+            <button
+              onClick={() => navigate("/stats")}
+              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Stats
+            </button>
+          </div>
           <div className="text-center">
             <div className="text-[10px] font-medium text-muted-foreground">OpenOS</div>
             <div className="text-sm font-semibold tracking-wide text-accent">
