@@ -248,6 +248,7 @@ export default function Enterprise() {
                   Beta — Free
                 </div>
                 <span className="font-mono text-[10px] text-muted-foreground">Then prepaid</span>
+              </div>
 
               <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>
                 Human Proof Verification
