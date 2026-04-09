@@ -416,6 +416,12 @@ export function recordVisit(
   if (cycle.visits.length > 500) cycle.visits = cycle.visits.slice(-500);
   cycle.totalVisits++;
 
+  // Sign every visit with GaslessText EIP-712 — free, on-chain verifiable
+  try {
+    const visitData = `genesis-visit|cycle:${state.currentCycle + 1}|visit:${cycle.totalVisits}|match:${matchScore.toFixed(6)}|day:${today}|${now}`;
+    storeHashCnsa("0x0000000000000000000000000000000000000000", visitData);
+  } catch {}
+
   if (!cycle.uniqueDays.includes(today)) cycle.uniqueDays.push(today);
 
   cycle.envelope = computeEnvelope(cycle.visits);

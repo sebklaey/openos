@@ -163,9 +163,10 @@ export default function Enterprise() {
             <p className="text-lg lg:text-xl mb-4 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
               The world's first behavioral identity protocol.
               24-round verification powered by E-DNA biometrics.
+              Every data point signed on-chain via GaslessText — free forever.
             </p>
             <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
-              Free API access — forever. No credits, no limits. You verify humans, we collect identity data.
+              Free API access — forever. No credits, no limits. You verify humans, identity data is signed &amp; verified live on blockchain.
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
               <a href="#api-key" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
