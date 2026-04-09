@@ -60,7 +60,7 @@ export default function GenesisCalendar({ protocol }: Props) {
         <div className="flex items-center gap-2">
           <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: phaseColor, boxShadow: `0 0 12px ${phaseColor}66` }} />
           <span className="font-mono text-[11px] font-bold tracking-[2px] uppercase" style={{ color: phaseColor }}>
-            {progress.isGenesisReady ? "STANDARD A — ABSOLUTE IDENTITÄT" : `Zyklus ${currentCycle}/${totalCycles} · ${cyclePhaseLabel}`}
+            {progress.isGenesisReady ? "STANDARD A — ABSOLUTE IDENTITY" : `Cycle ${currentCycle}/${totalCycles} · ${cyclePhaseLabel}`}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -94,7 +94,7 @@ export default function GenesisCalendar({ protocol }: Props) {
                 {CERTIFICATE_LABELS[cert.standard].split(" — ")[1]}
               </div>
               <div className="font-mono text-[7px] text-muted-foreground">
-                {new Date(cert.awardedAt).toLocaleDateString("de")}
+                {new Date(cert.awardedAt).toLocaleDateString("en")}
               </div>
             </div>
           ))}
@@ -177,11 +177,11 @@ export default function GenesisCalendar({ protocol }: Props) {
       {/* Stats */}
       <div className="grid grid-cols-5 gap-1.5">
         {[
-          { label: "Besuche", value: `${cycle.totalVisits}`, sub: "/170" },
-          { label: "Tage", value: `${cycle.uniqueDays.length}`, sub: "/170" },
+          { label: "Visits", value: `${cycle.totalVisits}`, sub: "/170" },
+          { label: "Days", value: `${cycle.uniqueDays.length}`, sub: "/170" },
           { label: "Match", value: `${(cycle.matchRate * 100).toFixed(0)}%`, sub: null },
-          { label: "Gesamt", value: `${progress.totalVisitsAll}`, sub: null },
-          { label: "Offen", value: formatOpenTime(progress.totalTimeOpenMs), sub: null },
+          { label: "Total", value: `${progress.totalVisitsAll}`, sub: null },
+          { label: "Open", value: formatOpenTime(progress.totalTimeOpenMs), sub: null },
         ].map((s, i) => (
           <div key={i} className="text-center">
             <div className="font-mono text-xs font-semibold text-foreground">
@@ -197,7 +197,7 @@ export default function GenesisCalendar({ protocol }: Props) {
         <div className="p-2 rounded-lg border border-border/50">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[9px] tracking-wider uppercase text-muted-foreground">
-              Cross-Cycle Übereinstimmung
+              Cross-Cycle Match
             </span>
             <span className="font-mono text-[10px] font-bold" style={{
               color: protocol.crossCycleMatch >= 0.9999 ? "hsl(142, 70%, 55%)" :
@@ -217,17 +217,17 @@ export default function GenesisCalendar({ protocol }: Props) {
             })}
           </div>
           <div className="font-mono text-[7px] text-muted-foreground mt-1 text-center">
-            C → B → A · Jeder Zyklus = 1 Genesis-Zertifikat
+            C → B → A · Each cycle = 1 Genesis Certificate
           </div>
         </div>
       )}
 
       {/* Heatmap */}
       <div className="space-y-1">
-        <div className="text-[9px] font-mono tracking-wider uppercase text-muted-foreground">Besuchskalender</div>
+        <div className="text-[9px] font-mono tracking-wider uppercase text-muted-foreground">Visit Calendar</div>
         <div className="flex gap-[2px]">
           <div className="flex flex-col gap-[2px] mr-1">
-            {["Mo", "", "Mi", "", "Fr", "", "So"].map((d, i) => (
+            {["Mo", "", "We", "", "Fr", "", "Su"].map((d, i) => (
               <div key={i} className="text-[6px] font-mono text-muted-foreground h-[8px] flex items-center">{d}</div>
             ))}
           </div>
@@ -238,7 +238,7 @@ export default function GenesisCalendar({ protocol }: Props) {
                   const intensity = day.count === 0 ? 0 : Math.min(1, day.count / 3);
                   return (
                     <div key={di} className="w-[8px] h-[8px] rounded-[2px] transition-all duration-300"
-                      title={`${day.date}: ${day.count} Besuche`}
+                      title={`${day.date}: ${day.count} visits`}
                       style={{
                         backgroundColor: day.isToday ? phaseColor
                           : day.count > 0 ? `hsla(210, 70%, 65%, ${0.2 + intensity * 0.8})`
@@ -254,16 +254,16 @@ export default function GenesisCalendar({ protocol }: Props) {
         </div>
         <div className="flex items-center justify-between mt-1">
           <div className="flex items-center gap-1">
-            <span className="text-[7px] font-mono text-muted-foreground">Weniger</span>
+            <span className="text-[7px] font-mono text-muted-foreground">Less</span>
             {[0.1, 0.3, 0.5, 0.8, 1].map((v, i) => (
               <div key={i} className="w-[8px] h-[8px] rounded-[2px]"
                 style={{ backgroundColor: `hsla(210, 70%, 65%, ${0.2 + v * 0.8})` }} />
             ))}
-            <span className="text-[7px] font-mono text-muted-foreground">Mehr</span>
+            <span className="text-[7px] font-mono text-muted-foreground">More</span>
           </div>
           {estimatedDate && !progress.isGenesisReady && (
             <span className="text-[8px] font-mono text-accent">
-              ≈ Nächstes Zertifikat: {estimatedDate.toLocaleDateString("de")}
+              ≈ Next Certificate: {estimatedDate.toLocaleDateString("en")}
             </span>
           )}
         </div>
@@ -274,10 +274,10 @@ export default function GenesisCalendar({ protocol }: Props) {
         <div className="p-3 rounded-lg text-center animate-pulse"
           style={{ backgroundColor: "hsl(142, 70%, 55%, 0.1)", border: "1px solid hsl(142, 70%, 55%, 0.3)" }}>
           <div className="font-mono text-[11px] font-bold tracking-[3px] uppercase" style={{ color: "hsl(142, 70%, 55%)" }}>
-            ✦ STANDARD A — ABSOLUTE IDENTITÄT ✦
+            ✦ STANDARD A — ABSOLUTE IDENTITY ✦
           </div>
           <div className="font-mono text-[9px] text-muted-foreground mt-1">
-            3 Zertifikate · {progress.totalVisitsAll} Besuche · {(protocol.crossCycleMatch * 100).toFixed(4)}% Cross-Match
+            3 Certificates · {progress.totalVisitsAll} Visits · {(protocol.crossCycleMatch * 100).toFixed(4)}% Cross-Match
           </div>
         </div>
       )}
@@ -285,7 +285,7 @@ export default function GenesisCalendar({ protocol }: Props) {
       {/* Countdown info */}
       {!progress.isGenesisReady && (
         <div className="text-[9px] font-mono text-muted-foreground text-center leading-relaxed">
-          Zyklus {currentCycle}/{totalCycles} → Standard {["C", "B", "A"][currentCycle - 1]} · Noch ~{progress.estimatedDaysRemaining} Tage
+          Cycle {currentCycle}/{totalCycles} → Standard {["C", "B", "A"][currentCycle - 1]} · ~{progress.estimatedDaysRemaining} days remaining
         </div>
       )}
     </div>

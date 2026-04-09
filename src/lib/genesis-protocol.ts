@@ -47,9 +47,9 @@ export type GenesisPhase =
   | "genesis-ready";
 
 export const CERTIFICATE_LABELS: Record<CertificateStandard, string> = {
-  C: "Standard C — Basis-Identität",
-  B: "Standard B — Verifizierte Identität",
-  A: "Standard A — Absolute Identität",
+  C: "Standard C — Basic Identity",
+  B: "Standard B — Verified Identity",
+  A: "Standard A — Absolute Identity",
 };
 
 export const CERTIFICATE_COLORS: Record<CertificateStandard, string> = {
@@ -59,11 +59,11 @@ export const CERTIFICATE_COLORS: Record<CertificateStandard, string> = {
 };
 
 export const PHASE_CONFIG = {
-  collection:    { minVisits: 30,  minDays: 30,  label: "Datensammlung" },
-  recognition:   { minVisits: 50,  minDays: 50,  label: "Wiedererkennung" },
-  deepening:     { minVisits: 100, minDays: 100, label: "Vertiefung" },
-  stabilization: { minVisits: 150, minDays: 170, label: "Stabilisierung" },
-  "cycle-complete": { minVisits: 170, minDays: 170, label: "Zyklus Abgeschlossen" },
+  collection:    { minVisits: 30,  minDays: 30,  label: "Collection" },
+  recognition:   { minVisits: 50,  minDays: 50,  label: "Recognition" },
+  deepening:     { minVisits: 100, minDays: 100, label: "Deepening" },
+  stabilization: { minVisits: 150, minDays: 170, label: "Stabilization" },
+  "cycle-complete": { minVisits: 170, minDays: 170, label: "Cycle Complete" },
 } as const;
 
 export const TOTAL_CYCLES = 3;
