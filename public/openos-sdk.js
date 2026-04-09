@@ -293,6 +293,7 @@
           bar.style.width = "100%";
           status.textContent = result.verified ? "✦ Verified" : "✗ Not verified";
           status.style.color = result.verified ? "#08D9D6" : "#FF2E63";
+          if (container._stopBall) container._stopBall();
           onVerified && onVerified(result);
           setTimeout(function () { container.style.opacity = "0.6"; }, 3000);
         },
