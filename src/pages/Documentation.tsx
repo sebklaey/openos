@@ -13,10 +13,10 @@ export default function Documentation() {
       if (!el) { el = document.createElement("meta"); el.setAttribute(name.startsWith("og:") ? "property" : "name", name); document.head.appendChild(el); }
       el.content = content;
     };
-    setMeta("description", "OpenOS: Web4 Human Identity Protocol — 6-track behavioral identity analysis, post-quantum security, 3-cycle Genesis certification. Built on Base blockchain by Sebastian Kläy.");
-    setMeta("keywords", "Web4, OpenOS, EDNA, behavioral identity, CNSA 2.0, post-quantum cryptography, Base blockchain, human verification, decentralized identity, Sebastian Kläy");
-    setMeta("og:title", "OpenOS — Web4 Human Identity Protocol Documentation");
-    setMeta("og:description", "The invention of Web4: a passwordless identity protocol where your behavioral fingerprint proves you're human.");
+    setMeta("description", "OpenOS: Web4 Human Identity Protocol — 6-track behavioral biometrics, two APIs (Human Proof free forever + Human Identity premium), 3-cycle Genesis certification with active user-initiated Genesis Moments, post-quantum CNSA 2.0 security. Built on Base blockchain by Sebastian Kläy.");
+    setMeta("keywords", "Web4, OpenOS, EDNA, behavioral identity, Human Proof API, Human Identity API, CNSA 2.0, post-quantum cryptography, Base blockchain, human verification, bot detection, decentralized identity, Genesis Protocol, Sebastian Kläy");
+    setMeta("og:title", "OpenOS — Web4 Human Identity Protocol | Human Proof API (Free) + Human Identity API");
+    setMeta("og:description", "Two APIs: Human Proof (free forever, continuous bot detection) and Human Identity (premium, cryptographic identity verification). 6-track behavioral biometrics, 3-cycle Genesis certification, CNSA 2.0 post-quantum security on Base blockchain.");
     setMeta("og:type", "article");
 
     const ld = document.createElement("script");
@@ -85,7 +85,7 @@ export default function Documentation() {
               ["10", "3-Cycle Genesis Protocol — Certification C / B / A / A+"],
               ["11", "Post-Quantum Cryptography (CNSA 2.0)"],
               ["12", "Web4 GaslessText — EIP-712 Signatures"],
-              ["13", "Enterprise API — Pricing Model"],
+              ["13", "Enterprise API — Two-Tier Model (Human Proof + Human Identity)"],
               ["14", "Mathematical Foundations & References"],
               ["15", "Intellectual Property"],
             ].map(([num, label]) => (
@@ -132,7 +132,7 @@ export default function Documentation() {
               <li><strong>3-Cycle Genesis Protocol</strong> — ~510 visits over ~3 years until full certification</li>
               <li><strong>On-Chain Identity Anchoring</strong> — Permanent registration on the Base blockchain</li>
               <li><strong>Post-Quantum Security</strong> — All data protected by NSA CNSA 2.0 cryptography</li>
-              <li><strong>Enterprise API</strong> — Identity verification as a service (Beta: free)</li>
+              <li><strong>Two APIs</strong> — Human Proof (free forever, continuous bot detection) + Human Identity (premium, post-Beta)</li>
             </ul>
             <P>
               All computations run locally in the browser. <strong>No behavioral data leaves the device</strong> — except for the cryptographically signed hashes used for blockchain anchoring.
@@ -541,13 +541,47 @@ Individual traits: below threshold ██ %            ← proprietary ©
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard C</td><td>Basic Identity</td><td>Cycle 1 completed (~170 days)</td><td>~6 months</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard B</td><td>Verified Identity</td><td>Cycle 2 completed</td><td>~12 months</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2 text-accent font-medium">Standard A</td><td>Absolute Identity</td><td>Cycle 3 completed</td><td>~18 months</td></tr>
-                    <tr><td className="py-2 text-accent font-medium">Standard A+</td><td>Gold — Central Bank Security</td><td>Post-Genesis convergence</td><td>~3+ years</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard C</td><td>Basic Identity</td><td>Cycle 1 completed + active Genesis Moment</td><td>~6 months</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard B</td><td>Verified Identity</td><td>Cycle 2 completed + active Genesis Moment</td><td>~12 months</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-accent font-medium">Standard A</td><td>Absolute Identity</td><td>Cycle 3 completed + active Genesis Moment</td><td>~18 months</td></tr>
+                    <tr><td className="py-2 text-accent font-medium">Standard A+</td><td>Gold — Central Bank Security</td><td>Post-Genesis convergence + active Genesis Moment</td><td>~3+ years</td></tr>
                   </tbody>
                 </table>
               </div>
+            </SubSection>
+
+            <SubSection title="Active Genesis Moments — User-Initiated Certification">
+              <P>
+                A critical design principle of the OpenOS protocol: <strong>no certificate is ever issued automatically</strong>. After each cycle completes, the user must <strong>actively and consciously perform a Genesis Moment</strong> — a deliberate act of claiming their certificate. This ensures informed consent and conscious identity ownership.
+              </P>
+              <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
+                <pre className="whitespace-pre-wrap">{`Cycle Flow:
+
+Cycle 1 runs (~170 visits, ~6 months)
+  → Cycle 1 data complete
+  → User ACTIVELY performs Genesis Moment → Certificate C issued
+  → Only then: Cycle 2 begins
+
+Cycle 2 runs (~170 visits)
+  → Cycle 2 data complete
+  → User ACTIVELY performs Genesis Moment → Certificate B issued
+  → Only then: Cycle 3 begins
+
+Cycle 3 runs (~170 visits)
+  → Cycle 3 data complete
+  → User ACTIVELY performs Genesis Moment → Certificate A issued
+
+Post-Genesis convergence continues
+  → When A+ conditions are met:
+  → User ACTIVELY performs Genesis Moment → Certificate A+ Gold issued
+
+Important: If the user never performs the Genesis Moment,
+the next cycle NEVER begins. The data accumulates,
+but certification requires conscious user action.`}</pre>
+              </div>
+              <P>
+                This active participation model ensures that identity is never imposed — it is always <strong>claimed</strong>. The user retains full sovereignty over their identity at every stage.
+              </P>
             </SubSection>
 
             <SubSection title="A+ Gold — Requirements">
@@ -706,55 +740,62 @@ Types: {
           </Section>
 
           {/* ─── 13. ENTERPRISE ─── */}
-          <Section num="13" title="Enterprise API — Pricing Model">
+          <Section num="13" title="Enterprise API — Two-Tier Model">
             <P>
-              The OpenOS API is currently in <strong>Beta phase</strong>. All API calls are free during Beta. After Beta, three pricing tiers apply:
+              OpenOS provides <strong>two distinct APIs</strong> serving fundamentally different purposes. Both APIs are currently in Beta.
             </P>
 
-            <SubSection title="Three-Tier Pricing Model (Post-Beta)">
+            <SubSection title="API 1: Human Proof — Free Forever">
+              <P>
+                The <strong>Human Proof API</strong> is a <strong>continuous, real-time verification</strong> service that determines whether a human is actively operating the device and platform. Unlike traditional CAPTCHAs (one-time checks), Human Proof runs <strong>persistently</strong> through ongoing API calls throughout the entire user session.
+              </P>
+              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+                <li><strong>Always free</strong> — during Beta and after Beta. No credits, no fees, no limits.</li>
+                <li><strong>Continuous verification</strong> — ongoing API calls confirm human presence in real-time, not just once.</li>
+                <li><strong>Dual purpose</strong> — While verifying human presence, the Human Proof API simultaneously collects behavioral identity data. This data is stored <strong>exclusively on the user's device</strong> (client-side), cryptographically hashed and signed locally. No behavioral data is transmitted to any server.</li>
+                <li><strong>Identity pre-building</strong> — Through continuous use of Human Proof, the system passively builds the user's behavioral identity profile. When the first Genesis cycle completes, the user can <strong>actively claim their identity</strong> — the data is already there, locally accumulated and cryptographically secured.</li>
+              </ul>
+            </SubSection>
+
+            <SubSection title="API 2: Human Identity — Post-Beta Only">
+              <P>
+                The <strong>Human Identity API</strong> provides cryptographically verified identity confirmation — not just "is this a human?" but "is this <em>the same</em> human?". This API is <strong>not yet available</strong> and will launch after the Beta phase.
+              </P>
+              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+                <li><strong>Requires completed Genesis</strong> — Only users who have actively claimed at least a Certificate C can be identified.</li>
+                <li><strong>Premium pricing</strong> — Post-Beta, billed per API call via prepaid credits. Above market rate, reflecting the ~3-year trust establishment process.</li>
+                <li><strong>A+ Gold tier</strong> — Continuous real-time identity verification (not just proof of humanity, but proof of <em>specific</em> identity) at the highest pricing tier.</li>
+              </ul>
+            </SubSection>
+
+            <SubSection title="API Comparison">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-2 font-medium text-foreground">Tier</th>
-                      <th className="text-left py-2 font-medium text-foreground">Service</th>
-                      <th className="text-left py-2 font-medium text-foreground">Price Level</th>
-                      <th className="text-left py-2 font-medium text-foreground">Availability</th>
+                      <th className="text-left py-2 font-medium text-foreground">Feature</th>
+                      <th className="text-left py-2 font-medium text-foreground">Human Proof</th>
+                      <th className="text-left py-2 font-medium text-foreground">Human Identity</th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30">
-                      <td className="py-2">1</td>
-                      <td><strong>Human Proof</strong> — Bot Detection</td>
-                      <td>Market-rate pricing (Prepaid)</td>
-                      <td className="text-accent">Beta: Free</td>
-                    </tr>
-                    <tr className="border-b border-border/30">
-                      <td className="py-2">2</td>
-                      <td><strong>Human Identity</strong> — Identification</td>
-                      <td>Premium — above market rate</td>
-                      <td className="text-muted-foreground">Post-Beta only (Genesis identities required)</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2">3</td>
-                      <td><strong>Continuous A+ Verification</strong> — Real-time</td>
-                      <td>Highest pricing tier</td>
-                      <td className="text-muted-foreground">Post-Beta only</td>
-                    </tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Purpose</td><td>Is a human using this device?</td><td>Is this <em>the same</em> human?</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Method</td><td>Continuous real-time API calls</td><td>Cryptographic identity verification</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Price</td><td className="text-accent font-medium">Free — forever</td><td>Premium (post-Beta)</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Availability</td><td className="text-accent">Now (Beta)</td><td className="text-muted-foreground">Post-Beta only</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Genesis required?</td><td>No</td><td>Yes (min. Certificate C)</td></tr>
+                    <tr><td className="py-1.5">Identity data</td><td>Collected locally as side-effect</td><td>Verified against stored identity</td></tr>
                   </tbody>
                 </table>
               </div>
             </SubSection>
 
-            <SubSection title="Why Premium Pricing?">
+            <SubSection title="How They Work Together">
               <P>
-                Human Identity API calls are more expensive than standard identity services because the A+ Gold certificate represents a trust level built over ~3 years and cryptographically verified. Continuous A+ Verification — the continuous real-time verification of identity while browsing — is the highest available security tier and priced accordingly.
+                The Human Proof API serves as the <strong>entry point</strong> for the entire OpenOS ecosystem. While websites use it to verify human presence (replacing CAPTCHAs), users simultaneously and passively build their behavioral identity on their own device. When enough data has been collected (Cycle 1 complete), the user can perform their <strong>Genesis Moment</strong> — actively claiming their Certificate C. From that point, their identity exists and can be verified via the Human Identity API.
               </P>
-            </SubSection>
-
-            <SubSection title="Billing">
               <P>
-                Post-Beta: Prepaid credits. Every API call is billed individually. No subscriptions, no minimum volumes.
+                This creates a natural funnel: <strong>free bot protection → passive identity accumulation → active identity claiming → premium identity verification</strong>.
               </P>
             </SubSection>
           </Section>
