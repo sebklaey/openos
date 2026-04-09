@@ -415,7 +415,7 @@ Types: {
               </div>
             </SubSection>
             <P className="mt-4">
-              <strong>Contact:</strong> Sebastian Klaey — sebklay@me.com
+              <strong>Contact:</strong> Sebastian Kläy — sebklay@me.com
             </P>
           </Section>
 
