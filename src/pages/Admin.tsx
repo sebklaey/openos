@@ -4,6 +4,7 @@
  */
 import { useState, useEffect } from "react";
 import { useGlobalVerification } from "@/components/GlobalVerification";
+import BilliardBall from "@/components/BilliardBall";
 import { sha512, hmacSha512, createIntegrityEnvelope, getSecurityReport } from "@/lib/cnsa-crypto";
 import { supabase } from "@/integrations/supabase/client";
 import { REGISTRY_ADDRESS, FORWARDER_ADDRESS, SYSTEM_WALLET_ADDRESS } from "@/lib/blockchain";
@@ -96,7 +97,16 @@ export default function Admin() {
                 }} />
             </div>
             <h1 className="font-orbitron text-lg font-bold text-foreground mb-2">Admin Login</h1>
-            <p className="text-sm text-muted-foreground font-mono mb-6">Verifying your identity via OpenOS Human Protocol</p>
+            <p className="text-sm text-muted-foreground font-mono mb-4">Verifying your identity via OpenOS Human Protocol</p>
+
+            {/* Billiard Ball — play while verifying */}
+            <div className="mb-4">
+              <BilliardBall active={!isAuthenticated} />
+              <p className="text-[9px] text-muted-foreground font-mono mt-2 text-center opacity-60">
+                ↑ Flick the ball while we verify you
+              </p>
+            </div>
+
             <div className="space-y-3">
               <div className="w-full h-2 bg-muted/20 rounded-full overflow-hidden">
                 <div className="h-full rounded-full transition-all duration-500"
@@ -106,7 +116,7 @@ export default function Admin() {
                 {gv?.matchCount || 0}/{gv?.requiredMatches || 20} behavioral matches · Round {gv?.completedCount || 0}/{gv?.totalRounds || 24}
               </p>
             </div>
-            <div className="flex items-center justify-center gap-3 mt-6">
+            <div className="flex items-center justify-center gap-3 mt-4">
               {["CNSA 2.0", "SHA-512", "AES-256", "Post-Quantum"].map((badge) => (
                 <span key={badge} className="text-[8px] font-mono px-2 py-0.5 rounded-full border border-border/40 text-muted-foreground">{badge}</span>
               ))}

@@ -229,12 +229,56 @@
         '<div style="width:48px;height:4px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden;">' +
         '<div id="openos-bar" style="width:0%;height:100%;background:#FF2E63;border-radius:2px;transition:width 0.3s;"></div>' +
         '</div></div>' +
+        '<canvas id="openos-ball" width="200" height="120" style="display:block;margin-top:6px;border-radius:8px;border:1px solid rgba(255,46,99,0.1);cursor:pointer;"></canvas>' +
         '<style>@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}</style>';
       document.body.appendChild(container);
 
       var dot = container.querySelector("#openos-dot");
       var status = container.querySelector("#openos-status");
       var bar = container.querySelector("#openos-bar");
+      var ballCanvas = container.querySelector("#openos-ball");
+
+      // Mini billiard ball animation in widget
+      (function initBall() {
+        var bCtx = ballCanvas.getContext("2d");
+        var bx = 100, by = 60, bvx = 2.5, bvy = 1.8, br = 8;
+        var bW = 200, bH = 120, running = true;
+
+        ballCanvas.addEventListener("mousedown", function (e) {
+          var rect = ballCanvas.getBoundingClientRect();
+          var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+          var dx = mx - bx, dy = my - by;
+          if (Math.sqrt(dx * dx + dy * dy) < br * 4) {
+            var a = Math.atan2(-dy, -dx);
+            var sp = 8 + Math.random() * 5;
+            bvx = Math.cos(a) * sp; bvy = Math.sin(a) * sp;
+          }
+        });
+
+        function drawBall() {
+          if (!running) return;
+          bx += bvx; by += bvy;
+          bvx *= 0.997; bvy *= 0.997;
+          if (bx - br < 0) { bx = br; bvx = Math.abs(bvx); }
+          if (bx + br > bW) { bx = bW - br; bvx = -Math.abs(bvx); }
+          if (by - br < 0) { by = br; bvy = Math.abs(bvy); }
+          if (by + br > bH) { by = bH - br; bvy = -Math.abs(bvy); }
+
+          bCtx.clearRect(0, 0, bW, bH);
+          bCtx.strokeStyle = "rgba(255,46,99,0.08)";
+          bCtx.strokeRect(2, 2, bW - 4, bH - 4);
+          var g = bCtx.createRadialGradient(bx - 2, by - 2, 1, bx, by, br);
+          g.addColorStop(0, "rgba(255,140,170,0.95)");
+          g.addColorStop(1, "rgba(255,46,99,0.85)");
+          bCtx.beginPath(); bCtx.arc(bx, by, br, 0, Math.PI * 2);
+          bCtx.fillStyle = g; bCtx.fill();
+          requestAnimationFrame(drawBall);
+        }
+        drawBall();
+
+        // Stop when verified
+        container._stopBall = function () { running = false; ballCanvas.style.display = "none"; };
+      })();
 
       window.OpenOS.verify({
         apiKey: apiKey,
@@ -249,6 +293,7 @@
           bar.style.width = "100%";
           status.textContent = result.verified ? "✦ Verified" : "✗ Not verified";
           status.style.color = result.verified ? "#08D9D6" : "#FF2E63";
+          if (container._stopBall) container._stopBall();
           onVerified && onVerified(result);
           setTimeout(function () { container.style.opacity = "0.6"; }, 3000);
         },
