@@ -27,7 +27,7 @@ export type CyclePhase =
   | "cycle-complete"; // 170+ visits, ≥99.99% confidence
 
 // Certificate standards — one per completed cycle
-export type CertificateStandard = "C" | "B" | "A";
+export type CertificateStandard = "C" | "B" | "A" | "A+";
 
 export interface GenesisCertificate {
   standard: CertificateStandard;
@@ -50,12 +50,14 @@ export const CERTIFICATE_LABELS: Record<CertificateStandard, string> = {
   C: "Standard C — Basic Identity",
   B: "Standard B — Verified Identity",
   A: "Standard A — Absolute Identity",
+  "A+": "Standard A+ — Gold 100% Central Bank Security",
 };
 
 export const CERTIFICATE_COLORS: Record<CertificateStandard, string> = {
   C: "hsl(45, 90%, 55%)",   // Bronze/Gold
   B: "hsl(210, 70%, 65%)",  // Silver/Blue
   A: "hsl(142, 70%, 55%)",  // Green/Platinum
+  "A+": "hsl(48, 100%, 50%)", // Pure Gold
 };
 
 export const PHASE_CONFIG = {
@@ -128,7 +130,7 @@ export interface GenesisProtocolState {
   certificates: GenesisCertificate[];
   currentStandard: CertificateStandard | null;  // highest earned
   
-  // Post-Genesis: continuous identity refinement
+  // Post-Genesis: continuous identity refinement → path to A+
   postGenesis: {
     totalRefinements: number;
     lastRefinement: number;
@@ -136,6 +138,14 @@ export interface GenesisProtocolState {
     driftHistory: number[];         // Track how identity shifts over time
     stabilityScore: number;         // How stable the identity is (0-1)
     adaptationRate: number;         // How fast the identity adapts (lower = more stable)
+    // A+ Gold tracking — 5-track fusion to 100%
+    consecutivePerfectMatches: number;  // Consecutive visits with ≥99.999% match
+    fiveTrackFusionScore: number;       // Combined score of all 5 tracks (0-1)
+    goldCertificateAwarded: boolean;    // True when A+ achieved
+    goldAwardedAt: number | null;       // Timestamp of A+ award
+    perfectMatchHistory: number[];      // Last 500 match scores for trend analysis
+    zeroErrorStreak: number;            // Current streak of 0-error recognitions
+    longestZeroErrorStreak: number;     // All-time best streak
   } | null;
   
   // Calendar (global across all cycles)
