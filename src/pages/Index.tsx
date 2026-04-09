@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import DevicePairing from "@/components/DevicePairing";
+import EPsychogram from "@/components/EPsychogram";
 import web4Logo from "@/assets/web4-logo.png";
 import { useNavigate } from "react-router-dom";
 import { useFarcaster } from "@/hooks/useFarcaster";
@@ -377,6 +378,9 @@ export default function Index() {
             </div>
             <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
           </div>
+
+          {/* ePsychogram — Weekly MT-Analysis */}
+          <EPsychogram identityHash={chain.identityHash || ""} />
 
           {/* Contract info + Input row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
