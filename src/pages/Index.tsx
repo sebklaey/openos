@@ -19,36 +19,44 @@ import { getRegistryAddress } from "@/lib/blockchain";
 
 export default function Index() {
   const gv = useGlobalVerification();
-  if (!gv) return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" /></div>;
-  const chain = gv.chain;
-  const {
-    proof, modes, field, getClassColor,
-    phase, requirements, stableCount, ednaInstance,
-  } = gv!.edna;
+  const chain = gv?.chain;
+  const edna = gv?.edna;
 
   const navigate = useNavigate();
   const { isReady: farcasterReady } = useFarcaster();
-  const { log } = useActivityLogger(chain.userWalletAddress);
-  const confidence = proof?.confidence ?? 0;
+  const { log } = useActivityLogger(chain?.userWalletAddress);
+  const confidence = edna?.proof?.confidence ?? 0;
   const genesisTriggeredRef = useRef(false);
   const [linkMode, setLinkMode] = useState(false);
   const [linkHumanId, setLinkHumanId] = useState("");
 
-  const isRecognized = chain.phase === "recognized";
-  const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
-  const isVerificationRequired = chain.phase === "verification-required";
-  const bgVerified = gv!.verified;
+  const proof = edna?.proof;
+  const modes = edna?.modes;
+  const field = edna?.field;
+  const getClassColor = edna?.getClassColor;
+  const phase = edna?.phase;
+  const requirements = edna?.requirements;
+  const stableCount = edna?.stableCount;
+  const ednaInstance = edna?.ednaInstance;
+
+  const isRecognized = chain?.phase === "recognized";
+  const isGenesisPending = chain?.phase === "genesis-pending" || chain?.phase === "genesis-verified" || chain?.phase === "anchoring";
+  const isVerificationRequired = chain?.phase === "verification-required";
+  const bgVerified = gv?.verified;
 
   useEffect(() => {
-    if (chain.displayId) localStorage.setItem("openos-display-id", chain.displayId);
-  }, [chain.displayId]);
+    if (chain?.displayId) localStorage.setItem("openos-display-id", chain.displayId);
+  }, [chain?.displayId]);
 
-  // Auto-confirm verification when background scan completes
   useEffect(() => {
-    if (isVerificationRequired && bgVerified) {
+    if (isVerificationRequired && bgVerified && chain) {
       chain.confirmVerification();
     }
   }, [isVerificationRequired, bgVerified, chain]);
+
+  if (!gv || !chain || !edna) {
+    return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" /></div>;
+  }
 
   return (
     <div className="min-h-screen bg-background">
