@@ -1,4 +1,5 @@
 import { useState } from "react";
+import web4Logo from "@/assets/web4-logo.png";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { useNavigate } from "react-router-dom";
