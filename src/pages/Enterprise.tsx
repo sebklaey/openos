@@ -77,6 +77,9 @@ function generateMockKey(): string {
 
 export default function Enterprise() {
   const navigate = useNavigate();
+  const { proof } = useEdna();
+  const chain = useBlockchainIdentity();
+  const isRecognized = chain.phase === "recognized";
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -133,7 +136,7 @@ export default function Enterprise() {
         }} />
 
         {/* Animated Shield */}
-        <ShieldHero />
+        <ShieldHero isHumanRecognized={isRecognized} identityId={chain.displayId} />
 
         <div className="relative max-w-7xl mx-auto px-6 pb-24">
           <div className="max-w-3xl mx-auto text-center">
