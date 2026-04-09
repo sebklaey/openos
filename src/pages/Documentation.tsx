@@ -74,10 +74,9 @@ export default function Documentation() {
               ["3", "EDNA — Behavioral Identity"],
               ["4", "Identity Crystallization"],
               ["5", "Verification & Genesis"],
-              ["6", "Social Feed"],
-              ["7", "Post-Quantum Security (CNSA 2.0)"],
-              ["8", "Enterprise API"],
-              ["9", "Intellectual Property"],
+              ["6", "Post-Quantum Security (CNSA 2.0)"],
+              ["7", "Enterprise API"],
+              ["8", "Intellectual Property"],
             ].map(([num, label]) => (
               <div key={num} className="flex items-center gap-3 text-sm text-muted-foreground">
                 <span className="font-mono text-[10px] font-bold text-primary/60 w-5">{num}</span>
@@ -123,7 +122,6 @@ export default function Documentation() {
             <ul className="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
               <li><strong>Behavioral Identity Verification</strong> — Proves you're human through how you interact, not what you type</li>
               <li><strong>On-Chain Identity Anchoring</strong> — Your identity is permanently registered on the Base blockchain</li>
-              <li><strong>On-Chain Social Feed</strong> — Post messages permanently stored on the blockchain</li>
               <li><strong>Post-Quantum Security</strong> — All data protected by NSA CNSA 2.0 standard cryptography</li>
               <li><strong>Enterprise API</strong> — Identity verification as a service for businesses</li>
             </ul>
@@ -209,22 +207,10 @@ export default function Documentation() {
             </SubSection>
           </Section>
 
-          {/* ─── 6. SOCIAL ─── */}
-          <Section num="6" title="Social Feed">
-            <P>
-              OpenOS includes a fully decentralized social feed. Users can post messages (up to 280 characters), like posts, and reply — all permanently recorded with cryptographic integrity.
-            </P>
-            <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-              <li>Historical posts are read from on-chain event logs on Base blockchain</li>
-              <li>New posts are cryptographically signed and stored with full integrity protection</li>
-              <li>Each post includes the author's human verification score</li>
-              <li>Likes and replies are completely gasless</li>
-              <li>Posts include post-quantum cryptographic signatures for future-proof integrity</li>
-            </ul>
-          </Section>
 
-          {/* ─── 7. CNSA ─── */}
-          <Section num="7" title="Post-Quantum Security (CNSA 2.0)">
+
+          {/* ─── 6. CNSA ─── */}
+          <Section num="6" title="Post-Quantum Security (CNSA 2.0)">
             <P>
               All cryptographic operations in OpenOS are protected by the <strong>NSA Commercial National Security Algorithm Suite 2.0</strong> (CNSA 2.0) — the same standard required for U.S. national security systems. This provides protection against both current and future quantum computer attacks.
             </P>
@@ -242,8 +228,8 @@ export default function Documentation() {
             </P>
           </Section>
 
-          {/* ─── 8. ENTERPRISE ─── */}
-          <Section num="8" title="Enterprise API">
+          {/* ─── 7. ENTERPRISE ─── */}
+          <Section num="7" title="Enterprise API">
             <P>
               Businesses can purchase API access to the identity verification engine. Three subscription tiers with USD pricing and integrated payment processing:
             </P>
@@ -277,8 +263,8 @@ export default function Documentation() {
             </P>
           </Section>
 
-          {/* ─── 9. IP ─── */}
-          <Section num="9" title="Intellectual Property">
+          {/* ─── 8. IP ─── */}
+          <Section num="8" title="Intellectual Property">
             <P>
               The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Klaey</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
