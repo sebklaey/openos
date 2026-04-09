@@ -13,7 +13,7 @@
  */
 import { useState, useRef, useEffect, useCallback } from "react";
 import BilliardBall from "@/components/BilliardBall";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 
 const TOTAL_ROUNDS = 7;
 const REQUIRED_MATCHES = 5;
@@ -33,6 +33,7 @@ type RoundStatus = "pending" | "active" | "match" | "no-match";
 
 export default function HumanProof() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const callbackUrl = searchParams.get("callback");
   const isEmbed = searchParams.get("embed") === "1";
 
@@ -313,7 +314,13 @@ export default function HumanProof() {
 
         {/* Footer */}
         {!isEmbed && (
-          <div className="text-center space-y-1">
+          <div className="text-center space-y-2">
+            <button
+              onClick={() => navigate("/")}
+              className="font-mono text-[10px] font-medium px-4 py-1.5 rounded-lg border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
+            >
+              ← Zurück zur Startseite
+            </button>
             <p className="text-[9px] text-muted-foreground font-mono opacity-50">
               No passwords · No CAPTCHAs · Behavioral proof only
             </p>
