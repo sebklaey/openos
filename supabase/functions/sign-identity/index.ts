@@ -126,6 +126,11 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Normalize subject to a valid address — prevents ENS resolution errors
+    const normalizedSubject = ethers.utils.isAddress(subject)
+      ? ethers.utils.getAddress(subject)
+      : ethers.utils.getAddress(ethers.utils.keccak256(ethers.utils.toUtf8Bytes(subject)).slice(0, 42));
+
     const wallet = getWallet();
     const timestamp = Math.floor(Date.now() / 1000);
     const nonce = Date.now();
@@ -134,7 +139,7 @@ Deno.serve(async (req) => {
     const signature = await wallet._signTypedData(
       EIP712_DOMAIN,
       EIP712_TYPES,
-      { subject, dataHash, timestamp, nonce }
+      { subject: normalizedSubject, dataHash, timestamp, nonce }
     );
 
     const sigHash = ethers.utils.id(signature);

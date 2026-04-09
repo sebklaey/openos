@@ -78,48 +78,24 @@ export default function Index() {
             </div>
           </div>
           <div className="flex items-center gap-1.5">
-            <ThemeToggle />
-            <button
-              onClick={() => navigate("/enterprise")}
-              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
-            >
-              Enterprise
-            </button>
-            <button
-              onClick={() => navigate("/docs")}
-              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
-            >
-              Docs
-            </button>
-            <button
-              onClick={() => navigate("/stats")}
-              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
-            >
-              Stats
-            </button>
-            <button
-              onClick={() => navigate("/human")}
-              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border transition-all hover:scale-105 active:scale-95"
-              style={{ borderColor: "hsl(var(--bloom-pink) / 0.5)", color: "hsl(var(--bloom-pink))", background: "hsl(var(--bloom-pink) / 0.08)" }}
-            >
-              ◈ Human Proof
-            </button>
             {isRecognized && (
               <div className="font-mono text-[10px] font-medium px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
                 {chain.displayId}
               </div>
             )}
             <ChainStatusBadge phase={chain.phase} />
-          {/* Cross-Browser Detection Indicator */}
-          {crossBrowser.isMultiBrowser && (
-            <div className="flex items-center gap-1 px-2 py-1 rounded-full text-[8px] font-mono"
-              style={{ background: "hsl(var(--bloom-cyan) / 0.1)", border: "1px solid hsl(var(--bloom-cyan) / 0.25)" }}>
-              <span style={{ color: "hsl(var(--bloom-cyan))" }}>◉</span>
-              <span className="text-muted-foreground">
-                {crossBrowser.activeBrowsers} Browser · {(crossBrowser.crossBrowserSimilarity * 100).toFixed(0)}% Match
-              </span>
-            </div>
-          )}
+            {/* Cross-Browser Detection Indicator */}
+            {crossBrowser.isMultiBrowser && (
+              <div className="flex items-center gap-1 px-2 py-1 rounded-full text-[8px] font-mono"
+                style={{ background: "hsl(var(--bloom-cyan) / 0.1)", border: "1px solid hsl(var(--bloom-cyan) / 0.25)" }}>
+                <span style={{ color: "hsl(var(--bloom-cyan))" }}>◉</span>
+                <span className="text-muted-foreground">
+                  {crossBrowser.activeBrowsers} Browser · {(crossBrowser.crossBrowserSimilarity * 100).toFixed(0)}% Match
+                </span>
+              </div>
+            )}
+            {/* Hamburger Menu */}
+            <HamburgerMenu navigate={navigate} />
           </div>
         </div>
       </header>
@@ -483,6 +459,56 @@ function ChainStatusBadge({ phase }: { phase: string }) {
         "bg-muted-foreground"
       } ${isActive ? "animate-pulse" : ""}`} />
       {c.label}
+    </div>
+  );
+}
+
+/** Hamburger menu for navigation */
+function HamburgerMenu({ navigate }: { navigate: (path: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const menuItems = [
+    { label: "Enterprise", path: "/enterprise", icon: "🏢" },
+    { label: "Docs", path: "/docs", icon: "📄" },
+    { label: "Stats", path: "/stats", icon: "📊" },
+    { label: "Human Proof", path: "/human", icon: "◈" },
+    { label: "Verify", path: "/verify", icon: "✦" },
+  ];
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex flex-col gap-[3px] p-2 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
+        aria-label="Menu"
+      >
+        <span className={`block w-4 h-[1.5px] bg-foreground transition-all duration-200 ${open ? "rotate-45 translate-y-[4.5px]" : ""}`} />
+        <span className={`block w-4 h-[1.5px] bg-foreground transition-all duration-200 ${open ? "opacity-0" : ""}`} />
+        <span className={`block w-4 h-[1.5px] bg-foreground transition-all duration-200 ${open ? "-rotate-45 -translate-y-[4.5px]" : ""}`} />
+      </button>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 top-full mt-2 z-50 min-w-[180px] rounded-xl border border-border/60 bg-card shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="p-1">
+              <div className="px-3 py-1.5">
+                <ThemeToggle />
+              </div>
+              <div className="h-px bg-border/40 my-1" />
+              {menuItems.map((item) => (
+                <button
+                  key={item.path}
+                  onClick={() => { navigate(item.path); setOpen(false); }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-sm font-medium text-foreground hover:bg-secondary/60 transition-colors"
+                >
+                  <span className="text-xs">{item.icon}</span>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
