@@ -131,6 +131,13 @@ export default function Enterprise() {
             >
               ◈ Identity Protocol
             </button>
+            <button
+              onClick={() => navigate("/human")}
+              className="font-mono text-xs px-3 py-1.5 rounded-lg border transition-all hover:scale-105"
+              style={{ borderColor: "hsl(var(--bloom-cyan) / 0.5)", color: "hsl(var(--bloom-cyan))", background: "hsl(var(--bloom-cyan) / 0.08)" }}
+            >
+              ✦ Human Proof
+            </button>
           </div>
         </div>
       </nav>

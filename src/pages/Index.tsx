@@ -90,6 +90,13 @@ export default function Index() {
             >
               Stats
             </button>
+            <button
+              onClick={() => navigate("/human")}
+              className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border transition-all hover:scale-105 active:scale-95"
+              style={{ borderColor: "hsl(var(--bloom-pink) / 0.5)", color: "hsl(var(--bloom-pink))", background: "hsl(var(--bloom-pink) / 0.08)" }}
+            >
+              ◈ Human Proof
+            </button>
             {isRecognized && (
               <div className="font-mono text-[10px] font-medium px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
                 {chain.displayId}
