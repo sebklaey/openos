@@ -27,6 +27,7 @@ export function useEdna() {
   const identityLockedRef = useRef(false);
   const learningCountRef = useRef(0);
   const visitRecordedRef = useRef(false);
+  const autoVisitRef = useRef(false);
 
   // Genesis Protocol v2 state
   const [genesisProtocol, setGenesisProtocol] = useState<GenesisProtocolState>(() => {
@@ -41,6 +42,26 @@ export function useEdna() {
     }, 10000);
     return () => clearInterval(iv);
   }, []);
+
+  // ── AUTO VISIT: Record a Genesis visit automatically after 5s ──
+  // No user interaction needed — just having the app open is enough.
+  // Uses whatever passive signals EDNA has collected by then.
+  useEffect(() => {
+    if (!ready || autoVisitRef.current) return;
+    const timer = setTimeout(() => {
+      if (autoVisitRef.current) return;
+      const e = ednaRef.current;
+      if (!e) return;
+      autoVisitRef.current = true;
+      const p = e.getHumanProof();
+      const weighted = getWeightedVector(p.signals);
+      const raw = getRawVector(p.signals);
+      const updated = recordVisit(weighted, raw, p.elapsed);
+      setGenesisProtocol(updated);
+      visitRecordedRef.current = true;
+    }, 5000); // 5s — enough for passive signal collection
+    return () => clearTimeout(timer);
+  }, [ready]);
 
   // Identity state
   const [identityState, setIdentityState] = useState<IdentityState>("scanning");
