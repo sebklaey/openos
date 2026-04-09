@@ -12,6 +12,8 @@ interface Props {
   /** If true, this device is already registered — failure means "wrong person" */
   isRegisteredDevice?: boolean;
   displayId?: string;
+  /** Pre-collected samples from before verification started — used as baseline */
+  preCollectedSamples?: number[];
 }
 
 const TOTAL_ROUNDS = 7;
@@ -37,7 +39,7 @@ interface RoundResult {
   similarity: number;
 }
 
-export default function VerificationChallenge({ ednaInstance, onVerified, isRegisteredDevice, displayId }: Props) {
+export default function VerificationChallenge({ ednaInstance, onVerified, isRegisteredDevice, displayId, preCollectedSamples }: Props) {
   const [rounds, setRounds] = useState<RoundResult[]>(
     Array.from({ length: TOTAL_ROUNDS }, () => ({ status: "pending", samples: [], similarity: 0 }))
   );
@@ -53,14 +55,23 @@ export default function VerificationChallenge({ ednaInstance, onVerified, isRegi
   const noMatchCount = rounds.filter(r => r.status === "no-match").length;
   const completedCount = matchCount + noMatchCount;
 
-  // Start verification
+  // Start verification — use pre-collected data as baseline if available
   const startVerification = useCallback(() => {
-    setRounds(Array.from({ length: TOTAL_ROUNDS }, () => ({ status: "pending", samples: [], similarity: 0 })));
-    setCurrentRound(0);
+    const initial = Array.from({ length: TOTAL_ROUNDS }, () => ({ status: "pending" as RoundStatus, samples: [] as number[], similarity: 0 }));
+    
+    // If we have pre-collected samples, use them as baseline (round 0 = instant match)
+    if (preCollectedSamples && preCollectedSamples.length > 0) {
+      initial[0] = { status: "match", samples: preCollectedSamples, similarity: 1 };
+      setRounds(initial);
+      setCurrentRound(1); // Skip to round 2 since baseline is already set
+    } else {
+      setRounds(initial);
+      setCurrentRound(0);
+    }
     setIsRunning(true);
     setVerified(false);
     setFailed(false);
-  }, []);
+  }, [preCollectedSamples]);
 
   // Run a round
   useEffect(() => {

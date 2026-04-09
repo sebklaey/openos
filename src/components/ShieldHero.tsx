@@ -15,7 +15,12 @@ interface Particle {
   speed: number;
 }
 
-export default function ShieldHero() {
+interface ShieldHeroProps {
+  isHumanRecognized?: boolean;
+  identityId?: string; // e.g. "0xABCD1234" — last 3 digits shown
+}
+
+export default function ShieldHero({ isHumanRecognized, identityId }: ShieldHeroProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [shimmerAngle, setShimmerAngle] = useState(0);
@@ -271,6 +276,29 @@ export default function ShieldHero() {
           <p className="font-mono text-[10px] tracking-[6px] uppercase text-muted-foreground">
             Web4 Identity Protocol
           </p>
+          
+          {/* Human recognized badge */}
+          {isHumanRecognized && (
+            <div className="flex items-center justify-center gap-2 mt-3 animate-in fade-in slide-in-from-bottom-2 duration-700">
+              <div
+                className="flex items-center gap-2 px-4 py-1.5 rounded-full font-mono text-[11px] font-bold tracking-wider"
+                style={{
+                  background: "linear-gradient(135deg, hsla(175, 70%, 45%, 0.15), hsla(40, 70%, 50%, 0.1))",
+                  border: "1px solid hsla(175, 60%, 50%, 0.3)",
+                  boxShadow: "0 0 20px hsla(175, 60%, 45%, 0.15), inset 0 1px 0 hsla(175, 80%, 70%, 0.1)",
+                  color: "hsl(var(--bloom-cyan))",
+                }}
+              >
+                <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
+                HUMAN
+                {identityId && (
+                  <span style={{ color: "hsla(40, 70%, 65%, 0.9)" }}>
+                    ·{identityId.slice(-3)}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
