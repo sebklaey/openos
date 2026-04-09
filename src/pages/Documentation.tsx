@@ -534,10 +534,10 @@ Individuelle Merkmale: Merkmale, die <20% der Population teilen
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-2 text-amber-600 font-medium">Standard C</td><td>Basis-Identität</td><td>Zyklus 1 abgeschlossen (~170 Tage)</td><td>~6 Monate</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2 text-blue-500 font-medium">Standard B</td><td>Verifizierte Identität</td><td>Zyklus 2 abgeschlossen</td><td>~12 Monate</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2 text-green-500 font-medium">Standard A</td><td>Absolute Identität</td><td>Zyklus 3 abgeschlossen</td><td>~18 Monate</td></tr>
-                    <tr><td className="py-2 text-yellow-500 font-medium">Standard A+</td><td>Gold — Zentralbank-Sicherheit</td><td>Post-Genesis Konvergenz</td><td>~3+ Jahre</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard C</td><td>Basis-Identität</td><td>Zyklus 1 abgeschlossen (~170 Tage)</td><td>~6 Monate</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard B</td><td>Verifizierte Identität</td><td>Zyklus 2 abgeschlossen</td><td>~12 Monate</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-accent font-medium">Standard A</td><td>Absolute Identität</td><td>Zyklus 3 abgeschlossen</td><td>~18 Monate</td></tr>
+                    <tr><td className="py-2 text-accent font-medium">Standard A+</td><td>Gold — Zentralbank-Sicherheit</td><td>Post-Genesis Konvergenz</td><td>~3+ Jahre</td></tr>
                   </tbody>
                 </table>
               </div>
