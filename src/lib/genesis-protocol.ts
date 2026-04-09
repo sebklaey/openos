@@ -93,6 +93,8 @@ export interface CycleState {
   cycleNumber: number;       // 1, 2, or 3
   phase: CyclePhase;
   visits: VisitRecord[];
+  rejectedVisits: number;       // Count of visits rejected as impostor
+  lastImpostorAlert: number;    // Timestamp of last impostor detection
   firstVisit: number;
   lastVisit: number;
   totalVisits: number;
@@ -151,6 +153,8 @@ function createEmptyCycle(num: number): CycleState {
     cycleNumber: num,
     phase: "collection",
     visits: [],
+    rejectedVisits: 0,
+    lastImpostorAlert: 0,
     firstVisit: 0,
     lastVisit: 0,
     totalVisits: 0,
@@ -405,6 +409,29 @@ export function recordVisit(
   let matchScore = 0;
   if (cycle.envelope && cycle.envelope.mean.length > 0) {
     matchScore = cosSim(cycle.envelope.mean, weightedVector);
+  }
+
+  // ── IMPOSTOR DETECTION ──
+  // After enough baseline data (≥10 visits), reject visits that don't match
+  // the established identity pattern. This prevents data pollution when
+  // someone else uses the same device during the 1.5-year Genesis period.
+  const IMPOSTOR_THRESHOLD = 0.55; // Below this = different person
+  const MIN_BASELINE_VISITS = 10;  // Need this many visits before rejecting
+
+  if (cycle.totalVisits >= MIN_BASELINE_VISITS && matchScore < IMPOSTOR_THRESHOLD) {
+    // This is NOT the original user — reject this visit
+    cycle.rejectedVisits = (cycle.rejectedVisits || 0) + 1;
+    cycle.lastImpostorAlert = now;
+
+    // Sign the rejection for audit trail
+    try {
+      const rejectData = `genesis-impostor-rejected|cycle:${state.currentCycle + 1}|match:${matchScore.toFixed(6)}|rejected:${cycle.rejectedVisits}|${now}`;
+      storeHashCnsa("0x0000000000000000000000000000000000000000", rejectData);
+    } catch {}
+
+    // Do NOT add this visit — save state and return
+    saveProtocol(state);
+    return state;
   }
 
   const visit: VisitRecord = {

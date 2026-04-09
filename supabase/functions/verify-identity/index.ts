@@ -129,8 +129,26 @@ async function processGenesisVisit(
     matchScore = cosineSimilarity(mean, vector);
   }
 
+  // ── IMPOSTOR DETECTION (server-side) ──
+  // After ≥10 visits, reject data that doesn't match the original identity.
+  // Prevents pollution when someone else uses the same device.
+  const IMPOSTOR_THRESHOLD = 0.55;
+  const MIN_BASELINE = 10;
+  const totalSoFar = progress.total_visits || 0;
+
+  if (totalSoFar >= MIN_BASELINE && matchScore < IMPOSTOR_THRESHOLD) {
+    // Different person detected — reject this visit, don't store it
+    console.log(`[Genesis] Impostor rejected: hash=${identityHash}, match=${matchScore.toFixed(4)}, visits=${totalSoFar}`);
+    return {
+      ...progress,
+      impostor_rejected: true,
+      match_score: matchScore,
+      proof_hash: proofHash,
+    };
+  }
+
   // Update progress
-  const newTotalVisits = (progress.total_visits || 0) + 1;
+  const newTotalVisits = totalSoFar + 1;
   const uniqueDays: string[] = progress.unique_days || [];
   if (!uniqueDays.includes(today)) uniqueDays.push(today);
   const dayCount = uniqueDays.length;
@@ -325,7 +343,9 @@ Deno.serve(async (req) => {
         cycle: genesisProgress.current_cycle,
         totalVisits: genesisProgress.total_visits,
         isGenesisReady: genesisProgress.is_genesis_ready,
-        proofHash: genesisProgress.proof_hash, // keccak256 — verifiable on-chain proof
+        proofHash: genesisProgress.proof_hash,
+        impostorRejected: genesisProgress.impostor_rejected || false,
+        matchScore: genesisProgress.match_score,
       } : null,
     }),
     { status: 200, headers: corsHeaders }
