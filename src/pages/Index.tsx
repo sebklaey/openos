@@ -100,6 +100,16 @@ export default function Index() {
               </div>
             )}
             <ChainStatusBadge phase={chain.phase} />
+          {/* Cross-Browser Detection Indicator */}
+          {crossBrowser.isMultiBrowser && (
+            <div className="flex items-center gap-1 px-2 py-1 rounded-full text-[8px] font-mono"
+              style={{ background: "hsl(var(--bloom-cyan) / 0.1)", border: "1px solid hsl(var(--bloom-cyan) / 0.25)" }}>
+              <span style={{ color: "hsl(var(--bloom-cyan))" }}>◉</span>
+              <span className="text-muted-foreground">
+                {crossBrowser.activeBrowsers} Browser · {(crossBrowser.crossBrowserSimilarity * 100).toFixed(0)}% Match
+              </span>
+            </div>
+          )}
           </div>
         </div>
       </header>
