@@ -9,7 +9,7 @@ import HeartBloom from "@/components/HeartBloom";
 import GenesisButton from "@/components/GenesisButton";
 import SignalGrid from "@/components/SignalGrid";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
-import VerificationChallenge from "@/components/VerificationChallenge";
+import BilliardBall from "@/components/BilliardBall";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import ShieldHero from "@/components/ShieldHero";
