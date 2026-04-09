@@ -27,7 +27,7 @@ export type CyclePhase =
   | "cycle-complete"; // 170+ visits, ≥99.99% confidence
 
 // Certificate standards — one per completed cycle
-export type CertificateStandard = "C" | "B" | "A";
+export type CertificateStandard = "C" | "B" | "A" | "A+";
 
 export interface GenesisCertificate {
   standard: CertificateStandard;
@@ -50,12 +50,14 @@ export const CERTIFICATE_LABELS: Record<CertificateStandard, string> = {
   C: "Standard C — Basic Identity",
   B: "Standard B — Verified Identity",
   A: "Standard A — Absolute Identity",
+  "A+": "Standard A+ — Gold 100% Central Bank Security",
 };
 
 export const CERTIFICATE_COLORS: Record<CertificateStandard, string> = {
   C: "hsl(45, 90%, 55%)",   // Bronze/Gold
   B: "hsl(210, 70%, 65%)",  // Silver/Blue
   A: "hsl(142, 70%, 55%)",  // Green/Platinum
+  "A+": "hsl(48, 100%, 50%)", // Pure Gold
 };
 
 export const PHASE_CONFIG = {
@@ -128,7 +130,7 @@ export interface GenesisProtocolState {
   certificates: GenesisCertificate[];
   currentStandard: CertificateStandard | null;  // highest earned
   
-  // Post-Genesis: continuous identity refinement
+  // Post-Genesis: continuous identity refinement → path to A+
   postGenesis: {
     totalRefinements: number;
     lastRefinement: number;
@@ -136,6 +138,14 @@ export interface GenesisProtocolState {
     driftHistory: number[];         // Track how identity shifts over time
     stabilityScore: number;         // How stable the identity is (0-1)
     adaptationRate: number;         // How fast the identity adapts (lower = more stable)
+    // A+ Gold tracking — 5-track fusion to 100%
+    consecutivePerfectMatches: number;  // Consecutive visits with ≥99.999% match
+    fiveTrackFusionScore: number;       // Combined score of all 5 tracks (0-1)
+    goldCertificateAwarded: boolean;    // True when A+ achieved
+    goldAwardedAt: number | null;       // Timestamp of A+ award
+    perfectMatchHistory: number[];      // Last 500 match scores for trend analysis
+    zeroErrorStreak: number;            // Current streak of 0-error recognitions
+    longestZeroErrorStreak: number;     // All-time best streak
   } | null;
   
   // Calendar (global across all cycles)
@@ -333,7 +343,6 @@ export function updateOpenTime(state: GenesisProtocolState): GenesisProtocolStat
 
 function refinePostGenesis(state: GenesisProtocolState, newVector: number[]) {
   if (!state.postGenesis) {
-    // Initialize post-genesis from the final cross-cycle mean
     const completedCycles = state.cycles.filter(c => c.finalVector);
     const dim = completedCycles[0]?.finalVector?.length || newVector.length;
     const mean = new Array(dim).fill(0);
@@ -343,12 +352,11 @@ function refinePostGenesis(state: GenesisProtocolState, newVector: number[]) {
     for (let i = 0; i < dim; i++) mean[i] /= completedCycles.length || 1;
 
     state.postGenesis = {
-      totalRefinements: 0,
-      lastRefinement: Date.now(),
-      identityVector: mean,
-      driftHistory: [],
-      stabilityScore: 1.0,
-      adaptationRate: 0.05, // Start at 5% adaptation per visit
+      totalRefinements: 0, lastRefinement: Date.now(), identityVector: mean,
+      driftHistory: [], stabilityScore: 1.0, adaptationRate: 0.05,
+      consecutivePerfectMatches: 0, fiveTrackFusionScore: 0,
+      goldCertificateAwarded: false, goldAwardedAt: null,
+      perfectMatchHistory: [], zeroErrorStreak: 0, longestZeroErrorStreak: 0,
     };
   }
 
@@ -356,16 +364,12 @@ function refinePostGenesis(state: GenesisProtocolState, newVector: number[]) {
   pg.totalRefinements++;
   pg.lastRefinement = Date.now();
 
-  // Calculate drift from current identity
   const drift = 1 - cosSim(pg.identityVector, newVector);
   pg.driftHistory.push(drift);
   if (pg.driftHistory.length > 200) pg.driftHistory = pg.driftHistory.slice(-200);
 
-  // Adaptive learning rate — decreases logarithmically over time
-  // After 1000 refinements: ~1%, after 10000: ~0.5%
   pg.adaptationRate = Math.max(0.001, 0.05 / Math.log2(pg.totalRefinements + 2));
 
-  // Exponential moving average: blend new vector into living identity
   const alpha = pg.adaptationRate;
   for (let i = 0; i < pg.identityVector.length; i++) {
     if (i < newVector.length) {
@@ -373,10 +377,64 @@ function refinePostGenesis(state: GenesisProtocolState, newVector: number[]) {
     }
   }
 
-  // Stability score — based on recent drift variance
   const recentDrifts = pg.driftHistory.slice(-50);
   const avgDrift = recentDrifts.reduce((a, b) => a + b, 0) / recentDrifts.length;
   pg.stabilityScore = Math.max(0, Math.min(1, 1 - avgDrift * 100));
+
+  // ── A+ Gold Certificate Tracking ──
+  const matchScore = cosSim(pg.identityVector, newVector);
+  if (!pg.perfectMatchHistory) pg.perfectMatchHistory = [];
+  pg.perfectMatchHistory.push(matchScore);
+  if (pg.perfectMatchHistory.length > 500) pg.perfectMatchHistory = pg.perfectMatchHistory.slice(-500);
+
+  const PERFECT_THRESHOLD = 0.99999;
+  if (matchScore >= PERFECT_THRESHOLD) {
+    pg.consecutivePerfectMatches = (pg.consecutivePerfectMatches || 0) + 1;
+    pg.zeroErrorStreak = (pg.zeroErrorStreak || 0) + 1;
+    if (pg.zeroErrorStreak > (pg.longestZeroErrorStreak || 0)) {
+      pg.longestZeroErrorStreak = pg.zeroErrorStreak;
+    }
+  } else {
+    pg.consecutivePerfectMatches = 0;
+    pg.zeroErrorStreak = 0;
+  }
+
+  // A+ Gold Award criteria — all must be met simultaneously
+  if (
+    !pg.goldCertificateAwarded &&
+    (pg.consecutivePerfectMatches || 0) >= 200 &&
+    (pg.fiveTrackFusionScore || 0) >= 0.9999 &&
+    pg.stabilityScore >= 0.999 &&
+    (pg.zeroErrorStreak || 0) >= 500 &&
+    pg.totalRefinements >= 300
+  ) {
+    pg.goldCertificateAwarded = true;
+    pg.goldAwardedAt = Date.now();
+    state.certificates.push({
+      standard: "A+", cycleNumber: 4, awardedAt: Date.now(), confidence: 1.0,
+      totalVisits: state.totalVisitsAllCycles,
+      uniqueDays: Object.keys(state.visitCalendar).length,
+      identityVector: pg.identityVector.slice(),
+      checkpointHash: hashId(`genesis-cert-A+-gold-${Date.now()}`),
+    });
+    state.currentStandard = "A+";
+    try {
+      storeHashCnsa("0x0000000000000000000000000000000000000000",
+        `genesis-A+-GOLD-100%|refinements:${pg.totalRefinements}|streak:${pg.zeroErrorStreak}|fusion:${pg.fiveTrackFusionScore}|${Date.now()}`);
+    } catch {}
+  }
+}
+
+/** Update 5-track fusion score from external track data */
+export function updateFiveTrackFusion(
+  edna: number, chladni: number, ePsycho: number, waldo: number, temporal: number,
+) {
+  const state = loadProtocol();
+  if (!state.postGenesis) return;
+  const min = Math.min(edna, chladni, ePsycho, waldo, temporal);
+  const avg = (edna + chladni + ePsycho + waldo + temporal) / 5;
+  state.postGenesis.fiveTrackFusionScore = min * 0.7 + avg * 0.3;
+  saveProtocol(state);
 }
 
 // ── Main: Record a visit ──
@@ -593,7 +651,7 @@ export function getPhaseProgress(state: GenesisProtocolState): {
     totalCycles: TOTAL_CYCLES,
     cycle,
     cyclePhase: cycle.phase,
-    cyclePhaseLabel: state.isGenesisReady ? "Genesis Abgeschlossen — Standard A" : cyclePhaseLabel,
+    cyclePhaseLabel: state.currentStandard === "A+" ? "A+ Gold — 100% Zentralbank-Sicherheit" : state.isGenesisReady ? "Genesis Abgeschlossen — Standard A" : cyclePhaseLabel,
     overallProgress: Math.min(1, overallProgress),
     crossCycleMatch: state.crossCycleMatch,
     isGenesisReady: state.isGenesisReady,

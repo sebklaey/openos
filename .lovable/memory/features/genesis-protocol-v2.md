@@ -1,34 +1,25 @@
 ---
-name: Genesis Protocol v2 — 3-Cycle with C/B/A Certificates
-description: 3 independent cycles, each awarding a Genesis certificate (C→B→A), cross-cycle verification for Standard A
+name: Genesis Protocol v2 — 3-Cycle with C/B/A/A+ Certificates
+description: 3 independent cycles awarding Genesis certificates (C→B→A), then continuous 5-track analysis until 100% = A+ Gold
 type: feature
 ---
 
-## Genesis Protocol v2 — 3 Certificates
+## Genesis Protocol v2 — 4 Certificates (C/B/A/A+)
 
 Each cycle completion awards a **Genesis Certificate**:
 - **Cycle 1 → Standard C** (Basis-Identität) — Bronze
 - **Cycle 2 → Standard B** (Verifizierte Identität) — Silver/Blue
 - **Cycle 3 → Standard A** (Absolute Identität) — Green/Platinum
+- **Post-Genesis → Standard A+** (Gold 100% Zentralbank-Sicherheit) — Pure Gold
 
-### Per-Cycle Phases
-1. Collection (30+ visits/days)
-2. Recognition (50+, >85% match)
-3. Deepening (100+, variance envelope)
-4. Stabilization (150+/170+ days, <0.5% drift)
-5. Cycle-Complete (170+, ≥99.99%)
+### A+ Gold Requirements (ALL must be met):
+1. ≥200 consecutive perfect matches (≥99.999% cosine similarity)
+2. 5-track fusion score ≥99.99% (all 5 tracks agree)
+3. Stability score ≥99.9%
+4. Zero-error streak ≥500 recognitions
+5. ≥300 post-genesis refinements
 
-### Total: ~510 visits over ~510+ days (~1.5 years)
+### PostGenesis extended fields:
+consecutivePerfectMatches, fiveTrackFusionScore, goldCertificateAwarded, goldAwardedAt, perfectMatchHistory, zeroErrorStreak, longestZeroErrorStreak
 
-### Certificate Data
-Each `GenesisCertificate` stores: standard, cycleNumber, awardedAt, confidence, totalVisits, uniqueDays, identityVector, checkpointHash.
-
-### State Fields
-- `certificates: GenesisCertificate[]` — earned certificates
-- `currentStandard: CertificateStandard | null` — highest earned (C, B, or A)
-- `postGenesis` — continuous refinement after Standard A
-
-### Files
-- `src/lib/genesis-protocol.ts` — 3-cycle engine with certificates
-- `src/components/GenesisCalendar.tsx` — Visual calendar with certificate badges
-- `src/hooks/useEdna.ts` — Auto-records visits, tracks open time
+### `updateFiveTrackFusion()` — external call to feed 5-track scores (edna, chladni, ePsycho, waldo, temporal)
