@@ -28,15 +28,14 @@ export default function Index() {
   const { isReady: farcasterReady } = useFarcaster();
   const { log } = useActivityLogger(chain.userWalletAddress);
   const confidence = proof?.confidence ?? 0;
-  const [verificationPassed, setVerificationPassed] = useState(false);
   const genesisTriggeredRef = useRef(false);
   const [linkMode, setLinkMode] = useState(false);
   const [linkHumanId, setLinkHumanId] = useState("");
-  const [linkVerified, setLinkVerified] = useState(false);
 
   const isRecognized = chain.phase === "recognized";
   const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
   const isVerificationRequired = chain.phase === "verification-required";
+  const bgVerified = gv!.verified;
 
   useEffect(() => {
     if (chain.displayId) localStorage.setItem("openos-display-id", chain.displayId);
