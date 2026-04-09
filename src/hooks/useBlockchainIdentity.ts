@@ -387,6 +387,8 @@ export function useBlockchainIdentity() {
           sessionStartTime: Date.now(),
           userWalletAddress: state.userWalletAddress,
         };
+        // Lock this device — no second genesis ever
+        setDeviceGenesisLock(humanId, state.deviceHash);
         saveSession(recognized);
         logActivity("identity_genesis", { 
           humanId, 
