@@ -58,7 +58,7 @@ export default function Documentation() {
               OpenOS — Web4 Human Identity Protocol
             </h1>
             <p className="text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
-              Ein passwortloses Identitätsprotokoll basierend auf <strong className="text-primary">6 unabhängigen Analyseebenen</strong>, mathematisch fundierter Verhaltensbiometrie und kryptographisch verifizierbaren Signaturen auf der Base-Blockchain.
+              A passwordless identity protocol based on <strong className="text-primary">6 independent analysis tracks</strong>, mathematically grounded behavioral biometrics, and cryptographically verifiable signatures on the Base blockchain.
             </p>
             <div className="flex justify-center gap-3 text-[9px] font-mono text-muted-foreground flex-wrap">
               <span>Chain: Base (EVM L2)</span>
@@ -71,23 +71,23 @@ export default function Documentation() {
 
           {/* TOC */}
           <nav className="bank-card p-5 space-y-2">
-            <h2 className="text-xs font-semibold tracking-wider uppercase text-primary mb-3">Inhaltsverzeichnis</h2>
+            <h2 className="text-xs font-semibold tracking-wider uppercase text-primary mb-3">Table of Contents</h2>
             {[
-              ["1", "Die Erfindung von Web4"],
-              ["2", "Was OpenOS macht"],
-              ["3", "6-Schienen-Analysesystem — Übersicht"],
-              ["4", "Schiene 1: EDNA — Verhaltensbiometrische Identität"],
-              ["5", "Schiene 2: Chladni-Visualisierung — Kymatische Frequenzanalyse"],
-              ["6", "Schiene 3: ePsychogram — Algorithmische Musiktherapie-Analyse"],
-              ["7", "Schiene 4: Adversarial Waldo — Bayessche Falsifikation"],
-              ["8", "Schiene 5: Temporal Context — Zeitliche Verhaltenskontexte"],
-              ["9", "Schiene 6: Community Guardian — Populationsvergleich"],
-              ["10", "3-Zyklus Genesis-Protokoll — Zertifizierung C / B / A / A+"],
-              ["11", "Post-Quanten-Kryptographie (CNSA 2.0)"],
-              ["12", "Web4 GaslessText — EIP-712 Signaturen"],
-              ["13", "Enterprise API — Preismodell"],
-              ["14", "Mathematische Grundlagen & Quellenverzeichnis"],
-              ["15", "Geistiges Eigentum"],
+              ["1", "The Invention of Web4"],
+              ["2", "What OpenOS Does"],
+              ["3", "6-Track Analysis System — Overview"],
+              ["4", "Track 1: EDNA — Behavioral Biometric Identity"],
+              ["5", "Track 2: Chladni Visualization — Cymatic Frequency Analysis"],
+              ["6", "Track 3: ePsychogram — Algorithmic Music Therapy Analysis"],
+              ["7", "Track 4: Adversarial Waldo — Bayesian Falsification"],
+              ["8", "Track 5: Temporal Context — Behavioral Time Contexts"],
+              ["9", "Track 6: Community Guardian — Population Comparison"],
+              ["10", "3-Cycle Genesis Protocol — Certification C / B / A / A+"],
+              ["11", "Post-Quantum Cryptography (CNSA 2.0)"],
+              ["12", "Web4 GaslessText — EIP-712 Signatures"],
+              ["13", "Enterprise API — Pricing Model"],
+              ["14", "Mathematical Foundations & References"],
+              ["15", "Intellectual Property"],
             ].map(([num, label]) => (
               <div key={num} className="flex items-center gap-3 text-sm text-muted-foreground">
                 <span className="font-mono text-[10px] font-bold text-primary/60 w-6">{num}</span>
@@ -97,197 +97,197 @@ export default function Documentation() {
           </nav>
 
           {/* ─── 1. WEB4 ─── */}
-          <Section num="1" title="Die Erfindung von Web4">
+          <Section num="1" title="The Invention of Web4">
             <P>
-              <strong>Web4</strong> ist die nächste Evolutionsstufe des Internets. Während Web3 dezentrales Eigentum durch Wallets und Token einführte, erfordert es immer noch das Verwalten privater Schlüssel, Gasgebühren und Blockchain-Verständnis. Web4 beseitigt diese Reibung vollständig.
+              <strong>Web4</strong> is the next evolutionary stage of the internet. While Web3 introduced decentralized ownership through wallets and tokens, it still requires managing private keys, gas fees, and blockchain knowledge. Web4 eliminates this friction entirely.
             </P>
             <P>
-              Im Web4 <em>ist die Identität der Ausweis</em>. Kein Konto, kein Wallet, keine Transaktion. Das System erkennt den Nutzer anhand seines Verhaltens — einzigartige menschliche Interaktionsmuster, die mathematisch unverwechselbar und durch Bots oder KI nicht replizierbar sind.
+              In Web4, <em>identity is the credential</em>. No account, no wallet, no transaction. The system recognizes the user by their behavior — unique human interaction patterns that are mathematically distinctive and non-replicable by bots or AI.
             </P>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="text-left py-2 font-medium text-foreground">Ära</th>
-                    <th className="text-left py-2 font-medium text-foreground">Identität</th>
-                    <th className="text-left py-2 font-medium text-foreground">Daten</th>
-                    <th className="text-left py-2 font-medium text-foreground">Vertrauen</th>
+                    <th className="text-left py-2 font-medium text-foreground">Era</th>
+                    <th className="text-left py-2 font-medium text-foreground">Identity</th>
+                    <th className="text-left py-2 font-medium text-foreground">Data</th>
+                    <th className="text-left py-2 font-medium text-foreground">Trust</th>
                   </tr>
                 </thead>
                 <tbody className="text-muted-foreground">
-                  <tr className="border-b border-border/30"><td className="py-2">Web1</td><td>Keine</td><td>Nur lesen</td><td>Server</td></tr>
-                  <tr className="border-b border-border/30"><td className="py-2">Web2</td><td>Benutzername + Passwort</td><td>Plattform-eigen</td><td>Konzern</td></tr>
+                  <tr className="border-b border-border/30"><td className="py-2">Web1</td><td>None</td><td>Read-only</td><td>Server</td></tr>
+                  <tr className="border-b border-border/30"><td className="py-2">Web2</td><td>Username + Password</td><td>Platform-owned</td><td>Corporation</td></tr>
                   <tr className="border-b border-border/30"><td className="py-2">Web3</td><td>Wallet + Private Key</td><td>On-Chain</td><td>Smart Contract</td></tr>
-                  <tr><td className="py-2 text-primary font-medium">Web4</td><td className="text-primary">Verhalten</td><td className="text-primary">Lokal + On-Chain</td><td className="text-primary">Kryptographischer Beweis</td></tr>
+                  <tr><td className="py-2 text-primary font-medium">Web4</td><td className="text-primary">Behavior</td><td className="text-primary">Local + On-Chain</td><td className="text-primary">Cryptographic Proof</td></tr>
                 </tbody>
               </table>
             </div>
           </Section>
 
           {/* ─── 2. WHAT OPENOS DOES ─── */}
-          <Section num="2" title="Was OpenOS macht">
-            <P>OpenOS kombiniert sechs unabhängige Analyseebenen zu einem dezentralen Identitätsprotokoll:</P>
+          <Section num="2" title="What OpenOS Does">
+            <P>OpenOS combines six independent analysis tracks into a decentralized identity protocol:</P>
             <ul className="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
-              <li><strong>6-Schienen-Verhaltensanalyse</strong> — Sechs unabhängige Instrumente analysieren parallele Aspekte des Nutzerverhaltens</li>
-              <li><strong>3-Zyklus Genesis-Protokoll</strong> — ~510 Besuche über ~3 Jahre bis zur vollständigen Zertifizierung</li>
-              <li><strong>On-Chain Identitätsverankerung</strong> — Permanente Registrierung auf der Base-Blockchain</li>
-              <li><strong>Post-Quanten-Sicherheit</strong> — Alle Daten geschützt durch NSA CNSA 2.0 Kryptographie</li>
-              <li><strong>Enterprise API</strong> — Identitätsverifikation als Dienst (Beta: kostenlos)</li>
+              <li><strong>6-Track Behavioral Analysis</strong> — Six independent instruments analyze parallel aspects of user behavior</li>
+              <li><strong>3-Cycle Genesis Protocol</strong> — ~510 visits over ~3 years until full certification</li>
+              <li><strong>On-Chain Identity Anchoring</strong> — Permanent registration on the Base blockchain</li>
+              <li><strong>Post-Quantum Security</strong> — All data protected by NSA CNSA 2.0 cryptography</li>
+              <li><strong>Enterprise API</strong> — Identity verification as a service (Beta: free)</li>
             </ul>
             <P>
-              Alle Berechnungen erfolgen lokal im Browser. <strong>Keine Verhaltensdaten verlassen das Gerät</strong> — ausser den kryptographisch signierten Hashes für die Blockchain-Verankerung.
+              All computations run locally in the browser. <strong>No behavioral data leaves the device</strong> — except for the cryptographically signed hashes used for blockchain anchoring.
             </P>
           </Section>
 
           {/* ─── 3. 6-TRACK OVERVIEW ─── */}
-          <Section num="3" title="6-Schienen-Analysesystem — Übersicht">
+          <Section num="3" title="6-Track Analysis System — Overview">
             <P>
-              OpenOS verwendet sechs unabhängige, komplementäre Analyseinstrumente. Jede Schiene analysiert einen anderen Aspekt menschlichen Verhaltens. Nur wenn <strong>alle sechs Schienen konvergieren</strong>, wird die Identität bestätigt. Dies folgt dem wissenschaftlichen Prinzip der <strong>Triangulation</strong> — multiple unabhängige Messungen erhöhen die Zuverlässigkeit einer Schlussfolgerung.
+              OpenOS employs six independent, complementary analysis instruments. Each track analyzes a different aspect of human behavior. Only when <strong>all six tracks converge</strong> is the identity confirmed. This follows the scientific principle of <strong>triangulation</strong> — multiple independent measurements increase the reliability of a conclusion.
             </P>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-border">
                     <th className="text-left py-2 font-medium text-foreground">#</th>
-                    <th className="text-left py-2 font-medium text-foreground">Schiene</th>
-                    <th className="text-left py-2 font-medium text-foreground">Methode</th>
-                    <th className="text-left py-2 font-medium text-foreground">Wissenschaftliche Basis</th>
+                    <th className="text-left py-2 font-medium text-foreground">Track</th>
+                    <th className="text-left py-2 font-medium text-foreground">Method</th>
+                    <th className="text-left py-2 font-medium text-foreground">Scientific Basis</th>
                   </tr>
                 </thead>
                 <tbody className="text-muted-foreground">
-                  <tr className="border-b border-border/30"><td className="py-2">1</td><td>EDNA</td><td>13D-Verhaltensvektor + Kosinus-Ähnlichkeit</td><td>Keystroke Dynamics, Verhaltensbiometrie</td></tr>
-                  <tr className="border-b border-border/30"><td className="py-2">2</td><td>Chladni</td><td>Kymatische Frequenzvisualisierung</td><td>Ernst Chladni (1787), Modenanalyse</td></tr>
-                  <tr className="border-b border-border/30"><td className="py-2">3</td><td>ePsychogram</td><td>Frequenzbandanalyse → 5D-Psychovektor</td><td>Algorithmische Musiktherapie</td></tr>
-                  <tr className="border-b border-border/30"><td className="py-2">4</td><td>Adversarial Waldo</td><td>Bayessche Falsifikation (5 Angriffe)</td><td>Bayes'sches Theorem, Popper-Falsifikation</td></tr>
-                  <tr className="border-b border-border/30"><td className="py-2">5</td><td>Temporal Context</td><td>5D-Stimmungsvektor + Kontexterkennung</td><td>Circadiane Rhythmik, Zeitreihenanalyse</td></tr>
-                  <tr><td className="py-2">6</td><td>Community Guardian</td><td>k-Means-Clustering + Populationsbaseline</td><td>Statistische Populationsanalyse</td></tr>
+                  <tr className="border-b border-border/30"><td className="py-2">1</td><td>EDNA</td><td>13D Behavioral Vector + Cosine Similarity</td><td>Keystroke Dynamics, Behavioral Biometrics</td></tr>
+                  <tr className="border-b border-border/30"><td className="py-2">2</td><td>Chladni</td><td>Cymatic Frequency Visualization</td><td>Ernst Chladni (1787), Modal Analysis</td></tr>
+                  <tr className="border-b border-border/30"><td className="py-2">3</td><td>ePsychogram</td><td>Frequency Band Analysis → 5D Psychovector</td><td>Algorithmic Music Therapy</td></tr>
+                  <tr className="border-b border-border/30"><td className="py-2">4</td><td>Adversarial Waldo</td><td>Bayesian Falsification (5 Attacks)</td><td>Bayes' Theorem, Popper Falsification</td></tr>
+                  <tr className="border-b border-border/30"><td className="py-2">5</td><td>Temporal Context</td><td>5D Mood Vector + Context Detection</td><td>Circadian Rhythm, Time Series Analysis</td></tr>
+                  <tr><td className="py-2">6</td><td>Community Guardian</td><td>k-Means Clustering + Population Baseline</td><td>Statistical Population Analysis</td></tr>
                 </tbody>
               </table>
             </div>
             <P>
-              <strong>Angestrebte Wiedererkennung: ≥99.998%</strong> — Dies ist ein <em>Designziel</em>, keine Garantie. Die tatsächliche Erkennungsrate hängt von der individuellen Verhaltensstabilität, der Datenqualität und der Dauer der Lernphase ab. Die 99.998% ergeben sich aus der theoretischen Kombination von 6 unabhängigen Schienen mit je ≥99.5% Einzelgenauigkeit (1 − (1−0.995)⁶ ≈ 0.99999…). In der Praxis sind die Schienen nicht vollständig unabhängig, weshalb konservativ ≥99.998% angestrebt wird.
+              <strong>Target recognition rate: ≥99.998%</strong> — This is a <em>design goal</em>, not a guarantee. The actual recognition rate depends on individual behavioral stability, data quality, and the duration of the learning phase. The 99.998% derives from the theoretical combination of 6 independent tracks each with ≥99.5% individual accuracy (1 − (1−0.995)⁶ ≈ 0.99999…). In practice, the tracks are not fully independent, which is why a conservative target of ≥99.998% is aimed for.
             </P>
           </Section>
 
           {/* ─── 4. EDNA ─── */}
-          <Section num="4" title="Schiene 1: EDNA — Verhaltensbiometrische Identität">
+          <Section num="4" title="Track 1: EDNA — Behavioral Biometric Identity">
             <P>
-              <strong>EDNA (Electronic DNA)</strong> ist die Kernanalyse-Engine. Sie erstellt einen 13-dimensionalen Verhaltensvektor aus Echtzeit-Interaktionssignalen, die auf jedem Gerät (PC, Mac, iPhone, Android) identisch erfasst werden.
+              <strong>EDNA (Electronic DNA)</strong> is the core analysis engine. It creates a 13-dimensional behavioral vector from real-time interaction signals that are captured identically on every device (PC, Mac, iPhone, Android).
             </P>
 
-            <SubSection title="13D-Verhaltensvektor">
-              <P>Jede Dimension erfasst einen spezifischen Aspekt menschlicher Interaktion:</P>
+            <SubSection title="13D Behavioral Vector">
+              <P>Each dimension captures a specific aspect of human interaction:</P>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border">
                       <th className="text-left py-2 font-medium text-foreground">Dimension</th>
                       <th className="text-left py-2 font-medium text-foreground">Signal</th>
-                      <th className="text-left py-2 font-medium text-foreground">Gewicht</th>
-                      <th className="text-left py-2 font-medium text-foreground">Beschreibung</th>
+                      <th className="text-left py-2 font-medium text-foreground">Weight</th>
+                      <th className="text-left py-2 font-medium text-foreground">Description</th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-1.5">1</td><td>timingDistribution</td><td className="text-destructive/60 italic">██ ©</td><td>Verteilung der Inter-Event-Zeitintervalle</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">2</td><td>timingEntropy</td><td className="text-destructive/60 italic">██ ©</td><td>Shannon-Entropie der Zeitverteilung</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">3</td><td>autocorrelation</td><td className="text-destructive/60 italic">██ ©</td><td>Autokorrelation der Event-Sequenz</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">4</td><td>naturalDrift</td><td className="text-destructive/60 italic">██ ©</td><td>Natürliche Drift der Interaktionsmuster</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">5</td><td>corrections</td><td className="text-destructive/60 italic">██ ©</td><td>Korrekturmuster (Rücktaste, Undo)</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">6</td><td>typingBursts</td><td className="text-destructive/60 italic">██ ©</td><td>Burst-Muster bei Texteingabe</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">7</td><td>eventRate</td><td className="text-destructive/60 italic">██ ©</td><td>Interaktionsfrequenz (Events/Sekunde)</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">8</td><td>speedVariation</td><td className="text-destructive/60 italic">██ ©</td><td>Geschwindigkeitsvarianz der Eingabe</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">9</td><td>scrollBehavior</td><td className="text-destructive/60 italic">██ ©</td><td>Scrollmuster und -geschwindigkeit</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">10</td><td>readingPauses</td><td className="text-destructive/60 italic">██ ©</td><td>Lesepausen-Verteilung</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">11</td><td>pathCurvature</td><td className="text-destructive/60 italic">██ ©</td><td>Krümmung der Interaktionspfade</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">12</td><td>clickDuration</td><td className="text-destructive/60 italic">██ ©</td><td>Dauer von Klick-/Touch-Events</td></tr>
-                    <tr><td className="py-1.5">13</td><td>interactionMap</td><td className="text-destructive/60 italic">██ ©</td><td>Räumliche Verteilung der Interaktionen</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">1</td><td>timingDistribution</td><td className="text-destructive/60 italic">██ ©</td><td>Distribution of inter-event time intervals</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">2</td><td>timingEntropy</td><td className="text-destructive/60 italic">██ ©</td><td>Shannon entropy of timing distribution</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">3</td><td>autocorrelation</td><td className="text-destructive/60 italic">██ ©</td><td>Autocorrelation of event sequence</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">4</td><td>naturalDrift</td><td className="text-destructive/60 italic">██ ©</td><td>Natural drift of interaction patterns</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">5</td><td>corrections</td><td className="text-destructive/60 italic">██ ©</td><td>Correction patterns (backspace, undo)</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">6</td><td>typingBursts</td><td className="text-destructive/60 italic">██ ©</td><td>Burst patterns during text input</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">7</td><td>eventRate</td><td className="text-destructive/60 italic">██ ©</td><td>Interaction frequency (events/second)</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">8</td><td>speedVariation</td><td className="text-destructive/60 italic">██ ©</td><td>Input speed variance</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">9</td><td>scrollBehavior</td><td className="text-destructive/60 italic">██ ©</td><td>Scroll patterns and velocity</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">10</td><td>readingPauses</td><td className="text-destructive/60 italic">██ ©</td><td>Reading pause distribution</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">11</td><td>pathCurvature</td><td className="text-destructive/60 italic">██ ©</td><td>Curvature of interaction paths</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">12</td><td>clickDuration</td><td className="text-destructive/60 italic">██ ©</td><td>Duration of click/touch events</td></tr>
+                    <tr><td className="py-1.5">13</td><td>interactionMap</td><td className="text-destructive/60 italic">██ ©</td><td>Spatial distribution of interactions</td></tr>
                   </tbody>
                   <tfoot>
-                    <tr><td colSpan={4} className="py-2 text-[9px] text-destructive/50 italic">██ © = Proprietäre Gewichtung — geschütztes Geschäftsgeheimnis nach BSL-1.1 · © Sebastian Kläy</td></tr>
+                    <tr><td colSpan={4} className="py-2 text-[9px] text-destructive/50 italic">██ © = Proprietary weighting — protected trade secret under BSL-1.1 · © Sebastian Kläy</td></tr>
                   </tfoot>
                 </table>
               </div>
             </SubSection>
 
-            <SubSection title="Mathematisches Fundament: Gewichtete Kosinus-Ähnlichkeit">
+            <SubSection title="Mathematical Foundation: Weighted Cosine Similarity">
               <P>
-                Die Wiedererkennung basiert auf der <strong>gewichteten Kosinus-Ähnlichkeit</strong> (Cosine Similarity) zweier Verhaltensvektoren. Diese Metrik misst den Winkel zwischen zwei Vektoren im hochdimensionalen Raum und ist robust gegenüber Skalierungsunterschieden:
+                Recognition is based on <strong>weighted cosine similarity</strong> between two behavioral vectors. This metric measures the angle between two vectors in high-dimensional space and is robust against scaling differences:
               </P>
               <div className="bank-card p-4 space-y-3 text-xs font-mono text-muted-foreground overflow-x-auto">
-                <div className="text-primary font-semibold text-sm mb-2">Gewichtete Kosinus-Ähnlichkeit</div>
-                <pre className="whitespace-pre-wrap">{`Gegeben: Signalvektor S = [s₁, s₂, ..., s₁₃]
-         Gewichte W = [w₁, w₂, ..., w₁₃]  ← proprietär ©
+                <div className="text-primary font-semibold text-sm mb-2">Weighted Cosine Similarity</div>
+                <pre className="whitespace-pre-wrap">{`Given: Signal vector S = [s₁, s₂, ..., s₁₃]
+       Weights W = [w₁, w₂, ..., w₁₃]  ← proprietary ©
 
-Gewichteter Vektor: V = [s₁·w₁, s₂·w₂, ..., s₁₃·w₁₃]
+Weighted vector: V = [s₁·w₁, s₂·w₂, ..., s₁₃·w₁₃]
 
-Kosinus-Ähnlichkeit:
+Cosine Similarity:
            Σ(Aᵢ · Bᵢ)
 cos(θ) = ─────────────────
          √Σ(Aᵢ²) · √Σ(Bᵢ²)
 
-Schwellenwert: cos(θ) ≥ ██████  ← proprietär ©`}</pre>
+Threshold: cos(θ) ≥ ██████  ← proprietary ©`}</pre>
               </div>
               <P>
-                Die Kosinus-Ähnlichkeit ist eine etablierte Metrik in der Informationssuche und Biometrie. Sie liefert Werte im Bereich [−1, 1], wobei 1 identische Richtung bedeutet. Der Schwellenwert von 0.88 wurde empirisch gewählt um False Positives und False Negatives auszubalancieren — vergleichbar mit den Schwellenwerten in der Keystroke-Dynamics-Forschung.
+                Cosine similarity is an established metric in information retrieval and biometrics. It yields values in the range [−1, 1], where 1 indicates identical direction. The threshold was empirically chosen to balance false positives and false negatives — comparable to thresholds used in keystroke dynamics research.
               </P>
               <Ref url="https://pmc.ncbi.nlm.nih.gov/articles/PMC9105156/" title="Kasprowski et al. (2022): Biometric Identification Based on Keystroke Dynamics" journal="Sensors, 22(9):3158" />
               <Ref url="https://arxiv.org/pdf/2004.03627" title="Acien et al. (2020): TypeNet — Scaling up Keystroke Biometrics" journal="arXiv:2004.03627" />
             </SubSection>
 
-            <SubSection title="Adaptive Identität — Exponential Moving Average">
+            <SubSection title="Adaptive Identity — Exponential Moving Average">
               <P>
-                Nach der Genesis-Phase (Erstidentifikation) bleibt die Identität <strong>lebendig</strong>. Jeder Besuch verfeinert den Identitätsvektor via Exponential Moving Average (EMA):
+                After the Genesis phase (initial identification), the identity remains <strong>alive</strong>. Every visit refines the identity vector via Exponential Moving Average (EMA):
               </P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
-                <pre className="whitespace-pre-wrap">{`V_neu = V_alt · (1 − α) + V_aktuell · α
+                <pre className="whitespace-pre-wrap">{`V_new = V_old · (1 − α) + V_current · α
 
-Adaptationsrate α:
-  α₀ = ██████  (anfangs, erste Besuche)    ← proprietär ©
-  α sinkt logarithmisch über die Lebensdauer
-  Exakte Formel: ██████████████████████████  ← proprietär ©
+Adaptation rate α:
+  α₀ = ██████  (initial, first visits)        ← proprietary ©
+  α decreases logarithmically over lifetime
+  Exact formula: ██████████████████████████     ← proprietary ©
 
-Prinzip: Frühe Daten haben grösseren Einfluss,
-spätere Besuche verfeinern marginal.`}</pre>
+Principle: Early data has greater influence,
+later visits refine only marginally.`}</pre>
               </div>
               <P>
-                Dieses Verfahren ist mathematisch äquivalent zu einem <strong>exponentiell gewichteten gleitenden Durchschnitt</strong>, einer Standardmethode in der Zeitreihenanalyse. Der logarithmisch sinkende Lernfaktor stellt sicher, dass frühe Daten grösseren Einfluss haben, während spätere Besuche die Identität nur noch marginal anpassen — analog zum Prinzip der Bayesschen Aktualisierung mit zunehmender a-priori-Sicherheit.
+                This approach is mathematically equivalent to an <strong>exponentially weighted moving average</strong>, a standard method in time series analysis. The logarithmically decreasing learning rate ensures that early data has greater influence, while later visits only marginally adjust the identity — analogous to the principle of Bayesian updating with increasing prior confidence.
               </P>
             </SubSection>
 
-            <SubSection title="Eigenschaften">
+            <SubSection title="Properties">
               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li><strong>Zero-Knowledge</strong> — Keine Verhaltensdaten verlassen das Gerät. Alle Analysen lokal.</li>
-                <li><strong>Passwortlos</strong> — Verhalten ist der Ausweis. Nichts zu merken oder verwalten.</li>
-                <li><strong>Geräteunabhängig</strong> — Nur universelle Signale, identisch auf PC/Mac/iPhone/Android.</li>
-                <li><strong>Deterministisch</strong> — Gleiches Verhaltensmuster → gleiche Identität.</li>
+                <li><strong>Zero-Knowledge</strong> — No behavioral data leaves the device. All analysis is local.</li>
+                <li><strong>Passwordless</strong> — Behavior is the credential. Nothing to remember or manage.</li>
+                <li><strong>Device-Independent</strong> — Only universal signals, identical on PC/Mac/iPhone/Android.</li>
+                <li><strong>Deterministic</strong> — Same behavioral pattern → same identity.</li>
               </ul>
             </SubSection>
           </Section>
 
           {/* ─── 5. CHLADNI ─── */}
-          <Section num="5" title="Schiene 2: Chladni-Visualisierung — Kymatische Frequenzanalyse">
+          <Section num="5" title="Track 2: Chladni Visualization — Cymatic Frequency Analysis">
             <P>
-              Die Verhaltensvektoren werden als <strong>Chladni-Muster</strong> visualisiert — ein physikalisches Phänomen, bei dem Partikel auf einer vibrierenden Platte geometrische Muster bilden. Ernst Chladni beschrieb dieses Phänomen erstmals 1787 in seiner Arbeit «Entdeckungen über die Theorie des Klanges».
+              The behavioral vectors are visualized as <strong>Chladni patterns</strong> — a physical phenomenon where particles on a vibrating plate form geometric patterns. Ernst Chladni first described this phenomenon in 1787 in his work «Discoveries on the Theory of Sound».
             </P>
             <P>
-              Das System transformiert den 13D-Verhaltensvektor in ein Frequenzspektrum und berechnet die dominanten Schwingungsmoden. Jeder Mensch erzeugt ein visuell einzigartiges Muster, da die Moden direkt von den individuellen Verhaltensfrequenzen abhängen.
+              The system transforms the 13D behavioral vector into a frequency spectrum and computes the dominant vibration modes. Each person produces a visually unique pattern, as the modes directly depend on individual behavioral frequencies.
             </P>
 
-            <SubSection title="Mathematische Transformation">
+            <SubSection title="Mathematical Transformation">
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
-                <pre className="whitespace-pre-wrap">{`Chladni-Formel (vereinfacht):
+                <pre className="whitespace-pre-wrap">{`Chladni Formula (simplified):
 z(x, y) = A · [cos(nπx/L) · cos(mπy/L) ± cos(mπx/L) · cos(nπy/L)]
 
-Wobei:
-  n, m = Schwingungsmoden (abgeleitet aus dem Verhaltensvektor)
-  L = Plattendimension (normiert)
-  A = Amplitude (proportional zur Signalstärke)
+Where:
+  n, m = Vibration modes (derived from the behavioral vector)
+  L = Plate dimension (normalized)
+  A = Amplitude (proportional to signal strength)
 
-Die Moden (n, m) werden aus den 13 Verhaltensdimensionen
-via Frequenzzerlegung (FFT-analog) berechnet.`}</pre>
+The modes (n, m) are computed from the 13 behavioral dimensions
+via frequency decomposition (FFT-analogous).`}</pre>
               </div>
               <P>
-                Die resultierenden Muster sind physikalisch berechenbar und reproduzierbar — bei gleichem Eingangsvektor entsteht immer das gleiche Muster. Die Eindeutigkeit der Muster steigt mit der Anzahl der Moden, analog zur Fourier-Reihe.
+                The resulting patterns are physically computable and reproducible — given the same input vector, the same pattern always emerges. The uniqueness of the patterns increases with the number of modes, analogous to Fourier series.
               </P>
               <Ref url="https://www.mdpi.com/1099-4300/26/3/264" title="Exploration of Resonant Modes for Circular and Polygonal Chladni Plates" journal="Entropy, 26(3):264, 2024" />
               <Ref url="https://www.researchgate.net/publication/380052462" title="Wani et al. (2024): Chladni Plate and Chladni Patterns — A Research Review" journal="Springer, Artificial Intelligence and Sustainable Computing, pp.569-588" />
@@ -295,203 +295,203 @@ via Frequenzzerlegung (FFT-analog) berechnet.`}</pre>
           </Section>
 
           {/* ─── 6. EPSYCHOGRAM ─── */}
-          <Section num="6" title="Schiene 3: ePsychogram — Algorithmische Musiktherapie-Analyse">
+          <Section num="6" title="Track 3: ePsychogram — Algorithmic Music Therapy Analysis">
             <P>
-              Das ePsychogram führt wöchentliche algorithmische <strong>Musiktherapie-Analysen</strong> der Verhaltensfrequenzmuster durch. Die Chladni-Frequenzen werden in psychologische Frequenzbänder zerlegt — analog zur Elektroenzephalographie (EEG), aber auf Verhaltensebene statt neuronaler Ebene.
+              The ePsychogram performs weekly algorithmic <strong>music therapy analyses</strong> of behavioral frequency patterns. The Chladni frequencies are decomposed into psychological frequency bands — analogous to electroencephalography (EEG), but at the behavioral level rather than the neural level.
             </P>
 
-            <SubSection title="Frequenzbandzerlegung">
+            <SubSection title="Frequency Band Decomposition">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border">
                       <th className="text-left py-2 font-medium text-foreground">Band</th>
-                      <th className="text-left py-2 font-medium text-foreground">Normierter Bereich</th>
+                      <th className="text-left py-2 font-medium text-foreground">Normalized Range</th>
                       <th className="text-left py-2 font-medium text-foreground">Interpretation</th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-1.5 font-mono">Delta</td><td>0.00 – 0.15</td><td>Grundlegende Verhaltensrhythmen, Ruhezustand</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5 font-mono">Theta</td><td>0.15 – 0.30</td><td>Kreative Phasen, Übergangsverhalten</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5 font-mono">Alpha</td><td>0.30 – 0.50</td><td>Entspannte Aufmerksamkeit, Flow</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5 font-mono">Beta</td><td>0.50 – 0.80</td><td>Aktive Verarbeitung, konzentrierte Arbeit</td></tr>
-                    <tr><td className="py-1.5 font-mono">Gamma</td><td>0.80 – 1.00</td><td>Hohe kognitive Last, komplexe Aufgaben</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5 font-mono">Delta</td><td>0.00 – 0.15</td><td>Fundamental behavioral rhythms, resting state</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5 font-mono">Theta</td><td>0.15 – 0.30</td><td>Creative phases, transitional behavior</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5 font-mono">Alpha</td><td>0.30 – 0.50</td><td>Relaxed attention, flow state</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5 font-mono">Beta</td><td>0.50 – 0.80</td><td>Active processing, focused work</td></tr>
+                    <tr><td className="py-1.5 font-mono">Gamma</td><td>0.80 – 1.00</td><td>High cognitive load, complex tasks</td></tr>
                   </tbody>
                 </table>
               </div>
             </SubSection>
 
-            <SubSection title="5D-Psychovektor">
-              <P>Aus der Frequenzbandanalyse und Resonanzmessung wird ein 5-dimensionaler psychologischer Profilvektor berechnet:</P>
+            <SubSection title="5D Psychovector">
+              <P>From the frequency band analysis and resonance measurement, a 5-dimensional psychological profile vector is computed:</P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
-                <pre className="whitespace-pre-wrap">{`Psycho-Vektor P = [ES, CR, SR, FC, AR]
+                <pre className="whitespace-pre-wrap">{`Psycho-Vector P = [ES, CR, SR, FC, AR]
 
-ES = Emotionale Stabilität
-   = f(Alpha-Bandenergie, Resonanz, Delta-Energie)
-   Exakte Koeffizienten: ██████████████████  ← proprietär ©
+ES = Emotional Stability
+   = f(Alpha band energy, resonance, Delta energy)
+   Exact coefficients: ██████████████████  ← proprietary ©
 
-CR = Kognitiver Rhythmus
-   = f(Beta-Bandenergie, harmonische Regularität, Datenmenge)
-   Exakte Koeffizienten: ██████████████████  ← proprietär ©
+CR = Cognitive Rhythm
+   = f(Beta band energy, harmonic regularity, data volume)
+   Exact coefficients: ██████████████████  ← proprietary ©
 
-SR = Stressresilienz
-   = f(Gamma-Bandenergie, Resonanz, Theta-Bandenergie)
-   Exakte Koeffizienten: ██████████████████  ← proprietär ©
+SR = Stress Resilience
+   = f(Gamma band energy, resonance, Theta energy)
+   Exact coefficients: ██████████████████  ← proprietary ©
 
-FC = Flow-Kohärenz
-   = f(Alpha-Bandenergie, Resonanz, Frequenzvariation)
-   Exakte Koeffizienten: ██████████████████  ← proprietär ©
+FC = Flow Coherence
+   = f(Alpha band energy, resonance, frequency variation)
+   Exact coefficients: ██████████████████  ← proprietary ©
 
-AR = Adaptationsrate
-   = f(Resonanz-Halbzeitvergleich)
-   Exakte Koeffizienten: ██████████████████  ← proprietär ©
+AR = Adaptation Rate
+   = f(Resonance half-time comparison)
+   Exact coefficients: ██████████████████  ← proprietary ©
 
-Alle 5 Dimensionen ∈ [0, 1], berechnet aus gewichteten
-Linearkombinationen der Frequenzbänder und Resonanzmuster.`}</pre>
+All 5 dimensions ∈ [0, 1], computed from weighted
+linear combinations of frequency bands and resonance patterns.`}</pre>
               </div>
               <P>
-                Jede Dimension liegt im Intervall [0, 1] und wird via <code className="text-xs bg-secondary px-1 rounded">clamp()</code> begrenzt. Der Psychovektor wird per keccak256 signiert und ist somit kryptographisch verifizierbar.
+                Each dimension lies in the interval [0, 1] and is bounded via <code className="text-xs bg-secondary px-1 rounded">clamp()</code>. The psychovector is signed via keccak256 and is thus cryptographically verifiable.
               </P>
             </SubSection>
 
-            <SubSection title="Stress-Tests (Cold-Start Precision)">
+            <SubSection title="Stress Tests (Cold-Start Precision)">
               <P>
-                Wöchentlich werden 20 Cold-Start-Tests durchgeführt: Das System startet bei null und muss innerhalb von &lt;2 Sekunden die Identität wiedererkennen. Alle drei Vektoren werden getestet:
+                Weekly, 20 cold-start tests are performed: The system starts from zero and must re-recognize the identity within &lt;2 seconds. All three vectors are tested:
               </P>
               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li><strong>EDNA-Vektor</strong> — Schwellenwert ≥ ██ % Kosinus-Ähnlichkeit <span className="text-destructive/50 text-[9px]">©</span></li>
-                <li><strong>Chladni-Vektor</strong> — Schwellenwert ≥ ██ % Kosinus-Ähnlichkeit <span className="text-destructive/50 text-[9px]">©</span></li>
-                <li><strong>Psycho-Vektor</strong> — Schwellenwert ≥ ██ % Kosinus-Ähnlichkeit <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>EDNA Vector</strong> — Threshold ≥ ██ % cosine similarity <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>Chladni Vector</strong> — Threshold ≥ ██ % cosine similarity <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>Psycho Vector</strong> — Threshold ≥ ██ % cosine similarity <span className="text-destructive/50 text-[9px]">©</span></li>
               </ul>
             </SubSection>
           </Section>
 
           {/* ─── 7. WALDO ─── */}
-          <Section num="7" title='Schiene 4: Adversarial Waldo — Bayessche Falsifikation'>
+          <Section num="7" title='Track 4: Adversarial Waldo — Bayesian Falsification'>
             <P>
-              Der Adversarial Waldo ist ein <strong>aktives Falsifikationsinstrument</strong>, inspiriert von Karl Poppers Falsifikationismus: Eine Identität wird nicht «bewiesen», sondern es wird systematisch versucht, sie zu <em>widerlegen</em>. Nur wenn alle Widerlegungsversuche scheitern, steigt die Sicherheit.
+              The Adversarial Waldo is an <strong>active falsification instrument</strong>, inspired by Karl Popper's falsificationism: An identity is not "proven" — instead, the system systematically attempts to <em>disprove</em> it. Only when all disproval attempts fail does confidence increase.
             </P>
 
-            <SubSection title="5 Angriffsstrategien">
+            <SubSection title="5 Attack Strategies">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border">
                       <th className="text-left py-2 font-medium text-foreground">#</th>
-                      <th className="text-left py-2 font-medium text-foreground">Angriff</th>
-                      <th className="text-left py-2 font-medium text-foreground">Prüft</th>
+                      <th className="text-left py-2 font-medium text-foreground">Attack</th>
+                      <th className="text-left py-2 font-medium text-foreground">Tests</th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-1.5">1</td><td>Micro-Drift</td><td>Sind die Vektoren über die historische Hüllkurve hinaus gedriftet?</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">2</td><td>Temporal Anomaly</td><td>Weicht das Reaktions-Timing von der Baseline ab?</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">3</td><td>Frequency Spectrum Shift</td><td>Hat sich die Chladni-Modenverteilung verändert?</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">4</td><td>Behavioral Discontinuity</td><td>Gibt es plötzliche Sprünge in den Interaktionsmustern?</td></tr>
-                    <tr><td className="py-1.5">5</td><td>Cross-Signal Decorrelation</td><td>Stimmen EDNA/Chladni/Psycho nicht mehr überein?</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">1</td><td>Micro-Drift</td><td>Have vectors drifted beyond the historical envelope?</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">2</td><td>Temporal Anomaly</td><td>Does reaction timing deviate from the baseline?</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">3</td><td>Frequency Spectrum Shift</td><td>Has the Chladni mode distribution changed?</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">4</td><td>Behavioral Discontinuity</td><td>Are there sudden jumps in interaction patterns?</td></tr>
+                    <tr><td className="py-1.5">5</td><td>Cross-Signal Decorrelation</td><td>Do EDNA/Chladni/Psycho signals no longer agree?</td></tr>
                   </tbody>
                 </table>
               </div>
             </SubSection>
 
-            <SubSection title="Bayessche Sicherheitsakkumulation">
+            <SubSection title="Bayesian Confidence Accumulation">
               <P>
-                Die Sicherheit wird nach jedem Test via <strong>Bayes'sches Theorem</strong> aktualisiert:
+                Confidence is updated after each test via <strong>Bayes' Theorem</strong>:
               </P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
-                <pre className="whitespace-pre-wrap">{`Bayes'sches Theorem:
+                <pre className="whitespace-pre-wrap">{`Bayes' Theorem:
 
             P(D|H) · P(H)
 P(H|D) = ────────────────
                P(D)
 
-Wobei:
-  H = Hypothese: "Es ist dieselbe Person"
-  D = Beobachtete Daten (Testresultat)
-  P(H|D) = Posterior-Wahrscheinlichkeit (aktualisierte Sicherheit)
-  P(D|H) = Likelihood (wie wahrscheinlich sind die Daten, wenn H wahr)
-  P(H) = Prior (bisherige Sicherheit)
+Where:
+  H = Hypothesis: "It is the same person"
+  D = Observed data (test result)
+  P(H|D) = Posterior probability (updated confidence)
+  P(D|H) = Likelihood (how probable is the data if H is true)
+  P(H) = Prior (previous confidence)
 
-Jeder bestandene Angriff erhöht P(H|D).
-Jeder fehlgeschlagene Angriff senkt P(H|D).
+Every passed attack increases P(H|D).
+Every failed attack decreases P(H|D).
 
-Ziel: P(H|D) ≥ ██████  ← proprietärer Schwellenwert ©`}</pre>
+Goal: P(H|D) ≥ ██████  ← proprietary threshold ©`}</pre>
               </div>
               <P>
-                Der bayessche Ansatz zur Identitätsverifikation ist wissenschaftlich etabliert. Die iterative Aktualisierung der Posterior-Wahrscheinlichkeit über mehrere tägliche Runden ermöglicht eine kontinuierliche Sicherheitssteigerung. Die Konvergenz auf den proprietären Schwellenwert benötigt typischerweise mehrere hundert erfolgreiche Tests.
+                The Bayesian approach to identity verification is scientifically established. The iterative updating of posterior probability over multiple daily rounds enables continuous confidence increase. Convergence to the proprietary threshold typically requires several hundred successful tests.
               </P>
               <Ref url="https://ieeexplore.ieee.org/document/8909201" title="It is Probably Me: A Bayesian Approach to Weighting Digital Identity Sources" journal="IEEE ARES 2019" />
               <Ref url="https://www.tandfonline.com/doi/full/10.1080/09515089.2023.2224379" title="Guess who? Identity attribution as Bayesian inference" journal="Philosophical Psychology, 2023" />
             </SubSection>
 
-            <SubSection title="Testrhythmus">
+            <SubSection title="Test Rhythm">
               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li>3 Runden pro Sitzung pro Tag</li>
-                <li>Automatisch ausgelöst mit zufälligem Jitter (≥45s zwischen Runden)</li>
-                <li>Manueller Auslöser ebenfalls möglich</li>
+                <li>3 rounds per session per day</li>
+                <li>Automatically triggered with random jitter (≥45s between rounds)</li>
+                <li>Manual trigger also available</li>
               </ul>
             </SubSection>
           </Section>
 
           {/* ─── 8. TEMPORAL ─── */}
-          <Section num="8" title="Schiene 5: Temporal Context — Zeitliche Verhaltenskontexte">
+          <Section num="8" title="Track 5: Temporal Context — Behavioral Time Contexts">
             <P>
-              Die Temporal-Context-Analyse erkennt <strong>kontextabhängige Verhaltensmuster</strong> über die gesamte Lernphase. Sie unterscheidet fünf Nutzungskontexte und berechnet einen 5-dimensionalen Stimmungsvektor.
+              The Temporal Context analysis detects <strong>context-dependent behavioral patterns</strong> over the entire learning phase. It distinguishes five usage contexts and computes a 5-dimensional mood vector.
             </P>
 
-            <SubSection title="Kontexterkennung (5 Kategorien)">
+            <SubSection title="Context Detection (5 Categories)">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-2 font-medium text-foreground">Kontext</th>
-                      <th className="text-left py-2 font-medium text-foreground">Indikatoren</th>
+                      <th className="text-left py-2 font-medium text-foreground">Context</th>
+                      <th className="text-left py-2 font-medium text-foreground">Indicators</th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-1.5">Home</td><td>Entspannte Interaktion, Abend-/Nachtstunden</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">Work</td><td>Hohe Tippkadenz, Geschäftszeiten</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">Transit</td><td>Kurze Bursts, hoher Scroll, geringe Interaktion</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">Outdoor</td><td>Sehr geringe Interaktion, sporadisch</td></tr>
-                    <tr><td className="py-1.5">Unknown</td><td>Unzureichende Daten zur Klassifikation</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Home</td><td>Relaxed interaction, evening/night hours</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Work</td><td>High typing cadence, business hours</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Transit</td><td>Short bursts, high scroll, low interaction</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Outdoor</td><td>Very low interaction, sporadic</td></tr>
+                    <tr><td className="py-1.5">Unknown</td><td>Insufficient data for classification</td></tr>
                   </tbody>
                 </table>
               </div>
             </SubSection>
 
-            <SubSection title="5D-Stimmungsvektor">
+            <SubSection title="5D Mood Vector">
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
-                <pre className="whitespace-pre-wrap">{`Mood-Vektor M = [E, F, S, C, G]
+                <pre className="whitespace-pre-wrap">{`Mood Vector M = [E, F, S, C, G]
 
-E = Energy     (Aktivitätsniveau, 0–1)
-F = Focus      (Konzentrationsgrösse, 0–1)
-S = Stress     (Stressindikator, 0–1)
-C = Calmness   (Gelassenheit, 0–1)
-G = Engagement (Interaktionstiefe, 0–1)
+E = Energy     (activity level, 0–1)
+F = Focus      (concentration level, 0–1)
+S = Stress     (stress indicator, 0–1)
+C = Calmness   (serenity, 0–1)
+G = Engagement (interaction depth, 0–1)
 
-Berechnung: Gewichtete Kombination aus Interaktionsfrequenz,
-Tippgeschwindigkeit, Pausenverteilung und circadianer Phase.`}</pre>
+Computation: Weighted combination of interaction frequency,
+typing speed, pause distribution, and circadian phase.`}</pre>
               </div>
               <P>
-                Der circadiane Rhythmus — die ~24-Stunden-Schwankung menschlicher Physiologie — beeinflusst nachweislich kognitive Leistung und Interaktionsmuster. Die Temporal-Context-Analyse nutzt diese natürlichen Schwankungen als zusätzliches Identitätsmerkmal.
+                The circadian rhythm — the ~24-hour oscillation of human physiology — demonstrably influences cognitive performance and interaction patterns. The Temporal Context analysis leverages these natural fluctuations as an additional identity feature.
               </P>
             </SubSection>
 
-            <SubSection title="Wöchentliche Rapporte (3×/Woche)">
+            <SubSection title="Weekly Reports (3×/Week)">
               <P>
-                Die Schiene generiert 3 Rapporte pro Woche mit Stimmungstrends, dominanten Kontexten, Stressindikatoren und Fusionswerten aller 6 Schienen. Diese Rapporte fliessen in das ePsychogram (Schiene 3) ein.
+                The track generates 3 reports per week containing mood trends, dominant contexts, stress indicators, and fusion scores across all 6 tracks. These reports feed into the ePsychogram (Track 3).
               </P>
             </SubSection>
           </Section>
 
           {/* ─── 9. COMMUNITY GUARDIAN ─── */}
-          <Section num="9" title='Schiene 6: Community Guardian — Populationsvergleich'>
+          <Section num="9" title='Track 6: Community Guardian — Population Comparison'>
             <P>
-              Der Community Guardian vergleicht individuelle Verhaltensvektoren mit einer <strong>synthetischen Populationsbaseline</strong> (200 Samples). Ziel: Universelle menschliche Muster von <em>individuell einzigartigen</em> Merkmalen zu trennen.
+              The Community Guardian compares individual behavioral vectors against a <strong>synthetic population baseline</strong> (200 samples). The goal: to separate universal human patterns from <em>individually unique</em> traits.
             </P>
 
-            <SubSection title="k-Means-Clustering">
+            <SubSection title="k-Means Clustering">
               <P>
-                Die Population wird via <strong>k-Means-Algorithmus</strong> in 5 kulturelle Cluster eingeteilt. k-Means minimiert die Within-Cluster-Summe der quadrierten Abweichungen (WCSS):
+                The population is partitioned into 5 cultural clusters via the <strong>k-Means algorithm</strong>. k-Means minimizes the within-cluster sum of squared deviations (WCSS):
               </P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
                 <pre className="whitespace-pre-wrap">{`k-Means Objective:
@@ -500,151 +500,151 @@ Tippgeschwindigkeit, Pausenverteilung und circadianer Phase.`}</pre>
 argmin  Σ   Σ  ||xⱼ − μᵢ||²
   μ    i=1 xⱼ∈Cᵢ
 
-Wobei:
-  k = ██ (Cluster-Anzahl)              ← proprietär ©
+Where:
+  k = ██ (cluster count)                  ← proprietary ©
   Cᵢ = Cluster i
-  μᵢ = Zentroid von Cluster i
-  xⱼ = Verhaltensvektor j
+  μᵢ = Centroid of cluster i
+  xⱼ = Behavioral vector j
 
-Universelle Muster: Merkmale über Schwellenwert ██ %  ← proprietär ©
-  → werden AUS der Identität HERAUSGEFILTERT
+Universal patterns: traits above threshold ██ %   ← proprietary ©
+  → are FILTERED OUT of the identity
 
-Individuelle Merkmale: unter Schwellenwert ██ %       ← proprietär ©
-  → werden IN der Identität VERSTÄRKT`}</pre>
+Individual traits: below threshold ██ %            ← proprietary ©
+  → are BOOSTED IN the identity`}</pre>
               </div>
               <P>
-                Dieser Ansatz folgt dem Prinzip der <strong>Diskriminanzanalyse</strong>: Merkmale mit hoher Inter-Cluster-Varianz und niedriger Intra-Cluster-Varianz tragen am meisten zur Identitätsunterscheidung bei. Der k-Means-Algorithmus ist ein bewährtes unüberwachtes Lernverfahren.
+                This approach follows the principle of <strong>discriminant analysis</strong>: traits with high inter-cluster variance and low intra-cluster variance contribute most to identity differentiation. The k-Means algorithm is a well-established unsupervised learning method.
               </P>
-              <Ref url="https://www.publichealth.columbia.edu/research/population-health-methods/k-means-cluster-analysis" title="Columbia University: K-Means Cluster Analysis — Methoden-Übersicht" journal="Columbia Population Health Methods" />
+              <Ref url="https://www.publichealth.columbia.edu/research/population-health-methods/k-means-cluster-analysis" title="Columbia University: K-Means Cluster Analysis — Methods Overview" journal="Columbia Population Health Methods" />
             </SubSection>
 
-            <SubSection title="Anthropologische Archetypen">
-              <P>Basierend auf der Cluster-Zugehörigkeit und den individuellen Merkmalen wird ein Archetyp bestimmt: Explorer, Methodical, Contemplative, Social, Creative u.a. Diese Klassifikation hat rein deskriptiven Charakter.</P>
+            <SubSection title="Anthropological Archetypes">
+              <P>Based on cluster membership and individual traits, an archetype is determined: Explorer, Methodical, Contemplative, Social, Creative, among others. This classification is purely descriptive in nature.</P>
             </SubSection>
           </Section>
 
           {/* ─── 10. GENESIS PROTOCOL ─── */}
-          <Section num="10" title="3-Zyklus Genesis-Protokoll — Zertifizierung C / B / A / A+">
+          <Section num="10" title="3-Cycle Genesis Protocol — Certification C / B / A / A+">
             <P>
-              Die Identitätsetablierung erfolgt über <strong>3 unabhängige Zyklen</strong>, die jeweils ~170 Besuche an ~170 verschiedenen Tagen umfassen. Der gesamte Prozess dauert <strong>ca. 3 Jahre</strong> und endet im bestmöglichen Fall mit einem A+ Gold-Zertifikat.
+              Identity establishment occurs over <strong>3 independent cycles</strong>, each comprising ~170 visits on ~170 distinct days. The entire process takes <strong>approximately 3 years</strong> and, in the best case, concludes with an A+ Gold certificate.
             </P>
 
-            <SubSection title="Zertifikatsstufen">
+            <SubSection title="Certificate Levels">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-2 font-medium text-foreground">Stufe</th>
-                      <th className="text-left py-2 font-medium text-foreground">Bezeichnung</th>
-                      <th className="text-left py-2 font-medium text-foreground">Anforderung</th>
-                      <th className="text-left py-2 font-medium text-foreground">Zeitrahmen</th>
+                      <th className="text-left py-2 font-medium text-foreground">Level</th>
+                      <th className="text-left py-2 font-medium text-foreground">Designation</th>
+                      <th className="text-left py-2 font-medium text-foreground">Requirement</th>
+                      <th className="text-left py-2 font-medium text-foreground">Timeframe</th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard C</td><td>Basis-Identität</td><td>Zyklus 1 abgeschlossen (~170 Tage)</td><td>~6 Monate</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard B</td><td>Verifizierte Identität</td><td>Zyklus 2 abgeschlossen</td><td>~12 Monate</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2 text-accent font-medium">Standard A</td><td>Absolute Identität</td><td>Zyklus 3 abgeschlossen</td><td>~18 Monate</td></tr>
-                    <tr><td className="py-2 text-accent font-medium">Standard A+</td><td>Gold — Zentralbank-Sicherheit</td><td>Post-Genesis Konvergenz</td><td>~3+ Jahre</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard C</td><td>Basic Identity</td><td>Cycle 1 completed (~170 days)</td><td>~6 months</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard B</td><td>Verified Identity</td><td>Cycle 2 completed</td><td>~12 months</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-accent font-medium">Standard A</td><td>Absolute Identity</td><td>Cycle 3 completed</td><td>~18 months</td></tr>
+                    <tr><td className="py-2 text-accent font-medium">Standard A+</td><td>Gold — Central Bank Security</td><td>Post-Genesis convergence</td><td>~3+ years</td></tr>
                   </tbody>
                 </table>
               </div>
             </SubSection>
 
-            <SubSection title="A+ Gold — Anforderungen">
-              <P>Das A+ Gold-Zertifikat wird <strong>nicht garantiert</strong> — es erfordert aussergewöhnliche Verhaltensstabilität über einen langen Zeitraum. Alle folgenden Bedingungen müssen <em>gleichzeitig</em> erfüllt sein:</P>
+            <SubSection title="A+ Gold — Requirements">
+              <P>The A+ Gold certificate is <strong>not guaranteed</strong> — it requires exceptional behavioral stability over an extended period. All of the following conditions must be met <em>simultaneously</em>:</P>
               <ol className="list-decimal list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li><strong>≥ ██ aufeinanderfolgende perfekte Matches</strong> (≥ ██ % Kosinus-Ähnlichkeit) <span className="text-destructive/50 text-[9px]">©</span></li>
-                <li><strong>6-Schienen-Fusionsscore ≥ ██ %</strong> (alle 6 Schienen konvergieren) <span className="text-destructive/50 text-[9px]">©</span></li>
-                <li><strong>Stabilitätsscore ≥ ██ %</strong> <span className="text-destructive/50 text-[9px]">©</span></li>
-                <li><strong>Zero-Error-Streak ≥ ██ Erkennungen</strong> <span className="text-destructive/50 text-[9px]">©</span></li>
-                <li><strong>≥ ██ Post-Genesis-Verfeinerungen</strong> <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>≥ ██ consecutive perfect matches</strong> (≥ ██ % cosine similarity) <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>6-track fusion score ≥ ██ %</strong> (all 6 tracks converge) <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>Stability score ≥ ██ %</strong> <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>Zero-error streak ≥ ██ recognitions</strong> <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>≥ ██ post-Genesis refinements</strong> <span className="text-destructive/50 text-[9px]">©</span></li>
               </ol>
               <P>
-                <em className="text-[10px] text-destructive/50">Alle Schwellenwerte und Zahlen sind proprietäre Geschäftsgeheimnisse (BSL-1.1 · © Sebastian Kläy). Die oben genannten Anforderungen beschreiben das Konzept, nicht die exakten Parameter.</em>
+                <em className="text-[10px] text-destructive/50">All thresholds and numbers are proprietary trade secrets (BSL-1.1 · © Sebastian Kläy). The above requirements describe the concept, not the exact parameters.</em>
               </P>
               <P>
-                Die Wahrscheinlichkeit, A+ Gold zu erreichen, hängt direkt von der individuellen Verhaltensstabilität ab. Nicht jeder Nutzer wird dieses Niveau erreichen — und genau das macht es wertvoll.
+                The probability of achieving A+ Gold depends directly on individual behavioral stability. Not every user will reach this level — and that is precisely what makes it valuable.
               </P>
             </SubSection>
 
-            <SubSection title="Mathematische Konvergenz">
+            <SubSection title="Mathematical Convergence">
               <P>
-                Die Konvergenz der 6-Schienen-Fusion folgt dem Gesetz der grossen Zahlen: Mit steigender Anzahl Beobachtungen nähert sich der empirische Mittelwert dem wahren Erwartungswert an. Die Varianz sinkt proportional zu 1/n, wobei n die Anzahl der Besuche ist.
+                The convergence of the 6-track fusion follows the Law of Large Numbers: with an increasing number of observations, the empirical mean approaches the true expected value. Variance decreases proportionally to 1/n, where n is the number of visits.
               </P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
-                <pre className="whitespace-pre-wrap">{`Fusionsscore F = Σ(wᵢ · Sᵢ) / Σ(wᵢ)
+                <pre className="whitespace-pre-wrap">{`Fusion Score F = Σ(wᵢ · Sᵢ) / Σ(wᵢ)
 
-Wobei:
-  Sᵢ = Score der Schiene i (i = 1..6)
-  wᵢ = Gewicht der Schiene i          ← proprietär ©
+Where:
+  Sᵢ = Score of track i (i = 1..6)
+  wᵢ = Weight of track i              ← proprietary ©
 
-  Die Gewichtung der 6 Schienen ist adaptiv und wird
-  dynamisch durch die Community Guardian-Analyse
-  angepasst. Exakte Gewichtungsfunktionen und
-  Adaptationsregeln sind Geschäftsgeheimnisse.
+  The weighting of the 6 tracks is adaptive and
+  dynamically adjusted by the Community Guardian
+  analysis. Exact weighting functions and
+  adaptation rules are trade secrets.
 
-Varianz des Fusionsscores: Var(F) ∝ 1/n`}</pre>
+Variance of fusion score: Var(F) ∝ 1/n`}</pre>
               </div>
             </SubSection>
 
-            <SubSection title="Alle Schienen laufen nach A+ weiter">
+            <SubSection title="All Tracks Continue After A+">
               <P>
-                Nach Erreichen des A+ Gold-Zertifikats laufen alle 6 Analyse-Schienen unbegrenzt weiter. Die Identität wird stetig verfeinert und überwacht. Es gibt kein «Endstadium» — die Identität ist lebendig.
+                After achieving the A+ Gold certificate, all 6 analysis tracks continue running indefinitely. The identity is continuously refined and monitored. There is no "final state" — the identity is alive.
               </P>
             </SubSection>
           </Section>
 
           {/* ─── 11. CNSA ─── */}
-          <Section num="11" title="Post-Quanten-Kryptographie (CNSA 2.0)">
+          <Section num="11" title="Post-Quantum Cryptography (CNSA 2.0)">
             <P>
-              Alle kryptographischen Operationen verwenden den <strong>NSA Commercial National Security Algorithm Suite 2.0</strong> (CNSA 2.0) Standard — denselben Standard, der für US-Nationalsicherheitssysteme vorgeschrieben ist.
+              All cryptographic operations use the <strong>NSA Commercial National Security Algorithm Suite 2.0</strong> (CNSA 2.0) standard — the same standard mandated for US national security systems.
             </P>
-            <SubSection title="Eingesetzte Algorithmen">
+            <SubSection title="Algorithms Used">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-2 font-medium text-foreground">Funktion</th>
-                      <th className="text-left py-2 font-medium text-foreground">Algorithmus</th>
-                      <th className="text-left py-2 font-medium text-foreground">Quantensicherheit</th>
+                      <th className="text-left py-2 font-medium text-foreground">Function</th>
+                      <th className="text-left py-2 font-medium text-foreground">Algorithm</th>
+                      <th className="text-left py-2 font-medium text-foreground">Quantum Resistance</th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-1.5">Hashing</td><td>SHA-512</td><td>Ja — Grover's Algorithmus reduziert auf 256-Bit-Sicherheit</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">Verschlüsselung</td><td>AES-256-GCM</td><td>Ja — 128-Bit post-quantum Sicherheit</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">Integrität</td><td>HMAC-SHA-512</td><td>Ja — 256-Bit post-quantum Sicherheit</td></tr>
-                    <tr><td className="py-1.5">Signaturen</td><td>Hash-basiert (keccak256 + SHA-512)</td><td>Ja — nicht von Shor's Algorithmus betroffen</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Hashing</td><td>SHA-512</td><td>Yes — Grover's algorithm reduces to 256-bit security</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Encryption</td><td>AES-256-GCM</td><td>Yes — 128-bit post-quantum security</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Integrity</td><td>HMAC-SHA-512</td><td>Yes — 256-bit post-quantum security</td></tr>
+                    <tr><td className="py-1.5">Signatures</td><td>Hash-based (keccak256 + SHA-512)</td><td>Yes — not affected by Shor's algorithm</td></tr>
                   </tbody>
                 </table>
               </div>
               <P>
-                Die CNSA 2.0 Suite wurde von der NSA im September 2022 veröffentlicht und empfiehlt spezifisch diese symmetrischen Algorithmen als quantenresistent. Asymmetrische Verfahren (RSA, ECC) werden vermieden, da sie durch Shor's Algorithmus auf einem Quantencomputer gebrochen werden können.
+                The CNSA 2.0 suite was published by the NSA in September 2022 and specifically recommends these symmetric algorithms as quantum-resistant. Asymmetric methods (RSA, ECC) are avoided, as they can be broken by Shor's algorithm on a quantum computer.
               </P>
               <Ref url="https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF" title="NSA: CNSA 2.0 — Commercial National Security Algorithm Suite 2.0" journal="National Security Agency, September 2022" />
             </SubSection>
           </Section>
 
           {/* ─── 12. GASLESSTEXT ─── */}
-          <Section num="12" title="Web4 GaslessText — EIP-712 Signaturen">
+          <Section num="12" title="Web4 GaslessText — EIP-712 Signatures">
             <P>
-              Das <strong>GaslessText</strong>-System ermöglicht <strong>100% gaslose, offline-fähige</strong> Identitätsverankerung mittels EIP-712 Typed Data Signatures — keine On-Chain-Transaktionen, keine Gebühren.
+              The <strong>GaslessText</strong> system enables <strong>100% gasless, offline-capable</strong> identity anchoring via EIP-712 Typed Data Signatures — no on-chain transactions, no fees.
             </P>
 
-            <SubSection title="Funktionsprinzip">
+            <SubSection title="How It Works">
               <div className="bank-card p-4 space-y-2 text-xs font-mono text-muted-foreground">
-                <div className="text-primary font-semibold text-sm mb-3">Web4 Vertrauensarchitektur</div>
+                <div className="text-primary font-semibold text-sm mb-3">Web4 Trust Architecture</div>
                 <div className="flex flex-col gap-1">
-                  <span>1. Daten werden lokal gehasht (keccak256 + SHA-512 CNSA 2.0)</span>
-                  <span>2. Hash wird mit EIP-712 Typed Data signiert (0 Gas)</span>
-                  <span>3. Zertifikat = &#123; subject, dataHash, signature, timestamp, nonce, domain &#125;</span>
-                  <span>4. Lokal gespeichert — verifizierbar von jedem, offline</span>
+                  <span>1. Data is hashed locally (keccak256 + SHA-512 CNSA 2.0)</span>
+                  <span>2. Hash is signed with EIP-712 Typed Data (0 gas)</span>
+                  <span>3. Certificate = &#123; subject, dataHash, signature, timestamp, nonce, domain &#125;</span>
+                  <span>4. Stored locally — verifiable by anyone, offline</span>
                 </div>
               </div>
             </SubSection>
 
             <SubSection title="EIP-712 Standard">
               <P>
-                EIP-712 definiert ein Verfahren zum Hashen und Signieren von strukturierten typisierten Daten. Es ist der etablierte Ethereum-Standard, der von Uniswap, OpenSea und allen grossen Protokollen für gaslose Genehmigungen verwendet wird.
+                EIP-712 defines a procedure for hashing and signing structured typed data. It is the established Ethereum standard used by Uniswap, OpenSea, and all major protocols for gasless approvals.
               </P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground overflow-x-auto">
                 <pre className="whitespace-pre-wrap">{`Domain: {
@@ -666,7 +666,7 @@ Types: {
               <Ref url="https://eips.ethereum.org/EIPS/eip-712" title="EIP-712: Typed structured data hashing and signing" journal="Ethereum Improvement Proposals, 2017" />
             </SubSection>
 
-            <SubSection title="System-Wallet">
+            <SubSection title="System Wallet">
               <div className="bank-card p-4 space-y-3 text-xs font-mono overflow-x-auto">
                 <div className="text-primary font-semibold text-sm mb-2">System Wallet</div>
                 <div className="space-y-2 text-muted-foreground">
@@ -678,7 +678,7 @@ Types: {
                   </div>
                   <div>
                     <span className="text-foreground/70">Private Key: </span>
-                    <span className="text-accent">🔒 Serverseitig gesichert (Edge Function)</span>
+                    <span className="text-accent">🔒 Secured server-side (Edge Function)</span>
                   </div>
                   <div>
                     <span className="text-foreground/70">Anchor Contract: </span>
@@ -694,76 +694,76 @@ Types: {
               </div>
             </SubSection>
 
-            <SubSection title="Verifikationsprozess">
-              <P>Jedes Web4-Identitätszertifikat kann von jedem verifiziert werden — ohne Blockchain-Verbindung:</P>
+            <SubSection title="Verification Process">
+              <P>Every Web4 identity certificate can be verified by anyone — without a blockchain connection:</P>
               <ol className="list-decimal list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li>Zertifikat-JSON (subject, dataHash, timestamp, nonce, signature) nehmen</li>
-                <li>Signer-Adresse aus der EIP-712-Signatur wiederherstellen (ecrecover)</li>
-                <li>Wiederhergestellte Adresse mit dem bekannten System-Signer vergleichen: <code className="text-xs bg-secondary px-1 rounded text-primary">0xa815…AfFA1</code></li>
-                <li>Stimmen sie überein → Zertifikat ist authentisch und vom OpenOS-System ausgestellt</li>
+                <li>Take the certificate JSON (subject, dataHash, timestamp, nonce, signature)</li>
+                <li>Recover the signer address from the EIP-712 signature (ecrecover)</li>
+                <li>Compare the recovered address with the known system signer: <code className="text-xs bg-secondary px-1 rounded text-primary">0xa815…AfFA1</code></li>
+                <li>If they match → the certificate is authentic and issued by the OpenOS system</li>
               </ol>
             </SubSection>
           </Section>
 
           {/* ─── 13. ENTERPRISE ─── */}
-          <Section num="13" title="Enterprise API — Preismodell">
+          <Section num="13" title="Enterprise API — Pricing Model">
             <P>
-              Die OpenOS API befindet sich derzeit in der <strong>Beta-Phase</strong>. Alle API-Aufrufe sind während der Beta kostenlos. Nach der Beta gelten drei Preisstufen:
+              The OpenOS API is currently in <strong>Beta phase</strong>. All API calls are free during Beta. After Beta, three pricing tiers apply:
             </P>
 
-            <SubSection title="Drei-Stufen-Preismodell (Post-Beta)">
+            <SubSection title="Three-Tier Pricing Model (Post-Beta)">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-2 font-medium text-foreground">Stufe</th>
-                      <th className="text-left py-2 font-medium text-foreground">Dienst</th>
-                      <th className="text-left py-2 font-medium text-foreground">Preisniveau</th>
-                      <th className="text-left py-2 font-medium text-foreground">Verfügbarkeit</th>
+                      <th className="text-left py-2 font-medium text-foreground">Tier</th>
+                      <th className="text-left py-2 font-medium text-foreground">Service</th>
+                      <th className="text-left py-2 font-medium text-foreground">Price Level</th>
+                      <th className="text-left py-2 font-medium text-foreground">Availability</th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
                     <tr className="border-b border-border/30">
                       <td className="py-2">1</td>
-                      <td><strong>Human Proof</strong> — Bot-Erkennung</td>
-                      <td>Marktübliche Preise (Prepaid)</td>
-                      <td className="text-accent">Beta: Kostenlos</td>
+                      <td><strong>Human Proof</strong> — Bot Detection</td>
+                      <td>Market-rate pricing (Prepaid)</td>
+                      <td className="text-accent">Beta: Free</td>
                     </tr>
                     <tr className="border-b border-border/30">
                       <td className="py-2">2</td>
-                      <td><strong>Human Identity</strong> — Identifikation</td>
-                      <td>Premium — über Marktpreis</td>
-                      <td className="text-muted-foreground">Erst nach Beta (Genesis-Identitäten nötig)</td>
+                      <td><strong>Human Identity</strong> — Identification</td>
+                      <td>Premium — above market rate</td>
+                      <td className="text-muted-foreground">Post-Beta only (Genesis identities required)</td>
                     </tr>
                     <tr>
                       <td className="py-2">3</td>
-                      <td><strong>Continuous A+ Verification</strong> — Echtzeit</td>
-                      <td>Höchste Preisstufe</td>
-                      <td className="text-muted-foreground">Erst nach Beta</td>
+                      <td><strong>Continuous A+ Verification</strong> — Real-time</td>
+                      <td>Highest pricing tier</td>
+                      <td className="text-muted-foreground">Post-Beta only</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
             </SubSection>
 
-            <SubSection title="Warum Premium-Preise?">
+            <SubSection title="Why Premium Pricing?">
               <P>
-                Human Identity API-Aufrufe sind teurer als marktübliche Identitätsdienste, da das A+ Gold-Zertifikat ein über ~3 Jahre aufgebautes, kryptographisch verifiziertes Vertrauensniveau darstellt. Continuous A+ Verification — die stetige Echtzeitprüfung der Identität während des Surfens — ist die höchste verfügbare Sicherheitsstufe und entsprechend bepreist.
+                Human Identity API calls are more expensive than standard identity services because the A+ Gold certificate represents a trust level built over ~3 years and cryptographically verified. Continuous A+ Verification — the continuous real-time verification of identity while browsing — is the highest available security tier and priced accordingly.
               </P>
             </SubSection>
 
-            <SubSection title="Abrechnung">
+            <SubSection title="Billing">
               <P>
-                Post-Beta: Prepaid-Guthaben. Jeder API-Aufruf wird einzeln abgerechnet. Keine Abonnements, keine Mindestmengen.
+                Post-Beta: Prepaid credits. Every API call is billed individually. No subscriptions, no minimum volumes.
               </P>
             </SubSection>
           </Section>
 
           {/* ─── 14. REFERENCES ─── */}
-          <Section num="14" title="Mathematische Grundlagen & Quellenverzeichnis">
-            <P>Die folgenden wissenschaftlichen Arbeiten und Standards bilden die theoretische Grundlage des OpenOS-Protokolls:</P>
+          <Section num="14" title="Mathematical Foundations & References">
+            <P>The following scientific papers and standards form the theoretical foundation of the OpenOS protocol:</P>
 
-            <SubSection title="Verhaltensbiometrie & Keystroke Dynamics">
+            <SubSection title="Behavioral Biometrics & Keystroke Dynamics">
               <div className="space-y-3">
                 <RefFull num="1" authors="Kasprowski, P., Borowska, Z., Harezlak, K." title="Biometric Identification Based on Keystroke Dynamics" journal="Sensors, 22(9):3158, 2022" url="https://pmc.ncbi.nlm.nih.gov/articles/PMC9105156/" />
                 <RefFull num="2" authors="Acien, A., Morales, A., Vera-Rodriguez, R., Fierrez, J., Monaco, J.V." title="TypeNet: Scaling up Keystroke Biometrics" journal="arXiv:2004.03627, 2020" url="https://arxiv.org/abs/2004.03627" />
@@ -771,84 +771,84 @@ Types: {
               </div>
             </SubSection>
 
-            <SubSection title="Kymatik & Chladni-Muster">
+            <SubSection title="Cymatics & Chladni Patterns">
               <div className="space-y-3">
                 <RefFull num="4" authors="Wani, K. et al." title="Chladni Plate and Chladni Patterns — A Research Review of Theory, Modelling, Simulation and Engineering Applications" journal="Springer, AI and Sustainable Computing, pp.569-588, 2024" url="https://doi.org/10.1007/978-981-97-0327-2_42" />
                 <RefFull num="5" authors="Müller, T. et al." title="Exploration of Resonant Modes for Circular and Polygonal Chladni Plates" journal="Entropy, 26(3):264, 2024" url="https://www.mdpi.com/1099-4300/26/3/264" />
               </div>
             </SubSection>
 
-            <SubSection title="Bayessche Identitätsinferenz">
+            <SubSection title="Bayesian Identity Inference">
               <div className="space-y-3">
                 <RefFull num="6" authors="Snowden, A." title="It is Probably Me: A Bayesian Approach to Weighting Digital Identity Sources" journal="IEEE ARES 2019" url="https://ieeexplore.ieee.org/document/8909201" />
                 <RefFull num="7" authors="Filosofie" title="Guess who? Identity attribution as Bayesian inference" journal="Philosophical Psychology, 2023" url="https://www.tandfonline.com/doi/full/10.1080/09515089.2023.2224379" />
               </div>
             </SubSection>
 
-            <SubSection title="Clustering & Populationsanalyse">
+            <SubSection title="Clustering & Population Analysis">
               <div className="space-y-3">
                 <RefFull num="8" authors="Columbia University" title="K-Means Cluster Analysis — Methods Overview" journal="Columbia Population Health Methods" url="https://www.publichealth.columbia.edu/research/population-health-methods/k-means-cluster-analysis" />
                 <RefFull num="9" authors="Rabel, M. et al." title="Clustering of Health-Related Behavior Patterns and Demographics" journal="Frontiers in Public Health, 6:387, 2019" url="https://doi.org/10.3389/fpubh.2018.00387" />
               </div>
             </SubSection>
 
-            <SubSection title="Kryptographie & Standards">
+            <SubSection title="Cryptography & Standards">
               <div className="space-y-3">
                 <RefFull num="10" authors="National Security Agency (NSA)" title="CNSA 2.0 — Commercial National Security Algorithm Suite 2.0" journal="NSA, September 2022" url="https://media.defense.gov/2022/Sep/07/2003071834/-1/-1/0/CSA_CNSA_2.0_ALGORITHMS_.PDF" />
                 <RefFull num="11" authors="Bloemen, R., Logvinov, L., Evans, J." title="EIP-712: Typed structured data hashing and signing" journal="Ethereum Improvement Proposals, 2017" url="https://eips.ethereum.org/EIPS/eip-712" />
               </div>
             </SubSection>
 
-            <SubSection title="Mathematische Methoden">
+            <SubSection title="Mathematical Methods">
               <div className="space-y-3">
-                <RefFull num="12" authors="—" title="Kosinus-Ähnlichkeit (Cosine Similarity)" journal="Standardmetrik in Information Retrieval und maschinellem Lernen" url="https://en.wikipedia.org/wiki/Cosine_similarity" />
-                <RefFull num="13" authors="—" title="Exponential Moving Average (EMA)" journal="Zeitreihenanalyse — gewichtete Glättung" url="https://en.wikipedia.org/wiki/Exponential_smoothing" />
-                <RefFull num="14" authors="—" title="Bayes'sches Theorem" journal="Grundlage der bayesschen Statistik" url="https://en.wikipedia.org/wiki/Bayes%27_theorem" />
+                <RefFull num="12" authors="—" title="Cosine Similarity" journal="Standard metric in information retrieval and machine learning" url="https://en.wikipedia.org/wiki/Cosine_similarity" />
+                <RefFull num="13" authors="—" title="Exponential Moving Average (EMA)" journal="Time series analysis — weighted smoothing" url="https://en.wikipedia.org/wiki/Exponential_smoothing" />
+                <RefFull num="14" authors="—" title="Bayes' Theorem" journal="Foundation of Bayesian statistics" url="https://en.wikipedia.org/wiki/Bayes%27_theorem" />
               </div>
             </SubSection>
           </Section>
 
           {/* ─── 15. IP ─── */}
-          <Section num="15" title="Geistiges Eigentum">
+          <Section num="15" title="Intellectual Property">
             <P>
-              Das OpenOS / EDNA-Protokoll ist geschütztes geistiges Eigentum von <strong>Sebastian Kläy</strong>, lizenziert unter der <strong>Business Source License 1.1</strong> (BSL-1.1).
+              The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Kläy</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
-            <SubSection title="Geschützte Technologien">
+            <SubSection title="Protected Technologies">
               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li>Das 6-Schienen-Verhaltensanalysesystem und die Signalgewichtung</li>
-                <li>Der Identitätskristallisationsalgorithmus und die Phasenübergangslogik</li>
-                <li>Das 3-Zyklus Genesis-Protokoll und die C/B/A/A+ Zertifizierungskette</li>
-                <li>Die kymatik-basierte Identitätsvisualisierung (Chladni-Muster)</li>
-                <li>Das bayessche Falsifikationsinstrument (Adversarial Waldo)</li>
-                <li>Die geräteunabhängige Verhaltensabgleichung</li>
+                <li>The 6-track behavioral analysis system and signal weighting</li>
+                <li>The identity crystallization algorithm and phase transition logic</li>
+                <li>The 3-cycle Genesis protocol and C/B/A/A+ certification chain</li>
+                <li>The cymatics-based identity visualization (Chladni patterns)</li>
+                <li>The Bayesian falsification instrument (Adversarial Waldo)</li>
+                <li>The device-independent behavioral matching</li>
               </ul>
             </SubSection>
-            <SubSection title="Patenthinweis">
+            <SubSection title="Patent Notice">
               <P>
-                Der Verhaltensidentitäts-Kristallisationsprozess, das 6-Schienen-Analysesystem und der geräteübergreifende Abgleichsalgorithmus können Gegenstand hängiger Patentanmeldungen sein. Kommerzielle Nutzung ohne Lizenz kann eine Verletzung darstellen.
+                The behavioral identity crystallization process, the 6-track analysis system, and the cross-device matching algorithm may be subject to pending patent applications. Commercial use without a license may constitute infringement.
               </P>
             </SubSection>
-            <SubSection title="Lizenzierung">
+            <SubSection title="Licensing">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-2 font-medium text-foreground">Anwendungsfall</th>
-                      <th className="text-left py-2 font-medium text-foreground">Erlaubt?</th>
+                      <th className="text-left py-2 font-medium text-foreground">Use Case</th>
+                      <th className="text-left py-2 font-medium text-foreground">Permitted?</th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-2">Persönlich / Forschung / Bildung</td><td className="text-accent">✅ Kostenlos</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2">Interne Geschäftsnutzung</td><td className="text-accent">✅ Kostenlos</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2">Kommerzielles Produkt (Einbettung)</td><td className="text-destructive">❌ Lizenz erforderlich</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2">SaaS / API-Dienst</td><td className="text-destructive">❌ Lizenz erforderlich</td></tr>
-                    <tr><td className="py-2">Weiterverkauf / White-Labeling</td><td className="text-destructive">❌ Lizenz erforderlich</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2">Personal / Research / Education</td><td className="text-accent">✅ Free</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2">Internal business use</td><td className="text-accent">✅ Free</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2">Commercial product (embedding)</td><td className="text-destructive">❌ License required</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2">SaaS / API service</td><td className="text-destructive">❌ License required</td></tr>
+                    <tr><td className="py-2">Resale / White-labeling</td><td className="text-destructive">❌ License required</td></tr>
                   </tbody>
                 </table>
               </div>
             </SubSection>
             <P className="mt-4">
-              <strong>Kontakt:</strong> Sebastian Kläy — sebklay@me.com
+              <strong>Contact:</strong> Sebastian Kläy — sebklay@me.com
             </P>
           </Section>
 
@@ -856,13 +856,13 @@ Types: {
           <footer className="border-t border-border/50 pt-8 text-center space-y-3">
             <div className="text-[10px] font-mono text-muted-foreground">
                <p>OpenOS Protocol by Sebastian Kläy</p>
-               <p>SEBKLAEY mint hash Agency · Bern, Schweiz</p>
-               <p>Lizenziert unter BSL-1.1 · Alle Rechte vorbehalten</p>
+               <p>SEBKLAEY mint hash Agency · Bern, Switzerland</p>
+               <p>Licensed under BSL-1.1 · All rights reserved</p>
                <p className="mt-2">© 2024–2026 Sebastian Kläy</p>
               <p className="mt-3 text-[9px] text-muted-foreground/60">
-                Dieses Dokument beschreibt Designziele und angestrebte Eigenschaften. Alle Algorithmen, Schwellenwerte, Konstanten,
-                Matching-Kriterien, Signalgewichte und kryptographischen Parameter sind proprietäre Geschäftsgeheimnisse.
-                Die angestrebte Wiedererkennungsrate von ≥99.998% ist ein Designziel, keine Garantie.
+                This document describes design goals and targeted properties. All algorithms, thresholds, constants,
+                matching criteria, signal weights, and cryptographic parameters are proprietary trade secrets.
+                The targeted recognition rate of ≥99.998% is a design goal, not a guarantee.
               </p>
             </div>
           </footer>
