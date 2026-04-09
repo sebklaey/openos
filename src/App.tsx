@@ -20,6 +20,7 @@ import Auth from "./pages/Auth.tsx";
 import Dashboard from "./pages/Dashboard.tsx";
 import Verify from "./pages/Verify.tsx";
 import Admin from "./pages/Admin.tsx";
+import HumanProof from "./pages/HumanProof.tsx";
 
 
 const queryClient = new QueryClient();
@@ -47,6 +48,7 @@ const App = () => (
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/verify" element={<Verify />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/human" element={<HumanProof />} />
             
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
