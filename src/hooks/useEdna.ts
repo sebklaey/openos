@@ -5,6 +5,7 @@ import {
   MIN_CORE_SIGNALS, MIN_MEAN_CONFIDENCE, STABILITY_SNAPSHOTS,
   STABILITY_THRESHOLD, getWeightedVector, getRawVector, cosSim,
   resolveIdentity, loadVault, saveVault, MATCH_THRESHOLD,
+  signLearningRefinement,
 } from "@/lib/identity";
 
 export function useEdna() {
@@ -74,6 +75,8 @@ export function useEdna() {
           entry.rawVector = getRawVector(sig);
           entry.lastSeen = Date.now();
           saveVault(vault);
+          // Sign learning refinement via GaslessText (0 gas, Web4)
+          signLearningRefinement(entry.name, weighted, bestScore);
           // Update match score to reflect improved confidence
           setMatchScore(bestScore);
         }

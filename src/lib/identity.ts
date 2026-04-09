@@ -4,7 +4,12 @@
 // results on any device: PC, Mac, iPhone, Android.
 // NO device-specific sensors (accelerometer, touch pressure, etc.).
 //
+// ALL identity data is signed via GaslessText contract — 
+// cryptographic signatures, completely free, Web4 sovereign.
+//
 // Phases: collecting → forming → stabilizing → crystallized
+
+import { storeHashCnsa } from "./gasless-text";
 
 /**
  * 13 Universal Behavioral Signals
@@ -140,8 +145,26 @@ export function saveVault(vault: StoredIdentity[]) {
 }
 
 /**
+ * Sign identity data via GaslessText — completely free, Web4.
+ * Every identity event gets a cryptographic signature as proof.
+ */
+async function signIdentityEvent(eventType: string, name: string, vector: number[], matchScore?: number) {
+  try {
+    const vectorHash = vector.slice(0, 6).map(v => v.toFixed(4)).join("|");
+    const data = `identity-${eventType}|${name}|${vectorHash}|${matchScore?.toFixed(4) || "0"}|${Date.now()}`;
+    const result = await storeHashCnsa("0x0000000000000000000000000000000000000000", data);
+    if (result.success) {
+      console.log(`[Identity] ${eventType} signed: ${result.sigHash?.slice(0, 18)} (0 gas, Web4)`);
+    }
+  } catch (err) {
+    console.warn("[Identity] Sign failed (non-blocking):", err);
+  }
+}
+
+/**
  * Resolve identity — purely behavioral, device-independent.
  * Uses a single match threshold since all signals are universal.
+ * Every resolution is signed via GaslessText (0 gas).
  */
 export function resolveIdentity(
   sig: EDNASignals,
@@ -163,9 +186,12 @@ export function resolveIdentity(
     bestMatch.rawVector = getRawVector(sig);
     bestMatch.lastSeen = Date.now();
     bestMatch.visits = (bestMatch.visits || 1) + 1;
-    // Track which device types this identity has been seen on (informational)
     bestMatch.devices = [...new Set([...(bestMatch.devices || []), detectDevice()])];
     saveVault(vault);
+    
+    // Sign recognition event via GaslessText (async, non-blocking)
+    signIdentityEvent("recognized", bestMatch.name, weighted, bestScore);
+    
     return {
       state: "recognized",
       name: bestMatch.name,
@@ -186,7 +212,19 @@ export function resolveIdentity(
     devices: [detectDevice()],
   });
   saveVault(vault);
+  
+  // Sign new identity creation via GaslessText (async, non-blocking)
+  signIdentityEvent("new-identity", name, weighted);
+  
   return { state: "new", name, matchScore: 0, matchType: "", knownCount: vault.length };
+}
+
+/**
+ * Sign a learning refinement via GaslessText — called during continuous learning.
+ * Completely free, Web4 sovereign.
+ */
+export async function signLearningRefinement(name: string, vector: number[], matchScore: number) {
+  await signIdentityEvent("learning-refinement", name, vector, matchScore);
 }
 
 export const INITIAL_REQUIREMENTS: Requirements = {
