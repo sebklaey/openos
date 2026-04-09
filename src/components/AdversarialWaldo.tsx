@@ -79,13 +79,19 @@ export default function AdversarialWaldo({ identityHash, ednaInstance, modes }: 
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   }, [session, identityHash, isRunning]);
 
+  const modesToNumbers = useCallback((m: EDNAMode[]): number[] => {
+    return m.map(mode => mode.a);
+  }, []);
+
   const getVector = useCallback((): number[] => {
-    if (ednaInstance?.getVector) return ednaInstance.getVector();
-    // Fallback: derive from modes
-    const v = modes.length > 0 ? [...modes] : [];
+    if (ednaInstance) {
+      const proof = ednaInstance.getHumanProof();
+      return proof.samples || Object.values(proof.signals).filter((v): v is number => typeof v === "number");
+    }
+    const v = modesToNumbers(modes);
     while (v.length < 13) v.push(Math.random() * 0.1);
     return v;
-  }, [ednaInstance, modes]);
+  }, [ednaInstance, modes, modesToNumbers]);
 
   const runRound = useCallback(() => {
     if (!session || isRunning) return;
