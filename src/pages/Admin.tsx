@@ -25,7 +25,7 @@ export default function Admin() {
 
   // Generate CNSA session token on verification
   useEffect(() => {
-    if (!verified || !displayId) return;
+    if (!isAuthenticated || !displayId) return;
     (async () => {
       const token = await hmacSha512(
         `openos:admin:${Date.now()}`,
