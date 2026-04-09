@@ -11,6 +11,13 @@ import { hashId, fuseHashes } from "./blockchain";
 const GENESIS_LOCK_KEY = "openos-genesis-lock";
 
 /**
+ * GENESIS EPOCH — increment this to invalidate ALL existing identities globally.
+ * Any genesis lock or session with a different epoch is treated as invalid.
+ * Epoch 2 = all pre-protocol-v2 identities are void.
+ */
+export const GENESIS_EPOCH = 2;
+
+/**
  * Detect device type — informational only.
  */
 export function detectDeviceType(): string {
@@ -76,7 +83,14 @@ export function getDeviceGenesisLock(): { humanId: string; deviceHash: string; c
   try {
     const raw = localStorage.getItem(GENESIS_LOCK_KEY);
     if (!raw) return null;
-    return JSON.parse(raw);
+    const data = JSON.parse(raw);
+    // Epoch check — old identities are VOID
+    if (!data.epoch || data.epoch !== GENESIS_EPOCH) {
+      // Invalidate old genesis lock
+      localStorage.removeItem(GENESIS_LOCK_KEY);
+      return null;
+    }
+    return data;
   } catch {
     return null;
   }
@@ -92,6 +106,7 @@ export function setDeviceGenesisLock(humanId: string, deviceHash: string): void 
       humanId,
       deviceHash,
       createdAt: Date.now(),
+      epoch: GENESIS_EPOCH,
     }));
   } catch {}
 }

@@ -6,7 +6,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { recognizeDevice, recognizeByBehavior, anchorHuman, linkDevice, hashId, shortHash, ethers } from "@/lib/blockchain";
 import { getWeightedVector, cosSim, loadVault, MATCH_THRESHOLD } from "@/lib/identity";
-import { getStableHardwareDNA, verifyHumanNoise, createGenesisHash, isGenesisAllowed, setDeviceGenesisLock, getDeviceGenesisLock } from "@/lib/hardware-dna";
+import { getStableHardwareDNA, verifyHumanNoise, createGenesisHash, isGenesisAllowed, setDeviceGenesisLock, getDeviceGenesisLock, GENESIS_EPOCH } from "@/lib/hardware-dna";
 import {
   deriveUserWallet,
   getOnChainBalance,
@@ -65,6 +65,7 @@ function saveSession(state: Partial<ChainIdentity>) {
       sessionActive: state.sessionActive,
       sessionStartTime: state.sessionStartTime,
       timestamp: Date.now(),
+      epoch: GENESIS_EPOCH,
     }));
   } catch {}
 }
@@ -74,6 +75,11 @@ function loadSession(): Partial<ChainIdentity> | null {
     const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const data = JSON.parse(raw);
+    // Epoch check — old sessions are VOID
+    if (!data.epoch || data.epoch !== GENESIS_EPOCH) {
+      sessionStorage.removeItem(SESSION_KEY);
+      return null;
+    }
     // Session valid for 4 hours
     if (Date.now() - data.timestamp > 4 * 3600000) {
       sessionStorage.removeItem(SESSION_KEY);
