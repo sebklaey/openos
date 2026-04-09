@@ -126,10 +126,15 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Normalize subject to a valid address — prevents ENS resolution errors
-    const normalizedSubject = ethers.utils.isAddress(subject)
-      ? ethers.utils.getAddress(subject)
-      : ethers.utils.getAddress(ethers.utils.keccak256(ethers.utils.toUtf8Bytes(subject)).slice(0, 42));
+    // Normalize subject to a valid EVM address — prevents ENS resolution errors
+    let normalizedSubject: string;
+    if (ethers.utils.isAddress(subject)) {
+      normalizedSubject = ethers.utils.getAddress(subject);
+    } else {
+      // Derive a deterministic address from non-address subjects
+      const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes(subject));
+      normalizedSubject = ethers.utils.getAddress("0x" + hash.slice(26)); // last 20 bytes
+    }
 
     const wallet = getWallet();
     const timestamp = Math.floor(Date.now() / 1000);
