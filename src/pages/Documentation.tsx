@@ -576,14 +576,12 @@ Individuelle Merkmale: unter Schwellenwert ██ %       ← proprietär ©
 
 Wobei:
   Sᵢ = Score der Schiene i (i = 1..6)
-  wᵢ = Gewicht der Schiene i
+  wᵢ = Gewicht der Schiene i          ← proprietär ©
 
-  Schiene 1 (EDNA):      w₁ = adaptive (Community Guardian)
-  Schiene 2 (Chladni):    w₂ = adaptive
-  Schiene 3 (ePsycho):    w₃ = adaptive
-  Schiene 4 (Waldo):      w₄ = Bayessche Posterior
-  Schiene 5 (Temporal):   w₅ = adaptive
-  Schiene 6 (Guardian):   w₆ = Populationsgewicht
+  Die Gewichtung der 6 Schienen ist adaptiv und wird
+  dynamisch durch die Community Guardian-Analyse
+  angepasst. Exakte Gewichtungsfunktionen und
+  Adaptationsregeln sind Geschäftsgeheimnisse.
 
 Varianz des Fusionsscores: Var(F) ∝ 1/n`}</pre>
               </div>
