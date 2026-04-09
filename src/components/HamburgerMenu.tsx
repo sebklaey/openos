@@ -3,11 +3,12 @@ import { useNavigate } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
 
 const menuItems = [
+  { label: "Identity", path: "/identity", icon: "◈" },
   { label: "Enterprise", path: "/enterprise", icon: "🏢" },
   { label: "Docs", path: "/docs", icon: "📄" },
   { label: "Stats", path: "/stats", icon: "📊" },
-  { label: "Human Proof", path: "/human", icon: "◈" },
-  { label: "Verify", path: "/verify", icon: "✦" },
+  { label: "Human Proof", path: "/human", icon: "✦" },
+  { label: "Verify", path: "/verify", icon: "🔍" },
 ];
 
 export default function HamburgerMenu() {
