@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useFarcaster } from "@/hooks/useFarcaster";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useActivityLogger } from "@/hooks/useActivityLogger";
+import { useSessionHeartbeat } from "@/hooks/useSessionHeartbeat";
 import ChladniVisualizer from "@/components/ChladniVisualizer";
 import HeartBloom from "@/components/HeartBloom";
 import GenesisButton from "@/components/GenesisButton";
@@ -43,6 +44,7 @@ export default function Index() {
   const isGenesisPending = chain?.phase === "genesis-pending" || chain?.phase === "genesis-verified" || chain?.phase === "anchoring";
   const isVerificationRequired = chain?.phase === "verification-required";
   const bgVerified = gv?.verified;
+  const crossBrowser = useSessionHeartbeat(chain?.identityHash || "", !!chain?.deviceHash);
 
   useEffect(() => {
     if (chain?.displayId) localStorage.setItem("openos-display-id", chain.displayId);
@@ -98,6 +100,16 @@ export default function Index() {
               </div>
             )}
             <ChainStatusBadge phase={chain.phase} />
+          {/* Cross-Browser Detection Indicator */}
+          {crossBrowser.isMultiBrowser && (
+            <div className="flex items-center gap-1 px-2 py-1 rounded-full text-[8px] font-mono"
+              style={{ background: "hsl(var(--bloom-cyan) / 0.1)", border: "1px solid hsl(var(--bloom-cyan) / 0.25)" }}>
+              <span style={{ color: "hsl(var(--bloom-cyan))" }}>◉</span>
+              <span className="text-muted-foreground">
+                {crossBrowser.activeBrowsers} Browser · {(crossBrowser.crossBrowserSimilarity * 100).toFixed(0)}% Match
+              </span>
+            </div>
+          )}
           </div>
         </div>
       </header>
