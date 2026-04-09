@@ -174,15 +174,12 @@ export async function crystallizeSession(
       return { success: false, error: "5min Cooldown — bitte warte" };
     }
 
-    // Create signed message
-    const wallet = getSystemWallet();
     const sessionId = ethers.utils.id(`session-${userAddress}-${Date.now()}-${durationSec}`);
     const messageHash = ethers.utils.solidityKeccak256(
       ["string", "address", "uint256", "bytes32", "uint256", "bytes32", "uint256"],
       ["HASH-MINT-v1", userAddress, durationSec, ednaHash, score, sessionId, ethers.utils.parseEther(reward)]
     );
-    const signature = await wallet.signMessage(ethers.utils.arrayify(messageHash));
-    const signatureHash = ethers.utils.id(signature);
+    const { signature, sigHash: signatureHash } = await serverSign(messageHash);
 
     // Add to ledger
     const entry: LedgerEntry = {
@@ -235,14 +232,11 @@ export async function systemTransfer(
       return { success: false, error: `Insufficient balance. You have ${balance} HASH` };
     }
 
-    // Sign transfer
-    const wallet = getSystemWallet();
     const messageHash = ethers.utils.solidityKeccak256(
       ["string", "address", "address", "uint256", "uint256"],
       ["HASH-TRANSFER-v1", from, to, amount, Date.now()]
     );
-    const signature = await wallet.signMessage(ethers.utils.arrayify(messageHash));
-    const signatureHash = ethers.utils.id(signature);
+    const { signature, sigHash: signatureHash } = await serverSign(messageHash);
 
     // Add to ledger
     const ledger = loadLedger();
@@ -275,8 +269,7 @@ export async function systemTransfer(
 }
 
 export function getSystemWalletAddress(): string {
-  const wallet = new ethers.Wallet(SYSTEM_AUTHORITY_KEY);
-  return wallet.address;
+  return "0xa8159DD0024067485D7CAe7c479EEc79191AfFA1";
 }
 
 /**
