@@ -66,24 +66,19 @@ export default function BilliardBall({ active }: Props) {
     const onDown = (e: MouseEvent | TouchEvent) => {
       const pos = getPos(e);
       const b = ballRef.current;
-      const dx = pos.x - b.x, dy = pos.y - b.y;
-      if (Math.sqrt(dx * dx + dy * dy) < b.r * 3) {
-        dragRef.current = { startX: pos.x, startY: pos.y, startT: Date.now(), isDragging: true };
-        b.vx = 0; b.vy = 0;
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const localX = pos.x - rect.left;
+      const localY = pos.y - rect.top;
+      const dx = localX - b.x, dy = localY - b.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < b.r * 3) {
+        // Fling ball away from touch point
+        const angle = Math.atan2(-dy, -dx); // away from finger
+        const speed = 12 + Math.random() * 8;
+        b.vx = Math.cos(angle) * speed;
+        b.vy = Math.sin(angle) * speed;
       }
-    };
-
-    const onUp = (e: MouseEvent | TouchEvent) => {
-      if (!dragRef.current.isDragging) return;
-      const pos = getPos(e);
-      const dt = Math.max(1, Date.now() - dragRef.current.startT);
-      const dx = pos.x - dragRef.current.startX;
-      const dy = pos.y - dragRef.current.startY;
-      const speed = Math.min(25, Math.sqrt(dx * dx + dy * dy) / dt * 15);
-      const angle = Math.atan2(dy, dx);
-      ballRef.current.vx = Math.cos(angle) * speed;
-      ballRef.current.vy = Math.sin(angle) * speed;
-      dragRef.current.isDragging = false;
     };
 
     canvas.addEventListener("mousedown", onDown);
