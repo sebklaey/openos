@@ -42,7 +42,7 @@ const result = await response.json();
 // }`;
 
 const stats = [
-  { value: "7", label: "Verification Rounds" },
+  { value: "24", label: "Verification Rounds" },
   { value: "<500ms", label: "Average Response Time" },
   { value: "E-DNA", label: "Behavioral Biometrics" },
   { value: "Base L2", label: "On-Chain Anchoring" },
@@ -56,7 +56,7 @@ const useCases = [
 ];
 
 const betaFeatures = [
-  "7-Round Identity Verification API",
+  "24-Round Identity Verification API",
   "REST Endpoints",
   "Sandbox Environment",
   "1,000 API Calls / Month",
@@ -162,7 +162,7 @@ export default function Enterprise() {
             </h1>
             <p className="text-lg lg:text-xl mb-4 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
               The world's first behavioral identity protocol.
-              7-round verification powered by E-DNA biometrics.
+              24-round verification powered by E-DNA biometrics.
             </p>
             <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
               Free API access during public beta. Rate limited. No credit card required.
@@ -371,7 +371,7 @@ export default function Enterprise() {
             Simple Integration
           </h2>
           <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-            One API call — 7 rounds of verification.
+            One API call — 24 rounds of verification.
           </p>
         </div>
         <div className="max-w-3xl mx-auto rounded-2xl border overflow-hidden" style={{
