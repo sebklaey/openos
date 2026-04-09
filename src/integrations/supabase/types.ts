@@ -197,6 +197,72 @@ export type Database = {
         }
         Relationships: []
       }
+      epsychograms: {
+        Row: {
+          adaptation_rate: number
+          chladni_modes_summary: Json
+          cognitive_rhythm: number
+          created_at: string
+          dominant_frequencies: Json
+          emotional_stability: number
+          flow_coherence: number
+          harmonic_ratios: Json
+          id: string
+          identity_hash: string
+          proof_hash: string | null
+          psycho_vector: number[]
+          resonance_pattern: Json
+          signature: string | null
+          signed_at: string | null
+          stress_resonance: number
+          visit_count_in_week: number
+          week_end: string
+          week_start: string
+        }
+        Insert: {
+          adaptation_rate?: number
+          chladni_modes_summary?: Json
+          cognitive_rhythm?: number
+          created_at?: string
+          dominant_frequencies?: Json
+          emotional_stability?: number
+          flow_coherence?: number
+          harmonic_ratios?: Json
+          id?: string
+          identity_hash: string
+          proof_hash?: string | null
+          psycho_vector?: number[]
+          resonance_pattern?: Json
+          signature?: string | null
+          signed_at?: string | null
+          stress_resonance?: number
+          visit_count_in_week?: number
+          week_end: string
+          week_start: string
+        }
+        Update: {
+          adaptation_rate?: number
+          chladni_modes_summary?: Json
+          cognitive_rhythm?: number
+          created_at?: string
+          dominant_frequencies?: Json
+          emotional_stability?: number
+          flow_coherence?: number
+          harmonic_ratios?: Json
+          id?: string
+          identity_hash?: string
+          proof_hash?: string | null
+          psycho_vector?: number[]
+          resonance_pattern?: Json
+          signature?: string | null
+          signed_at?: string | null
+          stress_resonance?: number
+          visit_count_in_week?: number
+          week_end?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
       genesis_progress: {
         Row: {
           confidence: number
