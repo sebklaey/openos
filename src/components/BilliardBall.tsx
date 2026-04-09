@@ -25,19 +25,23 @@ export default function BilliardBall({ active }: Props) {
   });
   const trailRef = useRef<{ x: number; y: number; age: number }[]>([]);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+
   const resize = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+    const rect = container.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = window.innerWidth * dpr;
-    canvas.height = window.innerHeight * dpr;
-    canvas.style.width = `${window.innerWidth}px`;
-    canvas.style.height = `${window.innerHeight}px`;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    canvas.style.width = `${rect.width}px`;
+    canvas.style.height = `${rect.height}px`;
 
     const b = ballRef.current;
     if (b.x === 0) {
-      b.x = window.innerWidth / 2;
-      b.y = window.innerHeight / 2;
+      b.x = rect.width / 2;
+      b.y = rect.height / 2;
     }
   }, []);
 
@@ -106,8 +110,11 @@ export default function BilliardBall({ active }: Props) {
 
     const loop = () => {
       if (!running) return;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const container = containerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
       const b = ballRef.current;
 
       // Physics
@@ -197,10 +204,12 @@ export default function BilliardBall({ active }: Props) {
   if (!active) return null;
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="fixed inset-0 z-30 pointer-events-auto"
-      style={{ touchAction: "none" }}
-    />
+    <div ref={containerRef} className="relative w-full rounded-xl overflow-hidden" style={{ height: "300px" }}>
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 z-30 pointer-events-auto"
+        style={{ touchAction: "pan-y" }}
+      />
+    </div>
   );
 }
