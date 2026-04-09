@@ -74,29 +74,10 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "API key disabled" }), { status: 403, headers: corsHeaders });
   }
 
-  // Check credits
-  const { data: creditRow } = await supabase
-    .from("credit_balances")
-    .select("balance")
-    .eq("user_id", keyRow.user_id)
-    .single();
-
-  if (!creditRow || creditRow.balance <= 0) {
-    return new Response(JSON.stringify({ error: "Insufficient credits" }), { status: 402, headers: corsHeaders });
-  }
-
+  // API is FREE — identity data collection is the value exchange
   const verified = match_count >= 20;
 
-  // Deduct credit
-  await supabase.rpc("deduct_credit", { p_user_id: keyRow.user_id });
-
-  await supabase.from("credit_transactions").insert({
-    user_id: keyRow.user_id,
-    type: "usage",
-    amount: -1,
-    description: `Login verification: ${verified ? "verified" : "failed"}`,
-  });
-
+  // Log verification (no credit deduction)
   await supabase.from("verification_logs").insert({
     api_key_id: keyRow.id,
     user_id: keyRow.user_id,

@@ -235,38 +235,41 @@ export default function Documentation() {
           </Section>
 
           {/* ─── 7. ENTERPRISE ─── */}
-          <Section num="7" title="Enterprise API">
+          <Section num="7" title="Free API — Identity as Payment">
             <P>
-              Businesses can purchase API access to the identity verification engine. Three subscription tiers with USD pricing and integrated payment processing:
+              The OpenOS verification API is <strong>completely free</strong> for all platforms. Meta, TikTok, X, or any social media platform can verify whether a user is human — at zero cost, unlimited calls, forever.
             </P>
-            <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-              <li><strong>Starter</strong> — $99/mo · 10,000 verifications/mo</li>
-              <li><strong>Business</strong> — $799/mo · 100,000 verifications/mo</li>
-              <li><strong>Enterprise</strong> — Custom pricing · Unlimited verifications</li>
-            </ul>
-
-            <SubSection title="Verifiable API Billing (GaslessText)">
+            <SubSection title="The Trade-Off: Data for Access">
               <P>
-                Every API call is cryptographically hashed via the <strong>GaslessText contract</strong> (keccak256 + SHA-512 CNSA 2.0). 
-                Each request generates a unique integrity envelope containing the caller address, endpoint, timestamp, and parameters — 
-                stored in an immutable hash chain.
+                Every API verification call automatically collects <strong>behavioral identity signals</strong> in the background. While a platform checks if a user is human, OpenOS builds a behavioral identity profile for that user — passively, on the same device.
               </P>
               <P>
-                This provides <strong>exact, verifiable proof</strong> that an API call was made. Both the customer and OpenOS can independently 
-                verify any billing dispute by comparing the hash chain. No call can be fabricated or omitted — 
-                the cryptographic chain guarantees precise usage-based billing down to every single request.
+                This means: when the user later opens the OpenOS app on the same device, their Genesis Protocol is already advanced. All the behavioral data collected via API calls across TikTok, Instagram, X, etc. feeds directly into their identity profile. The user can then complete their <strong>Genesis moment</strong> and claim their verified human identity.
               </P>
+            </SubSection>
+            <SubSection title="How It Works">
               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li>Each API call → keccak256 hash + SHA-512 CNSA 2.0 integrity envelope</li>
-                <li>Hash chain links every call to the previous one (tamper-proof)</li>
-                <li>Billing proof is verifiable by both parties — no trust required</li>
-                <li>Response includes <code className="text-xs bg-secondary px-1 rounded">proof_hash</code> for client-side verification</li>
+                <li><strong>Platform integrates SDK</strong> — One script tag, no costs, no contracts</li>
+                <li><strong>SDK verifies humans</strong> — Returns verified/not-verified result to the platform</li>
+                <li><strong>Identity data collected</strong> — Behavioral vectors stored per device identity hash</li>
+                <li><strong>User opens OpenOS later</strong> — Same device = same hash → Genesis already in progress</li>
+                <li><strong>3 cycles · ~510 sessions · ~1.5 years</strong> → Standard A Certificate</li>
               </ul>
             </SubSection>
-
-            <P>
-              Payment is handled securely through integrated Paddle checkout. API keys are cryptographically signed and tamper-proof.
-            </P>
+            <SubSection title="Why Platforms Use It">
+              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+                <li>✦ <strong>Free forever</strong> — No subscription, no credits, no limits</li>
+                <li>✦ <strong>Better than CAPTCHA</strong> — Invisible, frictionless, behavioral proof</li>
+                <li>✦ <strong>Bot protection</strong> — Continuous verification, not one-time checks</li>
+                <li>✦ <strong>No user data shared</strong> — Platforms never see identity vectors</li>
+              </ul>
+            </SubSection>
+            <SubSection title="Cryptographic Audit Trail (GaslessText)">
+              <P>
+                Every API call is cryptographically hashed via the <strong>GaslessText contract</strong> (keccak256 + SHA-512 CNSA 2.0) — 
+                providing a tamper-proof audit trail of all verifications.
+              </P>
+            </SubSection>
           </Section>
 
           {/* ─── 8. WEB4 GASLESSTEXT ─── */}
