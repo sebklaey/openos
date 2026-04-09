@@ -10,6 +10,7 @@
 // Phases: collecting → forming → stabilizing → crystallized
 
 import { storeHashCnsa } from "./gasless-text";
+import { autoSign } from "./auto-sign";
 
 /**
  * 13 Universal Behavioral Signals
@@ -191,6 +192,7 @@ export function resolveIdentity(
     
     // Sign recognition event via GaslessText (async, non-blocking)
     signIdentityEvent("recognized", bestMatch.name, weighted, bestScore);
+    autoSign("edna", bestMatch.name, { event: "recognized", score: bestScore, vector: weighted.slice(0, 6) });
     
     return {
       state: "recognized",
@@ -215,6 +217,7 @@ export function resolveIdentity(
   
   // Sign new identity creation via GaslessText (async, non-blocking)
   signIdentityEvent("new-identity", name, weighted);
+  autoSign("edna", name, { event: "new-identity", vector: weighted.slice(0, 6) });
   
   return { state: "new", name, matchScore: 0, matchType: "", knownCount: vault.length };
 }

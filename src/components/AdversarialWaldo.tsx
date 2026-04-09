@@ -9,6 +9,7 @@
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { runWaldoRound, computeEnvelope, type WaldoRound, type WaldoInput, type WaldoSession } from "@/lib/adversarial-waldo";
+import { autoSign } from "@/lib/auto-sign";
 
 interface Props {
   identityHash: string;
@@ -140,13 +141,17 @@ export default function AdversarialWaldo({ identityHash, ednaInstance, modes }: 
         idx++;
         setTimeout(animateNext, 600);
       } else {
-        // Done
+        // Done — sign round result
         setActiveRound(round);
         setSession(prev => prev ? {
           ...prev,
           rounds: [...prev.rounds, round],
           cumulativeCertainty: round.identityCertainty,
         } : prev);
+        autoSign("waldo", identityHash, {
+          round: round.roundNumber, certainty: round.identityCertainty,
+          attacksDefeated: round.attacks.filter(a => a.defeated).length,
+        });
         setIsRunning(false);
         setAttackIndex(-1);
       }

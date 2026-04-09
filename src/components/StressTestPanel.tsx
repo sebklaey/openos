@@ -9,6 +9,7 @@
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { autoSign } from "@/lib/auto-sign";
 
 interface Props {
   identityHash: string;
@@ -173,6 +174,10 @@ export default function StressTestPanel({ identityHash, ednaInstance, modes }: P
           chladni: data.chladni,
           psycho: data.psycho,
           overallAccuracy: data.overall_accuracy,
+        });
+        autoSign("stress-test", identityHash, {
+          testNumber: data.test_number, passed: data.passed,
+          accuracy: data.overall_accuracy, ms: data.recognition_time_ms,
         });
       }
 
