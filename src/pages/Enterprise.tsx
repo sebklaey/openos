@@ -148,20 +148,20 @@ export default function Enterprise() {
             }}>
               <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "hsl(var(--bloom-cyan))" }} />
               <span className="font-mono text-[10px] font-semibold tracking-widest uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                Beta Phase — All API Calls Free
+                Two APIs — Human Proof Free Forever
               </span>
             </div>
             <h1 className="font-orbitron text-4xl lg:text-6xl font-black leading-tight mb-6">
               <span style={{ color: "hsl(var(--foreground))" }}>OpenAPI</span>
               <br />
-              <span style={{ color: "hsl(var(--bloom-pink))" }}>Beta — Free Now</span>
+              <span style={{ color: "hsl(var(--bloom-pink))" }}>Two-Tier Model</span>
             </h1>
             <p className="text-lg lg:text-xl mb-4 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
               The world's first behavioral identity protocol.
-              Human Proof & Identity verification — free during Beta. Paid API after Beta launch.
+              Human Proof is free — forever. Human Identity API launches after Beta.
             </p>
             <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
-              «Is it a human?» → Beta free, then prepaid at market rate. «Which human is it?» → Not available until Genesis identities exist. Then premium A+ pricing.
+              «Is it a human?» → Human Proof API — free forever, continuous real-time verification. «Which human is it?» → Human Identity API — post-Beta, premium pricing. Requires completed Genesis.
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
               <a href="#api-key" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
