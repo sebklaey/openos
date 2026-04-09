@@ -26,11 +26,37 @@ export type CyclePhase =
   | "stabilization"   // 150+ visits, 170+ days, drift <0.5%
   | "cycle-complete"; // 170+ visits, ≥99.99% confidence
 
+// Certificate standards — one per completed cycle
+export type CertificateStandard = "C" | "B" | "A";
+
+export interface GenesisCertificate {
+  standard: CertificateStandard;
+  cycleNumber: number;
+  awardedAt: number;
+  confidence: number;
+  totalVisits: number;
+  uniqueDays: number;
+  identityVector: number[];
+  checkpointHash: string;
+}
+
 // Overall protocol phase
 export type GenesisPhase = 
   | "cycle-1" | "cycle-2" | "cycle-3"
   | "cross-cycle-verification"
   | "genesis-ready";
+
+export const CERTIFICATE_LABELS: Record<CertificateStandard, string> = {
+  C: "Standard C — Basis-Identität",
+  B: "Standard B — Verifizierte Identität",
+  A: "Standard A — Absolute Identität",
+};
+
+export const CERTIFICATE_COLORS: Record<CertificateStandard, string> = {
+  C: "hsl(45, 90%, 55%)",   // Bronze/Gold
+  B: "hsl(210, 70%, 65%)",  // Silver/Blue
+  A: "hsl(142, 70%, 55%)",  // Green/Platinum
+};
 
 export const PHASE_CONFIG = {
   collection:    { minVisits: 30,  minDays: 30,  label: "Datensammlung" },
@@ -96,6 +122,10 @@ export interface GenesisProtocolState {
   isGenesisReady: boolean;
   genesisCompletedAt: number | null;  // When genesis moment happened
   
+  // 3-tier certificates — awarded after each cycle
+  certificates: GenesisCertificate[];
+  currentStandard: CertificateStandard | null;  // highest earned
+  
   // Post-Genesis: continuous identity refinement
   postGenesis: {
     totalRefinements: number;
@@ -146,6 +176,8 @@ const INITIAL_STATE: GenesisProtocolState = {
   crossCycleMatch: 0,
   isGenesisReady: false,
   genesisCompletedAt: null,
+  certificates: [],
+  currentStandard: null,
   postGenesis: null,
   visitCalendar: {},
   totalVisitsAllCycles: 0,
@@ -161,9 +193,13 @@ export function loadProtocol(): GenesisProtocolState {
     const raw = localStorage.getItem(PROTOCOL_KEY);
     if (!raw) return { ...INITIAL_STATE, cycles: [createEmptyCycle(1), createEmptyCycle(2), createEmptyCycle(3)] };
     const parsed = JSON.parse(raw);
-    // Migration from v1 (no cycles field)
     if (!parsed.cycles) {
       return { ...INITIAL_STATE, cycles: [createEmptyCycle(1), createEmptyCycle(2), createEmptyCycle(3)] };
+    }
+    // Migration: add certificates array if missing
+    if (!parsed.certificates) {
+      parsed.certificates = [];
+      parsed.currentStandard = null;
     }
     return parsed;
   } catch { return { ...INITIAL_STATE, cycles: [createEmptyCycle(1), createEmptyCycle(2), createEmptyCycle(3)] }; }
@@ -414,10 +450,29 @@ export function recordVisit(
   cycle.consistencyScore = recentDrifts.length > 0
     ? 1 - (recentDrifts.reduce((a, b) => a + b, 0) / recentDrifts.length) : 0;
 
-  // If cycle just completed, lock its final vector and advance
+  // If cycle just completed, lock its final vector and award certificate
   if (cycle.phase === "cycle-complete" && !cycle.completedAt) {
     cycle.completedAt = now;
     cycle.finalVector = cycle.envelope!.mean.slice();
+
+    // Award certificate for this cycle
+    const standardMap: Record<number, CertificateStandard> = { 0: "C", 1: "B", 2: "A" };
+    const standard = standardMap[state.currentCycle];
+    const certHash = hashId(`genesis-cert-${standard}-${now}-${cycle.confidence}`);
+    
+    const certificate: GenesisCertificate = {
+      standard,
+      cycleNumber: state.currentCycle + 1,
+      awardedAt: now,
+      confidence: cycle.confidence,
+      totalVisits: cycle.totalVisits,
+      uniqueDays: cycle.uniqueDays.length,
+      identityVector: cycle.finalVector.slice(),
+      checkpointHash: certHash,
+    };
+    state.certificates.push(certificate);
+    state.currentStandard = standard;
+    signCheckpoint(`genesis-${standard}-awarded`, state);
 
     // Move to next cycle or cross-verify
     if (state.currentCycle < TOTAL_CYCLES - 1) {
@@ -433,7 +488,7 @@ export function recordVisit(
         state.genesisPhase = "genesis-ready";
         state.isGenesisReady = true;
         state.genesisCompletedAt = now;
-        signCheckpoint("genesis-ready-3cycles", state);
+        signCheckpoint("genesis-ready-3cycles-standard-A", state);
       }
     }
   }
@@ -480,9 +535,10 @@ export function getPhaseProgress(state: GenesisProtocolState): {
   totalDaysAll: number;
   totalTimeOpenMs: number;
   estimatedDaysRemaining: number;
-  // Post-Genesis refinement data
   postGenesis: GenesisProtocolState["postGenesis"];
   genesisCompletedAt: number | null;
+  certificates: GenesisCertificate[];
+  currentStandard: CertificateStandard | null;
 } {
   const cycle = state.cycles[state.currentCycle];
   const cyclePhaseLabel = PHASE_CONFIG[cycle.phase]?.label || cycle.phase;
@@ -504,7 +560,7 @@ export function getPhaseProgress(state: GenesisProtocolState): {
     totalCycles: TOTAL_CYCLES,
     cycle,
     cyclePhase: cycle.phase,
-    cyclePhaseLabel: state.isGenesisReady ? "Genesis Abgeschlossen — Identität lebt" : cyclePhaseLabel,
+    cyclePhaseLabel: state.isGenesisReady ? "Genesis Abgeschlossen — Standard A" : cyclePhaseLabel,
     overallProgress: Math.min(1, overallProgress),
     crossCycleMatch: state.crossCycleMatch,
     isGenesisReady: state.isGenesisReady,
@@ -514,6 +570,8 @@ export function getPhaseProgress(state: GenesisProtocolState): {
     estimatedDaysRemaining,
     postGenesis: state.postGenesis,
     genesisCompletedAt: state.genesisCompletedAt,
+    certificates: state.certificates || [],
+    currentStandard: state.currentStandard || null,
   };
 }
 

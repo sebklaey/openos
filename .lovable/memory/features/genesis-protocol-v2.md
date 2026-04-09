@@ -1,16 +1,15 @@
 ---
-name: Genesis Protocol v2 — 3-Cycle Absolute Certainty
-description: 5-phase identity maturation repeated 3 TIMES independently, all must match at 99.99% cross-cycle before Genesis is unlocked
+name: Genesis Protocol v2 — 3-Cycle with C/B/A Certificates
+description: 3 independent cycles, each awarding a Genesis certificate (C→B→A), cross-cycle verification for Standard A
 type: feature
 ---
 
-## Genesis Protocol v2 — 3 Cycles
+## Genesis Protocol v2 — 3 Certificates
 
-The entire 5-phase analysis is repeated **3 times from scratch**. All 3 cycles must:
-1. Independently reach 99.99% confidence (170+ visits, 170+ days each)
-2. Produce the SAME identity vector (cross-cycle cosine similarity ≥ 0.9999)
-
-Only then is the true Genesis moment unlocked.
+Each cycle completion awards a **Genesis Certificate**:
+- **Cycle 1 → Standard C** (Basis-Identität) — Bronze
+- **Cycle 2 → Standard B** (Verifizierte Identität) — Silver/Blue
+- **Cycle 3 → Standard A** (Absolute Identität) — Green/Platinum
 
 ### Per-Cycle Phases
 1. Collection (30+ visits/days)
@@ -21,15 +20,15 @@ Only then is the true Genesis moment unlocked.
 
 ### Total: ~510 visits over ~510+ days (~1.5 years)
 
-### Key additions
-- `GenesisProtocolState.cycles[]` — 3 independent CycleState objects
-- `crossCycleMatch` — min cosine similarity between all 3 final vectors
-- `totalTimeOpenMs` — tracks how long the app has been open (10s interval)
-- `formatOpenTime()` — displays days/hours/minutes
-- Calendar shows 3 cycle progress bars + cross-cycle verification status
-- Genesis button gated by `isGenesisReady` (all 3 cycles + cross-match)
+### Certificate Data
+Each `GenesisCertificate` stores: standard, cycleNumber, awardedAt, confidence, totalVisits, uniqueDays, identityVector, checkpointHash.
+
+### State Fields
+- `certificates: GenesisCertificate[]` — earned certificates
+- `currentStandard: CertificateStandard | null` — highest earned (C, B, or A)
+- `postGenesis` — continuous refinement after Standard A
 
 ### Files
-- `src/lib/genesis-protocol.ts` — 3-cycle engine
-- `src/components/GenesisCalendar.tsx` — Visual calendar with cycle bars
+- `src/lib/genesis-protocol.ts` — 3-cycle engine with certificates
+- `src/components/GenesisCalendar.tsx` — Visual calendar with certificate badges
 - `src/hooks/useEdna.ts` — Auto-records visits, tracks open time
