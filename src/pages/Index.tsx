@@ -19,7 +19,7 @@ import SignalGrid from "@/components/SignalGrid";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
 import GenesisCalendar from "@/components/GenesisCalendar";
 import BilliardBall from "@/components/BilliardBall";
-import ThemeToggle from "@/components/ThemeToggle";
+import HamburgerMenu from "@/components/HamburgerMenu";
 import AppFooter from "@/components/AppFooter";
 import ShieldHero from "@/components/ShieldHero";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
@@ -94,8 +94,7 @@ export default function Index() {
                 </span>
               </div>
             )}
-            {/* Hamburger Menu */}
-            <HamburgerMenu navigate={navigate} />
+            <HamburgerMenu />
           </div>
         </div>
       </header>
@@ -463,52 +462,3 @@ function ChainStatusBadge({ phase }: { phase: string }) {
   );
 }
 
-/** Hamburger menu for navigation */
-function HamburgerMenu({ navigate }: { navigate: (path: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const menuItems = [
-    { label: "Enterprise", path: "/enterprise", icon: "🏢" },
-    { label: "Docs", path: "/docs", icon: "📄" },
-    { label: "Stats", path: "/stats", icon: "📊" },
-    { label: "Human Proof", path: "/human", icon: "◈" },
-    { label: "Verify", path: "/verify", icon: "✦" },
-  ];
-
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen(!open)}
-        className="flex flex-col gap-[3px] p-2 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
-        aria-label="Menu"
-      >
-        <span className={`block w-4 h-[1.5px] bg-foreground transition-all duration-200 ${open ? "rotate-45 translate-y-[4.5px]" : ""}`} />
-        <span className={`block w-4 h-[1.5px] bg-foreground transition-all duration-200 ${open ? "opacity-0" : ""}`} />
-        <span className={`block w-4 h-[1.5px] bg-foreground transition-all duration-200 ${open ? "-rotate-45 -translate-y-[4.5px]" : ""}`} />
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 z-50 min-w-[180px] rounded-xl border border-border/60 bg-card shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-            <div className="p-1">
-              <div className="px-3 py-1.5">
-                <ThemeToggle />
-              </div>
-              <div className="h-px bg-border/40 my-1" />
-              {menuItems.map((item) => (
-                <button
-                  key={item.path}
-                  onClick={() => { navigate(item.path); setOpen(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-sm font-medium text-foreground hover:bg-secondary/60 transition-colors"
-                >
-                  <span className="text-xs">{item.icon}</span>
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}

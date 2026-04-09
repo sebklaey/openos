@@ -3,7 +3,7 @@ import web4Logo from "@/assets/web4-logo.png";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useNavigate } from "react-router-dom";
 import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Key, Copy, Clock } from "lucide-react";
-import ThemeToggle from "@/components/ThemeToggle";
+import HamburgerMenu from "@/components/HamburgerMenu";
 import AppFooter from "@/components/AppFooter";
 import ShieldHero from "@/components/ShieldHero";
 
@@ -124,31 +124,7 @@ export default function Enterprise() {
               OPEN<span style={{ color: "hsl(var(--bloom-pink))" }}>OS</span>
             </span>
           </div>
-          <div className="flex items-center gap-4">
-            <ThemeToggle />
-            <a href="#api-key" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Get API Key</a>
-            <a href="#api" className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">API Docs</a>
-            <button
-              onClick={() => navigate("/stats")}
-              className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Stats
-            </button>
-            <button
-              onClick={() => navigate("/identity")}
-              className="font-mono text-xs px-3 py-1.5 rounded-lg border transition-all hover:bg-secondary/50"
-              style={{ borderColor: "hsl(var(--bloom-pink) / 0.4)", color: "hsl(var(--bloom-pink))" }}
-            >
-              ◈ Identity Protocol
-            </button>
-            <button
-              onClick={() => navigate("/human")}
-              className="font-mono text-xs px-3 py-1.5 rounded-lg border transition-all hover:scale-105"
-              style={{ borderColor: "hsl(var(--bloom-cyan) / 0.5)", color: "hsl(var(--bloom-cyan))", background: "hsl(var(--bloom-cyan) / 0.08)" }}
-            >
-              ✦ Human Proof
-            </button>
-          </div>
+          <HamburgerMenu />
         </div>
       </nav>
 
