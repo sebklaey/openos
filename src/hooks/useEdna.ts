@@ -47,14 +47,49 @@ export function useEdna() {
   }, []);
 
   const evaluateCrystallization = useCallback((sig: EDNASignals, elapsed: number, totalEvents: number) => {
-    if (identityLockedRef.current) return;
-
     const sigVals = Object.values(sig).filter((v): v is number => typeof v === "number");
     const activeCount = sigVals.filter(v => v > 0.35).length;
     const coreCount = CORE_KEYS.filter(k => typeof sig[k] === "number" && sig[k]! > 0.45).length;
     const meanConfVal = sigVals.length ? Math.round((sigVals.reduce((a, b) => a + b, 0) / sigVals.length) * 100) : 0;
 
     const weighted = getWeightedVector(sig);
+
+    // ── Post-crystallization continuous learning ──
+    // After identity is locked, keep refining the stored vector every ~10 polls
+    // so recognition improves over time
+    if (identityLockedRef.current) {
+      learningCountRef.current++;
+      if (learningCountRef.current % 10 === 0 && activeCount >= MIN_ACTIVE_SIGNALS) {
+        const vault = loadVault();
+        let bestIdx = -1, bestScore = 0;
+        for (let i = 0; i < vault.length; i++) {
+          if (!vault[i].weightedVector) continue;
+          const sim = cosSim(weighted, vault[i].weightedVector);
+          if (sim > bestScore) { bestScore = sim; bestIdx = i; }
+        }
+        if (bestIdx >= 0 && bestScore >= MATCH_THRESHOLD) {
+          // Adaptive blend: 85% existing + 15% new observation (gentle refinement)
+          const entry = vault[bestIdx];
+          entry.weightedVector = entry.weightedVector.map((v, i) => v * 0.85 + weighted[i] * 0.15);
+          entry.rawVector = getRawVector(sig);
+          entry.lastSeen = Date.now();
+          saveVault(vault);
+          // Update match score to reflect improved confidence
+          setMatchScore(bestScore);
+        }
+      }
+      // Update requirements display even after crystallization
+      setRequirements(r => ({
+        ...r,
+        timeSec: Math.floor(elapsed),
+        eventCount: totalEvents,
+        activeCount,
+        coreCount,
+        meanConfValue: meanConfVal,
+      }));
+      return;
+    }
+
     const snaps = snapshotsRef.current;
     snaps.push(weighted);
     if (snaps.length > 30) snaps.shift();
