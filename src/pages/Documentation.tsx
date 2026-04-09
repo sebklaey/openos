@@ -188,20 +188,23 @@ export default function Documentation() {
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-1.5">1</td><td>timingDistribution</td><td>3.0</td><td>Verteilung der Inter-Event-Zeitintervalle</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">2</td><td>timingEntropy</td><td>3.0</td><td>Shannon-Entropie der Zeitverteilung</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">3</td><td>autocorrelation</td><td>2.5</td><td>Autokorrelation der Event-Sequenz</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">4</td><td>naturalDrift</td><td>2.5</td><td>Natürliche Drift der Interaktionsmuster</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">5</td><td>corrections</td><td>2.5</td><td>Korrekturmuster (Rücktaste, Undo)</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">6</td><td>typingBursts</td><td>2.5</td><td>Burst-Muster bei Texteingabe</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">7</td><td>eventRate</td><td>2.0</td><td>Interaktionsfrequenz (Events/Sekunde)</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">8</td><td>speedVariation</td><td>2.0</td><td>Geschwindigkeitsvarianz der Eingabe</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">9</td><td>scrollBehavior</td><td>1.5</td><td>Scrollmuster und -geschwindigkeit</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">10</td><td>readingPauses</td><td>1.5</td><td>Lesepausen-Verteilung</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">11</td><td>pathCurvature</td><td>1.0</td><td>Krümmung der Interaktionspfade</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">12</td><td>clickDuration</td><td>1.0</td><td>Dauer von Klick-/Touch-Events</td></tr>
-                    <tr><td className="py-1.5">13</td><td>interactionMap</td><td>0.8</td><td>Räumliche Verteilung der Interaktionen</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">1</td><td>timingDistribution</td><td className="text-destructive/60 italic">██ ©</td><td>Verteilung der Inter-Event-Zeitintervalle</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">2</td><td>timingEntropy</td><td className="text-destructive/60 italic">██ ©</td><td>Shannon-Entropie der Zeitverteilung</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">3</td><td>autocorrelation</td><td className="text-destructive/60 italic">██ ©</td><td>Autokorrelation der Event-Sequenz</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">4</td><td>naturalDrift</td><td className="text-destructive/60 italic">██ ©</td><td>Natürliche Drift der Interaktionsmuster</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">5</td><td>corrections</td><td className="text-destructive/60 italic">██ ©</td><td>Korrekturmuster (Rücktaste, Undo)</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">6</td><td>typingBursts</td><td className="text-destructive/60 italic">██ ©</td><td>Burst-Muster bei Texteingabe</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">7</td><td>eventRate</td><td className="text-destructive/60 italic">██ ©</td><td>Interaktionsfrequenz (Events/Sekunde)</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">8</td><td>speedVariation</td><td className="text-destructive/60 italic">██ ©</td><td>Geschwindigkeitsvarianz der Eingabe</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">9</td><td>scrollBehavior</td><td className="text-destructive/60 italic">██ ©</td><td>Scrollmuster und -geschwindigkeit</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">10</td><td>readingPauses</td><td className="text-destructive/60 italic">██ ©</td><td>Lesepausen-Verteilung</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">11</td><td>pathCurvature</td><td className="text-destructive/60 italic">██ ©</td><td>Krümmung der Interaktionspfade</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">12</td><td>clickDuration</td><td className="text-destructive/60 italic">██ ©</td><td>Dauer von Klick-/Touch-Events</td></tr>
+                    <tr><td className="py-1.5">13</td><td>interactionMap</td><td className="text-destructive/60 italic">██ ©</td><td>Räumliche Verteilung der Interaktionen</td></tr>
                   </tbody>
+                  <tfoot>
+                    <tr><td colSpan={4} className="py-2 text-[9px] text-destructive/50 italic">██ © = Proprietäre Gewichtung — geschütztes Geschäftsgeheimnis nach BSL-1.1 · © Sebastian Kläy</td></tr>
+                  </tfoot>
                 </table>
               </div>
             </SubSection>
@@ -213,7 +216,7 @@ export default function Documentation() {
               <div className="bank-card p-4 space-y-3 text-xs font-mono text-muted-foreground overflow-x-auto">
                 <div className="text-primary font-semibold text-sm mb-2">Gewichtete Kosinus-Ähnlichkeit</div>
                 <pre className="whitespace-pre-wrap">{`Gegeben: Signalvektor S = [s₁, s₂, ..., s₁₃]
-         Gewichte W = [w₁, w₂, ..., w₁₃]
+         Gewichte W = [w₁, w₂, ..., w₁₃]  ← proprietär ©
 
 Gewichteter Vektor: V = [s₁·w₁, s₂·w₂, ..., s₁₃·w₁₃]
 
@@ -222,7 +225,7 @@ Kosinus-Ähnlichkeit:
 cos(θ) = ─────────────────
          √Σ(Aᵢ²) · √Σ(Bᵢ²)
 
-Schwellenwert: cos(θ) ≥ 0.88 → Wiedererkennung`}</pre>
+Schwellenwert: cos(θ) ≥ ██████  ← proprietär ©`}</pre>
               </div>
               <P>
                 Die Kosinus-Ähnlichkeit ist eine etablierte Metrik in der Informationssuche und Biometrie. Sie liefert Werte im Bereich [−1, 1], wobei 1 identische Richtung bedeutet. Der Schwellenwert von 0.88 wurde empirisch gewählt um False Positives und False Negatives auszubalancieren — vergleichbar mit den Schwellenwerten in der Keystroke-Dynamics-Forschung.
@@ -239,11 +242,12 @@ Schwellenwert: cos(θ) ≥ 0.88 → Wiedererkennung`}</pre>
                 <pre className="whitespace-pre-wrap">{`V_neu = V_alt · (1 − α) + V_aktuell · α
 
 Adaptationsrate α:
-  α = 0.05  (anfangs, erste Besuche)
-  α → 0.01  (nach ~1000 Besuchen)
-  α → 0.001 (nach ~100.000 Besuchen)
+  α₀ = ██████  (anfangs, erste Besuche)    ← proprietär ©
+  α sinkt logarithmisch über die Lebensdauer
+  Exakte Formel: ██████████████████████████  ← proprietär ©
 
-α sinkt logarithmisch: α(n) = 0.05 / (1 + ln(n))`}</pre>
+Prinzip: Frühe Daten haben grösseren Einfluss,
+spätere Besuche verfeinern marginal.`}</pre>
               </div>
               <P>
                 Dieses Verfahren ist mathematisch äquivalent zu einem <strong>exponentiell gewichteten gleitenden Durchschnitt</strong>, einer Standardmethode in der Zeitreihenanalyse. Der logarithmisch sinkende Lernfaktor stellt sicher, dass frühe Daten grösseren Einfluss haben, während spätere Besuche die Identität nur noch marginal anpassen — analog zum Prinzip der Bayesschen Aktualisierung mit zunehmender a-priori-Sicherheit.
@@ -323,24 +327,27 @@ via Frequenzzerlegung (FFT-analog) berechnet.`}</pre>
                 <pre className="whitespace-pre-wrap">{`Psycho-Vektor P = [ES, CR, SR, FC, AR]
 
 ES = Emotionale Stabilität
-   = 0.4·α + 0.3·R̄ + 0.3·(1 − δ)
-   wobei α = Alpha-Bandenergie, R̄ = mittlere Resonanz, δ = Delta-Energie
+   = f(Alpha-Bandenergie, Resonanz, Delta-Energie)
+   Exakte Koeffizienten: ██████████████████  ← proprietär ©
 
 CR = Kognitiver Rhythmus
-   = 0.4·β + 0.3·H_reg + 0.3·min(N/7, 1)
-   wobei β = Beta-Bandenergie, H_reg = harmonische Regularität
+   = f(Beta-Bandenergie, harmonische Regularität, Datenmenge)
+   Exakte Koeffizienten: ██████████████████  ← proprietär ©
 
 SR = Stressresilienz
-   = 0.3·(1 − γ) + 0.4·R̄ + 0.3·θ
-   wobei γ = Gamma-Bandenergie, θ = Theta-Bandenergie
+   = f(Gamma-Bandenergie, Resonanz, Theta-Bandenergie)
+   Exakte Koeffizienten: ██████████████████  ← proprietär ©
 
 FC = Flow-Kohärenz
-   = 0.35·α + 0.35·R̄ + 0.3·(1 − σ_f)
-   wobei σ_f = Standardabweichung der Frequenzverteilung
+   = f(Alpha-Bandenergie, Resonanz, Frequenzvariation)
+   Exakte Koeffizienten: ██████████████████  ← proprietär ©
 
 AR = Adaptationsrate
-   = 0.5 + 2·(R̄₂ − R̄₁)
-   wobei R̄₁, R̄₂ = Resonanz erste/zweite Hälfte`}</pre>
+   = f(Resonanz-Halbzeitvergleich)
+   Exakte Koeffizienten: ██████████████████  ← proprietär ©
+
+Alle 5 Dimensionen ∈ [0, 1], berechnet aus gewichteten
+Linearkombinationen der Frequenzbänder und Resonanzmuster.`}</pre>
               </div>
               <P>
                 Jede Dimension liegt im Intervall [0, 1] und wird via <code className="text-xs bg-secondary px-1 rounded">clamp()</code> begrenzt. Der Psychovektor wird per keccak256 signiert und ist somit kryptographisch verifizierbar.
@@ -352,9 +359,9 @@ AR = Adaptationsrate
                 Wöchentlich werden 20 Cold-Start-Tests durchgeführt: Das System startet bei null und muss innerhalb von &lt;2 Sekunden die Identität wiedererkennen. Alle drei Vektoren werden getestet:
               </P>
               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li><strong>EDNA-Vektor</strong> — Schwellenwert ≥88% Kosinus-Ähnlichkeit</li>
-                <li><strong>Chladni-Vektor</strong> — Schwellenwert ≥85% Kosinus-Ähnlichkeit</li>
-                <li><strong>Psycho-Vektor</strong> — Schwellenwert ≥80% Kosinus-Ähnlichkeit</li>
+                <li><strong>EDNA-Vektor</strong> — Schwellenwert ≥ ██ % Kosinus-Ähnlichkeit <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>Chladni-Vektor</strong> — Schwellenwert ≥ ██ % Kosinus-Ähnlichkeit <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>Psycho-Vektor</strong> — Schwellenwert ≥ ██ % Kosinus-Ähnlichkeit <span className="text-destructive/50 text-[9px]">©</span></li>
               </ul>
             </SubSection>
           </Section>
@@ -494,16 +501,16 @@ argmin  Σ   Σ  ||xⱼ − μᵢ||²
   μ    i=1 xⱼ∈Cᵢ
 
 Wobei:
-  k = 5 (kulturelle Cluster)
+  k = ██ (Cluster-Anzahl)              ← proprietär ©
   Cᵢ = Cluster i
   μᵢ = Zentroid von Cluster i
   xⱼ = Verhaltensvektor j
 
-Universelle Muster: Merkmale, die in >80% der Population auftreten
-  → Diese werden AUS der Identität HERAUSGEFILTERT
+Universelle Muster: Merkmale über Schwellenwert ██ %  ← proprietär ©
+  → werden AUS der Identität HERAUSGEFILTERT
 
-Individuelle Merkmale: Merkmale, die <20% der Population teilen
-  → Diese werden IN der Identität VERSTÄRKT`}</pre>
+Individuelle Merkmale: unter Schwellenwert ██ %       ← proprietär ©
+  → werden IN der Identität VERSTÄRKT`}</pre>
               </div>
               <P>
                 Dieser Ansatz folgt dem Prinzip der <strong>Diskriminanzanalyse</strong>: Merkmale mit hoher Inter-Cluster-Varianz und niedriger Intra-Cluster-Varianz tragen am meisten zur Identitätsunterscheidung bei. Der k-Means-Algorithmus ist ein bewährtes unüberwachtes Lernverfahren.
@@ -546,12 +553,15 @@ Individuelle Merkmale: Merkmale, die <20% der Population teilen
             <SubSection title="A+ Gold — Anforderungen">
               <P>Das A+ Gold-Zertifikat wird <strong>nicht garantiert</strong> — es erfordert aussergewöhnliche Verhaltensstabilität über einen langen Zeitraum. Alle folgenden Bedingungen müssen <em>gleichzeitig</em> erfüllt sein:</P>
               <ol className="list-decimal list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li><strong>≥200 aufeinanderfolgende perfekte Matches</strong> (≥99.999% Kosinus-Ähnlichkeit)</li>
-                <li><strong>6-Schienen-Fusionsscore ≥99.99%</strong> (alle 6 Schienen stimmen überein)</li>
-                <li><strong>Stabilitätsscore ≥99.9%</strong></li>
-                <li><strong>Zero-Error-Streak ≥500 Erkennungen</strong></li>
-                <li><strong>≥300 Post-Genesis-Verfeinerungen</strong></li>
+                <li><strong>≥ ██ aufeinanderfolgende perfekte Matches</strong> (≥ ██ % Kosinus-Ähnlichkeit) <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>6-Schienen-Fusionsscore ≥ ██ %</strong> (alle 6 Schienen konvergieren) <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>Stabilitätsscore ≥ ██ %</strong> <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>Zero-Error-Streak ≥ ██ Erkennungen</strong> <span className="text-destructive/50 text-[9px]">©</span></li>
+                <li><strong>≥ ██ Post-Genesis-Verfeinerungen</strong> <span className="text-destructive/50 text-[9px]">©</span></li>
               </ol>
+              <P>
+                <em className="text-[10px] text-destructive/50">Alle Schwellenwerte und Zahlen sind proprietäre Geschäftsgeheimnisse (BSL-1.1 · © Sebastian Kläy). Die oben genannten Anforderungen beschreiben das Konzept, nicht die exakten Parameter.</em>
+              </P>
               <P>
                 Die Wahrscheinlichkeit, A+ Gold zu erreichen, hängt direkt von der individuellen Verhaltensstabilität ab. Nicht jeder Nutzer wird dieses Niveau erreichen — und genau das macht es wertvoll.
               </P>
