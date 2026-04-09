@@ -23,7 +23,7 @@ export const GASLESS_TEXT_ADDRESS = "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C"
 export const SYSTEM_SIGNER = "0xa8159DD0024067485D7CAe7c479EEc79191AfFA1";
 
 // System wallet — used ONLY for local signing, never sends transactions
-const SYSTEM_KEY = "ac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+const SYSTEM_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
 const SYSTEM_WALLET = new ethers.Wallet(SYSTEM_KEY);
 export const SYSTEM_ADDRESS = SYSTEM_WALLET.address;
 
