@@ -11,6 +11,8 @@
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 
+import { autoSign } from "./auto-sign";
+
 const STORAGE_KEY = "openos-temporal-context";
 
 // ─── Context Categories ───────────────────────────────────────
@@ -239,6 +241,14 @@ export function recordTemporalSnapshot(
   today.snapshots.push(snapshot);
   today.moodCurve.push(moodVector);
   today.avgMoodVector = avgVector(today.moodCurve);
+
+  // Auto-sign temporal snapshot (every 5th to avoid spam)
+  if (today.snapshots.length % 5 === 0) {
+    autoSign("temporal", "temporal-" + dateStr, {
+      context, moodVector, hour: hourOfDay, day: dayOfWeek,
+      ednaConfidence, waldoCertainty,
+    });
+  }
   
   // Count context transitions
   if (today.snapshots.length >= 2) {

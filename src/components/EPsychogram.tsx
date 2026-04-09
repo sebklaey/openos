@@ -9,6 +9,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { storeHash, SYSTEM_ADDRESS } from "@/lib/gasless-text";
 import { generateAssessment, getDominantTrait, type MTAnalysisResult, analyzeMTWeek } from "@/lib/mt-analysis";
+import { autoSign } from "@/lib/auto-sign";
 
 interface Props {
   identityHash: string;
@@ -108,6 +109,7 @@ export default function EPsychogram({ identityHash, vectors, chladniModes }: Pro
       ).map(b => b.toString(16).padStart(2, "0")).join("")}`;
 
       await storeHash(SYSTEM_ADDRESS, dataHash);
+      autoSign("epsychogram", identityHash, { psychoVector: result.psychoVector, dataHash });
 
       // Trigger server-side storage
       await supabase.functions.invoke("epsychogram-analysis", {
