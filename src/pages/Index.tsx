@@ -41,7 +41,12 @@ export default function Index() {
     if (chain.displayId) localStorage.setItem("openos-display-id", chain.displayId);
   }, [chain.displayId]);
 
-  // No auto-genesis — user must press the 3-sec Genesis button
+  // Auto-confirm verification when background scan completes
+  useEffect(() => {
+    if (isVerificationRequired && bgVerified) {
+      chain.confirmVerification();
+    }
+  }, [isVerificationRequired, bgVerified, chain]);
 
   return (
     <div className="min-h-screen bg-background">
