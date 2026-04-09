@@ -221,10 +221,10 @@ export default function Index() {
               {/* Billiard Ball — always active for interaction */}
               <div className="bank-card p-3">
                 <BilliardBall active={!isRecognized} />
-                {!isRecognized && !bgVerified && (
+                {!isRecognized && (
                   <div className="mt-2 text-center">
                     <span className="font-mono text-[9px] text-muted-foreground animate-pulse">
-                      Verifying in background… {gv!.matchCount}/{gv!.requiredMatches}
+                      ◈ Genesis-Daten sammeln…
                     </span>
                   </div>
                 )}

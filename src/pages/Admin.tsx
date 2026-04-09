@@ -26,7 +26,7 @@ export default function Admin() {
   const displayId = gv?.displayId || null;
   const isAuthenticated = verified || isRecognized;
   const isAuthorized = isAuthenticated && displayId?.endsWith(AUTHORIZED_ID.slice(2));
-  const progress = ((gv?.completedCount || 0) / (gv?.totalRounds || 24)) * 100;
+  const progress = isAuthenticated ? 100 : 0;
 
   const chain = gv?.chain;
 
@@ -114,7 +114,7 @@ export default function Admin() {
                   style={{ width: `${progress}%`, background: "linear-gradient(90deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
               </div>
               <p className="text-[10px] text-muted-foreground font-mono">
-                {gv?.matchCount || 0}/{gv?.requiredMatches || 20} behavioral matches · Round {gv?.completedCount || 0}/{gv?.totalRounds || 24}
+                Genesis-Protokoll: 3-Zyklen Identitätsverifizierung
               </p>
             </div>
             <div className="flex items-center justify-center gap-3 mt-4">
@@ -243,7 +243,7 @@ export default function Admin() {
             </div>
             <div className="rounded-xl p-4 border border-border/30" style={{ background: "hsl(var(--muted) / 0.2)" }}>
               <p className="text-[9px] text-muted-foreground font-mono mb-1">Verification Score</p>
-              <p className="text-[10px] font-mono text-foreground">{gv?.matchCount}/{gv?.totalRounds} rounds matched</p>
+              <p className="text-[10px] font-mono text-foreground">Genesis Protocol v2 — 3 Zyklen</p>
             </div>
           </div>
         </div>
