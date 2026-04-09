@@ -1,9 +1,9 @@
 /**
- * Genesis Calendar — 3-Cycle countdown with heatmap and open-time tracker.
+ * Genesis Calendar — 3-Cycle countdown with heatmap, certificates, and open-time tracker.
  */
 import { useMemo } from "react";
 import type { GenesisProtocolState } from "@/lib/genesis-protocol";
-import { PHASE_CONFIG, TOTAL_CYCLES, getPhaseProgress, getEstimatedGenesisDate, formatOpenTime } from "@/lib/genesis-protocol";
+import { PHASE_CONFIG, TOTAL_CYCLES, getPhaseProgress, getEstimatedGenesisDate, formatOpenTime, CERTIFICATE_LABELS, CERTIFICATE_COLORS } from "@/lib/genesis-protocol";
 
 interface Props {
   protocol: GenesisProtocolState;
@@ -22,11 +22,10 @@ const CYCLE_COLORS = ["hsl(210, 70%, 65%)", "hsl(270, 60%, 65%)", "hsl(142, 70%,
 export default function GenesisCalendar({ protocol }: Props) {
   const progress = useMemo(() => getPhaseProgress(protocol), [protocol]);
   const estimatedDate = useMemo(() => getEstimatedGenesisDate(protocol), [protocol]);
-  const { cycle, cyclePhase, cyclePhaseLabel, currentCycle, totalCycles } = progress;
+  const { cycle, cyclePhase, cyclePhaseLabel, currentCycle, totalCycles, certificates, currentStandard } = progress;
 
   const phaseColor = CYCLE_PHASE_COLORS[cyclePhase] || "hsl(var(--muted-foreground))";
 
-  // Build heatmap calendar
   const calendarWeeks = useMemo(() => {
     const weeks: { date: string; count: number; isToday: boolean; isPast: boolean }[][] = [];
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -56,18 +55,66 @@ export default function GenesisCalendar({ protocol }: Props) {
 
   return (
     <div className="rounded-xl border border-border bg-card/50 p-4 space-y-4">
-      {/* Header with cycle indicator */}
+      {/* Header with cycle indicator + current standard */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: phaseColor, boxShadow: `0 0 12px ${phaseColor}66` }} />
           <span className="font-mono text-[11px] font-bold tracking-[2px] uppercase" style={{ color: phaseColor }}>
-            {progress.isGenesisReady ? "GENESIS BEREIT" : `Zyklus ${currentCycle}/${totalCycles} · ${cyclePhaseLabel}`}
+            {progress.isGenesisReady ? "STANDARD A — ABSOLUTE IDENTITÄT" : `Zyklus ${currentCycle}/${totalCycles} · ${cyclePhaseLabel}`}
           </span>
         </div>
-        <span className="font-mono text-[10px] text-muted-foreground">
-          {(cycle.confidence * 100).toFixed(2)}%
-        </span>
+        <div className="flex items-center gap-2">
+          {currentStandard && (
+            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded" style={{
+              backgroundColor: `${CERTIFICATE_COLORS[currentStandard]}22`,
+              color: CERTIFICATE_COLORS[currentStandard],
+              border: `1px solid ${CERTIFICATE_COLORS[currentStandard]}44`,
+            }}>
+              {currentStandard}
+            </span>
+          )}
+          <span className="font-mono text-[10px] text-muted-foreground">
+            {(cycle.confidence * 100).toFixed(2)}%
+          </span>
+        </div>
       </div>
+
+      {/* Earned certificates */}
+      {certificates.length > 0 && (
+        <div className="flex gap-2">
+          {certificates.map((cert) => (
+            <div key={cert.standard} className="flex-1 p-2 rounded-lg text-center" style={{
+              backgroundColor: `${CERTIFICATE_COLORS[cert.standard]}11`,
+              border: `1px solid ${CERTIFICATE_COLORS[cert.standard]}33`,
+            }}>
+              <div className="font-mono text-[13px] font-bold" style={{ color: CERTIFICATE_COLORS[cert.standard] }}>
+                {cert.standard}
+              </div>
+              <div className="font-mono text-[7px] text-muted-foreground mt-0.5">
+                {CERTIFICATE_LABELS[cert.standard].split(" — ")[1]}
+              </div>
+              <div className="font-mono text-[7px] text-muted-foreground">
+                {new Date(cert.awardedAt).toLocaleDateString("de")}
+              </div>
+            </div>
+          ))}
+          {Array.from({ length: 3 - certificates.length }).map((_, i) => {
+            const standards: ("C" | "B" | "A")[] = ["C", "B", "A"];
+            const nextStd = standards[certificates.length + i];
+            return (
+              <div key={nextStd} className="flex-1 p-2 rounded-lg text-center opacity-20" style={{
+                border: "1px solid hsl(var(--muted))",
+              }}>
+                <div className="font-mono text-[13px] font-bold text-muted-foreground">{nextStd}</div>
+                <div className="font-mono text-[7px] text-muted-foreground mt-0.5">
+                  {CERTIFICATE_LABELS[nextStd].split(" — ")[1]}
+                </div>
+                <div className="font-mono text-[7px] text-muted-foreground">—</div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* 3 Cycle progress bars */}
       <div className="space-y-1.5">
@@ -76,16 +123,19 @@ export default function GenesisCalendar({ protocol }: Props) {
           const isDone = c.phase === "cycle-complete";
           const cycProgress = Math.min(1, c.totalVisits / 170);
           const color = isDone ? CYCLE_COLORS[2] : isCurrent ? CYCLE_COLORS[i] : "hsl(var(--muted))";
+          const standards: ("C" | "B" | "A")[] = ["C", "B", "A"];
 
           return (
             <div key={i} className="flex items-center gap-2">
-              <span className="font-mono text-[8px] text-muted-foreground w-8 shrink-0">Z{i + 1}</span>
+              <span className="font-mono text-[8px] text-muted-foreground w-8 shrink-0">
+                {standards[i]}
+              </span>
               <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ backgroundColor: "hsl(var(--muted) / 0.3)" }}>
                 <div
                   className="h-full rounded-full transition-all duration-700"
                   style={{
                     width: `${cycProgress * 100}%`,
-                    backgroundColor: color,
+                    backgroundColor: isDone ? CERTIFICATE_COLORS[standards[i]] : color,
                     opacity: isDone ? 0.8 : isCurrent ? 1 : 0.3,
                     boxShadow: isCurrent ? `0 0 6px ${color}66` : "none",
                   }}
@@ -95,7 +145,7 @@ export default function GenesisCalendar({ protocol }: Props) {
                 {isDone ? "✓" : `${c.totalVisits}/170`}
               </span>
               {isDone && (
-                <span className="font-mono text-[7px] shrink-0" style={{ color: CYCLE_COLORS[2] }}>
+                <span className="font-mono text-[7px] shrink-0" style={{ color: CERTIFICATE_COLORS[standards[i]] }}>
                   {(c.confidence * 100).toFixed(1)}%
                 </span>
               )}
@@ -157,14 +207,17 @@ export default function GenesisCalendar({ protocol }: Props) {
             </span>
           </div>
           <div className="flex gap-1 mt-1.5">
-            {protocol.cycles.map((c, i) => (
-              <div key={i} className="flex-1 h-1 rounded-full" style={{
-                backgroundColor: c.phase === "cycle-complete" ? CYCLE_COLORS[2] : "hsl(var(--muted) / 0.2)",
-              }} />
-            ))}
+            {protocol.cycles.map((c, i) => {
+              const standards: ("C" | "B" | "A")[] = ["C", "B", "A"];
+              return (
+                <div key={i} className="flex-1 h-1 rounded-full" style={{
+                  backgroundColor: c.phase === "cycle-complete" ? CERTIFICATE_COLORS[standards[i]] : "hsl(var(--muted) / 0.2)",
+                }} />
+              );
+            })}
           </div>
           <div className="font-mono text-[7px] text-muted-foreground mt-1 text-center">
-            3× identische Identität bei ≥99.99% = Genesis
+            C → B → A · Jeder Zyklus = 1 Genesis-Zertifikat
           </div>
         </div>
       )}
@@ -209,7 +262,9 @@ export default function GenesisCalendar({ protocol }: Props) {
             <span className="text-[7px] font-mono text-muted-foreground">Mehr</span>
           </div>
           {estimatedDate && !progress.isGenesisReady && (
-            <span className="text-[8px] font-mono text-accent">≈ Genesis: {estimatedDate.toLocaleDateString("de")}</span>
+            <span className="text-[8px] font-mono text-accent">
+              ≈ Nächstes Zertifikat: {estimatedDate.toLocaleDateString("de")}
+            </span>
           )}
         </div>
       </div>
@@ -219,10 +274,10 @@ export default function GenesisCalendar({ protocol }: Props) {
         <div className="p-3 rounded-lg text-center animate-pulse"
           style={{ backgroundColor: "hsl(142, 70%, 55%, 0.1)", border: "1px solid hsl(142, 70%, 55%, 0.3)" }}>
           <div className="font-mono text-[11px] font-bold tracking-[3px] uppercase" style={{ color: "hsl(142, 70%, 55%)" }}>
-            ✦ GENESIS BEREIT ✦
+            ✦ STANDARD A — ABSOLUTE IDENTITÄT ✦
           </div>
           <div className="font-mono text-[9px] text-muted-foreground mt-1">
-            3 Zyklen · {progress.totalVisitsAll} Besuche · {(protocol.crossCycleMatch * 100).toFixed(4)}% Cross-Match
+            3 Zertifikate · {progress.totalVisitsAll} Besuche · {(protocol.crossCycleMatch * 100).toFixed(4)}% Cross-Match
           </div>
         </div>
       )}
@@ -230,7 +285,7 @@ export default function GenesisCalendar({ protocol }: Props) {
       {/* Countdown info */}
       {!progress.isGenesisReady && (
         <div className="text-[9px] font-mono text-muted-foreground text-center leading-relaxed">
-          Zyklus {currentCycle}/{totalCycles} · Noch ~{progress.estimatedDaysRemaining} Tage · App offen lassen genügt
+          Zyklus {currentCycle}/{totalCycles} → Standard {["C", "B", "A"][currentCycle - 1]} · Noch ~{progress.estimatedDaysRemaining} Tage
         </div>
       )}
     </div>
