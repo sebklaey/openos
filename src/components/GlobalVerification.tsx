@@ -132,16 +132,12 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [isRunning, currentRound, ednaInstance]);
 
-  // Check completion & auto-genesis
+  // Check completion — no auto-genesis, user must consciously trigger it
   useEffect(() => {
     if (!isRunning) return;
     if (matchCount >= REQUIRED_MATCHES) {
       setIsRunning(false);
       setVerified(true);
-      if (!genesisTriggeredRef.current && chain.phase === "unrecognized") {
-        genesisTriggeredRef.current = true;
-        setTimeout(() => chain.startGenesis(), 500);
-      }
     } else if (completedCount >= TOTAL_ROUNDS && matchCount < REQUIRED_MATCHES) {
       setIsRunning(false);
       setFailed(true);
