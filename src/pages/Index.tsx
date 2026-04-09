@@ -9,7 +9,7 @@ import HeartBloom from "@/components/HeartBloom";
 import GenesisButton from "@/components/GenesisButton";
 import SignalGrid from "@/components/SignalGrid";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
-import VerificationChallenge from "@/components/VerificationChallenge";
+import BilliardBall from "@/components/BilliardBall";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import ShieldHero from "@/components/ShieldHero";
@@ -28,21 +28,25 @@ export default function Index() {
   const { isReady: farcasterReady } = useFarcaster();
   const { log } = useActivityLogger(chain.userWalletAddress);
   const confidence = proof?.confidence ?? 0;
-  const [verificationPassed, setVerificationPassed] = useState(false);
   const genesisTriggeredRef = useRef(false);
   const [linkMode, setLinkMode] = useState(false);
   const [linkHumanId, setLinkHumanId] = useState("");
-  const [linkVerified, setLinkVerified] = useState(false);
 
   const isRecognized = chain.phase === "recognized";
   const isGenesisPending = chain.phase === "genesis-pending" || chain.phase === "genesis-verified" || chain.phase === "anchoring";
   const isVerificationRequired = chain.phase === "verification-required";
+  const bgVerified = gv!.verified;
 
   useEffect(() => {
     if (chain.displayId) localStorage.setItem("openos-display-id", chain.displayId);
   }, [chain.displayId]);
 
-  // No auto-genesis — user must press the 3-sec Genesis button
+  // Auto-confirm verification when background scan completes
+  useEffect(() => {
+    if (isVerificationRequired && bgVerified) {
+      chain.confirmVerification();
+    }
+  }, [isVerificationRequired, bgVerified, chain]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -189,24 +193,34 @@ export default function Index() {
 
             {/* Right side: Status + Chladni */}
             <div className="flex flex-col gap-3">
-              {isVerificationRequired ? (
+              {/* Billiard Ball — always active for interaction */}
+              <div className="bank-card p-3">
+                <BilliardBall active={!isRecognized} />
+                {!isRecognized && !bgVerified && (
+                  <div className="mt-2 text-center">
+                    <span className="font-mono text-[9px] text-muted-foreground animate-pulse">
+                      Verifying in background… {gv!.matchCount}/{gv!.requiredMatches}
+                    </span>
+                  </div>
+                )}
+                {!isRecognized && bgVerified && !isGenesisPending && (
+                  <div className="mt-2 text-center">
+                    <span className="font-mono text-[9px] text-accent">
+                      ✦ Background verification complete — Ready for Genesis
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Genesis button when background verified */}
+              {bgVerified && !isRecognized && (
                 <div className="bank-card p-3">
-                  <VerificationChallenge
-                    ednaInstance={ednaInstance}
-                    onVerified={() => chain.confirmVerification()}
-                    isRegisteredDevice={true}
-                    displayId={chain.displayId}
-                    preCollectedSamples={proof?.samples}
-                  />
-                </div>
-              ) : chain.phase === "unrecognized" || isGenesisPending ? (
-                <div className="bank-card p-3">
-                  {!linkMode && !verificationPassed && !isGenesisPending && (
+                  {!linkMode ? (
                     <>
-                      <VerificationChallenge
-                        ednaInstance={ednaInstance}
-                        onVerified={() => setVerificationPassed(true)}
-                        preCollectedSamples={proof?.samples}
+                      <GenesisButton
+                        onGenesis={chain.startGenesis}
+                        phase={chain.phase}
+                        error={chain.error}
                       />
                       <div className="mt-2 text-center">
                         <button
@@ -217,9 +231,7 @@ export default function Index() {
                         </button>
                       </div>
                     </>
-                  )}
-
-                  {linkMode && !linkVerified && (
+                  ) : (
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-2 rounded-full bg-accent" />
@@ -248,46 +260,28 @@ export default function Index() {
                           ← Zurück
                         </button>
                         <button
-                          onClick={() => { if (linkHumanId.trim()) setLinkVerified(true); }}
+                          onClick={async () => {
+                            if (linkHumanId.trim()) {
+                              await chain.linkNewDevice(linkHumanId.trim());
+                              setLinkMode(false);
+                              setLinkHumanId("");
+                            }
+                          }}
                           disabled={!linkHumanId.trim()}
                           className={`flex-1 py-2 rounded-xl text-xs font-semibold transition-all disabled:opacity-40 ${
                             linkHumanId.trim() ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"
                           }`}
                         >
-                          Weiter → Verifikation
+                          Verknüpfen
                         </button>
                       </div>
                     </div>
                   )}
-
-                  {linkMode && linkVerified && (
-                    <div>
-                      <div className="text-[10px] text-center mb-2 text-accent">
-                        Verknüpfe mit Identität: <span className="font-bold">{linkHumanId.trim().slice(0, 10)}…</span>
-                      </div>
-                      <VerificationChallenge
-                        ednaInstance={ednaInstance}
-                        onVerified={async () => {
-                          let fullHumanId = linkHumanId.trim();
-                          await chain.linkNewDevice(fullHumanId);
-                          setLinkMode(false);
-                          setLinkHumanId("");
-                          setLinkVerified(false);
-                        }}
-                        preCollectedSamples={proof?.samples}
-                      />
-                    </div>
-                  )}
-
-                  {(verificationPassed || isGenesisPending) && (
-                    <GenesisButton
-                      onGenesis={chain.startGenesis}
-                      phase={chain.phase}
-                      error={chain.error}
-                    />
-                  )}
                 </div>
-              ) : isRecognized ? (
+              )}
+
+              {/* Recognized state */}
+              {isRecognized && (
                 <div className="bank-card p-4 flex flex-col items-center gap-1 text-center">
                   <div className="flex items-center gap-2">
                     <span className="text-xl">✦</span>
@@ -302,7 +296,10 @@ export default function Index() {
                     {chain.displayId} · Base Chain
                   </span>
                 </div>
-              ) : (
+              )}
+
+              {/* Processing states */}
+              {!isRecognized && !bgVerified && chain.phase !== "unrecognized" && !isGenesisPending && (
                 <div className="bank-card p-4 text-xs text-muted-foreground text-center">
                   {chain.phase === "initializing" ? "Extracting Hardware DNA…" : 
                    chain.phase === "scanning" ? "Querying Blockchain…" :
