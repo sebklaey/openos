@@ -46,7 +46,7 @@ export default function Index() {
       <header className="sticky top-0 z-50 border-b border-border/50 glass">
         <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <img src={web4Logo} alt="Web4 Logo" width={32} height={32} className="shrink-0" />
+            <img src={web4Logo} alt="Web4 Logo" width={48} height={48} className="shrink-0" />
             <div>
               <div className="text-[11px] font-medium tracking-wide text-muted-foreground mb-0.5">OpenOS</div>
               <div className="text-sm font-semibold tracking-wide text-foreground">
