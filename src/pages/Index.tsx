@@ -17,12 +17,13 @@ import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
 
 export default function Index() {
+  const gv = useGlobalVerification();
+  const chain = gv!.chain;
   const {
     proof, modes, field, getClassColor,
     phase, requirements, stableCount, ednaInstance,
-  } = useEdna();
+  } = gv!.edna;
 
-  const chain = useBlockchainIdentity();
   const navigate = useNavigate();
   const { isReady: farcasterReady } = useFarcaster();
   const { log } = useActivityLogger(chain.userWalletAddress);
