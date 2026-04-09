@@ -227,7 +227,7 @@ export default function Stats() {
               <div className="bg-muted/30 rounded-md p-2">
                 <div className="text-[9px] text-muted-foreground uppercase">Verifikation</div>
                 <div className="text-sm font-mono font-medium text-foreground">
-                  {gv?.verified ? "✓ Bestätigt" : gv?.isRunning ? `${gv.matchCount}/${gv.requiredMatches}` : gv?.failed ? "Fehlgeschlagen" : "—"}
+                  {gv?.verified ? "✓ Genesis Bestätigt" : "Genesis-Daten sammeln…"}
                 </div>
               </div>
               {/* Session tokens */}
