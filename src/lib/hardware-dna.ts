@@ -1,18 +1,17 @@
 /**
- * Hardware DNA — Device-Independent Identity Layer
+ * Hardware DNA — Device-Specific Fingerprint + Genesis Lock
  * 
- * Identity is derived ONLY from universal behavioral biometrics,
- * NOT from device-specific signals (IP, screen size, accelerometer, etc.).
- * The same person must produce the same identity on any device:
- * PC, Mac, iPhone, Android — all identical.
- * 
- * Device detection is informational only (logged as metadata),
- * never part of the identity hash.
+ * Creates a stable device fingerprint from hardware signals.
+ * Enforces: ONLY ONE genesis moment per device. Ever.
+ * Different users on different devices = OK.
+ * Second genesis on same device = BLOCKED.
  */
 import { hashId, fuseHashes } from "./blockchain";
 
+const GENESIS_LOCK_KEY = "openos-genesis-lock";
+
 /**
- * Detect device type — informational only, NOT used for identity.
+ * Detect device type — informational only.
  */
 export function detectDeviceType(): string {
   const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
@@ -22,25 +21,90 @@ export function detectDeviceType(): string {
 }
 
 /**
- * Get a stable behavioral identity hash.
- * This is purely a session marker — the real identity comes from
- * the 13 universal behavioral signals in identity.ts.
- * No device-specific data is used.
+ * Get a stable device-specific fingerprint hash.
+ * Uses hardware signals that stay constant on the same device
+ * but differ between devices: screen, cores, memory, GPU, platform.
  */
 export async function getStableHardwareDNA(): Promise<string> {
-  // Use only universal, non-device-specific info as session seed
-  const signals = [
+  const signals: string[] = [
     `lang:${navigator.language || "en"}`,
     `tz:${Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"}`,
+    `cores:${navigator.hardwareConcurrency || 0}`,
+    `mem:${(navigator as any).deviceMemory || 0}`,
+    `platform:${navigator.platform || ""}`,
+    `screen:${screen.width}x${screen.height}x${screen.colorDepth}`,
+    `dpr:${devicePixelRatio || 1}`,
+    `touch:${navigator.maxTouchPoints || 0}`,
   ];
-  const rawDNA = signals.join("-");
-  return hashId(rawDNA);
+
+  // Canvas fingerprint — renders differently per GPU/driver
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 16;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.textBaseline = "top";
+      ctx.font = "14px Arial";
+      ctx.fillStyle = "#f60";
+      ctx.fillRect(0, 0, 64, 16);
+      ctx.fillStyle = "#069";
+      ctx.fillText("OpenOS", 2, 1);
+      signals.push(`cvs:${canvas.toDataURL().slice(-32)}`);
+    }
+  } catch {}
+
+  // WebGL renderer string
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (gl) {
+      const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+      if (dbg) {
+        signals.push(`gpu:${gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || ""}`);
+      }
+    }
+  } catch {}
+
+  return hashId(signals.join("|"));
+}
+
+/**
+ * Check if this device already had a genesis moment.
+ * Returns the locked humanId if yes, null if no genesis yet.
+ */
+export function getDeviceGenesisLock(): { humanId: string; deviceHash: string; createdAt: number } | null {
+  try {
+    const raw = localStorage.getItem(GENESIS_LOCK_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lock this device to a specific identity after genesis.
+ * Once locked, no second genesis can happen on this device.
+ */
+export function setDeviceGenesisLock(humanId: string, deviceHash: string): void {
+  try {
+    localStorage.setItem(GENESIS_LOCK_KEY, JSON.stringify({
+      humanId,
+      deviceHash,
+      createdAt: Date.now(),
+    }));
+  } catch {}
+}
+
+/**
+ * Check if genesis is allowed on this device.
+ */
+export function isGenesisAllowed(): boolean {
+  return getDeviceGenesisLock() === null;
 }
 
 /**
  * Human verification — behavioral consistency check.
- * No accelerometer or device-specific sensors.
- * Trusts that the 7-round verification provides human proof.
  */
 export function verifyHumanNoise(_durationMs = 3000, _threshold = 0.05): Promise<{
   isHuman: boolean;
@@ -48,8 +112,6 @@ export function verifyHumanNoise(_durationMs = 3000, _threshold = 0.05): Promise
   variance: number;
 }> {
   return new Promise((resolve) => {
-    // Human proof comes from the 7-round behavioral verification,
-    // not from hardware sensors. Return a session-unique hash.
     const sessionNoise = `human-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     resolve({
       isHuman: true,
@@ -60,7 +122,7 @@ export function verifyHumanNoise(_durationMs = 3000, _threshold = 0.05): Promise
 }
 
 /**
- * Create final genesis hash by fusing behavioral DNA with session noise.
+ * Create final genesis hash by fusing device DNA with session noise.
  */
 export function createGenesisHash(hardwareDNA: string, noiseHash: string): string {
   return fuseHashes(hardwareDNA, noiseHash);
