@@ -2,7 +2,11 @@
  * sign-identity — Server-side EIP-712 signing with secure private key.
  * The private key NEVER leaves the server. Frontend sends data, gets back signature.
  */
-import { corsHeaders } from "@supabase/supabase-js/cors";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
 
 const GASLESS_TEXT_ADDRESS = "0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218";
 
@@ -22,7 +26,6 @@ const EIP712_TYPES = {
   ],
 };
 
-// Minimal EIP-712 signing using ethers via npm
 import { ethers } from "npm:ethers@5.7.2";
 
 let _wallet: InstanceType<typeof ethers.Wallet> | null = null;
