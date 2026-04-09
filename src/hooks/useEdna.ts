@@ -20,6 +20,7 @@ export function useEdna() {
   const [stableCount, setStableCount] = useState(0);
   const snapshotsRef = useRef<number[][]>([]);
   const identityLockedRef = useRef(false);
+  const learningCountRef = useRef(0);
 
   // Identity state
   const [identityState, setIdentityState] = useState<IdentityState>("scanning");
