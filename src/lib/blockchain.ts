@@ -212,25 +212,24 @@ export async function anchorHuman(
 
     // Record in local HASH chain
     await recordTransaction(
-      onChainResult.txHash || signatureHash,
+      sigResult.sigHash,
       "anchor",
       SYSTEM_WALLET_ADDRESS,
       humanId.slice(0, 42),
-      `humanId=${humanId}|identityHash=${identityHash}|behavioral=${behavioralHash?.slice(0, 18) || "none"}|onChain=${onChainResult.onChain}`
+      `humanId=${humanId}|identityHash=${identityHash}|behavioral=${behavioralHash?.slice(0, 18) || "none"}|signed=true`
     );
 
     // Cache identity locally
     setCache({ humanId, identityHash, behavioralHash: behavioralHash || deviceHash });
-    console.log(`[Blockchain] Genesis anchored${onChainResult.onChain ? " ON-CHAIN" : " (signed)"}: ${(onChainResult.txHash || signatureHash).slice(0, 18)}`);
+    console.log(`[Blockchain] Genesis signed (0 gas): ${sigResult.sigHash.slice(0, 18)}`);
     
     return { 
       success: true, 
-      txHash: onChainResult.txHash || signatureHash,
-      onChain: onChainResult.onChain,
+      txHash: sigResult.sigHash,
     };
   } catch (err: any) {
     console.error("[Blockchain] Anchor failed:", err);
-    return { success: false, error: err.reason || err.message || "Anchor failed", onChain: false };
+    return { success: false, error: err.reason || err.message || "Anchor failed" };
   }
 }
 
