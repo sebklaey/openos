@@ -9,7 +9,7 @@ import { ethers } from "ethers";
 import { recordTransaction } from "./hash-chain";
 import { sha512, hmacSha512, cnsaSign, type CnsaSignature } from "./cnsa-crypto";
 
-export const SOCIAL_CONTRACT = "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C";
+export const SOCIAL_CONTRACT = "0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218";
 const EVENT_SIG = "0x4603ecc070b65da1472bfa9b8a6c2e7d3b2a96a92140bd262bfb10fa59e40b89";
 
 const CNSA_SIGNING_KEY = "cnsa2.0-social-post-signing";

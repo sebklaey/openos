@@ -304,8 +304,8 @@ export default function Documentation() {
                   </div>
                   <div>
                     <span className="text-foreground/70">Anchor Contract: </span>
-                    <a href="https://basescan.org/address/0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">
-                      0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C
+                    <a href="https://basescan.org/address/0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">
+                      0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218
                     </a>
                   </div>
                   <div>
@@ -325,7 +325,7 @@ export default function Documentation() {
   name: "Web4 Identity Anchor",
   version: "1",
   chainId: 8453,
-  verifyingContract: "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C"
+  verifyingContract: "0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218"
 }
 
 Types: {
