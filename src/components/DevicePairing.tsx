@@ -367,7 +367,7 @@ export default function DevicePairing({ identityHash }: DevicePairingProps) {
       {state === "polling" && (
         <div className="flex flex-col items-center gap-2 py-4">
           <Loader2 className="h-6 w-6 animate-spin text-accent" />
-          <span className="text-[10px] text-muted-foreground">Kopplung wird verarbeitet…</span>
+          <span className="text-[10px] text-muted-foreground">Processing pairing…</span>
         </div>
       )}
 

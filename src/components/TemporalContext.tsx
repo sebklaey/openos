@@ -1,5 +1,5 @@
 /**
- * TemporalContext — Track 5: Tageszeit- & Stimmungsanalyse
+ * TemporalContext — Track 5: Time-of-Day & Mood Analysis
  * 
  * Detects behavioral context (Home/Work/Transit/Outdoor),
  * mood drift, and generates 3x/week rapports for ePsychogram.
@@ -28,10 +28,10 @@ interface Props {
 }
 
 const CONTEXT_LABELS: Record<BehavioralContext, { label: string; icon: string; color: string }> = {
-  home: { label: "Zuhause", icon: "🏠", color: "text-accent" },
-  work: { label: "Arbeit", icon: "💼", color: "text-primary" },
-  transit: { label: "Unterwegs", icon: "🚃", color: "text-yellow-400" },
-  outdoor: { label: "Draussen", icon: "🏔️", color: "text-green-400" },
+  home: { label: "Home", icon: "🏠", color: "text-accent" },
+  work: { label: "Work", icon: "💼", color: "text-primary" },
+  transit: { label: "Transit", icon: "🚃", color: "text-yellow-400" },
+  outdoor: { label: "Outdoor", icon: "🏔️", color: "text-green-400" },
   unknown: { label: "—", icon: "❓", color: "text-muted-foreground" },
 };
 
@@ -109,7 +109,7 @@ export default function TemporalContext({ ednaConfidence, chladniCoherence, wald
       {/* Mood Vector */}
       <div className="space-y-2">
         <div className="text-[9px] font-medium tracking-wider uppercase text-muted-foreground">
-          Stimmungs-Vektor (5D)
+          Mood Vector (5D)
         </div>
         <div className="space-y-1.5">
           {MOOD_LABELS.map((label, i) => {

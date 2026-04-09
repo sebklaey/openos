@@ -145,7 +145,7 @@ export default function EPsychogram({ identityHash, vectors, chladniModes }: Pro
             ePsychogram
           </h3>
           <p className="text-[10px] text-muted-foreground mt-0.5">
-            Wöchentliche MT-Analyse · Chladni-Frequenzmuster · Blockchain-signiert
+            Weekly MT-Analysis · Chladni Frequency Patterns · Blockchain-Signed
           </p>
         </div>
         {data?.proofHash && (

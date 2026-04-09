@@ -435,10 +435,10 @@ export default function Stats() {
 
         {/* ═══ KPI OVERVIEW ═══ */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <KPICard icon={<Users className="w-4 h-4" />} label="Identitäten" value={analytics.total} sub="Einzigartige Profile" />
-          <KPICard icon={<Shield className="w-4 h-4" />} label="Wiedererkennungsrate" value={`${analytics.recognitionRate.toFixed(1)}%`} sub={`${analytics.returningUsers} wiederkehrend`} />
-          <KPICard icon={<Activity className="w-4 h-4" />} label="Gesamt-Besuche" value={analytics.totalVisits} sub={`Ø ${analytics.avgVisits.toFixed(1)} pro Identität`} />
-          <KPICard icon={<Fingerprint className="w-4 h-4" />} label="Kollisionsrate" value={`${analytics.collisionRate.toFixed(2)}%`} sub={`${analytics.collisionPairs} / ${analytics.totalPairs} Paare`} color={analytics.collisionRate > 1 ? "text-destructive" : "text-primary"} />
+          <KPICard icon={<Users className="w-4 h-4" />} label="Identities" value={analytics.total} sub="Unique Profiles" />
+          <KPICard icon={<Shield className="w-4 h-4" />} label="Recognition Rate" value={`${analytics.recognitionRate.toFixed(1)}%`} sub={`${analytics.returningUsers} returning`} />
+          <KPICard icon={<Activity className="w-4 h-4" />} label="Total Visits" value={analytics.totalVisits} sub={`Ø ${analytics.avgVisits.toFixed(1)} per identity`} />
+          <KPICard icon={<Fingerprint className="w-4 h-4" />} label="Collision Rate" value={`${analytics.collisionRate.toFixed(2)}%`} sub={`${analytics.collisionPairs} / ${analytics.totalPairs} pairs`} color={analytics.collisionRate > 1 ? "text-destructive" : "text-primary"} />
         </div>
 
         {/* System Parameters */}
@@ -543,8 +543,8 @@ export default function Stats() {
                 <ResponsiveContainer width="100%" height="100%">
                   <ScatterChart>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="age" name="Alter (Tage)" tick={{ fontSize: 9 }} />
-                    <YAxis dataKey="visits" name="Besuche" tick={{ fontSize: 9 }} />
+                    <XAxis dataKey="age" name="Age (Days)" tick={{ fontSize: 9 }} />
+                    <YAxis dataKey="visits" name="Visits" tick={{ fontSize: 9 }} />
                     <Tooltip cursor={{ strokeDasharray: "3 3" }} />
                     <Legend />
                     <Scatter name="Identitäten" data={analytics.visitScatter} fill="#FF2E63" />
@@ -611,11 +611,11 @@ export default function Stats() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-xs">Name</TableHead>
-                      <TableHead className="text-xs">Erstellt</TableHead>
-                      <TableHead className="text-xs">Zuletzt</TableHead>
-                      <TableHead className="text-xs">Besuche</TableHead>
-                      <TableHead className="text-xs">Geräte</TableHead>
-                      <TableHead className="text-xs">Vektor ‖v‖</TableHead>
+                      <TableHead className="text-xs">Created</TableHead>
+                      <TableHead className="text-xs">Last Seen</TableHead>
+                      <TableHead className="text-xs">Visits</TableHead>
+                      <TableHead className="text-xs">Devices</TableHead>
+                      <TableHead className="text-xs">Vector ‖v‖</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
