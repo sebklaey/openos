@@ -8,7 +8,7 @@
  * 
  * This enables: 1 device · multiple browsers → 1 fused identity
  * 
- * @license BSL-1.1 | © 2024-2026 Sebastian Klaey
+ * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";

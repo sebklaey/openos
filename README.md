@@ -380,7 +380,7 @@ EDNA is licensed under the **Business Source License 1.1** — the same license 
 
 After **4 years** from each version's release date, that version automatically converts to **Apache 2.0** (fully open-source, including commercial use).
 
-**Contact**: Sebastian Klaey — [Licensing Inquiry](mailto:licensing@edna-protocol.com)
+**Contact**: Sebastian Kläy — [Licensing Inquiry](mailto:licensing@edna-protocol.com)
 
 ---
 
@@ -394,7 +394,7 @@ EDNA (Electronic DNA) behavioral identity protocol, including:
 - The cymatics-based visualization system
 - The cross-device behavioral matching system
 
-is the intellectual property of **Sebastian Klaey**.
+is the intellectual property of **Sebastian Kläy**.
 
 ### Patent Notice
 
@@ -402,7 +402,7 @@ The behavioral identity crystallization process and cross-device matching algori
 
 ### Trademarks
 
-"EDNA", "EDNA Protocol", "Electronic DNA", "Behavioral Cymatics", and the EDNA logo are trademarks of Sebastian Klaey. Use of these marks requires written permission.
+"EDNA", "EDNA Protocol", "Electronic DNA", "Behavioral Cymatics", and the EDNA logo are trademarks of Sebastian Kläy. Use of these marks requires written permission.
 
 ### Warranty Disclaimer
 
@@ -425,5 +425,5 @@ EDNA processes all behavioral data **exclusively on the client device**. No beha
   <br/>
   <em>Your behavior is your key.</em>
   <br/><br/>
-  © 2024–2026 Sebastian Klaey. All rights reserved.
+  © 2024–2026 Sebastian Kläy. All rights reserved.
 </p>

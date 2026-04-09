@@ -1,7 +1,7 @@
 /**
  * EDNA Identity Engine — Device-Independent Behavioral Biometrics
  * Uses ONLY universal signals identical on every device (PC/Mac/iPhone/Android).
- * @license BSL-1.1 | © 2024-2026 Sebastian Klaey
+ * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 const IDENTITY_KEYS=["timingDistribution","timingEntropy","autocorrelation","naturalDrift","pathCurvature","speedVariation","scrollBehavior","clickDuration","readingPauses","interactionMap","corrections","typingBursts","eventRate"];
 const CORE_KEYS=["timingDistribution","timingEntropy","autocorrelation","naturalDrift","corrections","typingBursts","eventRate","speedVariation"];
