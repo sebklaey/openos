@@ -44,6 +44,7 @@ export default function Index() {
   const isGenesisPending = chain?.phase === "genesis-pending" || chain?.phase === "genesis-verified" || chain?.phase === "anchoring";
   const isVerificationRequired = chain?.phase === "verification-required";
   const bgVerified = gv?.verified;
+  const crossBrowser = useSessionHeartbeat(chain?.identityHash || "", !!chain?.deviceHash);
 
   useEffect(() => {
     if (chain?.displayId) localStorage.setItem("openos-display-id", chain.displayId);
