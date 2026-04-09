@@ -379,6 +379,9 @@ export default function Index() {
             <SignalGrid signals={proof?.signals ?? {}} getClassColor={getClassColor} />
           </div>
 
+          {/* ePsychogram — Weekly MT-Analysis */}
+          <EPsychogram identityHash={chain.identityHash || ""} />
+
           {/* Contract info + Input row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="bank-card p-3">
