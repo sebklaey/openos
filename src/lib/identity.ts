@@ -4,7 +4,12 @@
 // results on any device: PC, Mac, iPhone, Android.
 // NO device-specific sensors (accelerometer, touch pressure, etc.).
 //
+// ALL identity data is signed via GaslessText contract — 
+// cryptographic signatures, completely free, Web4 sovereign.
+//
 // Phases: collecting → forming → stabilizing → crystallized
+
+import { storeHashCnsa } from "./gasless-text";
 
 /**
  * 13 Universal Behavioral Signals
