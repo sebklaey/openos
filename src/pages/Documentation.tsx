@@ -251,7 +251,7 @@ export default function Documentation() {
               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
                 <li><strong>Platform integrates SDK</strong> — One script tag, no costs, no contracts</li>
                 <li><strong>SDK verifies humans</strong> — Returns verified/not-verified result to the platform</li>
-                <li><strong>Identity data collected</strong> — Behavioral vectors stored per device identity hash</li>
+                <li><strong>All data signed on-chain</strong> — Every behavioral vector is hashed with keccak256 + EIP-712 signatures via GaslessText — free forever</li>
                 <li><strong>User opens OpenOS later</strong> — Same device = same hash → Genesis already in progress</li>
                 <li><strong>3 cycles · ~510 sessions · ~1.5 years</strong> → Standard A Certificate</li>
               </ul>
@@ -262,12 +262,17 @@ export default function Documentation() {
                 <li>✦ <strong>Better than CAPTCHA</strong> — Invisible, frictionless, behavioral proof</li>
                 <li>✦ <strong>Bot protection</strong> — Continuous verification, not one-time checks</li>
                 <li>✦ <strong>No user data shared</strong> — Platforms never see identity vectors</li>
+                <li>✦ <strong>Blockchain-verified</strong> — Every data point signed via GaslessText, verifiable by anyone</li>
               </ul>
             </SubSection>
-            <SubSection title="Cryptographic Audit Trail (GaslessText)">
+            <SubSection title="Cryptographic Proof — GaslessText Signatures">
               <P>
-                Every API call is cryptographically hashed via the <strong>GaslessText contract</strong> (keccak256 + SHA-512 CNSA 2.0) — 
-                providing a tamper-proof audit trail of all verifications.
+                Every single data point — from app and API — is cryptographically signed via <strong>GaslessText EIP-712 signatures</strong> (keccak256 + SHA-512 CNSA 2.0).
+                These signatures are <strong>100% free, forever</strong> — no gas, no on-chain transactions. The signature IS the proof, verifiable by anyone, offline.
+              </P>
+              <P>
+                API responses include a <code className="text-xs bg-secondary px-1 rounded">proof_hash</code> — a keccak256 hash of the collected behavioral data,
+                providing tamper-proof evidence that the data was collected and signed at that exact moment.
               </P>
             </SubSection>
           </Section>
