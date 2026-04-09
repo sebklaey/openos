@@ -1,44 +1,75 @@
 /**
- * GaslessText — Signature-Based Identity Storage
+ * GaslessText — Pure EIP-712 Signature-Based Identity System
  * 
- * NO gas costs. NO on-chain transactions. 
- * Uses cryptographic signatures (ECDSA) from the system wallet as proof.
- * The signature IS the proof — verifiable by anyone, costs nothing.
+ * ZERO gas. ZERO on-chain transactions. ZERO cost.
  * 
- * Identity hashes are signed and stored locally + can be verified
- * against the system wallet's public key on any device.
+ * Web4 Principle: "Proof of Signature"
+ * - Data stays local (localStorage/IndexedDB)
+ * - Hashes are signed with EIP-712 typed data signatures
+ * - The signature IS the proof — verifiable by anyone, costs nothing
+ * - Blockchain serves only as anchor: the system wallet address is
+ *   published in the Web4Anchor contract for trust reference
+ * - Works completely offline
  * 
- * Contract reference: 0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C
+ * Contract reference (anchor only): 0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C
+ * System Wallet: 0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218
  */
 import { ethers } from "ethers";
 import { sha512, createIntegrityEnvelope, type CnsaIntegrityEnvelope } from "./cnsa-crypto";
 
-export const GASLESS_TEXT_ADDRESS = "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C";
-const CNSA_INTEGRITY_KEY = "cnsa2.0-gasless-text-integrity";
-const LOCAL_STORE_KEY = "openos_signed_hashes";
+// ── Contract & System Identity ──
 
-// System wallet — only used for signing, never sends transactions
+export const GASLESS_TEXT_ADDRESS = "0xc75cbAaCD479E8Fbb9677a4Fe6B2deDd3D39208C";
+export const SYSTEM_SIGNER = "0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218";
+
+// System wallet — used ONLY for local signing, never sends transactions
 const SYSTEM_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
 const SYSTEM_WALLET = new ethers.Wallet(SYSTEM_KEY);
 export const SYSTEM_ADDRESS = SYSTEM_WALLET.address;
 
-// ── Signed Hash Store ──
+const CNSA_INTEGRITY_KEY = "cnsa2.0-gasless-text-integrity";
+const LOCAL_STORE_KEY = "openos_signed_hashes";
 
-interface SignedEntry {
-  address: string;
+// ── EIP-712 Domain & Types ──
+
+const EIP712_DOMAIN = {
+  name: "Web4 Identity Anchor",
+  version: "1",
+  chainId: 8453, // Base
+  verifyingContract: GASLESS_TEXT_ADDRESS,
+};
+
+const EIP712_TYPES = {
+  IdentityProof: [
+    { name: "subject", type: "address" },
+    { name: "dataHash", type: "bytes32" },
+    { name: "timestamp", type: "uint256" },
+    { name: "nonce", type: "uint256" },
+  ],
+};
+
+// ── Signed Certificate Store ──
+
+interface SignedCertificate {
+  subject: string;
   dataHash: string;
   signature: string;
   timestamp: number;
+  nonce: number;
+  /** EIP-712 typed data can be re-verified offline */
+  domain: typeof EIP712_DOMAIN;
 }
 
-function loadStore(): SignedEntry[] {
+let _nonce = Date.now();
+
+function loadStore(): SignedCertificate[] {
   try {
     const raw = localStorage.getItem(LOCAL_STORE_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch { return []; }
 }
 
-function saveStore(entries: SignedEntry[]) {
+function saveStore(entries: SignedCertificate[]) {
   try {
     localStorage.setItem(LOCAL_STORE_KEY, JSON.stringify(entries.slice(-500)));
   } catch {}
@@ -47,35 +78,74 @@ function saveStore(entries: SignedEntry[]) {
 // ── Public API ──
 
 /**
- * Sign and store a hash — completely free, no gas, no transaction.
- * The system wallet signs the data, creating a verifiable proof.
- * Anyone can verify the signature against the public key.
+ * Sign and store a hash using EIP-712 typed data signature.
+ * Completely FREE — pure math, no gas, no blockchain transaction.
+ * The resulting certificate can be verified by anyone against SYSTEM_SIGNER.
  */
 export async function storeHash(
   forAddress: string,
   dataHash: string
 ): Promise<{ success: boolean; signature: string; sigHash: string; error?: string }> {
   try {
-    // Create deterministic message to sign
-    const message = ethers.utils.solidityKeccak256(
-      ["address", "bytes32", "uint256"],
-      [forAddress, dataHash, Math.floor(Date.now() / 1000)]
+    const timestamp = Math.floor(Date.now() / 1000);
+    const nonce = _nonce++;
+
+    // EIP-712 typed data signing — pure local math, 0 gas
+    const signature = await SYSTEM_WALLET._signTypedData(
+      EIP712_DOMAIN,
+      EIP712_TYPES,
+      {
+        subject: forAddress,
+        dataHash,
+        timestamp,
+        nonce,
+      }
     );
 
-    // Sign — this is FREE, just math, no gas
-    const signature = await SYSTEM_WALLET.signMessage(ethers.utils.arrayify(message));
     const sigHash = ethers.utils.id(signature);
 
-    // Store locally with the signature as proof
+    // Store the certificate locally — this IS the proof
     const store = loadStore();
-    store.push({ address: forAddress, dataHash, signature, timestamp: Date.now() });
+    store.push({
+      subject: forAddress,
+      dataHash,
+      signature,
+      timestamp: Date.now(),
+      nonce,
+      domain: EIP712_DOMAIN,
+    });
     saveStore(store);
 
-    console.log(`[GaslessText] Signed & stored: ${sigHash.slice(0, 18)} (0 gas)`);
+    console.log(`[Web4] EIP-712 signed: ${sigHash.slice(0, 18)} (0 gas, offline-capable)`);
     return { success: true, signature, sigHash };
   } catch (err: any) {
-    console.error("[GaslessText] Sign failed:", err);
+    console.error("[Web4] EIP-712 sign failed:", err);
     return { success: false, signature: "", sigHash: "", error: err.message };
+  }
+}
+
+/**
+ * Verify an EIP-712 signature was made by the system wallet.
+ * Works completely OFFLINE — no blockchain access needed.
+ * Anyone can call this to check if a certificate is authentic.
+ */
+export function verifySignature(
+  subject: string,
+  dataHash: string,
+  timestamp: number,
+  nonce: number,
+  signature: string
+): boolean {
+  try {
+    const recovered = ethers.utils.verifyTypedData(
+      EIP712_DOMAIN,
+      EIP712_TYPES,
+      { subject, dataHash, timestamp, nonce },
+      signature
+    );
+    return recovered.toLowerCase() === SYSTEM_SIGNER.toLowerCase();
+  } catch {
+    return false;
   }
 }
 
@@ -85,13 +155,13 @@ export async function storeHash(
 export async function getStoredHash(address: string): Promise<string> {
   const store = loadStore();
   const addrLower = address.toLowerCase();
-  const latest = store.filter(h => h.address.toLowerCase() === addrLower).pop();
+  const latest = store.filter(h => h.subject.toLowerCase() === addrLower).pop();
   return latest?.dataHash || ethers.constants.HashZero;
 }
 
 /**
- * Read identity from store for cross-device recognition.
- * Returns the signed identity hash + signature for verification.
+ * Read identity certificate for cross-device verification.
+ * Returns the signed hash + EIP-712 signature for offline verification.
  */
 export async function readIdentityFromStore(identityAddress: string): Promise<{
   found: boolean;
@@ -100,7 +170,7 @@ export async function readIdentityFromStore(identityAddress: string): Promise<{
 }> {
   const store = loadStore();
   const addrLower = identityAddress.toLowerCase();
-  const latest = store.filter(h => h.address.toLowerCase() === addrLower).pop();
+  const latest = store.filter(h => h.subject.toLowerCase() === addrLower).pop();
 
   if (latest?.dataHash) {
     return { found: true, identityHash: latest.dataHash, signature: latest.signature };
@@ -109,20 +179,8 @@ export async function readIdentityFromStore(identityAddress: string): Promise<{
 }
 
 /**
- * Verify a signature was made by the system wallet.
- * This can be done on ANY device — no chain access needed.
- */
-export function verifySignature(message: string, signature: string): boolean {
-  try {
-    const recovered = ethers.utils.verifyMessage(ethers.utils.arrayify(message), signature);
-    return recovered.toLowerCase() === SYSTEM_ADDRESS.toLowerCase();
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Get all signed events for an address.
+ * Get all signed certificates for an address.
+ * Each certificate is independently verifiable offline.
  */
 export async function getStoredEvents(
   address: string
@@ -130,13 +188,38 @@ export async function getStoredEvents(
   const store = loadStore();
   const addrLower = address.toLowerCase();
   return store
-    .filter(h => h.address.toLowerCase() === addrLower)
+    .filter(h => h.subject.toLowerCase() === addrLower)
     .map(h => ({
       sigHash: ethers.utils.id(h.signature),
       dataHash: h.dataHash,
       signature: h.signature,
       timestamp: h.timestamp,
     }));
+}
+
+/**
+ * Export a certificate as portable JSON — can be shared and verified anywhere.
+ */
+export function exportCertificate(address: string): string | null {
+  const store = loadStore();
+  const addrLower = address.toLowerCase();
+  const latest = store.filter(h => h.subject.toLowerCase() === addrLower).pop();
+  if (!latest) return null;
+  return JSON.stringify({
+    web4: "identity-certificate-v1",
+    systemSigner: SYSTEM_SIGNER,
+    contract: GASLESS_TEXT_ADDRESS,
+    chain: "Base (8453)",
+    ...latest,
+    verificationGuide: "Recover signer from EIP-712 signature and compare to systemSigner",
+  }, null, 2);
+}
+
+/**
+ * Get total number of certificates stored locally.
+ */
+export function getCertificateCount(): number {
+  return loadStore().length;
 }
 
 /**
@@ -161,7 +244,7 @@ export async function hashActivityCnsa(data: string): Promise<{
 }
 
 /**
- * Sign & store with CNSA 2.0 integrity — free, no gas.
+ * Sign & store with CNSA 2.0 integrity — free, no gas, EIP-712.
  */
 export async function storeHashCnsa(
   forAddress: string,
