@@ -3,6 +3,7 @@ import DevicePairing from "@/components/DevicePairing";
 import EPsychogram from "@/components/EPsychogram";
 import StressTestPanel from "@/components/StressTestPanel";
 import AdversarialWaldo from "@/components/AdversarialWaldo";
+import TemporalContext from "@/components/TemporalContext";
 import web4Logo from "@/assets/web4-logo.png";
 import { useNavigate } from "react-router-dom";
 import { useFarcaster } from "@/hooks/useFarcaster";
@@ -389,6 +390,15 @@ export default function Index() {
 
           {/* Adversarial Waldo — "Wette, dass er es NICHT ist" */}
           <AdversarialWaldo identityHash={chain.identityHash || ""} ednaInstance={ednaInstance || null} modes={modes || []} />
+
+          {/* Track 5 — Temporal Context & Mood Analysis */}
+          <TemporalContext
+            ednaConfidence={confidence}
+            chladniCoherence={modes?.length ? 0.7 : 0}
+            waldoCertainty={0.5}
+            interactionRate={proof?.events ? proof.events / Math.max(1, proof.elapsed) * 60 : 0}
+            identityHash={chain.identityHash || ""}
+          />
 
           {/* Contract info + Input row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
