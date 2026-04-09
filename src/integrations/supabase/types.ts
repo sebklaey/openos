@@ -403,6 +403,120 @@ export type Database = {
         }
         Relationships: []
       }
+      stress_test_weeks: {
+        Row: {
+          accuracy_trend: number
+          average_recognition_ms: number
+          best_recognition_ms: number
+          chladni_accuracy: number
+          created_at: string
+          edna_accuracy: number
+          id: string
+          identity_hash: string
+          overall_accuracy: number
+          pattern_improvements: Json
+          proof_hash: string | null
+          psycho_accuracy: number
+          tests_completed: number
+          tests_passed: number
+          updated_at: string
+          week_start: string
+          worst_recognition_ms: number
+        }
+        Insert: {
+          accuracy_trend?: number
+          average_recognition_ms?: number
+          best_recognition_ms?: number
+          chladni_accuracy?: number
+          created_at?: string
+          edna_accuracy?: number
+          id?: string
+          identity_hash: string
+          overall_accuracy?: number
+          pattern_improvements?: Json
+          proof_hash?: string | null
+          psycho_accuracy?: number
+          tests_completed?: number
+          tests_passed?: number
+          updated_at?: string
+          week_start: string
+          worst_recognition_ms?: number
+        }
+        Update: {
+          accuracy_trend?: number
+          average_recognition_ms?: number
+          best_recognition_ms?: number
+          chladni_accuracy?: number
+          created_at?: string
+          edna_accuracy?: number
+          id?: string
+          identity_hash?: string
+          overall_accuracy?: number
+          pattern_improvements?: Json
+          proof_hash?: string | null
+          psycho_accuracy?: number
+          tests_completed?: number
+          tests_passed?: number
+          updated_at?: string
+          week_start?: string
+          worst_recognition_ms?: number
+        }
+        Relationships: []
+      }
+      stress_tests: {
+        Row: {
+          chladni_matched: boolean
+          chladni_similarity: number
+          created_at: string
+          edna_similarity: number
+          edna_vector_matched: boolean
+          error_analysis: Json
+          id: string
+          identity_hash: string
+          overall_accuracy: number
+          passed: boolean
+          psycho_similarity: number
+          psycho_vector_matched: boolean
+          recognition_time_ms: number
+          test_number: number
+          week_start: string
+        }
+        Insert: {
+          chladni_matched?: boolean
+          chladni_similarity?: number
+          created_at?: string
+          edna_similarity?: number
+          edna_vector_matched?: boolean
+          error_analysis?: Json
+          id?: string
+          identity_hash: string
+          overall_accuracy?: number
+          passed?: boolean
+          psycho_similarity?: number
+          psycho_vector_matched?: boolean
+          recognition_time_ms?: number
+          test_number: number
+          week_start: string
+        }
+        Update: {
+          chladni_matched?: boolean
+          chladni_similarity?: number
+          created_at?: string
+          edna_similarity?: number
+          edna_vector_matched?: boolean
+          error_analysis?: Json
+          id?: string
+          identity_hash?: string
+          overall_accuracy?: number
+          passed?: boolean
+          psycho_similarity?: number
+          psycho_vector_matched?: boolean
+          recognition_time_ms?: number
+          test_number?: number
+          week_start?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean | null

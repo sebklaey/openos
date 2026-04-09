@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import DevicePairing from "@/components/DevicePairing";
 import EPsychogram from "@/components/EPsychogram";
+import StressTestPanel from "@/components/StressTestPanel";
 import web4Logo from "@/assets/web4-logo.png";
 import { useNavigate } from "react-router-dom";
 import { useFarcaster } from "@/hooks/useFarcaster";
@@ -381,6 +382,9 @@ export default function Index() {
 
           {/* ePsychogram — Weekly MT-Analysis */}
           <EPsychogram identityHash={chain.identityHash || ""} />
+
+          {/* Stress-Test — Cold-Start Precision */}
+          <StressTestPanel identityHash={chain.identityHash || ""} ednaInstance={ednaInstance || null} modes={modes || []} />
 
           {/* Contract info + Input row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
