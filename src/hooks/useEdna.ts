@@ -5,6 +5,7 @@ import {
   MIN_CORE_SIGNALS, MIN_MEAN_CONFIDENCE, STABILITY_SNAPSHOTS,
   STABILITY_THRESHOLD, getWeightedVector, getRawVector, cosSim,
   resolveIdentity, loadVault, saveVault, MATCH_THRESHOLD,
+  signLearningRefinement,
 } from "@/lib/identity";
 
 export function useEdna() {
