@@ -1,4 +1,5 @@
 import { useState } from "react";
+import web4Logo from "@/assets/web4-logo.png";
 import { useNavigate } from "react-router-dom";
 import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Key, Copy, Clock } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -102,11 +103,7 @@ export default function Enterprise() {
       }}>
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{
-              background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-            }}>
-              <span className="text-sm font-bold" style={{ color: "hsl(var(--bloom-dark))" }}>◈</span>
-            </div>
+            <img src={web4Logo} alt="Web4 Logo" width={32} height={32} className="shrink-0" />
             <span className="font-orbitron text-sm font-bold tracking-wider" style={{ color: "hsl(var(--foreground))" }}>
               OPEN<span style={{ color: "hsl(var(--bloom-pink))" }}>OS</span>
             </span>
