@@ -2,8 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import web4Logo from "@/assets/web4-logo.png";
 import { useNavigate } from "react-router-dom";
 import { useFarcaster } from "@/hooks/useFarcaster";
-import { useEdna } from "@/hooks/useEdna";
-import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
+import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useActivityLogger } from "@/hooks/useActivityLogger";
 import ChladniVisualizer from "@/components/ChladniVisualizer";
 import HeartBloom from "@/components/HeartBloom";
@@ -18,12 +17,13 @@ import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
 
 export default function Index() {
+  const gv = useGlobalVerification();
+  const chain = gv!.chain;
   const {
     proof, modes, field, getClassColor,
     phase, requirements, stableCount, ednaInstance,
-  } = useEdna();
+  } = gv!.edna;
 
-  const chain = useBlockchainIdentity();
   const navigate = useNavigate();
   const { isReady: farcasterReady } = useFarcaster();
   const { log } = useActivityLogger(chain.userWalletAddress);

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import web4Logo from "@/assets/web4-logo.png";
-import { useEdna } from "@/hooks/useEdna";
-import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
+import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useNavigate } from "react-router-dom";
 import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Key, Copy, Clock } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -77,9 +76,10 @@ function generateMockKey(): string {
 
 export default function Enterprise() {
   const navigate = useNavigate();
-  const { proof } = useEdna();
-  const chain = useBlockchainIdentity();
-  const isRecognized = chain.phase === "recognized";
+  const gv = useGlobalVerification();
+  const chain = gv?.chain;
+  const proof = gv?.edna?.proof;
+  const isRecognized = chain?.phase === "recognized";
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -142,7 +142,7 @@ export default function Enterprise() {
         }} />
 
         {/* Animated Shield */}
-        <ShieldHero isHumanRecognized={isRecognized} identityId={chain.displayId} />
+        <ShieldHero isHumanRecognized={isRecognized} identityId={chain?.displayId || ""} />
 
         <div className="relative max-w-7xl mx-auto px-6 pb-24">
           <div className="max-w-3xl mx-auto text-center">
