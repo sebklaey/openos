@@ -150,7 +150,7 @@ export default function AdversarialWaldo({ identityHash, ednaInstance, modes }: 
         } : prev);
         autoSign("waldo", identityHash, {
           round: round.roundNumber, certainty: round.identityCertainty,
-          attacksDefeated: round.attacks.filter(a => a.defeated).length,
+          attacksDefeated: round.attacks.filter(a => !a.attackSucceeded).length,
         });
         setIsRunning(false);
         setAttackIndex(-1);
