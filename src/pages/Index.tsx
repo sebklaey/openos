@@ -220,7 +220,7 @@ export default function Index() {
                 {!isRecognized && (
                   <div className="mt-2 text-center">
                     <span className="font-mono text-[9px] text-muted-foreground animate-pulse">
-                      ◈ Genesis-Daten sammeln…
+                      ◈ Collecting Genesis data…
                     </span>
                   </div>
                 )}
@@ -248,7 +248,7 @@ export default function Index() {
                           onClick={() => setLinkMode(true)}
                           className="text-[10px] underline text-accent/70 transition-colors hover:text-accent"
                         >
-                          Bereits eine Identität? Neues Gerät verknüpfen →
+                          Already have an identity? Link new device →
                         </button>
                       </div>
                     </>
@@ -256,18 +256,18 @@ export default function Index() {
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
                         <div className="h-2 w-2 rounded-full bg-accent" />
-                        <span className="text-[10px] font-semibold tracking-wide uppercase text-accent">
-                          Gerät verknüpfen
+                         <span className="text-[10px] font-semibold tracking-wide uppercase text-accent">
+                          Link Device
                         </span>
                       </div>
                       <p className="text-[11px] text-muted-foreground leading-relaxed">
-                        Gib deine Human-ID von deinem anderen Gerät ein (z.B. <span className="text-accent">0xABCD1234</span>).
+                        Enter your Human-ID from your other device (e.g. <span className="text-accent">0xABCD1234</span>).
                       </p>
                       <input
                         type="text"
                         value={linkHumanId}
                         onChange={e => setLinkHumanId(e.target.value)}
-                        placeholder="0x… (Human-ID eingeben)"
+                        placeholder="0x… (Enter Human-ID)"
                         className="w-full bg-input border border-border rounded-xl text-sm font-mono px-3 py-2.5 text-foreground placeholder:text-muted-foreground focus:outline-none"
                       />
                       {chain.error && (
@@ -278,7 +278,7 @@ export default function Index() {
                           onClick={() => { setLinkMode(false); setLinkHumanId(""); }}
                           className="flex-1 py-2 rounded-xl text-xs border border-border text-muted-foreground transition-all"
                         >
-                          ← Zurück
+                          ← Back
                         </button>
                         <button
                           onClick={async () => {
@@ -293,7 +293,7 @@ export default function Index() {
                             linkHumanId.trim() ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"
                           }`}
                         >
-                          Verknüpfen
+                          Link
                         </button>
                       </div>
                     </div>
