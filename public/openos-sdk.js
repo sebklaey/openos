@@ -229,6 +229,7 @@
         '<div style="width:48px;height:4px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden;">' +
         '<div id="openos-bar" style="width:0%;height:100%;background:#FF2E63;border-radius:2px;transition:width 0.3s;"></div>' +
         '</div></div>' +
+        '<canvas id="openos-ball" width="200" height="120" style="display:block;margin-top:6px;border-radius:8px;border:1px solid rgba(255,46,99,0.1);cursor:pointer;"></canvas>' +
         '<style>@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}</style>';
       document.body.appendChild(container);
 
