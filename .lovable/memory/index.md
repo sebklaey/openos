@@ -13,3 +13,5 @@ Registry contract: 0xd915C9… on Base. Forwarder: 0xA539… (gas-free).
 - [GaslessText](mem://features/gasless-text) — EIP-712 signatures, 0 gas, offline-capable identity proofs
 - [Device-Independent Identity](mem://features/device-independent-identity) — EDNA behavioral biometrics, universal signals
 - [ePsychogram](mem://features/epsychogram) — Weekly MT-Analysis, Chladni frequency psychology, 3-Schienen-System
+- [Adversarial Waldo](mem://features/adversarial-waldo) — Track 4: falsification game, 5 attack strategies, Bayesian certainty
+- [Temporal Context](mem://features/temporal-context) — Track 5: daily patterns, mood drift, context detection, 3x/week rapports
