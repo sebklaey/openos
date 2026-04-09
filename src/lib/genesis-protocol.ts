@@ -193,9 +193,13 @@ export function loadProtocol(): GenesisProtocolState {
     const raw = localStorage.getItem(PROTOCOL_KEY);
     if (!raw) return { ...INITIAL_STATE, cycles: [createEmptyCycle(1), createEmptyCycle(2), createEmptyCycle(3)] };
     const parsed = JSON.parse(raw);
-    // Migration from v1 (no cycles field)
     if (!parsed.cycles) {
       return { ...INITIAL_STATE, cycles: [createEmptyCycle(1), createEmptyCycle(2), createEmptyCycle(3)] };
+    }
+    // Migration: add certificates array if missing
+    if (!parsed.certificates) {
+      parsed.certificates = [];
+      parsed.currentStandard = null;
     }
     return parsed;
   } catch { return { ...INITIAL_STATE, cycles: [createEmptyCycle(1), createEmptyCycle(2), createEmptyCycle(3)] }; }
