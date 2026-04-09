@@ -7,6 +7,10 @@ import {
   resolveIdentity, loadVault, saveVault, MATCH_THRESHOLD,
   signLearningRefinement,
 } from "@/lib/identity";
+import {
+  loadProtocol, recordVisit, applyConfidenceDecay,
+  type GenesisProtocolState,
+} from "@/lib/genesis-protocol";
 
 export function useEdna() {
   const ednaRef = useRef<EDNAInstance | null>(null);
@@ -22,6 +26,13 @@ export function useEdna() {
   const snapshotsRef = useRef<number[][]>([]);
   const identityLockedRef = useRef(false);
   const learningCountRef = useRef(0);
+  const visitRecordedRef = useRef(false);
+
+  // Genesis Protocol v2 state
+  const [genesisProtocol, setGenesisProtocol] = useState<GenesisProtocolState>(() => {
+    const state = loadProtocol();
+    return applyConfidenceDecay(state);
+  });
 
   // Identity state
   const [identityState, setIdentityState] = useState<IdentityState>("scanning");
