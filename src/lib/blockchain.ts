@@ -1,11 +1,18 @@
 /**
- * Blockchain Identity Registry — Fully Gasless
- * All identity operations (genesis, device linking, recognition) work via
- * cryptographic signatures only — no on-chain transactions required.
- * The system wallet can be completely empty. Proof = signature, not gas.
+ * Blockchain Identity Registry — On-Chain via GaslessText
+ * 
+ * Genesis: Signs the behavioral identity hash and writes it on-chain
+ *          via the GaslessText contract. The system wallet pays gas.
+ * 
+ * Recognition: Reads the identity hash FROM the blockchain.
+ *              Same hash on any device = same person recognized.
+ * 
+ * The identity is purely behavioral (13 universal E-DNA signals).
+ * Device type is metadata only — never part of the identity.
  */
 import { ethers } from "ethers";
 import { recordTransaction } from "./hash-chain";
+import { storeHash as gaslessStoreHash, readIdentityFromChain, storeHashCnsa } from "./gasless-text";
 
 // ── Contract Addresses (Base Mainnet) ──
 export const REGISTRY_ADDRESS = "0xd915C931c9d579E8C0aE45D1DFe8Ba4af5A7Df86";
@@ -32,7 +39,6 @@ const REGISTRY_ABI = [
 
 let _provider: ethers.providers.JsonRpcProvider | null = null;
 let _wallet: ethers.Wallet | null = null;
-let _contract: ethers.Contract | null = null;
 let _readContract: ethers.Contract | null = null;
 
 function getProvider(): ethers.providers.JsonRpcProvider {
@@ -49,13 +55,6 @@ function getSystemWallet(): ethers.Wallet {
   return _wallet;
 }
 
-function getWriteContract(): ethers.Contract {
-  if (!_contract) {
-    _contract = new ethers.Contract(REGISTRY_ADDRESS, REGISTRY_ABI, getSystemWallet());
-  }
-  return _contract;
-}
-
 function getReadContract(): ethers.Contract {
   if (!_readContract) {
     _readContract = new ethers.Contract(REGISTRY_ADDRESS, REGISTRY_ABI, getProvider());
@@ -69,7 +68,7 @@ const CACHE_KEY = "edna-identity-cache";
 interface CachedIdentity {
   humanId: string;
   identityHash: string;
-  deviceHash: string;
+  behavioralHash: string;
   timestamp: number;
 }
 
@@ -78,7 +77,6 @@ function getCached(): CachedIdentity | null {
     const raw = sessionStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const data = JSON.parse(raw) as CachedIdentity;
-    // Cache valid for 1 hour
     if (Date.now() - data.timestamp > 3600000) return null;
     return data;
   } catch { return null; }
@@ -93,9 +91,63 @@ function setCache(data: Omit<CachedIdentity, "timestamp">) {
 // ── Public API ──
 
 /**
- * Recognize a device by its hardware DNA hash.
- * First checks local cache, then local gasless hash store.
- * No on-chain read required — the system wallet can be empty.
+ * Create an on-chain identity address from a behavioral hash.
+ * This address is deterministic: same behavioral pattern = same address.
+ * Used as the key in the GaslessText contract for cross-device lookup.
+ */
+export function behavioralHashToAddress(behavioralHash: string): string {
+  // Derive a deterministic Ethereum address from the behavioral hash
+  const wallet = new ethers.Wallet(
+    ethers.utils.solidityKeccak256(["string", "bytes32"], ["openos-identity-v1", behavioralHash])
+  );
+  return wallet.address;
+}
+
+/**
+ * Recognize an identity by its behavioral hash.
+ * Reads from the blockchain (GaslessText contract) — works on any device.
+ * Falls back to local cache if chain read fails.
+ */
+export async function recognizeByBehavior(behavioralHash: string): Promise<{
+  humanId: string;
+  identityHash: string;
+  recognized: boolean;
+  source: "chain" | "cache" | "none";
+}> {
+  const ZERO = ethers.constants.HashZero;
+  
+  // Check session cache first
+  const cached = getCached();
+  if (cached && cached.behavioralHash === behavioralHash) {
+    return {
+      humanId: cached.humanId,
+      identityHash: cached.identityHash,
+      recognized: cached.humanId !== ZERO,
+      source: "cache",
+    };
+  }
+
+  // Derive the on-chain identity address from behavioral hash
+  const identityAddress = behavioralHashToAddress(behavioralHash);
+
+  // Read from blockchain via GaslessText contract
+  const chainResult = await readIdentityFromChain(identityAddress);
+  
+  if (chainResult.found) {
+    // Parse the stored data: it contains humanId
+    const humanId = chainResult.identityHash; // The hash stored IS the humanId
+    const identityHash = behavioralHash;
+    
+    setCache({ humanId, identityHash, behavioralHash });
+    return { humanId, identityHash, recognized: true, source: chainResult.source };
+  }
+
+  return { humanId: ZERO, identityHash: ZERO, recognized: false, source: "none" };
+}
+
+/**
+ * Legacy: Recognize a device by hardware DNA hash.
+ * Now delegates to behavioral recognition via local vault.
  */
 export async function recognizeDevice(deviceDNAHash: string): Promise<{
   humanId: string;
@@ -104,58 +156,33 @@ export async function recognizeDevice(deviceDNAHash: string): Promise<{
 }> {
   const ZERO = ethers.constants.HashZero;
   
-  // Check session cache first
-  const cached = getCached();
-  if (cached && cached.deviceHash === deviceDNAHash) {
-    return {
-      humanId: cached.humanId,
-      identityHash: cached.identityHash,
-      recognized: cached.humanId !== ZERO,
-    };
-  }
-
-  // Check local identity vault (localStorage)
+  // Check local identity vault
   try {
     const vaultRaw = localStorage.getItem("edna-identity-vault");
     if (vaultRaw) {
       const vault = JSON.parse(vaultRaw);
       if (Array.isArray(vault) && vault.length > 0) {
-        // We have a local identity — derive humanId from device hash
         const humanId = ethers.utils.id(`human-${deviceDNAHash}`);
         const identityHash = ethers.utils.id(`identity-${deviceDNAHash}`);
-        setCache({ humanId, identityHash, deviceHash: deviceDNAHash });
         return { humanId, identityHash, recognized: true };
       }
     }
   } catch {}
 
-  // Fallback: try on-chain read (if contract is deployed)
-  try {
-    const contract = getReadContract();
-    const [humanId, identityHash] = await contract.recognizeByDevice(deviceDNAHash);
-    
-    const recognized = humanId !== ZERO;
-    if (recognized) {
-      setCache({ humanId, identityHash, deviceHash: deviceDNAHash });
-    }
-    
-    return { humanId, identityHash, recognized };
-  } catch (err) {
-    console.warn("[Blockchain] Recognition read failed, using local-only mode:", err);
-    return { humanId: ZERO, identityHash: ZERO, recognized: false };
-  }
+  return { humanId: ZERO, identityHash: ZERO, recognized: false };
 }
 
 /**
- * Anchor a new human identity — fully gasless via signature + local hash storage.
- * No on-chain transaction is sent. The system wallet can be completely empty.
- * Identity proof is cryptographic (signed hash), not transactional.
+ * Anchor a new human identity on-chain via GaslessText contract.
+ * The behavioral identity hash is written to the blockchain so it can
+ * be read from ANY device for cross-device recognition.
  */
 export async function anchorHuman(
   humanId: string,
   identityHash: string,
-  deviceHash: string
-): Promise<{ success: boolean; txHash?: string; error?: string }> {
+  deviceHash: string,
+  behavioralHash?: string
+): Promise<{ success: boolean; txHash?: string; onChain: boolean; error?: string }> {
   try {
     const wallet = getSystemWallet();
 
@@ -165,40 +192,56 @@ export async function anchorHuman(
       [humanId, identityHash, deviceHash, Math.floor(Date.now() / 1000)]
     );
 
-    // Sign the payload — cryptographic proof without gas
+    // Sign the payload — cryptographic proof
     const signature = await wallet.signMessage(ethers.utils.arrayify(payloadHash));
-
-    // Derive a deterministic "txHash" from the signature
     const signatureHash = ethers.utils.id(signature);
 
-    // Store in gasless local hash chain
-    const { storeHashCnsa } = await import("./gasless-text");
+    // ── Write identity to blockchain via GaslessText ──
+    // If we have a behavioral hash, derive a deterministic address and store on-chain
+    let onChainResult = { success: true, txHash: signatureHash, onChain: false as boolean };
+    
+    if (behavioralHash) {
+      const identityAddress = behavioralHashToAddress(behavioralHash);
+      // Store the humanId on-chain keyed by the behavioral identity address
+      const chainResult = await gaslessStoreHash(identityAddress, humanId);
+      onChainResult = {
+        success: chainResult.success,
+        txHash: chainResult.txHash || signatureHash,
+        onChain: chainResult.onChain,
+      };
+      console.log(`[Blockchain] Identity anchored on-chain at ${identityAddress}: ${chainResult.txHash}`);
+    }
+
+    // Also store full genesis data via CNSA hash
     const storeData = `genesis|${humanId}|${identityHash}|${deviceHash}|${signature}`;
     await storeHashCnsa(SYSTEM_WALLET_ADDRESS, storeData);
 
     // Record in local HASH chain
     await recordTransaction(
-      signatureHash,
+      onChainResult.txHash || signatureHash,
       "anchor",
       SYSTEM_WALLET_ADDRESS,
       humanId.slice(0, 42),
-      `humanId=${humanId}|identityHash=${identityHash}|device=${deviceHash}|sig=${signature.slice(0, 22)}`
+      `humanId=${humanId}|identityHash=${identityHash}|behavioral=${behavioralHash?.slice(0, 18) || "none"}|onChain=${onChainResult.onChain}`
     );
 
     // Cache identity locally
-    setCache({ humanId, identityHash, deviceHash });
-    console.log(`[Blockchain] Genesis anchored via signature (gasless): ${signatureHash.slice(0, 18)}`);
-    return { success: true, txHash: signatureHash };
+    setCache({ humanId, identityHash, behavioralHash: behavioralHash || deviceHash });
+    console.log(`[Blockchain] Genesis anchored${onChainResult.onChain ? " ON-CHAIN" : " (signed)"}: ${(onChainResult.txHash || signatureHash).slice(0, 18)}`);
+    
+    return { 
+      success: true, 
+      txHash: onChainResult.txHash || signatureHash,
+      onChain: onChainResult.onChain,
+    };
   } catch (err: any) {
     console.error("[Blockchain] Anchor failed:", err);
-    const msg = err.reason || err.message || "Signature failed";
-    return { success: false, error: msg };
+    return { success: false, error: err.reason || err.message || "Anchor failed", onChain: false };
   }
 }
 
 /**
- * Link a new device to an existing human identity — fully gasless via signature.
- * No on-chain transaction. Proof is cryptographic signature stored locally.
+ * Link a new device to an existing human identity — on-chain via GaslessText.
  */
 export async function linkDevice(
   humanId: string,
@@ -206,20 +249,15 @@ export async function linkDevice(
 ): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
     const wallet = getSystemWallet();
-
     const payloadHash = ethers.utils.solidityKeccak256(
       ["bytes32", "bytes32", "uint256"],
       [humanId, newDeviceHash, Math.floor(Date.now() / 1000)]
     );
-
     const signature = await wallet.signMessage(ethers.utils.arrayify(payloadHash));
     const signatureHash = ethers.utils.id(signature);
 
-    // Store in gasless local hash chain
-    const { storeHashCnsa } = await import("./gasless-text");
     await storeHashCnsa(SYSTEM_WALLET_ADDRESS, `device-link|${humanId}|${newDeviceHash}|${signature}`);
 
-    // Record in local HASH chain
     await recordTransaction(
       signatureHash,
       "device-link",
@@ -228,11 +266,11 @@ export async function linkDevice(
       `humanId=${humanId}|newDevice=${newDeviceHash}|sig=${signature.slice(0, 22)}`
     );
 
-    console.log(`[Blockchain] Device linked via signature (gasless): ${signatureHash.slice(0, 18)}`);
+    console.log(`[Blockchain] Device linked: ${signatureHash.slice(0, 18)}`);
     return { success: true, txHash: signatureHash };
   } catch (err: any) {
     console.error("[Blockchain] Link device failed:", err);
-    return { success: false, error: err.message || "Signature failed" };
+    return { success: false, error: err.message || "Link failed" };
   }
 }
 
