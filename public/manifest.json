@@ -1,7 +1,7 @@
 {
-  "name": "OpenOS — Enterprise Human Identity Verification API",
+  "name": "OpenOS — Human Identity Verification API",
   "short_name": "OpenOS",
-  "description": "Enterprise-grade human identity verification API powered by E-DNA behavioral biometrics. 7-round verification with 99.97% accuracy.",
+  "description": "OpenOS by Sebastian Kläy — SEBKLAEY mint hash Agency. Human identity verification API powered by E-DNA behavioral biometrics.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0d11",
