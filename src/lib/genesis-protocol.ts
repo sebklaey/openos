@@ -94,6 +94,17 @@ export interface GenesisProtocolState {
   genesisPhase: GenesisPhase;
   crossCycleMatch: number;    // cosine similarity between cycle final vectors
   isGenesisReady: boolean;
+  genesisCompletedAt: number | null;  // When genesis moment happened
+  
+  // Post-Genesis: continuous identity refinement
+  postGenesis: {
+    totalRefinements: number;
+    lastRefinement: number;
+    identityVector: number[];       // Living identity vector — always evolving
+    driftHistory: number[];         // Track how identity shifts over time
+    stabilityScore: number;         // How stable the identity is (0-1)
+    adaptationRate: number;         // How fast the identity adapts (lower = more stable)
+  } | null;
   
   // Calendar (global across all cycles)
   visitCalendar: Record<string, number>;
