@@ -19,7 +19,8 @@ import { getRegistryAddress } from "@/lib/blockchain";
 
 export default function Index() {
   const gv = useGlobalVerification();
-  const chain = gv!.chain;
+  if (!gv) return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-6 h-6 rounded-full border-2 border-primary border-t-transparent animate-spin" /></div>;
+  const chain = gv.chain;
   const {
     proof, modes, field, getClassColor,
     phase, requirements, stableCount, ednaInstance,
