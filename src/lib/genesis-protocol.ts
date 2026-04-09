@@ -425,14 +425,17 @@ function refinePostGenesis(state: GenesisProtocolState, newVector: number[]) {
   }
 }
 
-/** Update 5-track fusion score from external track data */
+/** Update 5-track fusion score from external track data (6th track = community guardian) */
 export function updateFiveTrackFusion(
   edna: number, chladni: number, ePsycho: number, waldo: number, temporal: number,
+  communityGuardian: number = 1.0,
 ) {
   const state = loadProtocol();
   if (!state.postGenesis) return;
-  const min = Math.min(edna, chladni, ePsycho, waldo, temporal);
-  const avg = (edna + chladni + ePsycho + waldo + temporal) / 5;
+  // 6-track fusion: minimum of all tracks weighted 70%, average 30%
+  const all = [edna, chladni, ePsycho, waldo, temporal, communityGuardian];
+  const min = Math.min(...all);
+  const avg = all.reduce((a, b) => a + b, 0) / all.length;
   state.postGenesis.fiveTrackFusionScore = min * 0.7 + avg * 0.3;
   saveProtocol(state);
 }

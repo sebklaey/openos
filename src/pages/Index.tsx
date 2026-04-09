@@ -5,6 +5,7 @@ import StressTestPanel from "@/components/StressTestPanel";
 import AdversarialWaldo from "@/components/AdversarialWaldo";
 import TemporalContext from "@/components/TemporalContext";
 import web4Logo from "@/assets/web4-logo.png";
+import CommunityGuardian from "@/components/CommunityGuardian";
 import { useNavigate } from "react-router-dom";
 import { useFarcaster } from "@/hooks/useFarcaster";
 import { useGlobalVerification } from "@/components/GlobalVerification";
@@ -398,6 +399,12 @@ export default function Index() {
             waldoCertainty={0.5}
             interactionRate={proof?.events ? proof.events / Math.max(1, proof.elapsed) * 60 : 0}
             identityHash={chain.identityHash || ""}
+          />
+
+          {/* Track 6 — Community Guardian: Hüter der Allgemeinheit */}
+          <CommunityGuardian
+            identityHash={chain.identityHash || ""}
+            currentVector={proof?.signals ? Object.values(proof.signals).map(v => typeof v === 'number' ? v : 0) : []}
           />
 
           {/* Contract info + Input row */}
