@@ -280,11 +280,17 @@ export default function Index() {
                   )}
 
                   {(verificationPassed || isGenesisPending) && (
-                    <GenesisButton
-                      onGenesis={chain.startGenesis}
-                      phase={chain.phase}
-                      error={chain.error}
-                    />
+                    <div className="text-center py-3">
+                      <div className="flex items-center justify-center gap-2 mb-2">
+                        <div className="h-2 w-2 rounded-full bg-accent animate-pulse" />
+                        <span className="font-mono text-[10px] font-semibold tracking-wider uppercase text-accent">
+                          {isGenesisPending ? "Genesis in Progress…" : "Genesis Starting…"}
+                        </span>
+                      </div>
+                      {chain.error && (
+                        <p className="font-mono text-[9px] text-destructive">{chain.error}</p>
+                      )}
+                    </div>
                   )}
                 </div>
               ) : isRecognized ? (
