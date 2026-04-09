@@ -34,6 +34,14 @@ export function useEdna() {
     return applyConfidenceDecay(state);
   });
 
+  // Track total time the app is open (every 10s)
+  useEffect(() => {
+    const iv = setInterval(() => {
+      setGenesisProtocol(prev => updateOpenTime(prev));
+    }, 10000);
+    return () => clearInterval(iv);
+  }, []);
+
   // Identity state
   const [identityState, setIdentityState] = useState<IdentityState>("scanning");
   const [userName, setUserName] = useState("");
