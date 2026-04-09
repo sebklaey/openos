@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import DevicePairing from "@/components/DevicePairing";
 import web4Logo from "@/assets/web4-logo.png";
 import { useNavigate } from "react-router-dom";
 import { useFarcaster } from "@/hooks/useFarcaster";
@@ -193,6 +194,9 @@ export default function Index() {
         <div className="pt-3 space-y-4">
           {/* Genesis Protocol Calendar — always visible */}
           <GenesisCalendar protocol={gv!.edna.genesisProtocol} />
+
+          {/* Device Pairing — connect multiple devices */}
+          <DevicePairing identityHash={chain?.identityHash || ""} />
 
           <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
 
