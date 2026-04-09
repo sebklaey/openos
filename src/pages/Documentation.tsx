@@ -42,7 +42,12 @@ export default function Documentation() {
               ← Home
             </button>
             <div className="text-sm font-semibold tracking-wide text-foreground">Documentation</div>
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <button onClick={() => navigate("/stats")} className="text-xs font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95">
+                Stats
+              </button>
+              <ThemeToggle />
+            </div>
           </div>
         </header>
 
