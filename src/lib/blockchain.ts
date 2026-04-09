@@ -37,7 +37,6 @@ const REGISTRY_ABI = [
 ];
 
 let _provider: ethers.providers.JsonRpcProvider | null = null;
-let _wallet: ethers.Wallet | null = null;
 let _readContract: ethers.Contract | null = null;
 
 function getProvider(): ethers.providers.JsonRpcProvider {
@@ -45,13 +44,6 @@ function getProvider(): ethers.providers.JsonRpcProvider {
     _provider = new ethers.providers.JsonRpcProvider(RPC_URLS[0]);
   }
   return _provider;
-}
-
-function getSystemWallet(): ethers.Wallet {
-  if (!_wallet) {
-    _wallet = new ethers.Wallet(SYSTEM_KEY, getProvider());
-  }
-  return _wallet;
 }
 
 function getReadContract(): ethers.Contract {
