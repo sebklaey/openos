@@ -92,7 +92,7 @@ export default function Index() {
       </div>
 
       {/* Shield Hero Animation */}
-      <ShieldHero />
+      <ShieldHero isHumanRecognized={isRecognized} identityId={chain.displayId} />
 
       <div className="mx-auto max-w-xl px-4 py-3 pb-24">
 
@@ -187,6 +187,7 @@ export default function Index() {
                     onVerified={() => chain.confirmVerification()}
                     isRegisteredDevice={true}
                     displayId={chain.displayId}
+                    preCollectedSamples={proof?.samples}
                   />
                 </div>
               ) : chain.phase === "unrecognized" || isGenesisPending ? (
@@ -196,6 +197,7 @@ export default function Index() {
                       <VerificationChallenge
                         ednaInstance={ednaInstance}
                         onVerified={() => setVerificationPassed(true)}
+                        preCollectedSamples={proof?.samples}
                       />
                       <div className="mt-2 text-center">
                         <button
@@ -263,6 +265,7 @@ export default function Index() {
                           setLinkHumanId("");
                           setLinkVerified(false);
                         }}
+                        preCollectedSamples={proof?.samples}
                       />
                     </div>
                   )}
