@@ -163,6 +163,9 @@ export function useBlockchainIdentity() {
           return;
         }
 
+        // Check genesis lock — if device already has an identity, use it
+        const genesisLock = getDeviceGenesisLock();
+        
         setState(s => ({ ...s, phase: "scanning", deviceHash, userWalletAddress }));
 
         const [result, balance, month] = await Promise.all([
@@ -180,6 +183,20 @@ export function useBlockchainIdentity() {
             humanId: result.humanId,
             identityHash: result.identityHash,
             displayId: shortHash(result.humanId),
+            isHuman: false,
+            sessionActive: false,
+            onChainBalance: balance,
+            satoshiMonth: month?.name || "",
+            satoshiMonthIndex: month?.index || 0,
+          }));
+        } else if (genesisLock) {
+          // Device has a genesis lock but chain doesn't recognize it
+          // Auto-restore from lock (device = identity)
+          setState(s => ({
+            ...s,
+            phase: "verification-required",
+            humanId: genesisLock.humanId,
+            displayId: shortHash(genesisLock.humanId),
             isHuman: false,
             sessionActive: false,
             onChainBalance: balance,
