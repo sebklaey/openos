@@ -61,9 +61,8 @@ export default function HumanProof() {
         if ((window as any).EDNA) {
           clearInterval(check);
           const instance = new (window as any).EDNA();
-          instance.init().then(() => {
-            setEdna(instance);
-          });
+          instance.observe(document.body);
+          setEdna(instance);
         }
       }, 100);
       setTimeout(() => clearInterval(check), 10000);
