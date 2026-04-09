@@ -29,6 +29,7 @@ export default function Index() {
   const { log } = useActivityLogger(chain.userWalletAddress);
   const confidence = proof?.confidence ?? 0;
   const [verificationPassed, setVerificationPassed] = useState(false);
+  const genesisTriggeredRef = useRef(false);
   const [linkMode, setLinkMode] = useState(false);
   const [linkHumanId, setLinkHumanId] = useState("");
   const [linkVerified, setLinkVerified] = useState(false);
