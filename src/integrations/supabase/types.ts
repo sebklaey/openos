@@ -158,6 +158,45 @@ export type Database = {
         }
         Relationships: []
       }
+      device_pairings: {
+        Row: {
+          certificates_earned: Json
+          created_at: string
+          current_cycle: number
+          device_hash: string
+          device_name: string
+          id: string
+          identity_hash: string
+          is_primary: boolean
+          last_seen: string
+          paired_at: string
+        }
+        Insert: {
+          certificates_earned?: Json
+          created_at?: string
+          current_cycle?: number
+          device_hash: string
+          device_name?: string
+          id?: string
+          identity_hash: string
+          is_primary?: boolean
+          last_seen?: string
+          paired_at?: string
+        }
+        Update: {
+          certificates_earned?: Json
+          created_at?: string
+          current_cycle?: number
+          device_hash?: string
+          device_name?: string
+          id?: string
+          identity_hash?: string
+          is_primary?: boolean
+          last_seen?: string
+          paired_at?: string
+        }
+        Relationships: []
+      }
       genesis_progress: {
         Row: {
           confidence: number
@@ -261,6 +300,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      pairing_requests: {
+        Row: {
+          accepted_by_device: string | null
+          created_at: string
+          device_hash: string
+          device_name: string
+          expires_at: string
+          id: string
+          identity_hash: string
+          pairing_code: string
+          status: string
+        }
+        Insert: {
+          accepted_by_device?: string | null
+          created_at?: string
+          device_hash: string
+          device_name?: string
+          expires_at?: string
+          id?: string
+          identity_hash: string
+          pairing_code: string
+          status?: string
+        }
+        Update: {
+          accepted_by_device?: string | null
+          created_at?: string
+          device_hash?: string
+          device_name?: string
+          expires_at?: string
+          id?: string
+          identity_hash?: string
+          pairing_code?: string
+          status?: string
+        }
+        Relationships: []
       }
       subscriptions: {
         Row: {
