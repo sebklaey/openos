@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      active_sessions: {
+        Row: {
+          behavioral_vector: Json
+          browser_fingerprint: string
+          created_at: string
+          device_ip: string
+          id: string
+          identity_hash: string
+          last_heartbeat: string
+          session_id: string
+          user_agent: string | null
+        }
+        Insert: {
+          behavioral_vector?: Json
+          browser_fingerprint?: string
+          created_at?: string
+          device_ip: string
+          id?: string
+          identity_hash?: string
+          last_heartbeat?: string
+          session_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          behavioral_vector?: Json
+          browser_fingerprint?: string
+          created_at?: string
+          device_ip?: string
+          id?: string
+          identity_hash?: string
+          last_heartbeat?: string
+          session_id?: string
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       api_keys: {
         Row: {
           created_at: string
