@@ -414,10 +414,10 @@ Wobei:
 Jeder bestandene Angriff erhöht P(H|D).
 Jeder fehlgeschlagene Angriff senkt P(H|D).
 
-Ziel: P(H|D) ≥ 0.9999 (≥99.99%)`}</pre>
+Ziel: P(H|D) ≥ ██████  ← proprietärer Schwellenwert ©`}</pre>
               </div>
               <P>
-                Der bayessche Ansatz zur Identitätsverifikation ist wissenschaftlich etabliert. Die iterative Aktualisierung der Posterior-Wahrscheinlichkeit über 3 Runden pro Tag ermöglicht eine kontinuierliche Sicherheitssteigerung. Die Konvergenz gegen 99.99% benötigt typischerweise mehrere hundert erfolgreiche Tests.
+                Der bayessche Ansatz zur Identitätsverifikation ist wissenschaftlich etabliert. Die iterative Aktualisierung der Posterior-Wahrscheinlichkeit über mehrere tägliche Runden ermöglicht eine kontinuierliche Sicherheitssteigerung. Die Konvergenz auf den proprietären Schwellenwert benötigt typischerweise mehrere hundert erfolgreiche Tests.
               </P>
               <Ref url="https://ieeexplore.ieee.org/document/8909201" title="It is Probably Me: A Bayesian Approach to Weighting Digital Identity Sources" journal="IEEE ARES 2019" />
               <Ref url="https://www.tandfonline.com/doi/full/10.1080/09515089.2023.2224379" title="Guess who? Identity attribution as Bayesian inference" journal="Philosophical Psychology, 2023" />
