@@ -19,8 +19,7 @@ export const REGISTRY_ADDRESS = "0xd915C931c9d579E8C0aE45D1DFe8Ba4af5A7Df86";
 export const FORWARDER_ADDRESS = "0xA539C11C243fCDF3E80C520F0580936De1E4aAE9";
 export const SYSTEM_WALLET_ADDRESS = "0xa8159DD0024067485D7CAe7c479EEc79191AfFA1";
 
-// Public automation key — open for humanity
-const SYSTEM_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
+// Private key removed — signing now happens server-side via Edge Function
 
 // ── RPC Providers (Base Mainnet, Chain ID 8453) ──
 const RPC_URLS = [

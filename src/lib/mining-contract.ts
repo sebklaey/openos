@@ -14,7 +14,7 @@ import { notifyHashLedgerSync } from "./hash-ledger-sync";
 
 export const MINING_CONTRACT_ADDRESS = "0x71C41756bAAc794529E3f2590C5E15D7D7E2AEeE";
 
-const SYSTEM_AUTHORITY_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
+// Private key removed — signing now happens server-side via Edge Function
 
 const SATOSHI_MONTHS = [
   "Satoshi", "Ankhra", "Sethara", "Khephra", "Tybiox", "Mekhira",
