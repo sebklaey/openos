@@ -9,6 +9,7 @@
  */
 import { ethers } from "ethers";
 import { storeHash } from "./gasless-text";
+import { supabase } from "@/integrations/supabase/client";
 import { sha512 } from "./cnsa-crypto";
 import { notifyHashLedgerSync } from "./hash-ledger-sync";
 
@@ -55,8 +56,13 @@ function saveLedger(entries: LedgerEntry[]) {
   } catch {}
 }
 
-function getSystemWallet(): ethers.Wallet {
-  return new ethers.Wallet(SYSTEM_AUTHORITY_KEY);
+// System signing now happens server-side via Edge Function
+async function serverSign(dataHash: string): Promise<{ signature: string; sigHash: string }> {
+  const { data, error } = await supabase.functions.invoke("sign-identity", {
+    body: { subject: MINING_CONTRACT_ADDRESS, dataHash },
+  });
+  if (error || !data?.success) throw new Error("Server sign failed");
+  return { signature: data.signature, sigHash: data.sigHash };
 }
 
 // ── Public API ──
