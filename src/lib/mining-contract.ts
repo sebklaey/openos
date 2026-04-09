@@ -9,12 +9,13 @@
  */
 import { ethers } from "ethers";
 import { storeHash } from "./gasless-text";
+import { supabase } from "@/integrations/supabase/client";
 import { sha512 } from "./cnsa-crypto";
 import { notifyHashLedgerSync } from "./hash-ledger-sync";
 
 export const MINING_CONTRACT_ADDRESS = "0x71C41756bAAc794529E3f2590C5E15D7D7E2AEeE";
 
-const SYSTEM_AUTHORITY_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
+// Private key removed — signing now happens server-side via Edge Function
 
 const SATOSHI_MONTHS = [
   "Satoshi", "Ankhra", "Sethara", "Khephra", "Tybiox", "Mekhira",
@@ -55,8 +56,13 @@ function saveLedger(entries: LedgerEntry[]) {
   } catch {}
 }
 
-function getSystemWallet(): ethers.Wallet {
-  return new ethers.Wallet(SYSTEM_AUTHORITY_KEY);
+// System signing now happens server-side via Edge Function
+async function serverSign(dataHash: string): Promise<{ signature: string; sigHash: string }> {
+  const { data, error } = await supabase.functions.invoke("sign-identity", {
+    body: { subject: MINING_CONTRACT_ADDRESS, dataHash },
+  });
+  if (error || !data?.success) throw new Error("Server sign failed");
+  return { signature: data.signature, sigHash: data.sigHash };
 }
 
 // ── Public API ──
@@ -168,15 +174,12 @@ export async function crystallizeSession(
       return { success: false, error: "5min Cooldown — bitte warte" };
     }
 
-    // Create signed message
-    const wallet = getSystemWallet();
     const sessionId = ethers.utils.id(`session-${userAddress}-${Date.now()}-${durationSec}`);
     const messageHash = ethers.utils.solidityKeccak256(
       ["string", "address", "uint256", "bytes32", "uint256", "bytes32", "uint256"],
       ["HASH-MINT-v1", userAddress, durationSec, ednaHash, score, sessionId, ethers.utils.parseEther(reward)]
     );
-    const signature = await wallet.signMessage(ethers.utils.arrayify(messageHash));
-    const signatureHash = ethers.utils.id(signature);
+    const { signature, sigHash: signatureHash } = await serverSign(messageHash);
 
     // Add to ledger
     const entry: LedgerEntry = {
@@ -229,14 +232,11 @@ export async function systemTransfer(
       return { success: false, error: `Insufficient balance. You have ${balance} HASH` };
     }
 
-    // Sign transfer
-    const wallet = getSystemWallet();
     const messageHash = ethers.utils.solidityKeccak256(
       ["string", "address", "address", "uint256", "uint256"],
       ["HASH-TRANSFER-v1", from, to, amount, Date.now()]
     );
-    const signature = await wallet.signMessage(ethers.utils.arrayify(messageHash));
-    const signatureHash = ethers.utils.id(signature);
+    const { signature, sigHash: signatureHash } = await serverSign(messageHash);
 
     // Add to ledger
     const ledger = loadLedger();
@@ -269,8 +269,7 @@ export async function systemTransfer(
 }
 
 export function getSystemWalletAddress(): string {
-  const wallet = new ethers.Wallet(SYSTEM_AUTHORITY_KEY);
-  return wallet.address;
+  return "0xa8159DD0024067485D7CAe7c479EEc79191AfFA1";
 }
 
 /**

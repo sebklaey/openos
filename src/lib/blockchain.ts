@@ -13,14 +13,14 @@
 import { ethers } from "ethers";
 import { recordTransaction } from "./hash-chain";
 import { storeHash as gaslessStoreHash, readIdentityFromStore, storeHashCnsa } from "./gasless-text";
+import { supabase } from "@/integrations/supabase/client";
 
 // ── Contract Addresses (Base Mainnet) ──
 export const REGISTRY_ADDRESS = "0xd915C931c9d579E8C0aE45D1DFe8Ba4af5A7Df86";
 export const FORWARDER_ADDRESS = "0xA539C11C243fCDF3E80C520F0580936De1E4aAE9";
 export const SYSTEM_WALLET_ADDRESS = "0xa8159DD0024067485D7CAe7c479EEc79191AfFA1";
 
-// Public automation key — open for humanity
-const SYSTEM_KEY = "591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d";
+// Private key removed — signing now happens server-side via Edge Function
 
 // ── RPC Providers (Base Mainnet, Chain ID 8453) ──
 const RPC_URLS = [
@@ -38,7 +38,6 @@ const REGISTRY_ABI = [
 ];
 
 let _provider: ethers.providers.JsonRpcProvider | null = null;
-let _wallet: ethers.Wallet | null = null;
 let _readContract: ethers.Contract | null = null;
 
 function getProvider(): ethers.providers.JsonRpcProvider {
@@ -46,13 +45,6 @@ function getProvider(): ethers.providers.JsonRpcProvider {
     _provider = new ethers.providers.JsonRpcProvider(RPC_URLS[0]);
   }
   return _provider;
-}
-
-function getSystemWallet(): ethers.Wallet {
-  if (!_wallet) {
-    _wallet = new ethers.Wallet(SYSTEM_KEY, getProvider());
-  }
-  return _wallet;
 }
 
 function getReadContract(): ethers.Contract {
@@ -183,31 +175,36 @@ export async function anchorHuman(
   behavioralHash?: string
 ): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
-    const wallet = getSystemWallet();
+    // Server-side signing via Edge Function
+    const { data: signData, error: signError } = await supabase.functions.invoke("sign-identity", {
+      body: {
+        subject: SYSTEM_WALLET_ADDRESS,
+        dataHash: humanId,
+        action: "anchor",
+        humanId,
+        identityHash,
+        deviceHash,
+      },
+    });
 
-    // Create deterministic payload hash
-    const payloadHash = ethers.utils.solidityKeccak256(
-      ["bytes32", "bytes32", "bytes32", "uint256"],
-      [humanId, identityHash, deviceHash, Math.floor(Date.now() / 1000)]
-    );
+    if (signError || !signData?.success) {
+      throw new Error(signError?.message || signData?.error || "Server sign failed");
+    }
 
-    // Sign the payload — cryptographic proof
-    const signature = await wallet.signMessage(ethers.utils.arrayify(payloadHash));
-    const signatureHash = ethers.utils.id(signature);
+    const signatureHash = signData.sigHash;
 
-    // ── Sign identity via GaslessText (0 gas, signature only) ──
+    // Sign identity via GaslessText (server-side, 0 gas)
     let sigResult = { success: true, sigHash: signatureHash };
     
     if (behavioralHash) {
       const identityAddress = behavioralHashToAddress(behavioralHash);
-      // Sign & store the humanId keyed by behavioral identity address
       const result = await gaslessStoreHash(identityAddress, humanId);
       sigResult = { success: result.success, sigHash: result.sigHash || signatureHash };
-      console.log(`[Blockchain] Identity signed at ${identityAddress}: ${result.sigHash} (0 gas)`);
+      console.log(`[Blockchain] Identity signed at ${identityAddress}: ${result.sigHash} (0 gas, server-side)`);
     }
 
     // Also store full genesis data via CNSA hash
-    const storeData = `genesis|${humanId}|${identityHash}|${deviceHash}|${signature}`;
+    const storeData = `genesis|${humanId}|${identityHash}|${deviceHash}|${signData.genesisSignature}`;
     await storeHashCnsa(SYSTEM_WALLET_ADDRESS, storeData);
 
     // Record in local HASH chain
@@ -221,7 +218,7 @@ export async function anchorHuman(
 
     // Cache identity locally
     setCache({ humanId, identityHash, behavioralHash: behavioralHash || deviceHash });
-    console.log(`[Blockchain] Genesis signed (0 gas): ${sigResult.sigHash.slice(0, 18)}`);
+    console.log(`[Blockchain] Genesis signed (server-side, 0 gas): ${sigResult.sigHash.slice(0, 18)}`);
     
     return { 
       success: true, 
@@ -241,25 +238,28 @@ export async function linkDevice(
   newDeviceHash: string
 ): Promise<{ success: boolean; txHash?: string; error?: string }> {
   try {
-    const wallet = getSystemWallet();
-    const payloadHash = ethers.utils.solidityKeccak256(
-      ["bytes32", "bytes32", "uint256"],
-      [humanId, newDeviceHash, Math.floor(Date.now() / 1000)]
-    );
-    const signature = await wallet.signMessage(ethers.utils.arrayify(payloadHash));
-    const signatureHash = ethers.utils.id(signature);
+    // Server-side signing via Edge Function
+    const { data: signData, error: signError } = await supabase.functions.invoke("sign-identity", {
+      body: { subject: SYSTEM_WALLET_ADDRESS, dataHash: newDeviceHash },
+    });
 
-    await storeHashCnsa(SYSTEM_WALLET_ADDRESS, `device-link|${humanId}|${newDeviceHash}|${signature}`);
+    if (signError || !signData?.success) {
+      throw new Error(signError?.message || signData?.error || "Server sign failed");
+    }
+
+    const signatureHash = signData.sigHash;
+
+    await storeHashCnsa(SYSTEM_WALLET_ADDRESS, `device-link|${humanId}|${newDeviceHash}|${signData.signature}`);
 
     await recordTransaction(
       signatureHash,
       "device-link",
       SYSTEM_WALLET_ADDRESS,
       humanId.slice(0, 42),
-      `humanId=${humanId}|newDevice=${newDeviceHash}|sig=${signature.slice(0, 22)}`
+      `humanId=${humanId}|newDevice=${newDeviceHash}|sig=${signData.signature.slice(0, 22)}`
     );
 
-    console.log(`[Blockchain] Device linked: ${signatureHash.slice(0, 18)}`);
+    console.log(`[Blockchain] Device linked (server-side): ${signatureHash.slice(0, 18)}`);
     return { success: true, txHash: signatureHash };
   } catch (err: any) {
     console.error("[Blockchain] Link device failed:", err);

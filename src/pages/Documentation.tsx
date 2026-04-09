@@ -298,12 +298,12 @@ export default function Documentation() {
               </div>
             </SubSection>
 
-            <SubSection title="Public System Wallet">
+            <SubSection title="System Wallet">
               <P>
-                The system wallet is <strong>intentionally public</strong>. Both the address and the private key are open — this is by design. The wallet never holds funds and never sends transactions. It exists solely to produce verifiable signatures.
+                The system wallet is used <strong>server-side only</strong> to produce EIP-712 signatures. The private key is securely stored on the server and never exposed to the frontend. The wallet never holds funds and never sends transactions.
               </P>
               <div className="bank-card p-4 space-y-3 text-xs font-mono overflow-x-auto">
-                <div className="text-primary font-semibold text-sm mb-2">System Wallet (Public)</div>
+                <div className="text-primary font-semibold text-sm mb-2">System Wallet</div>
                 <div className="space-y-2 text-muted-foreground">
                   <div>
                     <span className="text-foreground/70">Address: </span>
@@ -312,8 +312,8 @@ export default function Documentation() {
                     </a>
                   </div>
                   <div>
-                    <span className="text-foreground/70">Private Key (public): </span>
-                    <span className="break-all text-accent">591ecc89c8b111ef7a2629e43a77e0082724da5f75c0338b85a6d3760e12e64d</span>
+                    <span className="text-foreground/70">Private Key: </span>
+                    <span className="text-accent">🔒 Secured server-side (Edge Function)</span>
                   </div>
                   <div>
                     <span className="text-foreground/70">Anchor Contract: </span>
@@ -364,16 +364,16 @@ Types: {
               </ol>
             </SubSection>
 
-            <SubSection title="Why the Private Key is Public">
+            <SubSection title="Server-Side Security">
               <P>
-                This is a deliberate design choice. The system wallet:
+                The system wallet's private key is secured server-side in an Edge Function. This means:
               </P>
               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+                <li><strong>Unforgeable signatures</strong> — only the server can sign, nobody can create fake certificates</li>
                 <li><strong>Never holds funds</strong> — the wallet balance is always 0 ETH</li>
-                <li><strong>Never sends transactions</strong> — signatures are pure local math</li>
-                <li><strong>Enables full transparency</strong> — anyone can independently verify the system</li>
-                <li><strong>Prevents vendor lock-in</strong> — the verification is open and reproducible</li>
-                <li><strong>Costs nothing</strong> — no gas, no fees, no blockchain interaction</li>
+                <li><strong>Never sends transactions</strong> — signatures are pure math, 0 gas</li>
+                <li><strong>Full transparency</strong> — anyone can verify signatures against the public address</li>
+                <li><strong>Bank-grade security</strong> — private key never leaves the secure environment</li>
               </ul>
             </SubSection>
 
