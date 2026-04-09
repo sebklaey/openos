@@ -42,6 +42,14 @@ export default function Index() {
     if (chain.displayId) localStorage.setItem("openos-display-id", chain.displayId);
   }, [chain.displayId]);
 
+  // Auto-trigger Genesis when 24x verification passes
+  useEffect(() => {
+    if (verificationPassed && !genesisTriggeredRef.current && chain.phase === "unrecognized") {
+      genesisTriggeredRef.current = true;
+      chain.startGenesis();
+    }
+  }, [verificationPassed, chain]);
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
