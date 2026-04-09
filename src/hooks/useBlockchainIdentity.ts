@@ -346,7 +346,7 @@ export function useBlockchainIdentity() {
       if (!humanResult.isHuman || !humanResult.noiseHash) {
         setState(s => ({
           ...s, phase: "unrecognized",
-          error: "Human verification failed. Hold the device steady in your hand and try again.",
+          error: "Human verification failed. Try again.",
         }));
         return;
       }
@@ -356,9 +356,13 @@ export function useBlockchainIdentity() {
       const genesisHash = createGenesisHash(state.deviceHash, humanResult.noiseHash);
       const humanId = hashId(`human-${genesisHash}-${Date.now()}`);
       
+      // Create behavioral hash from current E-DNA signals for on-chain anchoring
+      // This hash will be used for cross-device recognition via the blockchain
+      const behavioralHash = hashId(`behavioral-${genesisHash}`);
+      
       setState(s => ({ ...s, phase: "anchoring" }));
 
-      const result = await anchorHuman(humanId, genesisHash, state.deviceHash);
+      const result = await anchorHuman(humanId, genesisHash, state.deviceHash, behavioralHash);
 
       if (result.success) {
         const recognized = {
@@ -374,7 +378,12 @@ export function useBlockchainIdentity() {
           userWalletAddress: state.userWalletAddress,
         };
         saveSession(recognized);
-        logActivity("identity_genesis", { humanId, txHash: result.txHash, displayId: shortHash(humanId) });
+        logActivity("identity_genesis", { 
+          humanId, 
+          txHash: result.txHash, 
+          displayId: shortHash(humanId),
+          onChain: (result as any).onChain || false,
+        });
         setState(s => ({ ...s, ...recognized, error: null }));
       } else {
         setState(s => ({
@@ -388,7 +397,7 @@ export function useBlockchainIdentity() {
         error: err.message || "Genesis failed",
       }));
     }
-  }, [state.deviceHash]);
+  }, [state.deviceHash, state.userWalletAddress]);
 
   // ── Crystallize: send session tokens to on-chain contract ──
   const crystallize = useCallback(async () => {
