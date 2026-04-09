@@ -18,6 +18,7 @@ import Refund from "./pages/Refund.tsx";
 import Stats from "./pages/Stats.tsx";
 import Auth from "./pages/Auth.tsx";
 import Dashboard from "./pages/Dashboard.tsx";
+import Verify from "./pages/Verify.tsx";
 
 
 const queryClient = new QueryClient();
