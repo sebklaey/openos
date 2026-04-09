@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Key, Copy, Clock } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
+import ShieldHero from "@/components/ShieldHero";
 
 const codeExample = `// OpenOS Identity Verification API
 const response = await fetch(
@@ -128,8 +129,12 @@ export default function Enterprise() {
         <div className="absolute inset-0" style={{
           background: "radial-gradient(ellipse at 30% 20%, hsl(var(--bloom-pink) / 0.08) 0%, transparent 60%), radial-gradient(ellipse at 70% 80%, hsl(var(--bloom-cyan) / 0.05) 0%, transparent 60%)",
         }} />
-        <div className="relative max-w-7xl mx-auto px-6 py-24 lg:py-32">
-          <div className="max-w-3xl">
+
+        {/* Animated Shield */}
+        <ShieldHero />
+
+        <div className="relative max-w-7xl mx-auto px-6 pb-24">
+          <div className="max-w-3xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border mb-8" style={{
               borderColor: "hsl(var(--bloom-cyan) / 0.3)",
               background: "hsl(var(--bloom-cyan) / 0.05)",
@@ -151,7 +156,7 @@ export default function Enterprise() {
             <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
               Free API access during public beta. Rate limited. No credit card required.
             </p>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-4 justify-center">
               <a href="#api-key" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
                 background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.8))",
                 color: "hsl(var(--bloom-dark))",
