@@ -75,6 +75,8 @@ export function useEdna() {
           entry.rawVector = getRawVector(sig);
           entry.lastSeen = Date.now();
           saveVault(vault);
+          // Sign learning refinement via GaslessText (0 gas, Web4)
+          signLearningRefinement(entry.name, weighted, bestScore);
           // Update match score to reflect improved confidence
           setMatchScore(bestScore);
         }
