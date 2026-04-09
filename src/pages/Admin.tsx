@@ -2,7 +2,8 @@
  * /admin — Admin panel protected by OpenOS Human Identity Verification.
  * Shows real blockchain data, verification state, and CNSA security info.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { clearAllLocalIdentities } from "@/lib/clear-identities";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
 import { sha512, hmacSha512, createIntegrityEnvelope, getSecurityReport } from "@/lib/cnsa-crypto";
