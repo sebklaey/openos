@@ -120,7 +120,7 @@ export default function AdversarialWaldo({ identityHash, ednaInstance, modes }: 
       currentEdnaVector: currentVector,
       baselineEdnaVector: baselineVector,
       ednaEnvelope: computeEnvelope([...historicalVectors, currentVector]),
-      currentModes: modes.length > 0 ? modes : currentVector.slice(0, 5),
+      currentModes: modes.length > 0 ? modesToNumbers(modes) : currentVector.slice(0, 5),
       baselineModes: baselineVector.slice(0, 5),
       recentVectors: [...historicalVectors, currentVector],
       currentTimingMs: [200 + Math.random() * 100, 180 + Math.random() * 80, 220 + Math.random() * 60],
