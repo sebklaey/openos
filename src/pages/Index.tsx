@@ -167,6 +167,9 @@ export default function Index() {
 
         {/* E-Identity */}
         <div className="pt-3 space-y-4">
+          {/* Genesis Protocol Calendar — always visible */}
+          <GenesisCalendar protocol={gv!.edna.genesisProtocol} />
+
           <CrystallizationStatus phase={phase} requirements={requirements} stability={stableCount} />
 
           {/* Top row: HeartBloom + Status side by side */}
