@@ -298,34 +298,25 @@ export default function Dashboard() {
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
                       <span className="text-sm">🛡️</span>
-                      <span className="font-mono text-xs font-bold text-foreground">Human Proof</span>
+                      <span className="font-mono text-xs font-bold text-foreground">Human Proof API</span>
                     </div>
-                    <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-accent/20 text-accent">Beta: Free</span>
+                    <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-accent/20 text-accent">Free Forever</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground mb-2">Bot-detection & human verification. Replaces CAPTCHAs.</p>
-                  <div className="font-mono text-[10px] text-muted-foreground">Post-Beta: <span className="text-foreground font-semibold">Prepaid credits · Market-rate per API call</span></div>
-                </div>
-
-                <div className="rounded-lg border border-border/40 p-4" style={{ background: "hsl(var(--background))" }}>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">◈</span>
-                      <span className="font-mono text-xs font-bold text-foreground">Human Identity</span>
-                    </div>
-                    <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Not yet available</span>
-                  </div>
-                  <p className="text-[10px] text-muted-foreground mb-2">A+ Gold Standard identity — stronger than bank-grade KYC. Requires completed Genesis.</p>
-                  <div className="font-mono text-[10px] text-muted-foreground">Post-Beta: <span className="text-foreground font-semibold">Premium pricing · Above market rate per API call</span></div>
+                  <p className="text-[10px] text-muted-foreground mb-2">Continuous real-time bot detection via ongoing API calls. Replaces CAPTCHAs. Also collects identity data locally on the user's device — building toward Genesis.</p>
+                  <div className="font-mono text-[10px] text-muted-foreground">Price: <span className="text-accent font-semibold">Free — always. No limits.</span></div>
                 </div>
 
                 <div className="rounded-lg border border-border/40 p-4 relative overflow-hidden" style={{ background: "hsl(var(--background))" }}>
                   <div className="absolute top-0 right-0 px-2 py-0.5 rounded-bl-lg text-[8px] font-mono font-bold bg-primary text-primary-foreground">PREMIUM</div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-sm">🔒</span>
-                    <span className="font-mono text-xs font-bold text-foreground">Continuous A+ Verification</span>
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm">◈</span>
+                      <span className="font-mono text-xs font-bold text-foreground">Human Identity API</span>
+                    </div>
+                    <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Post-Beta</span>
                   </div>
-                  <p className="text-[10px] text-muted-foreground mb-2">Real-time continuous identity verification while browsing. Persistent live authentication throughout the entire session.</p>
-                  <div className="font-mono text-[10px] text-muted-foreground">Post-Beta: <span className="text-foreground font-semibold">Highest tier · Continuous API billing</span></div>
+                  <p className="text-[10px] text-muted-foreground mb-2">Cryptographic identity verification — not just "is this a human?" but "is this the same human?". Requires completed Genesis (min. Certificate C).</p>
+                  <div className="font-mono text-[10px] text-muted-foreground">Post-Beta: <span className="text-foreground font-semibold">Premium pricing · Prepaid credits per API call</span></div>
                 </div>
               </div>
             </div>
