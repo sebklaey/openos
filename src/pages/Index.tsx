@@ -333,7 +333,48 @@ export default function Index() {
             </div>
           </div>
 
-          {/* Stats row */}
+          {/* Human Proof Shield — Value Proposition */}
+          <div className="bank-card p-5 space-y-4">
+            <div className="text-center space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/20">
+                <div className="h-2 w-2 rounded-full bg-accent animate-pulse" />
+                <span className="text-[10px] font-semibold tracking-widest uppercase text-accent">Bot Detection Shield · Active</span>
+              </div>
+              <h2 className="font-display text-xl sm:text-2xl font-bold tracking-wide text-foreground">
+                Make the Web Human-Only.
+              </h2>
+              <p className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed">
+                Not just a one-time check — <span className="text-accent font-medium">continuous live verification</span> throughout the entire session. 
+                No bot gets through. No fake account survives. Free forever.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[
+                { value: "LIVE", label: "Continuous Proof", sub: "Not one-time — every second", cls: "text-accent" },
+                { value: `${proof?.signalCount ?? 0}`, label: "Active Signals", sub: "Behavioral biometrics", cls: "text-primary" },
+                { value: "0 Gas", label: "On-Chain Signed", sub: "Every 3s · Base L2", cls: "text-accent" },
+                { value: "FREE", label: "Forever", sub: "No bots. No cost.", cls: "text-primary" },
+              ].map((s, i) => (
+                <div key={i} className="bank-card p-3 text-center">
+                  <div className={`font-mono text-lg font-bold ${s.cls}`}>{s.value}</div>
+                  <div className="text-[9px] font-semibold tracking-wider uppercase text-muted-foreground mt-0.5">{s.label}</div>
+                  <div className="text-[8px] text-muted-foreground/60 mt-0.5">{s.sub}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="text-center space-y-1.5 pt-2 border-t border-border/30">
+              <p className="text-xs text-muted-foreground">
+                🛡️ The biggest problem of the web — solved. Together.
+              </p>
+              <p className="text-[10px] text-muted-foreground/70">
+                Human Proof API detects bots & AI in real-time. No CAPTCHAs. No friction. Just proof you're human — continuously.
+              </p>
+            </div>
+          </div>
+
+          {/* Live Stats row */}
           <div className="grid grid-cols-4 gap-2">
             {[
               { label: "Events", value: proof?.events ?? 0, cls: "text-muted-foreground" },
