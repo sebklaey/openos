@@ -190,6 +190,8 @@ export default function Admin() {
               style={{ background: "hsl(var(--bloom-cyan) / 0.15)", color: "hsl(var(--bloom-cyan))" }}>
               HUMAN VERIFIED
             </span>
+            <HamburgerMenu />
+            <ThemeToggle />
           </div>
         </div>
       </header>
