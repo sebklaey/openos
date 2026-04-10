@@ -82,109 +82,95 @@ export function useEdna() {
       .catch(() => { deviceIpRef.current = "unknown"; });
   }, []);
 
-  useEffect(() => {
-    if (!ready) return;
-    const iv = setInterval(() => {
-      const e = ednaRef.current;
-      if (!e) return;
-      const now = Date.now();
-      if (now - lastSignRef.current < 2900) return;
-      lastSignRef.current = now;
+  // ── 3-SECOND IDENTITY SIGNING — Background Worker backed ──
+  const signingCallback = useCallback(() => {
+    const e = ednaRef.current;
+    if (!e || !ready) return;
+    const now = Date.now();
+    if (now - lastSignRef.current < 2900) return;
+    lastSignRef.current = now;
 
-      const p = e.getHumanProof();
-      if (p.events < 5) return;
-      const weighted = getWeightedVector(p.signals);
+    const p = e.getHumanProof();
+    if (p.events < 5) return;
+    const weighted = getWeightedVector(p.signals);
 
-      // ── Waldo Guard: continuous re-recognition ──
-      // Baseline = exponential moving average of ALL vectors from this user
-      // This ensures natural drift is absorbed, only sudden jumps trigger
-      if (!baselineVectorRef.current && weighted.some(v => v > 0)) {
-        baselineVectorRef.current = [...weighted];
-      } else if (baselineVectorRef.current) {
-        // Slowly blend current into baseline (α=0.05 → 95% old, 5% new)
-        const alpha = 0.05;
-        baselineVectorRef.current = baselineVectorRef.current.map(
-          (b, i) => b * (1 - alpha) + (weighted[i] || 0) * alpha
-        );
-      }
+    // ── Waldo Guard: continuous re-recognition ──
+    if (!baselineVectorRef.current && weighted.some(v => v > 0)) {
+      baselineVectorRef.current = [...weighted];
+    } else if (baselineVectorRef.current) {
+      const alpha = 0.05;
+      baselineVectorRef.current = baselineVectorRef.current.map(
+        (b, i) => b * (1 - alpha) + (weighted[i] || 0) * alpha
+      );
+    }
 
-      // Track recent vectors for discontinuity detection
-      recentVectorsRef.current.push([...weighted]);
-      if (recentVectorsRef.current.length > 20) recentVectorsRef.current.shift();
+    recentVectorsRef.current.push([...weighted]);
+    if (recentVectorsRef.current.length > 20) recentVectorsRef.current.shift();
 
-      // Accumulate timing samples for real baseline comparison
-      if (!timingSamplesRef.current) timingSamplesRef.current = [];
-      timingSamplesRef.current.push(p.elapsed * 1000);
-      if (timingSamplesRef.current.length > 30) timingSamplesRef.current.shift();
+    if (!timingSamplesRef.current) timingSamplesRef.current = [];
+    timingSamplesRef.current.push(p.elapsed * 1000);
+    if (timingSamplesRef.current.length > 30) timingSamplesRef.current.shift();
 
-      // Run adversarial check — need at least 5 vectors for meaningful comparison
-      if (baselineVectorRef.current && recentVectorsRef.current.length >= 5) {
-        const envelope = computeEnvelope(recentVectorsRef.current);
-        const waldoInput: WaldoInput = {
-          currentEdnaVector: weighted,
-          baselineEdnaVector: baselineVectorRef.current,
-          ednaEnvelope: envelope,
-          currentModes: weighted.slice(0, 6),
-          baselineModes: baselineVectorRef.current.slice(0, 6),
-          recentVectors: recentVectorsRef.current,
-          currentTimingMs: timingSamplesRef.current.slice(-5),
-          baselineTimingMs: timingSamplesRef.current.slice(0, -5),
-          ednaSimilarity: cosSim(weighted, baselineVectorRef.current),
-          chladniSimilarity: cosSim(weighted.slice(0, 6), baselineVectorRef.current.slice(0, 6)),
-          psychoSimilarity: cosSim(weighted.slice(6), baselineVectorRef.current.slice(6)),
-        };
+    if (baselineVectorRef.current && recentVectorsRef.current.length >= 5) {
+      const envelope = computeEnvelope(recentVectorsRef.current);
+      const waldoInput: WaldoInput = {
+        currentEdnaVector: weighted,
+        baselineEdnaVector: baselineVectorRef.current,
+        ednaEnvelope: envelope,
+        currentModes: weighted.slice(0, 6),
+        baselineModes: baselineVectorRef.current.slice(0, 6),
+        recentVectors: recentVectorsRef.current,
+        currentTimingMs: timingSamplesRef.current.slice(-5),
+        baselineTimingMs: timingSamplesRef.current.slice(0, -5),
+        ednaSimilarity: cosSim(weighted, baselineVectorRef.current),
+        chladniSimilarity: cosSim(weighted.slice(0, 6), baselineVectorRef.current.slice(0, 6)),
+        psychoSimilarity: cosSim(weighted.slice(6), baselineVectorRef.current.slice(6)),
+      };
 
-        const round = runWaldoRound(waldoInput, 0, waldoCertaintyRef.current);
-        waldoCertaintyRef.current = round.identityCertainty;
-        setWaldoCertainty(round.identityCertainty);
+      const round = runWaldoRound(waldoInput, 0, waldoCertaintyRef.current);
+      waldoCertaintyRef.current = round.identityCertainty;
+      setWaldoCertainty(round.identityCertainty);
 
-        // Count how many attacks succeeded
-        const successCount = round.attacks.filter(a => a.attackSucceeded).length;
+      const successCount = round.attacks.filter(a => a.attackSucceeded).length;
 
-        // ≥3 attacks must succeed to pause (stricter — avoids false positives from natural drift)
-        if (successCount >= 3) {
-          if (!chainPaused) {
-            setChainPaused(true);
-            console.warn(`[Waldo-Guard] ⚠ CHAIN PAUSED — ${successCount}/5 attacks succeeded, certainty: ${(round.identityCertainty * 100).toFixed(1)}% — possible user switch`);
-            storeHashCnsa("0x0000000000000000000000000000000000000000",
-              `waldo-pause|attacks:${successCount}|certainty:${round.identityCertainty.toFixed(4)}|${now}`
-            ).catch(() => {});
-          }
-          return; // Don't sign while paused
-        } else if (chainPaused && successCount === 0 && round.identityCertainty > 0.95) {
-          setChainPaused(false);
-          waldoCertaintyRef.current = 1;
-          console.log(`[Waldo-Guard] ✓ CHAIN RESUMED — original user detected, certainty: ${(round.identityCertainty * 100).toFixed(1)}%`);
+      if (successCount >= 3) {
+        if (!chainPaused) {
+          setChainPaused(true);
+          console.warn(`[Waldo-Guard] ⚠ CHAIN PAUSED — ${successCount}/5 attacks succeeded, certainty: ${(round.identityCertainty * 100).toFixed(1)}% — possible user switch`);
           storeHashCnsa("0x0000000000000000000000000000000000000000",
-            `waldo-resume|certainty:${round.identityCertainty.toFixed(4)}|${now}`
+            `waldo-pause|attacks:${successCount}|certainty:${round.identityCertainty.toFixed(4)}|${now}`
           ).catch(() => {});
         }
+        return;
+      } else if (chainPaused && successCount === 0 && round.identityCertainty > 0.95) {
+        setChainPaused(false);
+        waldoCertaintyRef.current = 1;
+        console.log(`[Waldo-Guard] ✓ CHAIN RESUMED — original user detected, certainty: ${(round.identityCertainty * 100).toFixed(1)}%`);
+        storeHashCnsa("0x0000000000000000000000000000000000000000",
+          `waldo-resume|certainty:${round.identityCertainty.toFixed(4)}|${now}`
+        ).catch(() => {});
       }
+    }
 
-      // If chain is paused, don't sign
-      if (chainPaused) return;
+    if (chainPaused) return;
 
-      const signalSummary = weighted.slice(0, 6).map(v => v.toFixed(3)).join("|");
-      
-      // Include device hardware DNA + IP in every signature
-      const deviceDna = deviceDnaRef.current || "pending";
-      const deviceIp = deviceIpRef.current || "unknown";
-      const payload = `identity-formation|dev:${deviceDna.slice(0, 16)}|ip:${deviceIp}|ev:${p.events}|t:${p.elapsed.toFixed(1)}|sig:${signalSummary}|waldo:${waldoCertaintyRef.current.toFixed(4)}|${now}`;
-      
-      // Refine baseline with gentle blend (original user keeps improving baseline)
-      if (baselineVectorRef.current) {
-        baselineVectorRef.current = baselineVectorRef.current.map((v, i) => v * 0.95 + weighted[i] * 0.05);
+    const signalSummary = weighted.slice(0, 6).map(v => v.toFixed(3)).join("|");
+    const deviceDna = deviceDnaRef.current || "pending";
+    const deviceIp = deviceIpRef.current || "unknown";
+    const payload = `identity-formation|dev:${deviceDna.slice(0, 16)}|ip:${deviceIp}|ev:${p.events}|t:${p.elapsed.toFixed(1)}|sig:${signalSummary}|waldo:${waldoCertaintyRef.current.toFixed(4)}|${now}`;
+    
+    if (baselineVectorRef.current) {
+      baselineVectorRef.current = baselineVectorRef.current.map((v, i) => v * 0.95 + weighted[i] * 0.05);
+    }
+
+    storeHashCnsa("0x0000000000000000000000000000000000000000", payload).then(res => {
+      if (res.success) {
+        console.log(`[Genesis-3s] ✓ Device-bound snapshot: ${res.sigHash?.slice(0, 16)} | dev:${deviceDna.slice(0, 8)}… ip:${deviceIp} | waldo:${(waldoCertaintyRef.current * 100).toFixed(0)}% (0 gas)`);
       }
-
-      // Fire-and-forget — non-blocking
-      storeHashCnsa("0x0000000000000000000000000000000000000000", payload).then(res => {
-        if (res.success) {
-          console.log(`[Genesis-3s] ✓ Device-bound snapshot: ${res.sigHash?.slice(0, 16)} | dev:${deviceDna.slice(0, 8)}… ip:${deviceIp} | waldo:${(waldoCertaintyRef.current * 100).toFixed(0)}% (0 gas)`);
-        }
-      }).catch(() => {});
-    }, 3000);
-    return () => clearInterval(iv);
+    }).catch(() => {});
   }, [ready, chainPaused]);
+
+  useBackgroundInterval(signingCallback, 3000, ready, "edna-3s-sign");
 
   // ── AUTO VISIT: Record a Genesis visit automatically after 5s ──
   // No user interaction needed — just having the app open is enough.
