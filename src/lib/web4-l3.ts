@@ -18,6 +18,7 @@
 
 import { ethers } from "ethers";
 import { storeHash, SYSTEM_SIGNER, hashActivity } from "./gasless-text";
+import { updateTokenBalance, getTokenBalance } from "./web4-tokens";
 
 // ══════════════════════════════════════════════════════════
 // §1  TYPES
