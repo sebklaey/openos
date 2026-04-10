@@ -35,6 +35,10 @@ import {
   getOrCreateStakingPool, stakeTokens, unstakeTokens, claimUSDW4,
   getStakingPool, getAllTokenIndex, getTokenPrices, type StakingPool,
 } from "@/lib/web4-staking";
+import {
+  autoMine, getBtcBalance, getBtcMiningStats, getMinerStats, getRecentBlocks,
+  BTC_MINING_CONTRACT,
+} from "@/lib/web4-bitcoin-mining";
 
 type Tab = "wallet" | "tokens" | "contracts" | "exchange" | "domains" | "staking";
 
