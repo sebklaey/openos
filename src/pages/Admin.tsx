@@ -78,7 +78,7 @@ export default function Admin() {
   // ── Not yet verified: show login gate ──
   if (!isAuthenticated) {
     return (
-      <PageLayout title="Admin" maxWidth="max-w-md">
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
         <div className="w-full max-w-md text-center space-y-6">
           <div className="inline-flex items-center gap-2 mb-2">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center"
