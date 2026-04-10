@@ -69,14 +69,21 @@ export async function getOrCreateWallet(identity: string): Promise<{
   // Create new wallet
   const walletId = ethers.utils.id(`web4-wallet:${identity}:${Date.now()}`);
   const data = hashActivity(`web4-wallet-genesis:${walletId}:${identity}`);
-  const result = await storeHash(identity, data);
-  if (!result.success) return { success: false, isNew: false, error: result.error };
+  let creationSignature = "";
+  try {
+    const result = await storeHash(identity, data);
+    if (result.success) {
+      creationSignature = result.signature;
+    }
+  } catch {
+    // Wallet creation proceeds even if signing fails (CNSA lock pre-genesis)
+  }
 
   const wallet: Web4Wallet = {
     walletId,
     identity,
     createdAt: Date.now(),
-    creationSignature: result.signature,
+    creationSignature: creationSignature || `pending-${Date.now()}`,
     label: `Dev Wallet`,
     signatureCount: getCertificateCount(),
     lastActivity: Date.now(),
