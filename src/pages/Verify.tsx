@@ -252,53 +252,54 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
                   Halte den Knopf 3 Sekunden gedrückt.
                 </p>
 
-            {/* Hold button */}
-            <div className="relative inline-block">
-              <button
-                onMouseDown={startHold}
-                onMouseUp={stopHold}
-                onMouseLeave={stopHold}
-                onTouchStart={startHold}
-                onTouchEnd={stopHold}
-                className="relative w-28 h-28 rounded-full border-2 transition-all duration-200 select-none touch-none"
-                style={{
-                  borderColor: isHolding
-                    ? `hsl(var(--bloom-pink) / ${0.4 + holdProgress * 0.6})`
-                    : "hsl(var(--border) / 0.5)",
-                  background: isHolding
-                    ? `radial-gradient(circle, hsl(var(--bloom-pink) / ${holdProgress * 0.3}) 0%, transparent 70%)`
-                    : "transparent",
-                  boxShadow: isHolding
-                    ? `0 0 ${holdProgress * 40}px hsl(var(--bloom-pink) / ${holdProgress * 0.4})`
-                    : "none",
-                }}
-              >
-                {/* Circular progress */}
-                <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
-                  <circle
-                    cx="50" cy="50" r="46"
-                    fill="none"
-                    stroke="hsl(var(--bloom-pink))"
-                    strokeWidth="2"
-                    strokeDasharray={`${holdProgress * 289} 289`}
-                    strokeLinecap="round"
-                    opacity={holdProgress > 0 ? 1 : 0}
-                    className="transition-opacity"
-                  />
-                </svg>
-                <div className="relative flex flex-col items-center justify-center h-full">
-                  <span className="text-3xl">{holdProgress >= 1 ? "⚡" : "◎"}</span>
-                  <span className="text-[8px] font-mono text-muted-foreground mt-1">
-                    {isHolding ? `${((1 - holdProgress) * 3).toFixed(1)}s` : "GENESIS"}
-                  </span>
+                {/* Hold button */}
+                <div className="relative inline-block">
+                  <button
+                    onMouseDown={startHold}
+                    onMouseUp={stopHold}
+                    onMouseLeave={stopHold}
+                    onTouchStart={startHold}
+                    onTouchEnd={stopHold}
+                    className="relative w-28 h-28 rounded-full border-2 transition-all duration-200 select-none touch-none"
+                    style={{
+                      borderColor: isHolding
+                        ? `hsl(var(--bloom-pink) / ${0.4 + holdProgress * 0.6})`
+                        : "hsl(var(--border) / 0.5)",
+                      background: isHolding
+                        ? `radial-gradient(circle, hsl(var(--bloom-pink) / ${holdProgress * 0.3}) 0%, transparent 70%)`
+                        : "transparent",
+                      boxShadow: isHolding
+                        ? `0 0 ${holdProgress * 40}px hsl(var(--bloom-pink) / ${holdProgress * 0.4})`
+                        : "none",
+                    }}
+                  >
+                    <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
+                      <circle
+                        cx="50" cy="50" r="46"
+                        fill="none"
+                        stroke="hsl(var(--bloom-pink))"
+                        strokeWidth="2"
+                        strokeDasharray={`${holdProgress * 289} 289`}
+                        strokeLinecap="round"
+                        opacity={holdProgress > 0 ? 1 : 0}
+                        className="transition-opacity"
+                      />
+                    </svg>
+                    <div className="relative flex flex-col items-center justify-center h-full">
+                      <span className="text-3xl">{holdProgress >= 1 ? "⚡" : "◎"}</span>
+                      <span className="text-[8px] font-mono text-muted-foreground mt-1">
+                        {isHolding ? `${((1 - holdProgress) * 3).toFixed(1)}s` : "GENESIS"}
+                      </span>
+                    </div>
+                  </button>
                 </div>
-              </button>
-            </div>
 
-            {chain?.error && (
-              <p className="text-[10px] font-mono mt-3" style={{ color: "hsl(var(--bloom-pink))" }}>
-                {chain.error}
-              </p>
+                {chain?.error && (
+                  <p className="text-[10px] font-mono mt-3" style={{ color: "hsl(var(--bloom-pink))" }}>
+                    {chain.error}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         )}
