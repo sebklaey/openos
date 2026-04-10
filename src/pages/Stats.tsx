@@ -246,9 +246,9 @@ export default function Stats() {
                 <div className="text-[9px] text-muted-foreground uppercase">Interaktions-Score</div>
                 <div className="text-sm font-mono font-medium text-foreground">{chain?.interactionScore || 0}%</div>
               </div>
-              {/* On-chain balance */}
+              {/* Signed balance */}
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">On-Chain Balance</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Signatur-Balance</div>
                 <div className="text-sm font-mono font-medium text-foreground">{chain?.onChainBalance || "0.0"}</div>
               </div>
               {/* Satoshi Month */}
