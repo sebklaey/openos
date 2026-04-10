@@ -436,6 +436,23 @@ export function getTokenBalance(symbol: string, address: string): number {
   return token?.balances[address] || 0;
 }
 
+/**
+ * Directly update a W20 token balance — used by exchange/pool operations.
+ * Fires web4:change immediately so UI updates in real-time.
+ */
+export function updateTokenBalance(symbol: string, address: string, delta: number): boolean {
+  const tokens = loadTokens();
+  const idx = tokens.findIndex(t => t.standard === "W20" && (t as W20Token).symbol === symbol);
+  if (idx === -1) return false;
+  const token = tokens[idx] as W20Token;
+  const current = token.balances[address] || 0;
+  const newBal = current + delta;
+  if (newBal < 0) return false;
+  token.balances[address] = newBal;
+  saveTokens(tokens); // fires web4:change instantly
+  return true;
+}
+
 export function getW721Items(symbol: string, owner: string): W721Item[] {
   const token = loadTokens().find(t => t.standard === "W721" && (t as W721Token).symbol === symbol) as W721Token | undefined;
   return token?.items.filter(i => i.owner === owner) || [];
