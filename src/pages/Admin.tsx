@@ -326,6 +326,7 @@ export default function Admin() {
           OpenOS Admin · CNSA 2.0 Post-Quantum Protected · Base Chain ID 8453
         </p>
       </footer>
+      <AppFooter />
     </div>
   );
 }
