@@ -56,7 +56,11 @@ export default function Web4Hub() {
   const [chainContracts, setChainContracts] = useState<ReturnType<typeof getDeployedContracts>>([]);
   const [chainDomains, setChainDomains] = useState<ReturnType<typeof getRegisteredDomains>>([]);
   const [chainIndex, setChainIndex] = useState<ReturnType<typeof getAllTokenIndex>>({ tokens: [], totalValue: 0 });
-  const [chainPrices, setChainPrices] = useState<ReturnType<typeof getTokenPrices>>([]);
+  // BTC Mining state
+  const [btcBalance, setBtcBalance] = useState(0);
+  const [btcStats, setBtcStats] = useState(getBtcMiningStats());
+  const [btcMiningActive, setBtcMiningActive] = useState(false);
+
 
   const identity = localStorage.getItem("openos_identity_hash") || "0x0000";
 
