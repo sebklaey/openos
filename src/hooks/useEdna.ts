@@ -34,6 +34,13 @@ export function useEdna() {
   const visitRecordedRef = useRef(false);
   const autoVisitRef = useRef(false);
 
+  // ── Waldo Guard — pauses chain when different person detected ──
+  const [chainPaused, setChainPaused] = useState(false);
+  const [waldoCertainty, setWaldoCertainty] = useState(1);
+  const baselineVectorRef = useRef<number[] | null>(null);
+  const recentVectorsRef = useRef<number[][]>([]);
+  const waldoCertaintyRef = useRef(1);
+
   // Genesis Protocol v2 state
   const [genesisProtocol, setGenesisProtocol] = useState<GenesisProtocolState>(() => {
     const state = loadProtocol();
