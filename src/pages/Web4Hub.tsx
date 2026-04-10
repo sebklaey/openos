@@ -6,7 +6,7 @@
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -37,6 +37,7 @@ import {
   getOrCreateStakingPool, stakeTokens, unstakeTokens, claimUSDW4,
   getStakingPool, getAllTokenIndex, getTokenPrices, type StakingPool,
 } from "@/lib/web4-staking";
+import { subscribeToWeb4Changes } from "@/lib/web4-events";
 
 type Tab = "wallet" | "tokens" | "contracts" | "exchange" | "domains" | "staking";
 
@@ -46,6 +47,7 @@ export default function Web4Hub() {
   const [portfolio, setPortfolio] = useState<WalletPortfolio | null>(null);
   const [loading, setLoading] = useState(false);
   const [walletReady, setWalletReady] = useState(false);
+  const refreshFrame = useRef<number | null>(null);
 
   // Live chain state — read synchronously, zero delay
   const [chainPools, setChainPools] = useState<ReturnType<typeof getPools>>([]);
@@ -72,15 +74,32 @@ export default function Web4Hub() {
     setChainDomains(getRegisteredDomains());
     setChainIndex(getAllTokenIndex());
     setChainPrices(getTokenPrices());
+    setStakingPool(getStakingPool());
   }, [identity]);
 
   // Subscribe once — every web4:change triggers instant full read
   useEffect(() => {
     document.title = "Web4 Developer Hub — Build, Trade, Deploy | OpenOS";
     initWallet();
-    const handler = () => readChain();
-    window.addEventListener("web4:change", handler);
-    return () => window.removeEventListener("web4:change", handler);
+    const handler = () => {
+      if (refreshFrame.current !== null) {
+        window.cancelAnimationFrame(refreshFrame.current);
+      }
+
+      refreshFrame.current = window.requestAnimationFrame(() => {
+        readChain();
+        refreshFrame.current = null;
+      });
+    };
+
+    const unsubscribe = subscribeToWeb4Changes(handler);
+
+    return () => {
+      if (refreshFrame.current !== null) {
+        window.cancelAnimationFrame(refreshFrame.current);
+      }
+      unsubscribe();
+    };
   }, [readChain]);
 
   async function initWallet() {
@@ -225,15 +244,13 @@ export default function Web4Hub() {
     }
   }, [walletReady, identity]);
 
-  function refreshStaking() { setStakingPool(getStakingPool()); }
-
   async function handleStake() {
     if (!stakeSymbol || !stakeAmount) return;
     setLoading(true);
     const r = await stakeTokens(stakeSymbol, Number(stakeAmount), identity);
     if (r.success) { toast.success(`Staked ${stakeAmount} ${stakeSymbol}`); setStakeAmount("100"); }
     else toast.error(r.error);
-    readChain(); refreshStaking(); setLoading(false);
+    setLoading(false);
   }
 
   async function handleUnstake() {
@@ -242,7 +259,7 @@ export default function Web4Hub() {
     const r = await unstakeTokens(unstakeSymbol, Number(unstakeAmount), identity);
     if (r.success) { toast.success(`Unstaked ${unstakeAmount} ${unstakeSymbol}`); }
     else toast.error(r.error);
-    readChain(); refreshStaking(); setLoading(false);
+    setLoading(false);
   }
 
   async function handleClaimUSDW4() {
@@ -250,7 +267,7 @@ export default function Web4Hub() {
     const r = await claimUSDW4(identity);
     if (r.success) toast.success(`Claimed ${r.amount?.toFixed(6)} USDW4!`);
     else toast.error(r.error);
-    readChain(); refreshStaking(); setLoading(false);
+    setLoading(false);
   }
 
   // Derived: use chain state directly — no useMemo, no tick delay
