@@ -46,8 +46,9 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <div className="w-full max-w-sm">
+    <PageLayout title="Developer Login" maxWidth="max-w-sm">
+      <div className="flex items-center justify-center py-12">
+        <div className="w-full">
         <div className="text-center mb-8">
           <h1 className="font-orbitron text-2xl font-bold text-foreground mb-2">
             OpenOS Developer
