@@ -1,30 +1,29 @@
 ---
 name: NSA CNSA 2.0 Post-Quantum Crypto + Identity Lock
-description: SHA-512, AES-256-GCM, HMAC-SHA-512 across all modules. CNSA 2.0 identity lock blocks ALL signatures if device user not recognized — enforced at chain level in storeHash.
+description: SHA-512, AES-256-GCM, HMAC-SHA-512 across all modules. CNSA 2.0 identity lock blocks ALL signatures if user not recognized — works at genesis AND developer account level, NOT certificate-dependent.
 type: feature
 ---
-## CNSA 2.0 Identity Lock (NEW)
+## CNSA 2.0 Identity Lock
 
 Enforced in `src/lib/gasless-text.ts` at `storeHash()` — the ONLY entry point for ALL signature operations.
 
-### Gate Logic
-1. Check `openos-genesis-lock` in localStorage — must exist with epoch=2
-2. Check `openos_identity_hash` — must exist and be valid (not "0x0000", length ≥ 10)
-3. If EITHER is missing → ALL signatures BLOCKED → entire Web4 chain is frozen for that user
-4. This is BY DESIGN — not a UI check, not middleware, but chain-level enforcement
+### Gate Logic — Multi-Level (NOT certificate-dependent)
+1. **Path 1 — Genesis Lock**: `openos-genesis-lock` (epoch=2) + `openos_identity_hash` (valid hash)
+2. **Path 2 — Beta Developer Session**: `openos-developer-session` with authenticated=true + userId
+3. **Path 3 — Supabase Auth**: Any `sb-*-auth-token` in localStorage with valid user
+4. If ALL paths fail → ALL signatures BLOCKED
+5. This is BY DESIGN — chain-level enforcement, not UI
+
+### Access Levels
+- `genesis` — crystallized identity, highest trust
+- `developer` — authenticated beta account, full Web4 access
+- `none` — locked, no signatures possible
 
 ### Exported Functions
-- `isIdentityRecognized()` — boolean gate check
-- `getCnsaLockStatus()` — detailed status with reason, hasGenesis, hasIdentity
-
-### What Gets Blocked
-- Token creation, minting, transfers (W20/W721/W1155)
-- Smart contract deploy, execute
-- Domain registration
-- Pool creation, swaps
-- Bitcoin mining
-- Hash chain writes
-- ALL signature-based operations
+- `isIdentityRecognized()` — boolean gate check (all paths)
+- `getCnsaLockStatus()` — detailed status with accessLevel, reason
+- `setDeveloperSession(userId)` — activate developer access after login
+- `clearDeveloperSession()` — deactivate on logout
 
 ## Crypto Primitives
 - SHA-512 for integrity hashes
