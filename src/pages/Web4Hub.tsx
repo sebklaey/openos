@@ -77,6 +77,9 @@ export default function Web4Hub() {
     setChainDomains(getRegisteredDomains());
     setChainIndex(getAllTokenIndex());
     setChainPrices(getTokenPrices());
+    // BTC mining state
+    setBtcBalance(getBtcBalance(identity));
+    setBtcStats(getBtcMiningStats());
   }, [identity]);
 
   // Subscribe once — every web4:change triggers instant full read
