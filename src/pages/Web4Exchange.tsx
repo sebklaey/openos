@@ -245,25 +245,63 @@ export default function Web4Exchange() {
               )}
             </div>
 
-            {/* Active Pools */}
+            {/* Active Pools with Live Charts */}
             {pools.length > 0 && (
-              <div className="bank-card p-5 space-y-3 md:col-span-2">
+              <div className="bank-card p-5 space-y-4 md:col-span-2">
                 <h3 className="text-sm font-semibold text-foreground">Active Pools</h3>
-                <div className="space-y-2">
-                  {pools.map(p => (
-                    <div key={p.poolId} className="p-3 rounded-lg bg-muted/30 border border-border/30 text-xs space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium text-foreground">{p.tokenA}/{p.tokenB}</span>
-                        <span className="text-[10px] text-muted-foreground">{p.swapHistory.length} swaps</span>
+                <div className="space-y-4">
+                  {pools.map(p => {
+                    const chartData = poolChartData[p.poolId] || [];
+                    const currentPrice = p.reserveB / p.reserveA;
+                    const startPrice = chartData[0]?.price || currentPrice;
+                    const priceChange = startPrice > 0 ? ((currentPrice - startPrice) / startPrice) * 100 : 0;
+                    return (
+                      <div key={p.poolId} className="p-4 rounded-xl bg-muted/30 border border-border/30 text-xs space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <span className="font-semibold text-foreground">{p.tokenA}/{p.tokenB}</span>
+                            <span className="ml-2 font-mono text-primary">{currentPrice.toFixed(6)}</span>
+                            <span className={`ml-1.5 text-[10px] font-mono ${priceChange >= 0 ? "text-green-500" : "text-red-500"}`}>
+                              {priceChange >= 0 ? "+" : ""}{priceChange.toFixed(2)}%
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-muted-foreground">{p.swapHistory.length} swaps</span>
+                        </div>
+                        {chartData.length > 1 && (
+                          <div className="h-28">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+                                <defs>
+                                  <linearGradient id={`ex-grad-${p.poolId.slice(0,8)}`} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor={priceChange >= 0 ? "hsl(var(--primary))" : "hsl(0 84% 60%)"} stopOpacity={0.3} />
+                                    <stop offset="100%" stopColor={priceChange >= 0 ? "hsl(var(--primary))" : "hsl(0 84% 60%)"} stopOpacity={0} />
+                                  </linearGradient>
+                                </defs>
+                                <XAxis dataKey="time" hide />
+                                <Area type="monotone" dataKey="price" stroke={priceChange >= 0 ? "hsl(var(--primary))" : "hsl(0 84% 60%)"} strokeWidth={1.5} fill={`url(#ex-grad-${p.poolId.slice(0,8)})`} dot={false} />
+                                <Tooltip
+                                  contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "10px" }}
+                                  labelStyle={{ color: "hsl(var(--muted-foreground))", fontSize: "9px" }}
+                                  formatter={(v: number) => [v.toFixed(6), "Price"]}
+                                />
+                              </AreaChart>
+                            </ResponsiveContainer>
+                          </div>
+                        )}
+                        {chartData.length <= 1 && (
+                          <div className="h-16 flex items-center justify-center text-[10px] text-muted-foreground italic border border-dashed border-border/30 rounded-lg">
+                            Chart appears after first swap
+                          </div>
+                        )}
+                        <div className="grid grid-cols-3 gap-2 text-[10px] text-muted-foreground">
+                          <span>Reserve {p.tokenA}: {p.reserveA.toFixed(2)}</span>
+                          <span>Reserve {p.tokenB}: {p.reserveB.toFixed(2)}</span>
+                          <span>k = {p.k.toFixed(0)}</span>
+                        </div>
+                        <div className="text-[9px] font-mono text-muted-foreground/60 truncate">Sig: {p.creationSignature.slice(0, 32)}…</div>
                       </div>
-                      <div className="grid grid-cols-3 gap-2 text-[10px] text-muted-foreground">
-                        <span>Reserve A: {p.reserveA.toFixed(2)}</span>
-                        <span>Reserve B: {p.reserveB.toFixed(2)}</span>
-                        <span>k = {p.k.toFixed(2)}</span>
-                      </div>
-                      <div className="text-[9px] font-mono text-muted-foreground/60 truncate">Sig: {p.creationSignature.slice(0, 32)}…</div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
