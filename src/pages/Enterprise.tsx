@@ -6,6 +6,8 @@ import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Key, Copy
 import HamburgerMenu from "@/components/HamburgerMenu";
 import AppFooter from "@/components/AppFooter";
 import ShieldHero from "@/components/ShieldHero";
+import AnalyticsDashboard from "@/components/AnalyticsDashboard";
+import SandboxEnvironment from "@/components/SandboxEnvironment";
 
 const codeExample = `// OpenOS Identity Verification API
 const response = await fetch(
