@@ -93,7 +93,7 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
                   : "hsl(var(--bloom-pink) / 0.6)",
               }}>
                 {presenceChain.status.isBroken
-                  ? "✗ Presence-Chain gebrochen"
+                  ? "✗ Sys2 gebrochen — warte auf Sys1"
                   : presenceChain.status.isActive
                     ? `🔗 Sys2 Presence #${presenceChain.status.blockCount}`
                     : `⏸ Sys2 pausiert — #${presenceChain.status.blockCount}`}
