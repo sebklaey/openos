@@ -336,6 +336,59 @@ export function useEdna() {
     return () => clearInterval(iv);
   }, [ready, evaluateCrystallization]);
 
+  // ── FAST SEARCH MODE: 100ms Waldo checks when chain is broken ──
+  // System 1 scans at 10x/sec to re-confirm the device user ASAP
+  useEffect(() => {
+    if (!ready || !searchMode) return;
+    console.log("[EDNA] 🔍 Search mode ACTIVATED — 100ms fast Waldo polling");
+    const iv = setInterval(() => {
+      const e = ednaRef.current;
+      if (!e) return;
+      const p = e.getHumanProof();
+      if (p.events < 5) return;
+      const weighted = getWeightedVector(p.signals);
+
+      if (!baselineVectorRef.current || recentVectorsRef.current.length < 3) return;
+
+      const envelope = computeEnvelope(recentVectorsRef.current);
+      const waldoInput: WaldoInput = {
+        currentEdnaVector: weighted,
+        baselineEdnaVector: baselineVectorRef.current,
+        ednaEnvelope: envelope,
+        currentModes: weighted.slice(0, 6),
+        baselineModes: baselineVectorRef.current.slice(0, 6),
+        recentVectors: recentVectorsRef.current,
+        currentTimingMs: timingSamplesRef.current.slice(-5),
+        baselineTimingMs: timingSamplesRef.current.slice(0, -5),
+        ednaSimilarity: cosSim(weighted, baselineVectorRef.current),
+        chladniSimilarity: cosSim(weighted.slice(0, 6), baselineVectorRef.current.slice(0, 6)),
+        psychoSimilarity: cosSim(weighted.slice(6), baselineVectorRef.current.slice(6)),
+      };
+
+      const round = runWaldoRound(waldoInput, 0, waldoCertaintyRef.current);
+      waldoCertaintyRef.current = round.identityCertainty;
+      setWaldoCertainty(round.identityCertainty);
+
+      const successCount = round.attacks.filter(a => a.attackSucceeded).length;
+
+      // User re-confirmed: 0 attacks succeed + high certainty
+      if (successCount === 0 && round.identityCertainty > 0.90) {
+        if (chainPaused) {
+          setChainPaused(false);
+          waldoCertaintyRef.current = 1;
+          console.log(`[EDNA] ✓ SEARCH MODE: User RE-CONFIRMED — certainty: ${(round.identityCertainty * 100).toFixed(1)}%`);
+          storeHashCnsa("0x0000000000000000000000000000000000000000",
+            `waldo-search-confirm|certainty:${round.identityCertainty.toFixed(4)}|${Date.now()}`
+          ).catch(() => {});
+        }
+      }
+    }, 100); // 100ms = 10 checks/second
+    return () => {
+      clearInterval(iv);
+      console.log("[EDNA] 🔍 Search mode DEACTIVATED");
+    };
+  }, [ready, searchMode, chainPaused]);
+
   const getClassColor = useCallback((classification: string) => {
     switch (classification) {
       case "human": return "hsl(160, 100%, 40%)";
