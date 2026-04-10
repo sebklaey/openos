@@ -312,6 +312,10 @@ export async function executeSwap(
     // identity_check hooks would verify the trader's signature chain
   }
 
+  // Check trader has enough tokens
+  const traderBal = getTokenBalance(tokenIn, trader);
+  if (traderBal < amountIn) return { success: false, error: `Insufficient ${tokenIn} balance (have ${traderBal}, need ${amountIn})` };
+
   const reserveIn = isAtoB ? pool.reserveA : pool.reserveB;
   const reserveOut = isAtoB ? pool.reserveB : pool.reserveA;
 
