@@ -1,4 +1,4 @@
-/* useEdna — Device-bound identity with 3s signing */
+/* useEdna — Device-bound identity with 3s signing + Waldo guard */
 import { useEffect, useRef, useState, useCallback } from "react";
 import {
   Phase, IdentityState, Requirements, INITIAL_REQUIREMENTS,
@@ -8,6 +8,7 @@ import {
   resolveIdentity, loadVault, saveVault, MATCH_THRESHOLD,
   signLearningRefinement,
 } from "@/lib/identity";
+import { runWaldoRound, computeEnvelope, type WaldoInput } from "@/lib/adversarial-waldo";
 import { autoSign } from "@/lib/auto-sign";
 import { getStableHardwareDNA } from "@/lib/hardware-dna";
 import {
