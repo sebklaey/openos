@@ -740,8 +740,83 @@ Types: {
             </SubSection>
           </Section>
 
-          {/* ─── 13. ENTERPRISE ─── */}
-          <Section num="13" title="Enterprise API — Two-Tier Model">
+          {/* ─── 13. WEB4 SIGNATURE-CHAIN L1/L2/L3 ─── */}
+          <Section num="13" title="Web4 Signature-Chain Architecture: L1 / L2 / L3">
+            <P>
+              The Web4 Signature-Chain is a <strong>3-layer architecture</strong> that replaces traditional blockchain infrastructure (miners, gas, validators) with pure cryptographic signatures. Every layer is <strong>gasless, offline-verifiable, and zero-cost</strong> — no user-flow interruption at any point.
+            </P>
+
+            <SubSection title="Layer 1 — Signature Chain (GaslessText)">
+              <P>
+                L1 is the <strong>truth layer</strong>. EIP-712 typed data signatures are linked cryptographically into an immutable chain. Each signature references the previous one, creating a tamper-evident sequence. The system wallet's private key is secured server-side — signing costs zero gas and works offline for verification. The blockchain (Base) serves only as a trust anchor: the system wallet address is published in the Web4Anchor contract for reference. No on-chain transactions ever occur.
+              </P>
+              <ul className="list-disc list-inside text-xs text-muted-foreground space-y-1 ml-2">
+                <li>Zero gas, zero cost — pure mathematics</li>
+                <li>Offline verification by anyone (recover signer from EIP-712 signature)</li>
+                <li>Certificates stored locally, exportable as portable JSON</li>
+                <li>Domain: "Web4 Identity Anchor", chainId: 8453 (Base)</li>
+              </ul>
+            </SubSection>
+
+            <SubSection title="Layer 2 — SmartContract.hash (State Machines)">
+              <P>
+                L2 introduces <strong>client-side smart contracts</strong> — typed state machines with conditions and transitions. Every state change is EIP-712 signed and cryptographically linked to the previous change, creating a sub-chain. State roots are anchored to L1 every 10 transitions, analogous to Ethereum L2 rollups posting proofs to L1.
+              </P>
+              <ul className="list-disc list-inside text-xs text-muted-foreground space-y-1 ml-2">
+                <li>Contracts = sets of typed conditions + state transitions</li>
+                <li>Every transition signed via server-side Edge Function</li>
+                <li>State roots anchored to L1 every 10 transitions</li>
+                <li>Client-side validation — no miners, no validators needed</li>
+                <li>Built-in templates: Identity Verification, Signature Escrow, Supply Chain Proof</li>
+              </ul>
+              <P className="mt-2">
+                <strong>Ethereum analogy:</strong> ETH L2 executes off-chain → posts proof on-chain. Web4 L2 executes contract logic client-side → anchors state root to the signature chain.
+              </P>
+            </SubSection>
+
+            <SubSection title="Layer 3 — Application & Interaction Layer">
+              <P>
+                L3 is the <strong>abstraction layer</strong> where users see "objects" (profiles, balances, domains) — not cryptographic chains. L3 enables real-world applications built on the verified trust of L1 and the programmable logic of L2.
+              </P>
+
+              <div className="mt-3 space-y-3">
+                <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
+                  <h4 className="text-xs font-semibold text-foreground mb-1">Liquidity Pools (Uniswap V2/V4 on Signatures)</h4>
+                  <P>
+                    Constant-product AMM (x·y=k) where "Liquidity Tokens" are replaced by <strong>Liquidity Signatures</strong>. Every swap is signed and anchored to the signature chain. The mathematical formula is validated by the Web4 Wallet before a transaction signature is accepted as valid. V4-style "Hooks" are <em>conditional signatures</em> — a signature is only valid if another signature (e.g. identity verification, fee payment) has been cryptographically proven.
+                  </P>
+                </div>
+
+                <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
+                  <h4 className="text-xs font-semibold text-foreground mb-1">hash.domain (Web4 ENS)</h4>
+                  <P>
+                    A .hash domain is the <strong>genesis signature</strong> of a chain. Whoever holds the private key to the first signature of "name.hash" owns the domain. All subsequent data (website links, avatars, OSHASH balances) are "follow-up signatures" appended to that name. More decentralized than any existing DNS system — no registry, no ICANN, no renewal fees.
+                  </P>
+                </div>
+
+                <div className="p-3 rounded-lg bg-muted/30 border border-border/30">
+                  <h4 className="text-xs font-semibold text-foreground mb-1">Recursive State Snapshots</h4>
+                  <P>
+                    L3 bundles thousands of L2 state changes into a single "State Snapshot" anchored to L1. This enables <strong>extreme scaling</strong> — applications like gaming or high-frequency trading can execute thousands of state transitions and only periodically anchor a summary certificate to the signature chain. Analogous to recursive ZK-proofs, but completely gasless.
+                  </P>
+                </div>
+              </div>
+            </SubSection>
+
+            <SubSection title="What This Makes Possible">
+              <ul className="list-disc list-inside text-xs text-muted-foreground space-y-1 ml-2">
+                <li><strong>Proof of Origin:</strong> Products get a genesis signature; each supply-chain station adds a linked signature</li>
+                <li><strong>Decentralized Identity:</strong> No account, no wallet, no password — behavioral biometrics ARE the credential</li>
+                <li><strong>Gasless DeFi:</strong> Swap, pool, trade — zero cost, zero gas, zero intermediaries</li>
+                <li><strong>Verifiable Credentials:</strong> Certificates, diplomas, licenses — all signature-chain verified</li>
+                <li><strong>OSHASH Token:</strong> Claimable from the user's EDNA signature-chain — proof of consistent human interaction</li>
+                <li><strong>Zero user-flow interruption:</strong> All processes run continuously in the background — no popups, no confirmations, no waiting</li>
+              </ul>
+            </SubSection>
+          </Section>
+
+          {/* ─── 14. ENTERPRISE ─── */}
+          <Section num="14" title="Enterprise API — Two-Tier Model">
             <P>
               OpenOS provides <strong>two distinct APIs</strong> serving fundamentally different purposes. Both APIs are currently in Beta.
             </P>
