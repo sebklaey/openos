@@ -17,6 +17,7 @@
 
 import { ethers } from "ethers";
 import { storeHash, SYSTEM_SIGNER, hashActivity } from "./gasless-text";
+import { emitWeb4Change } from "./web4-events";
 
 // ── Types ──
 
@@ -94,6 +95,7 @@ function loadInstances(): W4ContractInstance[] {
 }
 function saveInstances(i: W4ContractInstance[]) {
   localStorage.setItem(INSTANCES_KEY, JSON.stringify(i.slice(-100)));
+  emitWeb4Change({ source: "contracts", entity: "instances" });
 }
 
 // ── Contract Hashing ──

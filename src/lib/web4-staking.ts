@@ -18,7 +18,8 @@
 
 import { ethers } from "ethers";
 import { storeHash, hashActivity } from "./gasless-text";
-import { getW20Tokens, createW20, sealW20, type W20Token } from "./web4-tokens";
+import { emitWeb4Change } from "./web4-events";
+import { getW20Tokens, createW20, sealW20, updateTokenBalance, type W20Token } from "./web4-tokens";
 import { getPools } from "./web4-l3";
 
 // ── Types ──
@@ -70,7 +71,7 @@ function loadStaking(): StakingPool | null {
 
 function saveStaking(pool: StakingPool) {
   localStorage.setItem(STAKING_KEY, JSON.stringify(pool));
-  window.dispatchEvent(new CustomEvent("web4:change", { detail: { source: "staking" } }));
+  emitWeb4Change({ source: "staking", entity: "positions" });
 }
 
 // ── USDW4 Bootstrap ──
@@ -214,12 +215,8 @@ export async function stakeTokens(
   const result = await storeHash(identity, data);
   if (!result.success) return { success: false, error: result.error };
 
-  // Deduct from token balance (modify localStorage directly)
-  const allTokens = JSON.parse(localStorage.getItem("web4_tokens") || "[]");
-  const tIdx = allTokens.findIndex((t: any) => t.standard === "W20" && t.symbol === symbol);
-  if (tIdx !== -1) {
-    allTokens[tIdx].balances[identity] = (allTokens[tIdx].balances[identity] || 0) - amount;
-    localStorage.setItem("web4_tokens", JSON.stringify(allTokens));
+  if (!updateTokenBalance(symbol, identity, -amount, false)) {
+    return { success: false, error: `Insufficient ${symbol} balance` };
   }
 
   // Add position
@@ -257,12 +254,8 @@ export async function unstakeTokens(
   const result = await storeHash(identity, data);
   if (!result.success) return { success: false, error: result.error };
 
-  // Return tokens
-  const allTokens = JSON.parse(localStorage.getItem("web4_tokens") || "[]");
-  const tIdx = allTokens.findIndex((t: any) => t.standard === "W20" && t.symbol === symbol);
-  if (tIdx !== -1) {
-    allTokens[tIdx].balances[identity] = (allTokens[tIdx].balances[identity] || 0) + amount;
-    localStorage.setItem("web4_tokens", JSON.stringify(allTokens));
+  if (!updateTokenBalance(symbol, identity, amount, false)) {
+    return { success: false, error: "Wallet balance sync failed" };
   }
 
   pos.amount -= amount;
@@ -304,9 +297,13 @@ export async function claimUSDW4(identity: string): Promise<{
   const usdw4 = allTokens[usdw4Idx];
   const reserveBalance = usdw4.balances[usdw4.creator] || 0;
   if (reserveBalance < claimable) return { success: false, error: `USDW4 reserve exhausted (${reserveBalance.toFixed(2)} left)` };
-  usdw4.balances[usdw4.creator] -= claimable;
-  usdw4.balances[identity] = (usdw4.balances[identity] || 0) + claimable;
-  localStorage.setItem("web4_tokens", JSON.stringify(allTokens));
+  if (!updateTokenBalance(USDW4_SYMBOL, usdw4.creator, -claimable, false)) {
+    return { success: false, error: "USDW4 reserve sync failed" };
+  }
+  if (!updateTokenBalance(USDW4_SYMBOL, identity, claimable, false)) {
+    updateTokenBalance(USDW4_SYMBOL, usdw4.creator, claimable, false);
+    return { success: false, error: "Wallet balance sync failed" };
+  }
 
   pool.rewardsAccrued = 0;
   pool.rewardsClaimed += claimable;

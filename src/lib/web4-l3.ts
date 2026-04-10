@@ -18,7 +18,8 @@
 
 import { ethers } from "ethers";
 import { storeHash, SYSTEM_SIGNER, hashActivity } from "./gasless-text";
-import { updateTokenBalance, getTokenBalance } from "./web4-tokens";
+import { emitWeb4Change } from "./web4-events";
+import { updateTokenBalances, getTokenBalance } from "./web4-tokens";
 
 // ══════════════════════════════════════════════════════════
 // §1  TYPES
@@ -115,7 +116,7 @@ function load<T>(key: string): T[] {
 }
 function save<T>(key: string, data: T[], max = 200) {
   localStorage.setItem(key, JSON.stringify((data as unknown[]).slice(-max)));
-  window.dispatchEvent(new CustomEvent("web4:change", { detail: { source: key } }));
+  emitWeb4Change({ source: key });
 }
 
 // ══════════════════════════════════════════════════════════
@@ -243,6 +244,8 @@ export async function createPool(
   hooks?: PoolHook[]
 ): Promise<{ success: boolean; pool?: SignaturePool; error?: string }> {
   if (initialA <= 0 || initialB <= 0) return { success: false, error: "Initial reserves must be > 0" };
+  if (getTokenBalance(tokenA, creator) < initialA) return { success: false, error: `Insufficient ${tokenA} balance` };
+  if (getTokenBalance(tokenB, creator) < initialB) return { success: false, error: `Insufficient ${tokenB} balance` };
 
   const pools = load<SignaturePool>(POOLS_KEY);
   const pairKey = [tokenA, tokenB].sort().join("/");
@@ -277,9 +280,12 @@ export async function createPool(
 
   pools.push(pool);
 
-  // Debit creator's token balances for initial liquidity
-  updateTokenBalance(tokenA, creator, -initialA);
-  updateTokenBalance(tokenB, creator, -initialB);
+  if (!updateTokenBalances([
+    { symbol: tokenA, address: creator, delta: -initialA },
+    { symbol: tokenB, address: creator, delta: -initialB },
+  ], false)) {
+    return { success: false, error: "Wallet balance sync failed" };
+  }
 
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Pool created: ${tokenA}/${tokenB} (k=${pool.k.toFixed(2)})`);
@@ -359,9 +365,12 @@ export async function executeSwap(
   pool.k = pool.reserveA * pool.reserveB; // recalculate k after fee
   pool.swapHistory.push(swap);
 
-  // ── Update trader token balances INSTANTLY ──
-  updateTokenBalance(tokenIn, trader, -amountIn);
-  updateTokenBalance(swap.tokenOut, trader, amountOut);
+  if (!updateTokenBalances([
+    { symbol: tokenIn, address: trader, delta: -amountIn },
+    { symbol: swap.tokenOut, address: trader, delta: amountOut },
+  ], false)) {
+    return { success: false, error: "Wallet balance sync failed" };
+  }
 
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Swap: ${amountIn} ${tokenIn} → ${amountOut.toFixed(6)} ${swap.tokenOut}`);
@@ -425,6 +434,9 @@ export async function addLiquidity(
     amountB = adjustedB;
   }
 
+  if (getTokenBalance(pool.tokenA, provider) < amountA) return { success: false, error: `Insufficient ${pool.tokenA} balance` };
+  if (getTokenBalance(pool.tokenB, provider) < amountB) return { success: false, error: `Insufficient ${pool.tokenB} balance` };
+
   // Calculate shares: proportional to existing liquidity
   const shareA = (amountA / pool.reserveA) * pool.totalLiquidityShares;
   const shareB = (amountB / pool.reserveB) * pool.totalLiquidityShares;
@@ -454,9 +466,12 @@ export async function addLiquidity(
     });
   }
 
-  // Debit provider's token balances
-  updateTokenBalance(pool.tokenA, provider, -amountA);
-  updateTokenBalance(pool.tokenB, provider, -amountB);
+  if (!updateTokenBalances([
+    { symbol: pool.tokenA, address: provider, delta: -amountA },
+    { symbol: pool.tokenB, address: provider, delta: -amountB },
+  ], false)) {
+    return { success: false, error: "Wallet balance sync failed" };
+  }
 
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Liquidity added: ${amountA} ${pool.tokenA} + ${amountB} ${pool.tokenB} → ${newShares.toFixed(4)} shares`);
@@ -504,9 +519,12 @@ export async function removeLiquidity(
     pool.providers = pool.providers.filter(p => p.address !== provider);
   }
 
-  // Credit provider's token balances
-  updateTokenBalance(pool.tokenA, provider, amountA);
-  updateTokenBalance(pool.tokenB, provider, amountB);
+  if (!updateTokenBalances([
+    { symbol: pool.tokenA, address: provider, delta: amountA },
+    { symbol: pool.tokenB, address: provider, delta: amountB },
+  ], false)) {
+    return { success: false, error: "Wallet balance sync failed" };
+  }
 
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Liquidity removed: ${amountA.toFixed(4)} ${pool.tokenA} + ${amountB.toFixed(4)} ${pool.tokenB}`);

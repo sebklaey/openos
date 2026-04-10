@@ -15,6 +15,7 @@
 
 import { ethers } from "ethers";
 import { storeHash, SYSTEM_SIGNER, hashActivity } from "./gasless-text";
+import { emitWeb4Change } from "./web4-events";
 
 // ── Types ──
 
@@ -98,9 +99,9 @@ const TOKENS_KEY = "web4_tokens";
 function loadTokens(): AnyToken[] {
   try { return JSON.parse(localStorage.getItem(TOKENS_KEY) || "[]"); } catch { return []; }
 }
-function saveTokens(t: AnyToken[]) {
+function saveTokens(t: AnyToken[], notify = true) {
   localStorage.setItem(TOKENS_KEY, JSON.stringify(t.slice(-100)));
-  window.dispatchEvent(new CustomEvent("web4:change", { detail: { source: "tokens" } }));
+  if (notify) emitWeb4Change({ source: "tokens", entity: "balances" });
 }
 
 // ── Token Templates ──
@@ -440,7 +441,7 @@ export function getTokenBalance(symbol: string, address: string): number {
  * Directly update a W20 token balance — used by exchange/pool operations.
  * Fires web4:change immediately so UI updates in real-time.
  */
-export function updateTokenBalance(symbol: string, address: string, delta: number): boolean {
+export function updateTokenBalance(symbol: string, address: string, delta: number, notify = true): boolean {
   const tokens = loadTokens();
   const idx = tokens.findIndex(t => t.standard === "W20" && (t as W20Token).symbol === symbol);
   if (idx === -1) return false;
@@ -449,7 +450,29 @@ export function updateTokenBalance(symbol: string, address: string, delta: numbe
   const newBal = current + delta;
   if (newBal < 0) return false;
   token.balances[address] = newBal;
-  saveTokens(tokens); // fires web4:change instantly
+  saveTokens(tokens, notify);
+  return true;
+}
+
+export function updateTokenBalances(
+  updates: { symbol: string; address: string; delta: number }[],
+  notify = true,
+): boolean {
+  const tokens = loadTokens();
+
+  for (const update of updates) {
+    const idx = tokens.findIndex(t => t.standard === "W20" && (t as W20Token).symbol === update.symbol);
+    if (idx === -1) return false;
+
+    const token = tokens[idx] as W20Token;
+    const current = token.balances[update.address] || 0;
+    const next = current + update.delta;
+    if (next < 0) return false;
+
+    token.balances[update.address] = next;
+  }
+
+  saveTokens(tokens, notify);
   return true;
 }
 
