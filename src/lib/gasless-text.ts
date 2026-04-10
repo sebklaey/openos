@@ -11,6 +11,9 @@
  *   published in the Web4Anchor contract for trust reference
  * - Works completely offline for verification
  * 
+ * BATCH SIGNING: All sign requests within 5ms are collected and sent
+ * in a single HTTP request. 20 signatures = 1 round-trip = instant.
+ * 
  * Contract reference (anchor only): 0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218
  * System Wallet: 0xa8159DD0024067485D7CAe7c479EEc79191AfFA1
  */
@@ -71,45 +74,98 @@ function saveStore(entries: SignedCertificate[]) {
   } catch {}
 }
 
+// ── Micro-Batch Queue ──
+// Collects all sign requests within BATCH_WINDOW_MS and sends them
+// as a single HTTP request. Reduces 20 round-trips to 1.
+
+const BATCH_WINDOW_MS = 5;
+
+interface PendingSign {
+  subject: string;
+  dataHash: string;
+  resolve: (v: { success: boolean; signature: string; sigHash: string; error?: string }) => void;
+  reject: (e: Error) => void;
+}
+
+let batchQueue: PendingSign[] = [];
+let batchTimer: ReturnType<typeof setTimeout> | null = null;
+
+async function flushBatch() {
+  const items = batchQueue.splice(0);
+  batchTimer = null;
+  if (items.length === 0) return;
+
+  // Single item → use single mode for backward compat
+  if (items.length === 1) {
+    const item = items[0];
+    try {
+      const { data, error } = await supabase.functions.invoke("sign-identity", {
+        body: { subject: item.subject, dataHash: item.dataHash },
+      });
+      if (error || !data?.success) throw new Error(error?.message || data?.error || "Sign failed");
+
+      const store = loadStore();
+      store.push({ subject: item.subject, dataHash: item.dataHash, signature: data.signature, timestamp: Date.now(), nonce: data.nonce, domain: EIP712_DOMAIN });
+      saveStore(store);
+
+      console.log(`[Web4] EIP-712 signed (server-side): ${data.sigHash.slice(0, 18)} (0 gas, unforgeable)`);
+      item.resolve({ success: true, signature: data.signature, sigHash: data.sigHash });
+    } catch (err: any) {
+      console.error("[Web4] EIP-712 sign failed:", err);
+      item.resolve({ success: false, signature: "", sigHash: "", error: err.message });
+    }
+    return;
+  }
+
+  // Batch mode — single HTTP request for all
+  try {
+    const batch = items.map(i => ({ subject: i.subject, dataHash: i.dataHash }));
+    const { data, error } = await supabase.functions.invoke("sign-identity", {
+      body: { batch },
+    });
+
+    if (error || !data?.success) throw new Error(error?.message || data?.error || "Batch sign failed");
+
+    const store = loadStore();
+    const results: typeof data.results = data.results;
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const result = results[i];
+      if (result?.success) {
+        store.push({ subject: item.subject, dataHash: item.dataHash, signature: result.signature, timestamp: Date.now(), nonce: result.nonce, domain: EIP712_DOMAIN });
+        item.resolve({ success: true, signature: result.signature, sigHash: result.sigHash });
+      } else {
+        item.resolve({ success: false, signature: "", sigHash: "", error: result?.error || "Sign failed" });
+      }
+    }
+    saveStore(store);
+    console.log(`[Web4] Batch signed ${items.length} items in 1 request (0 gas)`);
+  } catch (err: any) {
+    console.error("[Web4] Batch sign failed:", err);
+    for (const item of items) {
+      item.resolve({ success: false, signature: "", sigHash: "", error: err.message });
+    }
+  }
+}
+
 // ── Public API ──
 
 /**
  * Sign and store a hash via server-side Edge Function.
  * Private key NEVER leaves the server. Completely FREE — 0 gas.
+ * Auto-batches: multiple calls within 5ms → single HTTP request.
  */
 export async function storeHash(
   forAddress: string,
   dataHash: string
 ): Promise<{ success: boolean; signature: string; sigHash: string; error?: string }> {
-  try {
-    const { data, error } = await supabase.functions.invoke("sign-identity", {
-      body: { subject: forAddress, dataHash },
-    });
-
-    if (error || !data?.success) {
-      throw new Error(error?.message || data?.error || "Sign failed");
+  return new Promise((resolve, reject) => {
+    batchQueue.push({ subject: forAddress, dataHash, resolve, reject });
+    if (!batchTimer) {
+      batchTimer = setTimeout(flushBatch, BATCH_WINDOW_MS);
     }
-
-    const { signature, sigHash, timestamp, nonce } = data;
-
-    // Store the certificate locally — this IS the proof
-    const store = loadStore();
-    store.push({
-      subject: forAddress,
-      dataHash,
-      signature,
-      timestamp: Date.now(),
-      nonce,
-      domain: EIP712_DOMAIN,
-    });
-    saveStore(store);
-
-    console.log(`[Web4] EIP-712 signed (server-side): ${sigHash.slice(0, 18)} (0 gas, unforgeable)`);
-    return { success: true, signature, sigHash };
-  } catch (err: any) {
-    console.error("[Web4] EIP-712 sign failed:", err);
-    return { success: false, signature: "", sigHash: "", error: err.message };
-  }
+  });
 }
 
 /**
