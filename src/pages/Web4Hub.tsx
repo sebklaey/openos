@@ -45,28 +45,45 @@ export default function Web4Hub() {
   const [loading, setLoading] = useState(false);
   const [walletReady, setWalletReady] = useState(false);
 
+  // Live chain state — read synchronously, zero delay
+  const [chainPools, setChainPools] = useState<ReturnType<typeof getPools>>([]);
+  const [chainTokens, setChainTokens] = useState<ReturnType<typeof getAllTokens>>([]);
+  const [chainW20, setChainW20] = useState<ReturnType<typeof getW20Tokens>>([]);
+  const [chainContracts, setChainContracts] = useState<ReturnType<typeof getDeployedContracts>>([]);
+  const [chainDomains, setChainDomains] = useState<ReturnType<typeof getRegisteredDomains>>([]);
+  const [chainIndex, setChainIndex] = useState<ReturnType<typeof getAllTokenIndex>>({ tokens: [], totalValue: 0 });
+  const [chainPrices, setChainPrices] = useState<ReturnType<typeof getTokenPrices>>([]);
+
   const identity = localStorage.getItem("openos_identity_hash") || "0x0000";
 
-  const refresh = useCallback(() => {
+  // Single instant read of ALL chain state — called on every mutation
+  const readChain = useCallback(() => {
     const p = getPortfolio(identity);
     if (p) setPortfolio(p);
+    setChainPools(getPools());
+    setChainTokens(getAllTokens());
+    setChainW20(getW20Tokens());
+    setChainContracts(getDeployedContracts());
+    setChainDomains(getRegisteredDomains());
+    setChainIndex(getAllTokenIndex());
+    setChainPrices(getTokenPrices());
   }, [identity]);
 
-  // Live subscription — re-read on any Web4 mutation
+  // Subscribe once — every web4:change triggers instant full read
   useEffect(() => {
     document.title = "Web4 Developer Hub — Build, Trade, Deploy | OpenOS";
     initWallet();
-    const handler = () => refresh();
+    const handler = () => readChain();
     window.addEventListener("web4:change", handler);
     return () => window.removeEventListener("web4:change", handler);
-  }, [refresh]);
+  }, [readChain]);
 
   async function initWallet() {
     const result = await getOrCreateWallet(identity);
     if (result.success) {
       if (result.isNew) toast.success("Web4 Wallet created — Developer Identity active");
       setWalletReady(true);
-      refresh();
+      readChain();
     }
   }
 
@@ -96,7 +113,7 @@ export default function Web4Hub() {
     if (result.success) {
       toast.success(`${tmpl.standard} Token "${tokenSymbol.toUpperCase()}" created!`);
       setTokenName(""); setTokenSymbol("");
-      refresh();
+      readChain();
     } else toast.error(result.error);
     setLoading(false);
   }
@@ -108,7 +125,7 @@ export default function Web4Hub() {
     setLoading(true);
     const r = await mintW20(mintSymbol, identity, Number(mintAmount), identity);
     r.success ? toast.success(`Minted ${mintAmount} ${mintSymbol}`) : toast.error(r.error);
-    refresh(); setLoading(false);
+    readChain(); setLoading(false);
   }
 
   // ── Transfer ──
@@ -119,7 +136,7 @@ export default function Web4Hub() {
     setLoading(true);
     const r = await transferW20(txSymbol, identity, txTo, Number(txAmount));
     r.success ? toast.success(`Sent ${txAmount} ${txSymbol}`) : toast.error(r.error);
-    refresh(); setLoading(false);
+    readChain(); setLoading(false);
   }
 
   // ── Contract Deploy ──
@@ -130,7 +147,7 @@ export default function Web4Hub() {
     const defHash = registerContract(def);
     const r = await deployContract(defHash, identity);
     r.success ? toast.success(`Contract "${def.name}" deployed!`) : toast.error(r.error);
-    refresh(); setLoading(false);
+    readChain(); setLoading(false);
   }
 
   // ── Pool & Swap ──
@@ -142,7 +159,7 @@ export default function Web4Hub() {
     setLoading(true);
     const r = await createPool(poolTokenA, poolTokenB, Number(poolResA), Number(poolResB), identity);
     r.success ? toast.success(`Pool ${poolTokenA}/${poolTokenB} created!`) : toast.error(r.error);
-    refresh(); setLoading(false);
+    readChain(); setLoading(false);
   }
 
   const [swapPool, setSwapPool] = useState("");
@@ -153,7 +170,7 @@ export default function Web4Hub() {
     const r = await executeSwap(swapPool, identity, swapIn, Number(swapAmt));
     if (r.success && r.swap) toast.success(`Swapped ${r.swap.amountIn} ${r.swap.tokenIn} → ${r.swap.amountOut.toFixed(4)} ${r.swap.tokenOut}`);
     else toast.error(r.error);
-    refresh(); setLoading(false);
+    readChain(); setLoading(false);
   }
 
   // ── Domain ──
@@ -162,7 +179,7 @@ export default function Web4Hub() {
     setLoading(true);
     const r = await registerHashDomain(domainName, identity);
     r.success ? toast.success(`${domainName}.hash registered!`) : toast.error(r.error);
-    setDomainName(""); refresh(); setLoading(false);
+    setDomainName(""); readChain(); setLoading(false);
   }
 
   // ── Staking ──
@@ -186,7 +203,7 @@ export default function Web4Hub() {
     const r = await stakeTokens(stakeSymbol, Number(stakeAmount), identity);
     if (r.success) { toast.success(`Staked ${stakeAmount} ${stakeSymbol}`); setStakeAmount("100"); }
     else toast.error(r.error);
-    refresh(); refreshStaking(); setLoading(false);
+    readChain(); refreshStaking(); setLoading(false);
   }
 
   async function handleUnstake() {
@@ -195,7 +212,7 @@ export default function Web4Hub() {
     const r = await unstakeTokens(unstakeSymbol, Number(unstakeAmount), identity);
     if (r.success) { toast.success(`Unstaked ${unstakeAmount} ${unstakeSymbol}`); }
     else toast.error(r.error);
-    refresh(); refreshStaking(); setLoading(false);
+    readChain(); refreshStaking(); setLoading(false);
   }
 
   async function handleClaimUSDW4() {
@@ -203,24 +220,17 @@ export default function Web4Hub() {
     const r = await claimUSDW4(identity);
     if (r.success) toast.success(`Claimed ${r.amount?.toFixed(6)} USDW4!`);
     else toast.error(r.error);
-    refresh(); refreshStaking(); setLoading(false);
+    readChain(); refreshStaking(); setLoading(false);
   }
 
-  // Live data — re-computed on every refresh via web4:change events
-  const [_tick, setTick] = useState(0);
-  useEffect(() => {
-    const bump = () => setTick(t => t + 1);
-    window.addEventListener("web4:change", bump);
-    return () => window.removeEventListener("web4:change", bump);
-  }, []);
-
-  const pools = useMemo(() => getPools(), [_tick]);
-  const allTokens = useMemo(() => getAllTokens(), [_tick]);
-  const w20Tokens = useMemo(() => getW20Tokens(), [_tick]);
-  const contracts = useMemo(() => getDeployedContracts(), [_tick]);
-  const domains = useMemo(() => getRegisteredDomains(), [_tick]);
-  const tokenIndex = useMemo(() => getAllTokenIndex(), [_tick]);
-  const tokenPrices = useMemo(() => getTokenPrices(), [_tick]);
+  // Derived: use chain state directly — no useMemo, no tick delay
+  const pools = chainPools;
+  const allTokens = chainTokens;
+  const w20Tokens = chainW20;
+  const contracts = chainContracts;
+  const domains = chainDomains;
+  const tokenIndex = chainIndex;
+  const tokenPrices = chainPrices;
 
   // Build real price chart data from swap history
   const poolChartData = useMemo(() => {
@@ -229,7 +239,6 @@ export default function Web4Hub() {
       const key = `${p.tokenA}/${p.tokenB}`;
       charts[key] = [{ time: new Date(p.createdAt).toLocaleTimeString(), price: p.reserveB / p.reserveA, volume: 0 }];
       let rA = p.reserveA, rB = p.reserveB;
-      // Replay from creation — recalculate price at each swap
       p.swapHistory.forEach(s => {
         if (s.tokenIn === p.tokenA) { rA += s.amountIn; rB -= s.amountOut; }
         else { rB += s.amountIn; rA -= s.amountOut; }
@@ -241,7 +250,7 @@ export default function Web4Hub() {
       });
     });
     return charts;
-  }, [pools, _tick]);
+  }, [pools]);
 
   const tabBtn = (t: Tab, label: string, icon: string) => (
     <button key={t} onClick={() => setTab(t)}
