@@ -1,7 +1,7 @@
 /**
  * sign-identity — Server-side EIP-712 signing with CNSA 2.0 protection.
- * Private key NEVER leaves the server. Every signature is wrapped in a
- * CNSA 2.0 integrity envelope (SHA-512 + HMAC-SHA-512 + nonce).
+ * Supports single AND batch signing for maximum throughput.
+ * Private key NEVER leaves the server.
  */
 
 const corsHeaders = {
@@ -56,7 +56,7 @@ async function doubleSha512(data: string): Promise<string> {
   return sha512(first);
 }
 
-// ── Wallet ──
+// ── Wallet (cached) ──
 
 let _wallet: InstanceType<typeof ethers.Wallet> | null = null;
 
@@ -69,10 +69,13 @@ function getWallet(): InstanceType<typeof ethers.Wallet> {
   return _wallet;
 }
 
-// CNSA 2.0 integrity key derived from system wallet + server secret
+let _cnsaKey: string | null = null;
 async function getCnsaIntegrityKey(): Promise<string> {
-  const wallet = getWallet();
-  return await sha512(`cnsa2.0-server-integrity:${wallet.address}:${wallet.privateKey.slice(0, 10)}`);
+  if (!_cnsaKey) {
+    const wallet = getWallet();
+    _cnsaKey = await sha512(`cnsa2.0-server-integrity:${wallet.address}:${wallet.privateKey.slice(0, 10)}`);
+  }
+  return _cnsaKey;
 }
 
 // ── CNSA 2.0 Integrity Envelope ──
@@ -99,14 +102,37 @@ async function createServerIntegrityEnvelope(
     hmacSha512(integrityKey, dataWithNonce),
   ]);
 
-  return {
-    version: "CNSA2.0-SERVER",
-    sha512Hash,
-    doubleSha512Hash,
-    hmacTag,
-    timestamp: Date.now(),
-    nonce,
-  };
+  return { version: "CNSA2.0-SERVER", sha512Hash, doubleSha512Hash, hmacTag, timestamp: Date.now(), nonce };
+}
+
+// ── Normalize subject ──
+
+function normalizeSubject(subject: string): string {
+  if (ethers.utils.isAddress(subject)) {
+    return ethers.utils.getAddress(subject);
+  }
+  const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes(subject));
+  return ethers.utils.getAddress("0x" + hash.slice(26));
+}
+
+// ── Sign one item ──
+
+async function signOne(
+  wallet: InstanceType<typeof ethers.Wallet>,
+  subject: string,
+  dataHash: string,
+  ts: number,
+  nonce: number
+) {
+  const normalizedSubject = normalizeSubject(subject);
+  const signature = await wallet._signTypedData(
+    EIP712_DOMAIN, EIP712_TYPES,
+    { subject: normalizedSubject, dataHash, timestamp: ts, nonce }
+  );
+  const sigHash = ethers.utils.id(signature);
+  const envelopeData = `${signature}:${subject}:${dataHash}:${ts}:${nonce}`;
+  const cnsa = await createServerIntegrityEnvelope(envelopeData);
+  return { success: true, signature, sigHash, timestamp: ts, nonce, signer: wallet.address, domain: EIP712_DOMAIN, cnsa };
 }
 
 // ── Handler ──
@@ -117,41 +143,32 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { subject, dataHash, action, humanId, identityHash, deviceHash } = await req.json();
+    const body = await req.json();
+    const wallet = getWallet();
+    const ts = Math.floor(Date.now() / 1000);
 
-    if (!subject || !dataHash) {
-      return new Response(JSON.stringify({ error: "subject and dataHash required" }), {
-        status: 400,
+    // ── BATCH MODE: array of {subject, dataHash} ──
+    if (Array.isArray(body.batch)) {
+      const results = await Promise.all(
+        body.batch.map((item: { subject: string; dataHash: string }, i: number) =>
+          signOne(wallet, item.subject, item.dataHash, ts, Date.now() + i)
+        )
+      );
+      return new Response(JSON.stringify({ success: true, results }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Normalize subject to a valid EVM address — prevents ENS resolution errors
-    let normalizedSubject: string;
-    if (ethers.utils.isAddress(subject)) {
-      normalizedSubject = ethers.utils.getAddress(subject);
-    } else {
-      // Derive a deterministic address from non-address subjects
-      const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes(subject));
-      normalizedSubject = ethers.utils.getAddress("0x" + hash.slice(26)); // last 20 bytes
+    // ── SINGLE MODE (backward compatible) ──
+    const { subject, dataHash, action, humanId, identityHash, deviceHash } = body;
+
+    if (!subject || !dataHash) {
+      return new Response(JSON.stringify({ error: "subject and dataHash required" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
-    const wallet = getWallet();
-    const timestamp = Math.floor(Date.now() / 1000);
-    const nonce = Date.now();
-
-    // EIP-712 typed data signature — server-side only
-    const signature = await wallet._signTypedData(
-      EIP712_DOMAIN,
-      EIP712_TYPES,
-      { subject: normalizedSubject, dataHash, timestamp, nonce }
-    );
-
-    const sigHash = ethers.utils.id(signature);
-
-    // CNSA 2.0 integrity envelope wrapping the signature
-    const envelopeData = `${signature}:${subject}:${dataHash}:${timestamp}:${nonce}`;
-    const cnsa = await createServerIntegrityEnvelope(envelopeData);
+    const result = await signOne(wallet, subject, dataHash, ts, Date.now());
 
     // Genesis anchor signing
     let genesisSignature: string | undefined;
@@ -159,7 +176,7 @@ Deno.serve(async (req) => {
     if (action === "anchor" && humanId && identityHash && deviceHash) {
       const payloadHash = ethers.utils.solidityKeccak256(
         ["bytes32", "bytes32", "bytes32", "uint256"],
-        [humanId, identityHash, deviceHash, timestamp]
+        [humanId, identityHash, deviceHash, ts]
       );
       genesisSignature = await wallet.signMessage(ethers.utils.arrayify(payloadHash));
       genesisCnsa = await createServerIntegrityEnvelope(
@@ -168,14 +185,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(JSON.stringify({
-      success: true,
-      signature,
-      sigHash,
-      timestamp,
-      nonce,
-      signer: wallet.address,
-      domain: EIP712_DOMAIN,
-      cnsa,
+      ...result,
       ...(genesisSignature ? { genesisSignature, genesisCnsa } : {}),
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -183,8 +193,7 @@ Deno.serve(async (req) => {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Sign failed";
     return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 });
