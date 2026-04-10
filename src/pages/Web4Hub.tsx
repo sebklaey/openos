@@ -134,8 +134,8 @@ export default function Web4Hub() {
   }
 
   // ── Pool & Swap ──
-  const [poolTokenA, setPoolTokenA] = useState("OSHASH");
-  const [poolTokenB, setPoolTokenB] = useState("USDC");
+  const [poolTokenA, setPoolTokenA] = useState("");
+  const [poolTokenB, setPoolTokenB] = useState("");
   const [poolResA, setPoolResA] = useState("1000");
   const [poolResB, setPoolResB] = useState("1000");
   async function handleCreatePool() {
