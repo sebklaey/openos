@@ -7,16 +7,16 @@ export default function Documentation() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = "OpenOS Documentation — Web4 Human Identity Protocol on Base Blockchain";
+    document.title = "OpenOS Documentation — Web4 Signature-Chain L1/L2/L3 Protocol on Base Blockchain";
     const setMeta = (name: string, content: string) => {
       let el = document.querySelector(`meta[name="${name}"], meta[property="${name}"]`) as HTMLMetaElement | null;
       if (!el) { el = document.createElement("meta"); el.setAttribute(name.startsWith("og:") ? "property" : "name", name); document.head.appendChild(el); }
       el.content = content;
     };
-    setMeta("description", "OpenOS: Web4 Human Identity Protocol — 6-track behavioral biometrics, two APIs (Human Proof free forever + Human Identity premium), 3-cycle Genesis certification with active user-initiated Genesis Moments, post-quantum CNSA 2.0 security. Built on Base blockchain by Sebastian Kläy.");
-    setMeta("keywords", "Web4, OpenOS, EDNA, behavioral identity, Human Proof API, Human Identity API, CNSA 2.0, post-quantum cryptography, Base blockchain, human verification, bot detection, decentralized identity, Genesis Protocol, Sebastian Kläy");
-    setMeta("og:title", "OpenOS — Web4 Human Identity Protocol | Human Proof API (Free) + Human Identity API");
-    setMeta("og:description", "Two APIs: Human Proof (free forever, continuous bot detection) and Human Identity (premium, cryptographic identity verification). 6-track behavioral biometrics, 3-cycle Genesis certification, CNSA 2.0 post-quantum security on Base blockchain.");
+     setMeta("description", "OpenOS: Web4 3-layer signature-chain protocol — L1 gasless EIP-712 signatures, L2 SmartContract.hash state machines, L3 liquidity pools + hash.domain ENS. 6-track behavioral biometrics, 3-cycle Genesis certification, CNSA 2.0 post-quantum security. Zero gas, zero cost. Built on Base blockchain by Sebastian Kläy.");
+     setMeta("keywords", "Web4, OpenOS, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, liquidity pools, AMM, OSHASH, EDNA, behavioral identity, CNSA 2.0, post-quantum, Base blockchain, EIP-712, Sebastian Kläy, decentralized identity, DeFi");
+     setMeta("og:title", "OpenOS — Web4 Signature-Chain L1/L2/L3 Protocol | Gasless Identity + DeFi");
+     setMeta("og:description", "3-layer Web4 architecture: L1 gasless signatures, L2 SmartContract.hash, L3 liquidity pools + hash.domain. 6-track biometrics, Genesis certification, CNSA 2.0 security on Base blockchain.");
     setMeta("og:type", "article");
 
     const ld = document.createElement("script");
@@ -85,9 +85,10 @@ export default function Documentation() {
               ["10", "3-Cycle Genesis Protocol — Certification C / B / A / A+"],
               ["11", "Post-Quantum Cryptography (CNSA 2.0)"],
               ["12", "Web4 GaslessText — EIP-712 Signatures"],
-              ["13", "Enterprise API — Two-Tier Model (Human Proof + Human Identity)"],
-              ["14", "Mathematical Foundations & References"],
-              ["15", "Intellectual Property"],
+              ["13", "Web4 Signature-Chain Architecture: L1 / L2 / L3"],
+              ["14", "Enterprise API — Two-Tier Model (Human Proof + Human Identity)"],
+              ["15", "Mathematical Foundations & References"],
+              ["16", "Intellectual Property"],
             ].map(([num, label]) => (
               <div key={num} className="flex items-center gap-3 text-sm text-muted-foreground">
                 <span className="font-mono text-[10px] font-bold text-primary/60 w-6">{num}</span>
