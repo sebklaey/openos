@@ -18,7 +18,7 @@
  */
 import { useEffect, useRef, useState, useCallback } from "react";
 import {
-  loadChain, initChain, appendBlock, breakChain, getChainSummary,
+  loadChain, initChain, appendBlock, breakChain, resumeChain, getChainSummary,
   hashHumanProof, verifyChainIntegrity,
   type PresenceChainState, type ChainIntegrityResult,
 } from "@/lib/presence-chain";
@@ -124,11 +124,24 @@ export function usePresenceChain() {
       if (chain && !chain.isBroken) {
         breakChain(`waldo-detected-user-switch|certainty:${feed.waldoCertainty.toFixed(4)}`);
         syncStatus(false);
-        // Sign the break event to the EIP-712 ledger
         storeHashCnsa("0x0000000000000000000000000000000000000000",
           `presence-chain-break|waldo-trigger|certainty:${feed.waldoCertainty.toFixed(4)}|${Date.now()}`
         ).catch(() => {});
         console.error(`[PresenceChain] ✗ BROKEN by Waldo — user switch detected, certainty: ${(feed.waldoCertainty * 100).toFixed(1)}%`);
+      }
+      return;
+    }
+
+    // If chain is broken BUT System 1 now re-confirms the same human → RESUME
+    const chain = loadChain();
+    if (chain && chain.isBroken && !feed.waldoPaused && feed.waldoCertainty > 0.90 && feed.matchScore > 0.75) {
+      const resumed = resumeChain();
+      if (resumed) {
+        syncStatus(true);
+        storeHashCnsa("0x0000000000000000000000000000000000000000",
+          `presence-chain-resume|waldo:${feed.waldoCertainty.toFixed(4)}|match:${feed.matchScore.toFixed(4)}|${Date.now()}`
+        ).catch(() => {});
+        console.log(`[PresenceChain] 🔗 RESUMED — System 1 re-confirmed same human (waldo: ${(feed.waldoCertainty * 100).toFixed(0)}%, match: ${(feed.matchScore * 100).toFixed(0)}%)`);
       }
     }
   }, [syncStatus]);
@@ -182,7 +195,9 @@ export function usePresenceChain() {
       }
 
       if (existing.isBroken) {
-        syncStatus(true);
+        // Chain is broken — System 1 must re-confirm the user via feedFromSystem1()
+        // Don't sign new blocks until resumed, but keep the loop alive
+        syncStatus(false);
         return;
       }
 
