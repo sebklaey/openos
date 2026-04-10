@@ -876,8 +876,8 @@ Types: {
             </SubSection>
           </Section>
 
-          {/* ─── 14. REFERENCES ─── */}
-          <Section num="14" title="Mathematical Foundations & References">
+          {/* ─── 15. REFERENCES ─── */}
+          <Section num="15" title="Mathematical Foundations & References">
             <P>The following scientific papers and standards form the theoretical foundation of the OpenOS protocol:</P>
 
             <SubSection title="Behavioral Biometrics & Keystroke Dynamics">
@@ -925,8 +925,8 @@ Types: {
             </SubSection>
           </Section>
 
-          {/* ─── 15. IP ─── */}
-          <Section num="15" title="Intellectual Property">
+          {/* ─── 16. IP ─── */}
+          <Section num="16" title="Intellectual Property">
             <P>
               The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Kläy</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
