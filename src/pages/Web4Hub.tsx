@@ -330,17 +330,23 @@ export default function Web4Hub() {
             </>)}
 
             {card(<>
-              <h3 className="text-xs font-semibold text-foreground">Token Balances</h3>
-              {(!portfolio?.tokens.length) ? (
+              <h3 className="text-xs font-semibold text-foreground">Token Balances (Chain)</h3>
+              {chainW20.length === 0 ? (
                 <p className="text-[10px] text-muted-foreground italic">No tokens yet — create one in Token Factory</p>
               ) : (
                 <div className="space-y-1.5">
-                  {portfolio.tokens.map(t => (
-                    <div key={t.token.symbol} className="flex justify-between items-center p-2 rounded-lg bg-muted/20 border border-border/20">
-                      <span className="text-[10px] font-bold text-foreground">{t.token.symbol}</span>
-                      <span className="text-[10px] font-mono text-primary">{t.balance.toLocaleString()}</span>
-                    </div>
-                  ))}
+                  {chainW20.map(t => {
+                    const bal = t.balances[identity] || 0;
+                    return (
+                      <div key={t.symbol} className="flex justify-between items-center p-2 rounded-lg bg-muted/20 border border-border/20">
+                        <div className="flex flex-col">
+                          <span className="text-[10px] font-bold text-foreground">{t.symbol}</span>
+                          <span className="text-[8px] text-muted-foreground">{t.name} · supply {t.totalSupply.toLocaleString()}</span>
+                        </div>
+                        <span className={`text-[10px] font-mono font-bold ${bal > 0 ? "text-primary" : "text-muted-foreground"}`}>{bal.toLocaleString()}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </>)}
