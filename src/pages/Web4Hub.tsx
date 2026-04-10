@@ -426,18 +426,6 @@ export default function Web4Hub() {
                 <p className="text-[10px] text-muted-foreground italic">Create a W20 token first</p>
               ) : (
                 <div className="space-y-3">
-                  {/* Mint */}
-                  <div className="p-3 rounded-lg bg-muted/20 border border-border/20 space-y-2">
-                    <h4 className="text-[10px] font-semibold text-foreground">Mint</h4>
-                    <div className="grid grid-cols-2 gap-2">
-                      <select className={inputCls} value={mintSymbol} onChange={e => setMintSymbol(e.target.value)}>
-                        <option value="">Token…</option>
-                        {w20Tokens.filter(t => t.mintable && t.creator === identity).map(t => <option key={t.symbol} value={t.symbol}>{t.symbol}</option>)}
-                      </select>
-                      <input className={inputCls} type="number" placeholder="Amount" value={mintAmount} onChange={e => setMintAmount(e.target.value)} />
-                    </div>
-                    <button disabled={loading || !mintSymbol} onClick={handleMint} className={btnAccent}>Mint</button>
-                  </div>
                   {/* Transfer */}
                   <div className="p-3 rounded-lg bg-muted/20 border border-border/20 space-y-2">
                     <h4 className="text-[10px] font-semibold text-foreground">Transfer</h4>
