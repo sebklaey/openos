@@ -223,21 +223,14 @@ export default function Web4Hub() {
     readChain(); refreshStaking(); setLoading(false);
   }
 
-  // Live data — re-computed on every refresh via web4:change events
-  const [_tick, setTick] = useState(0);
-  useEffect(() => {
-    const bump = () => setTick(t => t + 1);
-    window.addEventListener("web4:change", bump);
-    return () => window.removeEventListener("web4:change", bump);
-  }, []);
-
-  const pools = useMemo(() => getPools(), [_tick]);
-  const allTokens = useMemo(() => getAllTokens(), [_tick]);
-  const w20Tokens = useMemo(() => getW20Tokens(), [_tick]);
-  const contracts = useMemo(() => getDeployedContracts(), [_tick]);
-  const domains = useMemo(() => getRegisteredDomains(), [_tick]);
-  const tokenIndex = useMemo(() => getAllTokenIndex(), [_tick]);
-  const tokenPrices = useMemo(() => getTokenPrices(), [_tick]);
+  // Derived: use chain state directly — no useMemo, no tick delay
+  const pools = chainPools;
+  const allTokens = chainTokens;
+  const w20Tokens = chainW20;
+  const contracts = chainContracts;
+  const domains = chainDomains;
+  const tokenIndex = chainIndex;
+  const tokenPrices = chainPrices;
 
   // Build real price chart data from swap history
   const poolChartData = useMemo(() => {
@@ -246,7 +239,6 @@ export default function Web4Hub() {
       const key = `${p.tokenA}/${p.tokenB}`;
       charts[key] = [{ time: new Date(p.createdAt).toLocaleTimeString(), price: p.reserveB / p.reserveA, volume: 0 }];
       let rA = p.reserveA, rB = p.reserveB;
-      // Replay from creation — recalculate price at each swap
       p.swapHistory.forEach(s => {
         if (s.tokenIn === p.tokenA) { rA += s.amountIn; rB -= s.amountOut; }
         else { rB += s.amountIn; rA -= s.amountOut; }
@@ -258,7 +250,7 @@ export default function Web4Hub() {
       });
     });
     return charts;
-  }, [pools, _tick]);
+  }, [pools]);
 
   const tabBtn = (t: Tab, label: string, icon: string) => (
     <button key={t} onClick={() => setTab(t)}
