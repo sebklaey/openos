@@ -483,6 +483,7 @@ export default function Web4Hub() {
                 ))}
               </div>
             </>)}
+            </div>
           </div>
         )}
 
