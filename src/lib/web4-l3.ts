@@ -384,6 +384,142 @@ export function getPools(): SignaturePool[] {
   return load<SignaturePool>(POOLS_KEY);
 }
 
+/**
+ * Add liquidity to an existing pool. Returns LP shares proportional to deposit.
+ * Fee earnings accrue proportionally to share ownership.
+ */
+export async function addLiquidity(
+  poolId: string,
+  amountA: number,
+  amountB: number,
+  provider: string
+): Promise<{ success: boolean; shares?: number; error?: string }> {
+  if (amountA <= 0 || amountB <= 0) return { success: false, error: "Amounts must be > 0" };
+
+  const pools = load<SignaturePool>(POOLS_KEY);
+  const idx = pools.findIndex(p => p.poolId === poolId);
+  if (idx === -1) return { success: false, error: "Pool not found" };
+
+  const pool = pools[idx];
+
+  // Must deposit in same ratio as pool reserves
+  const ratio = pool.reserveA / pool.reserveB;
+  const depositRatio = amountA / amountB;
+  if (Math.abs(ratio - depositRatio) / ratio > 0.05) {
+    // Auto-adjust amountB to match ratio
+    const adjustedB = amountA / ratio;
+    amountB = adjustedB;
+  }
+
+  // Calculate shares: proportional to existing liquidity
+  const shareA = (amountA / pool.reserveA) * pool.totalLiquidityShares;
+  const shareB = (amountB / pool.reserveB) * pool.totalLiquidityShares;
+  const newShares = Math.min(shareA, shareB);
+
+  // Sign the deposit
+  const depositData = hashActivity(`web4-l3-add-liquidity:${poolId}:${amountA}:${amountB}:${provider}:${Date.now()}`);
+  const result = await storeHash(provider, depositData);
+  if (!result.success) return { success: false, error: result.error };
+
+  // Update pool
+  pool.reserveA += amountA;
+  pool.reserveB += amountB;
+  pool.k = pool.reserveA * pool.reserveB;
+  pool.totalLiquidityShares += newShares;
+
+  // Add or update provider
+  const existingProvider = pool.providers.find(p => p.address === provider);
+  if (existingProvider) {
+    existingProvider.shares += newShares;
+  } else {
+    pool.providers.push({
+      address: provider,
+      shares: newShares,
+      depositSignature: result.signature,
+      depositedAt: Date.now(),
+    });
+  }
+
+  save(POOLS_KEY, pools);
+  console.log(`[Web4-L3] Liquidity added: ${amountA} ${pool.tokenA} + ${amountB} ${pool.tokenB} → ${newShares.toFixed(4)} shares`);
+  return { success: true, shares: newShares };
+}
+
+/**
+ * Remove liquidity from a pool. Burns LP shares and returns proportional tokens.
+ */
+export async function removeLiquidity(
+  poolId: string,
+  sharesToRemove: number,
+  provider: string
+): Promise<{ success: boolean; amountA?: number; amountB?: number; error?: string }> {
+  if (sharesToRemove <= 0) return { success: false, error: "Shares must be > 0" };
+
+  const pools = load<SignaturePool>(POOLS_KEY);
+  const idx = pools.findIndex(p => p.poolId === poolId);
+  if (idx === -1) return { success: false, error: "Pool not found" };
+
+  const pool = pools[idx];
+  const providerEntry = pool.providers.find(p => p.address === provider);
+  if (!providerEntry) return { success: false, error: "Not a liquidity provider" };
+  if (providerEntry.shares < sharesToRemove) return { success: false, error: `Only ${providerEntry.shares.toFixed(4)} shares available` };
+
+  // Calculate proportional withdrawal
+  const shareRatio = sharesToRemove / pool.totalLiquidityShares;
+  const amountA = pool.reserveA * shareRatio;
+  const amountB = pool.reserveB * shareRatio;
+
+  // Sign withdrawal
+  const withdrawData = hashActivity(`web4-l3-remove-liquidity:${poolId}:${sharesToRemove}:${provider}:${Date.now()}`);
+  const result = await storeHash(provider, withdrawData);
+  if (!result.success) return { success: false, error: result.error };
+
+  // Update pool
+  pool.reserveA -= amountA;
+  pool.reserveB -= amountB;
+  pool.k = pool.reserveA * pool.reserveB;
+  pool.totalLiquidityShares -= sharesToRemove;
+  providerEntry.shares -= sharesToRemove;
+
+  // Remove provider if no shares left
+  if (providerEntry.shares <= 0.0001) {
+    pool.providers = pool.providers.filter(p => p.address !== provider);
+  }
+
+  save(POOLS_KEY, pools);
+  console.log(`[Web4-L3] Liquidity removed: ${amountA.toFixed(4)} ${pool.tokenA} + ${amountB.toFixed(4)} ${pool.tokenB}`);
+  return { success: true, amountA, amountB };
+}
+
+/** Get fee earnings for a provider across all pools */
+export function getProviderFeeEarnings(providerAddress: string): {
+  poolId: string; pair: string; shares: number; sharePercent: number;
+  totalFees: number; earnedFees: number;
+}[] {
+  const pools = load<SignaturePool>(POOLS_KEY);
+  const results: { poolId: string; pair: string; shares: number; sharePercent: number; totalFees: number; earnedFees: number }[] = [];
+
+  for (const pool of pools) {
+    const provider = pool.providers.find(p => p.address === providerAddress);
+    if (!provider || provider.shares <= 0) continue;
+
+    const sharePercent = provider.shares / pool.totalLiquidityShares;
+    const totalFees = pool.swapHistory.reduce((sum, s) => sum + s.fee, 0);
+    const earnedFees = totalFees * sharePercent;
+
+    results.push({
+      poolId: pool.poolId,
+      pair: `${pool.tokenA}/${pool.tokenB}`,
+      shares: provider.shares,
+      sharePercent,
+      totalFees,
+      earnedFees,
+    });
+  }
+
+  return results;
+}
+
 // ══════════════════════════════════════════════════════════
 // §5  RECURSIVE STATE SNAPSHOTS
 // ══════════════════════════════════════════════════════════
