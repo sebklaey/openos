@@ -11,6 +11,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
+import { usePresenceChain, type PresenceChainStatus } from "@/hooks/usePresenceChain";
 
 interface VerificationState {
   verified: boolean;
@@ -19,6 +20,11 @@ interface VerificationState {
   displayId: string | null;
   chain: ReturnType<typeof useBlockchainIdentity>;
   edna: ReturnType<typeof useEdna>;
+  presenceChain: {
+    status: PresenceChainStatus;
+    verifyForLogin: () => Promise<any>;
+    forceBreak: (reason: string) => void;
+  };
 }
 
 const VerificationContext = createContext<VerificationState | null>(null);
