@@ -21,15 +21,15 @@ export default function Documentation() {
 
     const ld = document.createElement("script");
     ld.type = "application/ld+json";
-    ld.text = JSON.stringify({
-      "@context": "https://schema.org", "@type": "TechArticle",
-      "headline": "OpenOS — Web4 Human Identity Protocol",
-      "description": "6-track behavioral identity analysis with mathematical verification, post-quantum security, 3-cycle Genesis certification",
-      "author": { "@type": "Person", "name": "Sebastian Kläy" },
-      "datePublished": "2024-01-01", "dateModified": "2026-04-09",
-      "publisher": { "@type": "Organization", "name": "OpenOS Protocol by Sebastian Kläy · SEBKLAEY mint hash Agency" },
-      "keywords": "Web4, EDNA, behavioral identity, CNSA 2.0, Base chain, Bayesian inference, cosine similarity"
-    });
+     ld.text = JSON.stringify({
+       "@context": "https://schema.org", "@type": "TechArticle",
+       "headline": "OpenOS — Web4 Signature-Chain L1/L2/L3 Protocol",
+       "description": "3-layer Web4 architecture: L1 gasless EIP-712 signatures, L2 SmartContract.hash state machines, L3 liquidity pools + hash.domain ENS + recursive state snapshots. Zero gas, zero cost, zero user-flow interruption.",
+       "author": { "@type": "Person", "name": "Sebastian Kläy" },
+       "datePublished": "2024-01-01", "dateModified": "2026-04-10",
+       "publisher": { "@type": "Organization", "name": "OpenOS Protocol by Sebastian Kläy · SEBKLAEY mint hash Agency" },
+       "keywords": "Web4, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, AMM, OSHASH, EDNA, CNSA 2.0, Base chain, EIP-712, decentralized identity, DeFi"
+     });
     document.head.appendChild(ld);
     return () => { ld.remove(); };
   }, []);
