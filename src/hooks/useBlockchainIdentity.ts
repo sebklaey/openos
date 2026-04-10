@@ -237,73 +237,16 @@ export function useBlockchainIdentity() {
             return;
           }
 
-          // ═══ INITIAL GENESIS MOMENT ═══
-          // No genesis lock, no recognition, no existing identity → AUTO-IGNITE.
-          console.log("[Web4] ⚡ INITIAL GENESIS — Auto-igniting Web4 Dev Account...");
-          setState(s => ({ ...s, phase: "genesis-pending", deviceHash, userWalletAddress }));
-
-          try {
-            const humanResult = await verifyHumanNoise(3000, 0.05);
-            if (cancelled) return;
-
-            const genesisHash = createGenesisHash(deviceHash, humanResult.noiseHash || hashId(`init-${Date.now()}`));
-            const humanId = hashId(`human-${genesisHash}-${Date.now()}`);
-            const behavioralHash = hashId(`behavioral-${genesisHash}`);
-
-            setState(s => ({ ...s, phase: "anchoring" }));
-
-            const anchorResult = await anchorHuman(humanId, genesisHash, deviceHash, behavioralHash);
-            if (cancelled) return;
-
-            if (anchorResult.success) {
-              // Set genesis lock + identity hash → CNSA 2.0 gate OPENS
-              setDeviceGenesisLock(humanId, deviceHash);
-              localStorage.setItem("openos_identity_hash", genesisHash);
-
-              const recognized = {
-                phase: "recognized" as ChainPhase,
-                humanId,
-                identityHash: genesisHash,
-                displayId: shortHash(humanId),
-                deviceHash,
-                isHuman: true,
-                txHash: anchorResult.txHash || null,
-                sessionActive: true,
-                sessionStartTime: Date.now(),
-                userWalletAddress,
-                onChainBalance: balance,
-                satoshiMonth: month?.name || "",
-                satoshiMonthIndex: month?.index || 0,
-              };
-              saveSession(recognized);
-              logActivity("initial_genesis", {
-                humanId, displayId: shortHash(humanId),
-                txHash: anchorResult.txHash,
-                autoIgnited: true,
-              });
-              console.log(`[Web4] ✅ GENESIS COMPLETE — Web4 Dev Account: ${shortHash(humanId)} | CNSA 2.0 UNLOCKED`);
-              setState(s => ({ ...s, ...recognized, error: null }));
-            } else {
-              // Genesis failed — fall back to unrecognized (user can retry manually)
-              setState(s => ({
-                ...s, phase: "unrecognized",
-                onChainBalance: balance,
-                satoshiMonth: month?.name || "",
-                satoshiMonthIndex: month?.index || 0,
-                error: anchorResult.error || "Initial genesis failed",
-              }));
-            }
-          } catch (genesisErr: any) {
-            if (!cancelled) {
-              console.warn("[Web4] Initial genesis error:", genesisErr);
-              setState(s => ({
-                ...s, phase: "unrecognized",
-                onChainBalance: balance,
-                satoshiMonth: month?.name || "",
-                satoshiMonthIndex: month?.index || 0,
-              }));
-            }
-          }
+          // No genesis lock, no recognition, no existing identity.
+          // Don't auto-ignite — redirect to /verify for manual genesis.
+          console.log("[Web4] ⏸ No identity found — genesis available at /verify");
+          setState(s => ({
+            ...s, phase: "unrecognized",
+            onChainBalance: balance,
+            satoshiMonth: month?.name || "",
+            satoshiMonthIndex: month?.index || 0,
+          }));
+        }
         }
       } catch (err: any) {
         if (!cancelled) {
