@@ -42,6 +42,9 @@ export function useEdna() {
   const waldoCertaintyRef = useRef(1);
   const timingSamplesRef = useRef<number[]>([]);
 
+  // ── Search Mode — 100ms fast Waldo polling when chain is broken ──
+  const [searchMode, setSearchMode] = useState(false);
+
   // Genesis Protocol v2 state
   const [genesisProtocol, setGenesisProtocol] = useState<GenesisProtocolState>(() => {
     const state = loadProtocol();
