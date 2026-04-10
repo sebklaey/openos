@@ -29,6 +29,7 @@ import {
 } from "@/lib/web4-l2";
 import {
   createPool, executeSwap, getSwapQuote, getPools,
+  addLiquidity, removeLiquidity, getProviderFeeEarnings,
   registerHashDomain, getRegisteredDomains,
   createStateSnapshot, getSnapshots,
 } from "@/lib/web4-l3";
@@ -163,6 +164,31 @@ export default function Web4Hub() {
     setLoading(true);
     const r = await createPool(poolTokenA, poolTokenB, Number(poolResA), Number(poolResB), identity);
     r.success ? toast.success(`Pool ${poolTokenA}/${poolTokenB} created!`) : toast.error(r.error);
+    readChain(); setLoading(false);
+  }
+
+  // ── Add/Remove Liquidity ──
+  const [addLiqPool, setAddLiqPool] = useState("");
+  const [addLiqAmtA, setAddLiqAmtA] = useState("100");
+  const [addLiqAmtB, setAddLiqAmtB] = useState("100");
+  const [removeLiqPool, setRemoveLiqPool] = useState("");
+  const [removeLiqShares, setRemoveLiqShares] = useState("");
+
+  async function handleAddLiquidity() {
+    if (!addLiqPool) return;
+    setLoading(true);
+    const r = await addLiquidity(addLiqPool, Number(addLiqAmtA), Number(addLiqAmtB), identity);
+    if (r.success) toast.success(`Added liquidity — ${r.shares?.toFixed(4)} LP shares received`);
+    else toast.error(r.error);
+    readChain(); setLoading(false);
+  }
+
+  async function handleRemoveLiquidity() {
+    if (!removeLiqPool || !removeLiqShares) return;
+    setLoading(true);
+    const r = await removeLiquidity(removeLiqPool, Number(removeLiqShares), identity);
+    if (r.success) toast.success(`Withdrawn ${r.amountA?.toFixed(4)} + ${r.amountB?.toFixed(4)} tokens`);
+    else toast.error(r.error);
     readChain(); setLoading(false);
   }
 
@@ -523,63 +549,195 @@ export default function Web4Hub() {
 
         {/* ═══ EXCHANGE TAB ═══ */}
         {tab === "exchange" && (
-          <div className="grid gap-4 md:grid-cols-2">
-            {card(<>
-              <h3 className="text-xs font-semibold text-foreground">Create Liquidity Pool</h3>
-              <p className="text-[10px] text-muted-foreground">Uniswap V2 AMM (x·y=k). Zero gas.</p>
-              <div className="grid grid-cols-2 gap-2">
-                <div><label className="text-[10px] text-muted-foreground">Token A</label><input className={inputCls + " mt-1"} value={poolTokenA} onChange={e => setPoolTokenA(e.target.value)} /></div>
-                <div><label className="text-[10px] text-muted-foreground">Token B</label><input className={inputCls + " mt-1"} value={poolTokenB} onChange={e => setPoolTokenB(e.target.value)} /></div>
-                <div><label className="text-[10px] text-muted-foreground">Reserve A</label><input className={inputCls + " mt-1"} type="number" value={poolResA} onChange={e => setPoolResA(e.target.value)} /></div>
-                <div><label className="text-[10px] text-muted-foreground">Reserve B</label><input className={inputCls + " mt-1"} type="number" value={poolResB} onChange={e => setPoolResB(e.target.value)} /></div>
-              </div>
-              <button disabled={loading} onClick={handleCreatePool} className={btnPrimary}>
-                {loading ? "Signing…" : "Create Pool (Gasless)"}
-              </button>
-            </>)}
+          <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              {/* Create Pool */}
+              {card(<>
+                <h3 className="text-xs font-semibold text-foreground">🆕 Create Liquidity Pool</h3>
+                <p className="text-[10px] text-muted-foreground">Uniswap V2 AMM (x·y=k). Zero gas. Du wirst erster Liquidity Provider.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div><label className="text-[10px] text-muted-foreground">Token A</label><input className={inputCls + " mt-1"} value={poolTokenA} onChange={e => setPoolTokenA(e.target.value)} /></div>
+                  <div><label className="text-[10px] text-muted-foreground">Token B</label><input className={inputCls + " mt-1"} value={poolTokenB} onChange={e => setPoolTokenB(e.target.value)} /></div>
+                  <div><label className="text-[10px] text-muted-foreground">Reserve A</label><input className={inputCls + " mt-1"} type="number" value={poolResA} onChange={e => setPoolResA(e.target.value)} /></div>
+                  <div><label className="text-[10px] text-muted-foreground">Reserve B</label><input className={inputCls + " mt-1"} type="number" value={poolResB} onChange={e => setPoolResB(e.target.value)} /></div>
+                </div>
+                <button disabled={loading} onClick={handleCreatePool} className={btnPrimary}>
+                  {loading ? "Signing…" : "Create Pool (Gasless)"}
+                </button>
+              </>)}
 
-            {card(<>
-              <h3 className="text-xs font-semibold text-foreground">Swap</h3>
-              {pools.length === 0 ? (
-                <p className="text-[10px] text-muted-foreground italic">Create a pool first</p>
-              ) : (<>
-                <select className={inputCls} value={swapPool} onChange={e => {
-                  setSwapPool(e.target.value);
-                  const p = pools.find(p => p.poolId === e.target.value);
-                  if (p) setSwapIn(p.tokenA);
-                }}>
-                  <option value="">Select pool…</option>
-                  {pools.map(p => <option key={p.poolId} value={p.poolId}>{p.tokenA}/{p.tokenB}</option>)}
-                </select>
-                {swapPool && (() => {
-                  const pool = pools.find(p => p.poolId === swapPool)!;
-                  const quote = getSwapQuote(swapPool, swapIn, Number(swapAmt));
-                  return (<>
-                    <div className="grid grid-cols-2 gap-2">
-                      <select className={inputCls} value={swapIn} onChange={e => setSwapIn(e.target.value)}>
-                        <option value={pool.tokenA}>{pool.tokenA}</option>
-                        <option value={pool.tokenB}>{pool.tokenB}</option>
-                      </select>
-                      <input className={inputCls} type="number" value={swapAmt} onChange={e => setSwapAmt(e.target.value)} />
-                    </div>
-                    {quote && (
-                      <div className="text-[10px] p-2.5 rounded-lg bg-muted/30 space-y-0.5">
-                        <div className="flex justify-between"><span className="text-muted-foreground">Output:</span><span className="font-bold text-foreground">{quote.amountOut.toFixed(4)} {swapIn === pool.tokenA ? pool.tokenB : pool.tokenA}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">Fee:</span><span>{quote.fee.toFixed(4)}</span></div>
-                        <div className="flex justify-between"><span className="text-muted-foreground">Impact:</span><span className={quote.priceImpact > 0.05 ? "text-destructive" : ""}>{(quote.priceImpact * 100).toFixed(2)}%</span></div>
+              {/* Swap */}
+              {card(<>
+                <h3 className="text-xs font-semibold text-foreground">🔄 Swap</h3>
+                <p className="text-[10px] text-muted-foreground">0.3% Fee geht an Liquidity Provider.</p>
+                {pools.length === 0 ? (
+                  <p className="text-[10px] text-muted-foreground italic">Create a pool first</p>
+                ) : (<>
+                  <select className={inputCls} value={swapPool} onChange={e => {
+                    setSwapPool(e.target.value);
+                    const p = pools.find(p => p.poolId === e.target.value);
+                    if (p) setSwapIn(p.tokenA);
+                  }}>
+                    <option value="">Select pool…</option>
+                    {pools.map(p => <option key={p.poolId} value={p.poolId}>{p.tokenA}/{p.tokenB}</option>)}
+                  </select>
+                  {swapPool && (() => {
+                    const pool = pools.find(p => p.poolId === swapPool)!;
+                    const quote = getSwapQuote(swapPool, swapIn, Number(swapAmt));
+                    return (<>
+                      <div className="grid grid-cols-2 gap-2">
+                        <select className={inputCls} value={swapIn} onChange={e => setSwapIn(e.target.value)}>
+                          <option value={pool.tokenA}>{pool.tokenA}</option>
+                          <option value={pool.tokenB}>{pool.tokenB}</option>
+                        </select>
+                        <input className={inputCls} type="number" value={swapAmt} onChange={e => setSwapAmt(e.target.value)} />
                       </div>
-                    )}
-                    <button disabled={loading} onClick={handleSwap} className={btnAccent}>
-                      {loading ? "Signing…" : "Execute Swap"}
-                    </button>
+                      {quote && (
+                        <div className="text-[10px] p-2.5 rounded-lg bg-muted/30 space-y-0.5">
+                          <div className="flex justify-between"><span className="text-muted-foreground">Output:</span><span className="font-bold text-foreground">{quote.amountOut.toFixed(4)} {swapIn === pool.tokenA ? pool.tokenB : pool.tokenA}</span></div>
+                          <div className="flex justify-between"><span className="text-muted-foreground">Fee:</span><span>{quote.fee.toFixed(4)}</span></div>
+                          <div className="flex justify-between"><span className="text-muted-foreground">Impact:</span><span className={quote.priceImpact > 0.05 ? "text-destructive" : ""}>{(quote.priceImpact * 100).toFixed(2)}%</span></div>
+                        </div>
+                      )}
+                      <button disabled={loading} onClick={handleSwap} className={btnAccent}>
+                        {loading ? "Signing…" : "Execute Swap"}
+                      </button>
+                    </>);
+                  })()}
+                </>)}
+              </>)}
+
+              {/* Add Liquidity */}
+              {card(<>
+                <h3 className="text-xs font-semibold text-foreground">💧 Liquidity hinzufügen</h3>
+                <p className="text-[10px] text-muted-foreground">Stelle Liquidität bereit und verdiene 0.3% Fees aus jedem Swap.</p>
+                {pools.length === 0 ? (
+                  <p className="text-[10px] text-muted-foreground italic">Kein Pool vorhanden</p>
+                ) : (<>
+                  <select className={inputCls} value={addLiqPool} onChange={e => setAddLiqPool(e.target.value)}>
+                    <option value="">Pool wählen…</option>
+                    {pools.map(p => <option key={p.poolId} value={p.poolId}>{p.tokenA}/{p.tokenB} — TVL: {(p.reserveA + p.reserveB).toFixed(0)}</option>)}
+                  </select>
+                  {addLiqPool && (() => {
+                    const pool = pools.find(p => p.poolId === addLiqPool);
+                    if (!pool) return null;
+                    const ratio = pool.reserveB / pool.reserveA;
+                    return (<>
+                      <div className="text-[9px] text-muted-foreground p-2 rounded bg-muted/30">
+                        Aktuelles Ratio: 1 {pool.tokenA} = {ratio.toFixed(4)} {pool.tokenB}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[10px] text-muted-foreground">{pool.tokenA}</label>
+                          <input className={inputCls + " mt-1"} type="number" value={addLiqAmtA} onChange={e => {
+                            setAddLiqAmtA(e.target.value);
+                            setAddLiqAmtB((Number(e.target.value) * ratio).toFixed(2));
+                          }} />
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-muted-foreground">{pool.tokenB} (auto)</label>
+                          <input className={inputCls + " mt-1"} type="number" value={addLiqAmtB} readOnly />
+                        </div>
+                      </div>
+                      <div className="text-[9px] text-muted-foreground">
+                        Geschätzte LP Shares: ~{(Number(addLiqAmtA) / pool.reserveA * pool.totalLiquidityShares).toFixed(4)}
+                      </div>
+                      <button disabled={loading || !addLiqPool} onClick={handleAddLiquidity} className={btnPrimary}>
+                        {loading ? "Signing…" : "Liquidity hinzufügen (Gasless)"}
+                      </button>
+                    </>);
+                  })()}
+                </>)}
+              </>)}
+
+              {/* Remove Liquidity */}
+              {card(<>
+                <h3 className="text-xs font-semibold text-foreground">🔓 Liquidity entfernen</h3>
+                <p className="text-[10px] text-muted-foreground">Ziehe deine Tokens + verdiente Fees zurück.</p>
+                {(() => {
+                  const myPools = pools.filter(p => p.providers.some(pr => pr.address === identity && pr.shares > 0));
+                  if (myPools.length === 0) return <p className="text-[10px] text-muted-foreground italic">Du bist in keinem Pool als LP</p>;
+                  return (<>
+                    <select className={inputCls} value={removeLiqPool} onChange={e => { setRemoveLiqPool(e.target.value); setRemoveLiqShares(""); }}>
+                      <option value="">Pool wählen…</option>
+                      {myPools.map(p => {
+                        const myShares = p.providers.find(pr => pr.address === identity)?.shares || 0;
+                        return <option key={p.poolId} value={p.poolId}>{p.tokenA}/{p.tokenB} — {myShares.toFixed(4)} Shares</option>;
+                      })}
+                    </select>
+                    {removeLiqPool && (() => {
+                      const pool = pools.find(p => p.poolId === removeLiqPool);
+                      if (!pool) return null;
+                      const myShares = pool.providers.find(pr => pr.address === identity)?.shares || 0;
+                      const shareRatio = Number(removeLiqShares || 0) / pool.totalLiquidityShares;
+                      const willGetA = pool.reserveA * shareRatio;
+                      const willGetB = pool.reserveB * shareRatio;
+                      return (<>
+                        <div className="text-[9px] text-muted-foreground p-2 rounded bg-muted/30">
+                          Deine Shares: <span className="font-bold text-primary">{myShares.toFixed(4)}</span> / {pool.totalLiquidityShares.toFixed(4)} total ({(myShares / pool.totalLiquidityShares * 100).toFixed(1)}%)
+                        </div>
+                        <input className={inputCls} type="number" placeholder={`Max: ${myShares.toFixed(4)}`} value={removeLiqShares} onChange={e => setRemoveLiqShares(e.target.value)} />
+                        <div className="flex gap-1">
+                          {[25, 50, 75, 100].map(pct => (
+                            <button key={pct} onClick={() => setRemoveLiqShares((myShares * pct / 100).toFixed(4))}
+                              className="flex-1 py-1 text-[9px] rounded bg-muted/40 hover:bg-muted/60 text-foreground transition-all">{pct}%</button>
+                          ))}
+                        </div>
+                        {Number(removeLiqShares) > 0 && (
+                          <div className="text-[9px] p-2 rounded bg-muted/30 space-y-0.5">
+                            <div className="flex justify-between"><span className="text-muted-foreground">Du erhältst:</span></div>
+                            <div className="flex justify-between"><span className="text-muted-foreground">{pool.tokenA}:</span><span className="font-mono text-foreground">{willGetA.toFixed(4)}</span></div>
+                            <div className="flex justify-between"><span className="text-muted-foreground">{pool.tokenB}:</span><span className="font-mono text-foreground">{willGetB.toFixed(4)}</span></div>
+                          </div>
+                        )}
+                        <button disabled={loading || !removeLiqShares || Number(removeLiqShares) <= 0 || Number(removeLiqShares) > myShares} onClick={handleRemoveLiquidity} className={btnAccent}>
+                          {loading ? "Signing…" : "Liquidity entfernen"}
+                        </button>
+                      </>);
+                    })()}
                   </>);
                 })()}
               </>)}
-            </>)}
+            </div>
+
+            {/* ── My LP Positions & Fee Earnings ── */}
+            {(() => {
+              const feeData = getProviderFeeEarnings(identity);
+              if (feeData.length === 0) return null;
+              return card(<>
+                <h3 className="text-xs font-semibold text-foreground">📊 Deine LP-Positionen & Fee-Einnahmen</h3>
+                <div className="space-y-2">
+                  {feeData.map(f => (
+                    <div key={f.poolId} className="p-3 rounded-xl bg-muted/20 border border-border/20 space-y-2">
+                      <div className="flex justify-between items-center">
+                        <span className="text-xs font-bold text-foreground">{f.pair}</span>
+                        <span className="text-[9px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono">
+                          {(f.sharePercent * 100).toFixed(1)}% Pool-Anteil
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-[10px]">
+                        <div className="p-2 rounded bg-muted/30 text-center">
+                          <div className="text-[8px] text-muted-foreground">LP Shares</div>
+                          <div className="font-mono font-bold text-foreground">{f.shares.toFixed(4)}</div>
+                        </div>
+                        <div className="p-2 rounded bg-muted/30 text-center">
+                          <div className="text-[8px] text-muted-foreground">Pool Fees total</div>
+                          <div className="font-mono text-foreground">{f.totalFees.toFixed(4)}</div>
+                        </div>
+                        <div className="p-2 rounded bg-primary/10 border border-primary/20 text-center">
+                          <div className="text-[8px] text-muted-foreground">Deine Fee-Einnahmen</div>
+                          <div className="font-mono font-bold text-primary">{f.earnedFees.toFixed(4)}</div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>, "");
+            })()}
 
             {/* Active pools with live charts */}
             {pools.length > 0 && card(<>
-              <h3 className="text-xs font-semibold text-foreground">Active Pools ({pools.length})</h3>
+              <h3 className="text-xs font-semibold text-foreground">Aktive Pools ({pools.length})</h3>
               <div className="space-y-4">
                 {pools.map(p => {
                   const pairKey = `${p.tokenA}/${p.tokenB}`;
@@ -620,16 +778,30 @@ export default function Web4Hub() {
                           </ResponsiveContainer>
                         </div>
                       )}
+                      {/* Reserves + Providers */}
                       <div className="grid grid-cols-3 gap-2 text-[9px] text-muted-foreground">
                         <span>Reserve {p.tokenA}: {p.reserveA.toFixed(2)}</span>
                         <span>Reserve {p.tokenB}: {p.reserveB.toFixed(2)}</span>
                         <span>k = {p.k.toFixed(0)}</span>
                       </div>
+                      {/* LP Providers */}
+                      <div className="space-y-1">
+                        <div className="text-[9px] font-semibold text-muted-foreground">Liquidity Providers ({p.providers.length})</div>
+                        {p.providers.map((prov, i) => (
+                          <div key={i} className="flex justify-between items-center text-[9px] px-2 py-1 rounded bg-muted/20">
+                            <span className="font-mono text-foreground">{prov.address === identity ? "Du ✦" : `${prov.address.slice(0, 12)}…`}</span>
+                            <div className="flex items-center gap-2">
+                              <span className="text-muted-foreground">{prov.shares.toFixed(2)} shares</span>
+                              <span className="font-mono text-primary">{(prov.shares / p.totalLiquidityShares * 100).toFixed(1)}%</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   );
                 })}
               </div>
-            </>, "md:col-span-2")}
+            </>, "")}
           </div>
         )}
 
