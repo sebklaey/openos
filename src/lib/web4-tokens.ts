@@ -100,6 +100,7 @@ function loadTokens(): AnyToken[] {
 }
 function saveTokens(t: AnyToken[]) {
   localStorage.setItem(TOKENS_KEY, JSON.stringify(t.slice(-100)));
+  window.dispatchEvent(new CustomEvent("web4:change", { detail: { source: "tokens" } }));
 }
 
 // ── Token Templates ──

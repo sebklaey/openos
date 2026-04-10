@@ -6,7 +6,8 @@
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -51,10 +52,14 @@ export default function Web4Hub() {
     if (p) setPortfolio(p);
   }, [identity]);
 
+  // Live subscription — re-read on any Web4 mutation
   useEffect(() => {
     document.title = "Web4 Developer Hub — Build, Trade, Deploy | OpenOS";
     initWallet();
-  }, []);
+    const handler = () => refresh();
+    window.addEventListener("web4:change", handler);
+    return () => window.removeEventListener("web4:change", handler);
+  }, [refresh]);
 
   async function initWallet() {
     const result = await getOrCreateWallet(identity);
@@ -201,13 +206,42 @@ export default function Web4Hub() {
     refresh(); refreshStaking(); setLoading(false);
   }
 
-  const pools = getPools();
-  const allTokens = getAllTokens();
-  const w20Tokens = getW20Tokens();
-  const contracts = getDeployedContracts();
-  const domains = getRegisteredDomains();
-  const tokenIndex = getAllTokenIndex();
-  const tokenPrices = getTokenPrices();
+  // Live data — re-computed on every refresh via web4:change events
+  const [_tick, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setTick(t => t + 1);
+    window.addEventListener("web4:change", bump);
+    return () => window.removeEventListener("web4:change", bump);
+  }, []);
+
+  const pools = useMemo(() => getPools(), [_tick]);
+  const allTokens = useMemo(() => getAllTokens(), [_tick]);
+  const w20Tokens = useMemo(() => getW20Tokens(), [_tick]);
+  const contracts = useMemo(() => getDeployedContracts(), [_tick]);
+  const domains = useMemo(() => getRegisteredDomains(), [_tick]);
+  const tokenIndex = useMemo(() => getAllTokenIndex(), [_tick]);
+  const tokenPrices = useMemo(() => getTokenPrices(), [_tick]);
+
+  // Build real price chart data from swap history
+  const poolChartData = useMemo(() => {
+    const charts: Record<string, { time: string; price: number; volume: number }[]> = {};
+    pools.forEach(p => {
+      const key = `${p.tokenA}/${p.tokenB}`;
+      charts[key] = [{ time: new Date(p.createdAt).toLocaleTimeString(), price: p.reserveB / p.reserveA, volume: 0 }];
+      let rA = p.reserveA, rB = p.reserveB;
+      // Replay from creation — recalculate price at each swap
+      p.swapHistory.forEach(s => {
+        if (s.tokenIn === p.tokenA) { rA += s.amountIn; rB -= s.amountOut; }
+        else { rB += s.amountIn; rA -= s.amountOut; }
+        charts[key].push({
+          time: new Date(s.timestamp).toLocaleTimeString(),
+          price: rB / rA,
+          volume: s.amountIn,
+        });
+      });
+    });
+    return charts;
+  }, [pools, _tick]);
 
   const tabBtn = (t: Tab, label: string, icon: string) => (
     <button key={t} onClick={() => setTab(t)}
@@ -528,16 +562,57 @@ export default function Web4Hub() {
               </>)}
             </>)}
 
-            {/* Active pools */}
+            {/* Active pools with live charts */}
             {pools.length > 0 && card(<>
               <h3 className="text-xs font-semibold text-foreground">Active Pools ({pools.length})</h3>
-              <div className="space-y-1.5">
-                {pools.map(p => (
-                  <div key={p.poolId} className="p-2.5 rounded-lg bg-muted/20 border border-border/20 text-[10px]">
-                    <div className="flex justify-between"><span className="font-bold">{p.tokenA}/{p.tokenB}</span><span className="text-muted-foreground">{p.swapHistory.length} swaps</span></div>
-                    <div className="text-[9px] text-muted-foreground">A: {p.reserveA.toFixed(2)} · B: {p.reserveB.toFixed(2)} · k={p.k.toFixed(0)}</div>
-                  </div>
-                ))}
+              <div className="space-y-4">
+                {pools.map(p => {
+                  const pairKey = `${p.tokenA}/${p.tokenB}`;
+                  const chartData = poolChartData[pairKey] || [];
+                  const currentPrice = p.reserveB / p.reserveA;
+                  const startPrice = chartData[0]?.price || currentPrice;
+                  const priceChange = startPrice > 0 ? ((currentPrice - startPrice) / startPrice) * 100 : 0;
+                  return (
+                    <div key={p.poolId} className="p-3 rounded-xl bg-muted/20 border border-border/20 space-y-2">
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <span className="text-xs font-bold text-foreground">{pairKey}</span>
+                          <span className="ml-2 text-[10px] font-mono text-primary">{currentPrice.toFixed(6)}</span>
+                          <span className={`ml-1.5 text-[9px] font-mono ${priceChange >= 0 ? "text-green-500" : "text-red-500"}`}>
+                            {priceChange >= 0 ? "+" : ""}{priceChange.toFixed(2)}%
+                          </span>
+                        </div>
+                        <div className="text-[9px] text-muted-foreground">{p.swapHistory.length} swaps · TVL: {(p.reserveA + p.reserveB).toFixed(0)}</div>
+                      </div>
+                      {/* Live price chart */}
+                      {chartData.length > 1 && (
+                        <div className="h-24">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+                              <defs>
+                                <linearGradient id={`grad-${p.poolId.slice(0,8)}`} x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="0%" stopColor={priceChange >= 0 ? "hsl(var(--primary))" : "hsl(0 84% 60%)"} stopOpacity={0.3} />
+                                  <stop offset="100%" stopColor={priceChange >= 0 ? "hsl(var(--primary))" : "hsl(0 84% 60%)"} stopOpacity={0} />
+                                </linearGradient>
+                              </defs>
+                              <Area type="monotone" dataKey="price" stroke={priceChange >= 0 ? "hsl(var(--primary))" : "hsl(0 84% 60%)"} strokeWidth={1.5} fill={`url(#grad-${p.poolId.slice(0,8)})`} dot={false} />
+                              <Tooltip
+                                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "10px" }}
+                                labelStyle={{ color: "hsl(var(--muted-foreground))", fontSize: "9px" }}
+                                formatter={(v: number) => [v.toFixed(6), "Price"]}
+                              />
+                            </AreaChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-3 gap-2 text-[9px] text-muted-foreground">
+                        <span>Reserve {p.tokenA}: {p.reserveA.toFixed(2)}</span>
+                        <span>Reserve {p.tokenB}: {p.reserveB.toFixed(2)}</span>
+                        <span>k = {p.k.toFixed(0)}</span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </>, "md:col-span-2")}
           </div>

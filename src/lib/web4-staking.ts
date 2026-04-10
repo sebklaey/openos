@@ -70,6 +70,7 @@ function loadStaking(): StakingPool | null {
 
 function saveStaking(pool: StakingPool) {
   localStorage.setItem(STAKING_KEY, JSON.stringify(pool));
+  window.dispatchEvent(new CustomEvent("web4:change", { detail: { source: "staking" } }));
 }
 
 // ── USDW4 Bootstrap ──

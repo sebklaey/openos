@@ -114,6 +114,7 @@ function load<T>(key: string): T[] {
 }
 function save<T>(key: string, data: T[], max = 200) {
   localStorage.setItem(key, JSON.stringify((data as unknown[]).slice(-max)));
+  window.dispatchEvent(new CustomEvent("web4:change", { detail: { source: key } }));
 }
 
 // ══════════════════════════════════════════════════════════
