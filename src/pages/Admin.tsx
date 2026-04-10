@@ -6,6 +6,10 @@ import { useState, useEffect, useCallback } from "react";
 import { clearAllLocalIdentities } from "@/lib/clear-identities";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
+import PageLayout from "@/components/PageLayout";
+import HamburgerMenu from "@/components/HamburgerMenu";
+import ThemeToggle from "@/components/ThemeToggle";
+import AppFooter from "@/components/AppFooter";
 import { sha512, hmacSha512, createIntegrityEnvelope, getSecurityReport } from "@/lib/cnsa-crypto";
 import { supabase } from "@/integrations/supabase/client";
 import { REGISTRY_ADDRESS, FORWARDER_ADDRESS, SYSTEM_WALLET_ADDRESS } from "@/lib/blockchain";
@@ -186,6 +190,8 @@ export default function Admin() {
               style={{ background: "hsl(var(--bloom-cyan) / 0.15)", color: "hsl(var(--bloom-cyan))" }}>
               HUMAN VERIFIED
             </span>
+            <HamburgerMenu />
+            <ThemeToggle />
           </div>
         </div>
       </header>
@@ -320,6 +326,7 @@ export default function Admin() {
           OpenOS Admin · CNSA 2.0 Post-Quantum Protected · Base Chain ID 8453
         </p>
       </footer>
+      <AppFooter />
     </div>
   );
 }

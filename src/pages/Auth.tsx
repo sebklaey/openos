@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import PageLayout from "@/components/PageLayout";
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
@@ -45,8 +46,9 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-4">
-      <div className="w-full max-w-sm">
+    <PageLayout title="Developer Login" maxWidth="max-w-sm">
+      <div className="flex items-center justify-center py-12">
+        <div className="w-full">
         <div className="text-center mb-8">
           <h1 className="font-orbitron text-2xl font-bold text-foreground mb-2">
             OpenOS Developer
@@ -112,13 +114,8 @@ export default function Auth() {
           )}
         </div>
 
-        <button
-          onClick={() => navigate("/")}
-          className="block mx-auto mt-6 text-[10px] text-muted-foreground hover:text-foreground font-mono transition-colors"
-        >
-          ← Back to OpenOS
-        </button>
+        </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }

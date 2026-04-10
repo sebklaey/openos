@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
+import PageLayout from "@/components/PageLayout";
 
 export default function Embed() {
   const chain = useBlockchainIdentity();
@@ -36,25 +37,8 @@ export default function Embed() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b border-border glass">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <button
-            onClick={() => navigate("/wallet")}
-            className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            ← Wallet
-          </button>
-          <div className="text-center">
-            <div className="font-display text-sm font-bold tracking-wider" style={{ color: "hsl(var(--bloom-pink))" }}>
-              💳 KLAEY Pay Integration
-            </div>
-          </div>
-          <div />
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-2xl px-4 py-6 space-y-6">
+    <PageLayout title="KLAEY Pay Integration" maxWidth="max-w-2xl">
+      <div className="space-y-6">
         {/* Intro */}
         <div
           className="rounded-2xl border p-6 text-center"
@@ -229,6 +213,6 @@ export default function Embed() {
           </div>
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }

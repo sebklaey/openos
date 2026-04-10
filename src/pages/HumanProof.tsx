@@ -13,6 +13,10 @@
  */
 import { useState, useRef, useEffect, useCallback } from "react";
 import BilliardBall from "@/components/BilliardBall";
+import PageLayout from "@/components/PageLayout";
+import HamburgerMenu from "@/components/HamburgerMenu";
+import ThemeToggle from "@/components/ThemeToggle";
+import AppFooter from "@/components/AppFooter";
 import { useSearchParams, useNavigate } from "react-router-dom";
 
 const TOTAL_ROUNDS = 7;
@@ -165,7 +169,19 @@ export default function HumanProof() {
   const overallProgress = completedCount / TOTAL_ROUNDS;
 
   return (
-    <div className={`min-h-screen bg-background flex items-center justify-center px-4 ${isEmbed ? "py-4" : "py-8"}`}>
+    <div className={`min-h-screen bg-background ${isEmbed ? "" : "flex flex-col"}`}>
+      {!isEmbed && (
+        <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+            <div className="flex items-center gap-3">
+              <button onClick={() => navigate("/")} className="text-xs font-medium px-2.5 py-1.5 rounded-xl border border-border/60 hover:bg-muted/50 active:scale-95 transition-all">← Home</button>
+              <span className="text-sm font-bold text-foreground">Human Proof</span>
+            </div>
+            <div className="flex items-center gap-2"><HamburgerMenu /><ThemeToggle /></div>
+          </div>
+        </header>
+      )}
+      <div className={`flex-1 flex items-center justify-center px-4 ${isEmbed ? "py-4" : "py-8"}`}>
       <div className="w-full max-w-md space-y-5">
         {/* Header */}
         {!isEmbed && (
@@ -330,6 +346,8 @@ export default function HumanProof() {
           </div>
         )}
       </div>
+      </div>
+      {!isEmbed && <AppFooter />}
       <style>{`@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }`}</style>
     </div>
   );

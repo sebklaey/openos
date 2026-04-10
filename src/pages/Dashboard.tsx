@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Copy, Plus, Trash2, Eye, EyeOff, LogOut } from "lucide-react";
+import PageLayout from "@/components/PageLayout";
 
 interface ApiKey {
   id: string;
@@ -118,29 +119,17 @@ export default function Dashboard() {
     `px-4 py-2 text-xs font-mono font-semibold rounded-lg transition-all ${tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"}`;
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border/50 glass">
-        <div className="mx-auto max-w-4xl flex items-center justify-between px-4 py-3">
-          <div>
-            <div className="text-[11px] font-medium tracking-wide text-muted-foreground">OpenOS</div>
-            <div className="text-sm font-semibold tracking-wide text-foreground">Developer Dashboard</div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="font-mono text-[10px] px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
-              {balance} Credits
-            </div>
-            <button onClick={() => navigate("/")} className="text-[10px] font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50">
-              Home
-            </button>
-            <button onClick={signOut} className="text-muted-foreground hover:text-foreground transition-colors">
-              <LogOut size={14} />
-            </button>
-          </div>
+    <PageLayout title="Developer Dashboard" maxWidth="max-w-4xl">
+      <div className="flex items-center justify-between mb-4">
+        <div className="font-mono text-[10px] px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
+          {balance} Credits
         </div>
-      </header>
+        <button onClick={signOut} className="text-muted-foreground hover:text-foreground transition-colors">
+          <LogOut size={14} />
+        </button>
+      </div>
 
-      <div className="mx-auto max-w-4xl px-4 py-6">
+      <div>
         {/* Tabs */}
         <div className="flex gap-2 mb-6">
           <button className={tabStyle("keys")} onClick={() => setTab("keys")}>API Keys</button>
@@ -348,6 +337,6 @@ export default function Dashboard() {
           </div>
         )}
       </div>
-    </div>
+    </PageLayout>
   );
 }
