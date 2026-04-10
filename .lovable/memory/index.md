@@ -6,6 +6,7 @@ Orbitron display font, JetBrains Mono mono, Space Grotesk sans. No names — onl
 BSL-1.1 license by Sebastian Klaey. System wallet 0xa815… public key for automation.
 Registry contract: 0xd915C9… on Base. Forwarder: 0xA539… (gas-free).
 Web4 v2: GENESIS_EPOCH=3. All pre-v2 data void. Chladni-first genesis (5+ flowers required).
+Web4 Bitcoin Mining gelöscht — alte Chain ungültig.
 
 ## Memories
 - [Blockchain contracts](mem://features/blockchain) — Contract addresses, ABI, system wallet, Base chain config
