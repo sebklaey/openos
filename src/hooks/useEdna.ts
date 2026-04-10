@@ -439,10 +439,11 @@ export function useEdna() {
     }
   }, []);
 
-  // ── Chladni Flower generation — every 15s after ready ──
+  // ── Chladni Flower generation — every 2s after ready ──
   const chladniFlowersRef = useRef<ChladniFlower[]>([]);
   const [chladniMatch, setChladniMatch] = useState<ChladniMatchResult | null>(null);
   const [lastChladniFlower, setLastChladniFlower] = useState<ChladniFlower | null>(null);
+  const [chladniFlowerCount, setChladniFlowerCount] = useState(0);
 
   const chladniCallback = useCallback(async () => {
     const e = ednaRef.current;
@@ -455,6 +456,7 @@ export function useEdna() {
     chladniFlowersRef.current.push(flower);
     if (chladniFlowersRef.current.length > 20) chladniFlowersRef.current.shift();
     setLastChladniFlower(flower);
+    setChladniFlowerCount(chladniFlowersRef.current.length);
 
     // Store flower if identity exists
     const idHash = localStorage.getItem("openos_identity_hash");
@@ -481,6 +483,6 @@ export function useEdna() {
     genesisProtocol,
     chainPaused, waldoCertainty,
     searchMode, setSearchMode, searchConfidence,
-    chladniMatch, lastChladniFlower,
+    chladniMatch, lastChladniFlower, chladniFlowerCount,
   };
 }
