@@ -11,8 +11,6 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart,
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useWeb4Sync } from "@/hooks/useWeb4Sync";
-import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 import ThemeToggle from "@/components/ThemeToggle";
 import HamburgerMenu from "@/components/HamburgerMenu";
 import { SYSTEM_SIGNER } from "@/lib/gasless-text";
