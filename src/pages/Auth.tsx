@@ -114,13 +114,8 @@ export default function Auth() {
           )}
         </div>
 
-        <button
-          onClick={() => navigate("/")}
-          className="block mx-auto mt-6 text-[10px] text-muted-foreground hover:text-foreground font-mono transition-colors"
-        >
-          ← Back to OpenOS
-        </button>
+        </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }
