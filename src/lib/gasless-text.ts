@@ -204,6 +204,15 @@ export function isIdentityRecognized(): boolean {
       }
     }
 
+    // Path 4: Web4 Wallet exists with valid identity (post-genesis wallet holder)
+    try {
+      const walletRaw = localStorage.getItem("web4_wallet");
+      if (walletRaw) {
+        const wallet = JSON.parse(walletRaw);
+        if (wallet?.identity && wallet.identity.length >= 10 && wallet?.walletId) return true;
+      }
+    } catch {}
+
     return false;
   } catch {
     return false;
