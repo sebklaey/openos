@@ -43,7 +43,7 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
   useEffect(() => {
     if (!edna.ready || !edna.proof) return;
     presenceChain.feedFromSystem1({
-      signals: edna.proof.signals || {},
+      signals: (edna.proof.signals as unknown as Record<string, number>) || {},
       events: edna.proof.events || 0,
       elapsed: edna.proof.elapsed || 0,
       waldoCertainty: edna.waldoCertainty,
