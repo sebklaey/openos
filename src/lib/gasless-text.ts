@@ -154,17 +154,80 @@ async function flushBatch() {
   }
 }
 
+// ── CNSA 2.0 Identity Lock ──
+// Gate ALL signature operations: if device user is not recognized, block everything.
+// This is the ONLY place signatures can be created — so this gate is absolute.
+
+const GENESIS_LOCK_KEY = "openos-genesis-lock";
+const IDENTITY_HASH_KEY = "openos_identity_hash";
+
+/** Check if the current device user is recognized (has genesis lock + identity hash) */
+export function isIdentityRecognized(): boolean {
+  try {
+    const genesisRaw = localStorage.getItem(GENESIS_LOCK_KEY);
+    if (!genesisRaw) return false;
+    const genesis = JSON.parse(genesisRaw);
+    // Must have valid epoch (2 = current)
+    if (!genesis.epoch || genesis.epoch !== 2) return false;
+    // Must have identity hash
+    const identityHash = localStorage.getItem(IDENTITY_HASH_KEY);
+    if (!identityHash || identityHash === "0x0000" || identityHash.length < 10) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** CNSA 2.0 lock status — exposed for UI display */
+export function getCnsaLockStatus(): {
+  locked: boolean;
+  reason: string;
+  hasGenesis: boolean;
+  hasIdentity: boolean;
+} {
+  const genesisRaw = localStorage.getItem(GENESIS_LOCK_KEY);
+  const identityHash = localStorage.getItem(IDENTITY_HASH_KEY);
+  const hasGenesis = !!genesisRaw && (() => {
+    try { const g = JSON.parse(genesisRaw); return g.epoch === 2; } catch { return false; }
+  })();
+  const hasIdentity = !!identityHash && identityHash !== "0x0000" && identityHash.length >= 10;
+  
+  if (hasGenesis && hasIdentity) {
+    return { locked: false, reason: "Identity recognized", hasGenesis, hasIdentity };
+  }
+  if (!hasGenesis) {
+    return { locked: true, reason: "No genesis lock — device not registered", hasGenesis, hasIdentity };
+  }
+  return { locked: true, reason: "Identity hash missing — user not recognized", hasGenesis, hasIdentity };
+}
+
 // ── Public API ──
 
 /**
  * Sign and store a hash via server-side Edge Function.
  * Private key NEVER leaves the server. Completely FREE — 0 gas.
  * Auto-batches: multiple calls within 5ms → single HTTP request.
+ * 
+ * CNSA 2.0 LOCK: Blocks ALL signatures if device user is not recognized.
  */
 export async function storeHash(
   forAddress: string,
   dataHash: string
 ): Promise<{ success: boolean; signature: string; sigHash: string; error?: string }> {
+  // ═══ CNSA 2.0 IDENTITY GATE ═══
+  // If device user is not recognized, NO signatures can be created.
+  // This is enforced at the chain level — by design, not by UI.
+  if (!isIdentityRecognized()) {
+    const status = getCnsaLockStatus();
+    console.warn(`[Web4] 🔒 CNSA 2.0 LOCK — Signature BLOCKED: ${status.reason}`);
+    return {
+      success: false,
+      signature: "",
+      sigHash: "",
+      error: `CNSA 2.0 LOCK: ${status.reason}`,
+    };
+  }
+
   return new Promise((resolve, reject) => {
     batchQueue.push({ subject: forAddress, dataHash, resolve, reject });
     if (!batchTimer) {
