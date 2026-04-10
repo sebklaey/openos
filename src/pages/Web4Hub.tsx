@@ -206,13 +206,42 @@ export default function Web4Hub() {
     refresh(); refreshStaking(); setLoading(false);
   }
 
-  const pools = getPools();
-  const allTokens = getAllTokens();
-  const w20Tokens = getW20Tokens();
-  const contracts = getDeployedContracts();
-  const domains = getRegisteredDomains();
-  const tokenIndex = getAllTokenIndex();
-  const tokenPrices = getTokenPrices();
+  // Live data — re-computed on every refresh via web4:change events
+  const [_tick, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setTick(t => t + 1);
+    window.addEventListener("web4:change", bump);
+    return () => window.removeEventListener("web4:change", bump);
+  }, []);
+
+  const pools = useMemo(() => getPools(), [_tick]);
+  const allTokens = useMemo(() => getAllTokens(), [_tick]);
+  const w20Tokens = useMemo(() => getW20Tokens(), [_tick]);
+  const contracts = useMemo(() => getDeployedContracts(), [_tick]);
+  const domains = useMemo(() => getRegisteredDomains(), [_tick]);
+  const tokenIndex = useMemo(() => getAllTokenIndex(), [_tick]);
+  const tokenPrices = useMemo(() => getTokenPrices(), [_tick]);
+
+  // Build real price chart data from swap history
+  const poolChartData = useMemo(() => {
+    const charts: Record<string, { time: string; price: number; volume: number }[]> = {};
+    pools.forEach(p => {
+      const key = `${p.tokenA}/${p.tokenB}`;
+      charts[key] = [{ time: new Date(p.createdAt).toLocaleTimeString(), price: p.reserveB / p.reserveA, volume: 0 }];
+      let rA = p.reserveA, rB = p.reserveB;
+      // Replay from creation — recalculate price at each swap
+      p.swapHistory.forEach(s => {
+        if (s.tokenIn === p.tokenA) { rA += s.amountIn; rB -= s.amountOut; }
+        else { rB += s.amountIn; rA -= s.amountOut; }
+        charts[key].push({
+          time: new Date(s.timestamp).toLocaleTimeString(),
+          price: rB / rA,
+          volume: s.amountIn,
+        });
+      });
+    });
+    return charts;
+  }, [pools, _tick]);
 
   const tabBtn = (t: Tab, label: string, icon: string) => (
     <button key={t} onClick={() => setTab(t)}
