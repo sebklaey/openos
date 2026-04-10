@@ -474,6 +474,7 @@ export function useBlockchainIdentity() {
         };
         // Lock this device — no second genesis ever
         setDeviceGenesisLock(humanId, state.deviceHash);
+        localStorage.setItem("openos_identity_hash", genesisHash);
         saveSession(recognized);
         logActivity("identity_genesis", { 
           humanId, 
