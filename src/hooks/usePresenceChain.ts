@@ -195,7 +195,9 @@ export function usePresenceChain() {
       }
 
       if (existing.isBroken) {
-        syncStatus(true);
+        // Chain is broken — System 1 must re-confirm the user via feedFromSystem1()
+        // Don't sign new blocks until resumed, but keep the loop alive
+        syncStatus(false);
         return;
       }
 
