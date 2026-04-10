@@ -57,13 +57,14 @@ const useCases = [
 
 const humanProofFeatures = [
   "7-Round Human Proof Verification",
-  "REST API — Unlimited Calls in Beta",
-  "Bot / Human Detection",
+  "REST API — Unlimited Calls · Free Forever",
+  "Bot / Human Detection — Continuous",
   "On-Chain Proof Anchoring (Base L2)",
+  "Passive E-DNA Collection (local, hashed)",
+  "Builds Toward Genesis Identity",
   "Community Support",
   "Basic Analytics Dashboard",
   "Sandbox Environment",
-  "Post-Beta: Prepaid credits at market rate",
 ];
 
 const identityBetaFeatures = [
@@ -245,9 +246,8 @@ export default function Enterprise() {
                   background: "hsl(var(--bloom-cyan))",
                   color: "hsl(var(--bloom-dark))",
                 }}>
-                  Beta — Free
+                  Free Forever
                 </div>
-                <span className="font-mono text-[10px] text-muted-foreground">Then prepaid</span>
               </div>
 
               <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>
@@ -257,7 +257,7 @@ export default function Enterprise() {
                 Standard OpenOS Protocol
               </p>
               <p className="font-mono text-[10px] mb-4" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                «Is it a human?» — Free in Beta. Then prepaid at market rate.
+                «Is it a human?» — Free forever. Continuous real-time verification + passive identity data collection.
               </p>
 
               <ul className="space-y-2 mb-6">
@@ -271,14 +271,14 @@ export default function Enterprise() {
 
               <div className="flex items-baseline gap-2 mb-4">
                 <span className="font-orbitron text-3xl font-black" style={{ color: "hsl(var(--bloom-cyan))" }}>$0</span>
-                <span className="font-mono text-sm text-muted-foreground">/beta</span>
+                <span className="font-mono text-sm text-muted-foreground">/forever</span>
               </div>
               <div className="rounded-lg p-2 text-center" style={{
                 background: "hsl(var(--bloom-cyan) / 0.08)",
                 border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
               }}>
                 <p className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                  Beta: Unlimited · Post-Beta: Prepaid per API call
+                  Unlimited API calls · Free forever · Passive identity building
                 </p>
               </div>
             </div>
