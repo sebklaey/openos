@@ -148,89 +148,81 @@ export function usePresenceChain() {
     }
   }, [syncStatus]);
 
-  // Main 3-second signing loop
-  useEffect(() => {
-    const iv = setInterval(async () => {
-      const deviceId = deviceIdRef.current;
-      if (!deviceId) return;
+  // Main 3-second signing loop — Web Worker backed for background operation
+  const signingCallback = useCallback(async () => {
+    const deviceId = deviceIdRef.current;
+    if (!deviceId) return;
 
-      const now = Date.now();
-      const timeSinceInteraction = now - lastInteractionRef.current;
-      const interacting = timeSinceInteraction < IDLE_TIMEOUT_MS;
+    const now = Date.now();
+    const timeSinceInteraction = now - lastInteractionRef.current;
+    const interacting = timeSinceInteraction < IDLE_TIMEOUT_MS;
 
-      // If not interacting, pause (don't break chain)
-      if (!interacting) {
-        if (isActiveRef.current) {
-          isActiveRef.current = false;
-          syncStatus(false);
-          console.log("[PresenceChain] ⏸ Paused — no interaction");
-        }
-        return;
-      }
-
-      isActiveRef.current = true;
-
-      // Build proof hash: prefer System 1 (EDNA) data if available,
-      // fall back to raw browser signals
-      const feed = system1Ref.current;
-      let proofHash: string;
-
-      if (feed && feed.events > 0 && !feed.waldoPaused) {
-        // USE EDNA DATA — this is where System 1 feeds into System 2
-        proofHash = await hashHumanProof(feed.signals, feed.events, feed.elapsed);
-      } else {
-        // Fallback: raw interaction signals (no EDNA data yet)
-        const rawSignals = collectInteractionSignals();
-        proofHash = await hashHumanProof(rawSignals, Object.keys(rawSignals).length, timeSinceInteraction / 1000);
-      }
-
-      // Initialize chain if needed
-      const existing = loadChain();
-      if (!existing) {
-        if (!chainInitRef.current) {
-          chainInitRef.current = true;
-          const state = await initChain(deviceId, proofHash);
-          console.log(`[PresenceChain] 🔗 Genesis block — chain ${state.chainId.slice(0, 12)}…`);
-          syncStatus(true);
-        }
-        return;
-      }
-
-      if (existing.isBroken) {
-        // Chain is broken — System 1 must re-confirm the user via feedFromSystem1()
-        // Don't sign new blocks until resumed, but keep the loop alive
+    // If not interacting, pause (don't break chain)
+    if (!interacting) {
+      if (isActiveRef.current) {
+        isActiveRef.current = false;
         syncStatus(false);
-        return;
+        console.log("[PresenceChain] ⏸ Paused — no interaction");
+      }
+      return;
+    }
+
+    isActiveRef.current = true;
+
+    // Build proof hash: prefer System 1 (EDNA) data if available
+    const feed = system1Ref.current;
+    let proofHash: string;
+
+    if (feed && feed.events > 0 && !feed.waldoPaused) {
+      proofHash = await hashHumanProof(feed.signals, feed.events, feed.elapsed);
+    } else {
+      const rawSignals = collectInteractionSignals();
+      proofHash = await hashHumanProof(rawSignals, Object.keys(rawSignals).length, timeSinceInteraction / 1000);
+    }
+
+    // Initialize chain if needed
+    const existing = loadChain();
+    if (!existing) {
+      if (!chainInitRef.current) {
+        chainInitRef.current = true;
+        const state = await initChain(deviceId, proofHash);
+        console.log(`[PresenceChain] 🔗 Genesis block — chain ${state.chainId.slice(0, 12)}…`);
+        syncStatus(true);
+      }
+      return;
+    }
+
+    if (existing.isBroken) {
+      syncStatus(false);
+      return;
+    }
+
+    // Append block with EDNA-enriched proof hash
+    const result = await appendBlock(deviceId, proofHash);
+    if (result) {
+      const { state, block } = result;
+
+      if (block.index % 10 === 0) {
+        const waldoScore = feed ? feed.waldoCertainty.toFixed(4) : "1.0000";
+        const matchScore = feed ? feed.matchScore.toFixed(4) : "0.0000";
+        storeHashCnsa("0x0000000000000000000000000000000000000000",
+          `presence-block|#${block.index}|dev:${deviceId.slice(0, 12)}|hash:${block.hash.slice(0, 16)}|waldo:${waldoScore}|match:${matchScore}|${now}`
+        ).catch(() => {});
       }
 
-      // Append block with EDNA-enriched proof hash
-      const result = await appendBlock(deviceId, proofHash);
-      if (result) {
-        const { state, block } = result;
-
-        // Sign every 10th block to EIP-712 ledger (System 2 audit trail)
-        if (block.index % 10 === 0) {
-          const waldoScore = feed ? feed.waldoCertainty.toFixed(4) : "1.0000";
-          const matchScore = feed ? feed.matchScore.toFixed(4) : "0.0000";
-          storeHashCnsa("0x0000000000000000000000000000000000000000",
-            `presence-block|#${block.index}|dev:${deviceId.slice(0, 12)}|hash:${block.hash.slice(0, 16)}|waldo:${waldoScore}|match:${matchScore}|${now}`
-          ).catch(() => {});
-        }
-
-        if (block.index % 20 === 0) {
-          const integrity = await verifyChainIntegrity(state);
-          syncStatus(true, integrity);
-          console.log(`[PresenceChain] 🔗 Block #${block.index} | integrity: ${integrity.valid ? "✓" : "✗"} | waldo: ${feed ? (feed.waldoCertainty * 100).toFixed(0) : "?"}%`);
-        } else {
-          syncStatus(true);
-        }
+      if (block.index % 20 === 0) {
+        const integrity = await verifyChainIntegrity(state);
+        syncStatus(true, integrity);
+        console.log(`[PresenceChain] 🔗 Block #${block.index} | integrity: ${integrity.valid ? "✓" : "✗"} | waldo: ${feed ? (feed.waldoCertainty * 100).toFixed(0) : "?"}%`);
       } else {
         syncStatus(true);
       }
-    }, SIGN_INTERVAL_MS);
-
-    return () => clearInterval(iv);
+    } else {
+      syncStatus(true);
+    }
   }, [syncStatus]);
+
+  useBackgroundInterval(signingCallback, SIGN_INTERVAL_MS, true, "presence-chain-sign");
 
   /**
    * MASTER LOGIN — Genesis Moment C Authentication
