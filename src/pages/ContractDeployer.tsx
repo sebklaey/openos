@@ -82,30 +82,8 @@ export default function ContractDeployer() {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: "hsl(var(--bloom-dark))" }}>
-      {/* Header */}
-      <div className="border-b" style={{ borderColor: "hsl(var(--bloom-cyan) / 0.15)" }}>
-        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={() => navigate("/")} className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">
-              ← Back
-            </button>
-            <div className="w-px h-5" style={{ background: "hsl(var(--bloom-cyan) / 0.2)" }} />
-            <div>
-              <h1 className="font-display text-lg font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                Web4 L2 Contract Deployer
-              </h1>
-              <p className="font-mono text-[9px] tracking-[3px] uppercase text-muted-foreground">
-                SmartContract.hash — Signature-Chain Execution Layer
-              </p>
-            </div>
-          </div>
-          <div className="font-mono text-[9px] text-right text-muted-foreground space-y-0.5">
-            <div>L1: <span style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>{GASLESS_TEXT_ADDRESS.slice(0, 10)}…</span></div>
-            <div>Signer: <span style={{ color: "hsl(var(--bloom-pink) / 0.7)" }}>{SYSTEM_SIGNER.slice(0, 10)}…</span></div>
-          </div>
-        </div>
-      </div>
+    <PageLayout title="Web4 L2 Contract Deployer" subtitle="SmartContract.hash — Signature-Chain Execution Layer" maxWidth="max-w-6xl">
+      <div className="space-y-4">
 
       {/* AI Contract Builder */}
       <div className="max-w-6xl mx-auto px-4 py-4">
