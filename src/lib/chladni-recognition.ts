@@ -14,7 +14,7 @@ const STORAGE_KEY = "chladni-flower-vault";
 const MIN_MATCHES_FOR_RECOGNITION = 3;
 const HIGH_CONFIDENCE_MATCHES = 8;
 const MATCH_THRESHOLD = 0.92; // Single flower match threshold
-export const MIN_FLOWERS_FOR_GENESIS = 3; // 3 flowers @ 2s = ~6s minimum
+export const MIN_FLOWERS_FOR_GENESIS = 3; // 3 flowers @ 6s = ~18s minimum
 
 // ── Chladni math ──
 
@@ -230,13 +230,38 @@ export function searchChladniMatch(
   const vaults = loadChladniVault();
   if (vaults.length === 0) return null;
 
+  // Also load chain-signed flowers from hash-ledger for cross-verification
+  let chainFlowers: ChladniFlower[] = [];
+  try {
+    const ledger = JSON.parse(localStorage.getItem("hash-ledger") || "[]");
+    for (const entry of ledger) {
+      if (typeof entry?.data === "string" && entry.data.startsWith("chladni-flower|")) {
+        // Extract fingerprint from chain entry if vault has a matching flower
+        for (const vault of vaults) {
+          const chainMatch = vault.flowers.find(f => entry.data.includes(f.id));
+          if (chainMatch && !chainFlowers.find(c => c.id === chainMatch.id)) {
+            chainFlowers.push(chainMatch);
+          }
+        }
+      }
+    }
+  } catch { }
+
   let bestResult: ChladniMatchResult | null = null;
 
   for (const vault of vaults) {
     const matchDetails: { flowerId: string; similarity: number }[] = [];
 
-    // Match current flower against all stored flowers
-    for (const stored of vault.flowers) {
+    // Combine vault flowers with chain-verified flowers for full recognition pool
+    const allStoredFlowers = [...vault.flowers];
+    for (const cf of chainFlowers) {
+      if (!allStoredFlowers.find(f => f.id === cf.id)) {
+        allStoredFlowers.push(cf);
+      }
+    }
+
+    // Match current flower against all stored + chain flowers
+    for (const stored of allStoredFlowers) {
       const sim = cosSim(currentFlower.fingerprint, stored.fingerprint);
       if (sim >= MATCH_THRESHOLD) {
         matchDetails.push({ flowerId: stored.id, similarity: sim });
@@ -246,7 +271,7 @@ export function searchChladniMatch(
     // Also check recent session flowers if provided
     if (recentFlowers) {
       for (const recent of recentFlowers) {
-        for (const stored of vault.flowers) {
+        for (const stored of allStoredFlowers) {
           const sim = cosSim(recent.fingerprint, stored.fingerprint);
           if (sim >= MATCH_THRESHOLD && !matchDetails.find(m => m.flowerId === stored.id)) {
             matchDetails.push({ flowerId: stored.id, similarity: sim });
@@ -266,7 +291,7 @@ export function searchChladniMatch(
     const result: ChladniMatchResult = {
       matched: n >= MIN_MATCHES_FOR_RECOGNITION && confidence >= 0.85,
       matchedFlowers: n,
-      totalFlowers: vault.flowers.length,
+      totalFlowers: allStoredFlowers.length,
       confidence,
       matchDetails: matchDetails.sort((a, b) => b.similarity - a.similarity),
       identityHash: vault.identityHash,
