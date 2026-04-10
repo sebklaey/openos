@@ -1,17 +1,15 @@
 /**
  * GlobalVerification — Provides identity context to all pages.
  * 
- * OLD 24-round instant verification is DISABLED.
- * Identity is now ONLY established through the 3-Cycle Genesis Protocol
- * (~510 visits over ~510 days). No shortcuts, no instant recognition.
- * 
- * This provider still supplies chain + edna data to all components,
- * but the "verified" flag is ONLY true after a completed Genesis moment.
+ * Bridges System 1 (EDNA) and System 2 (Presence Chain):
+ * - System 1 detects & recognizes the human
+ * - System 2 signs & chains those proofs cryptographically
+ * - Master Login requires BOTH systems at Genesis Moment C
  */
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
-import { usePresenceChain, type PresenceChainStatus } from "@/hooks/usePresenceChain";
+import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
 
 interface VerificationState {
   verified: boolean;
@@ -22,7 +20,8 @@ interface VerificationState {
   edna: ReturnType<typeof useEdna>;
   presenceChain: {
     status: PresenceChainStatus;
-    verifyForLogin: () => Promise<any>;
+    masterLogin: () => Promise<MasterLoginResult>;
+    verifyForLogin: () => Promise<MasterLoginResult>;
     forceBreak: (reason: string) => void;
   };
 }
@@ -36,14 +35,26 @@ export function useGlobalVerification() {
 export function GlobalVerificationProvider({ children }: { children: ReactNode }) {
   const edna = useEdna();
   const chain = useBlockchainIdentity();
-
   const presenceChain = usePresenceChain();
 
-  // Identity is ONLY recognized after Genesis moment (3 cycles complete + on-chain anchor)
+  // ── BRIDGE: System 1 (EDNA) → System 2 (Presence Chain) ──
+  // Feed EDNA's human proof data into the Presence Chain every poll cycle.
+  // This is where the two systems interweave.
+  useEffect(() => {
+    if (!edna.ready || !edna.proof) return;
+    presenceChain.feedFromSystem1({
+      signals: edna.proof.signals || {},
+      events: edna.proof.events || 0,
+      elapsed: edna.proof.elapsed || 0,
+      waldoCertainty: edna.waldoCertainty,
+      waldoPaused: edna.chainPaused,
+      matchScore: edna.matchScore,
+    });
+  }, [edna.proof, edna.waldoCertainty, edna.chainPaused, edna.matchScore]);
+
   const isRecognized = chain.phase === "recognized";
 
   const state: VerificationState = {
-    // No more instant verification — only Genesis counts
     verified: isRecognized,
     isRunning: false,
     isRecognized,
@@ -56,10 +67,9 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
   return (
     <VerificationContext.Provider value={state}>
       {children}
-      {/* Genesis data collection indicator */}
       {!isRecognized && (
         <div className="fixed bottom-4 right-4 z-50 pointer-events-none space-y-2">
-          {/* Presence Chain indicator */}
+          {/* System 2: Presence Chain */}
           <div className="rounded-xl border px-3 py-2 backdrop-blur-xl" style={{
             background: "hsl(var(--bloom-dark) / 0.9)",
             borderColor: presenceChain.status.isBroken
@@ -85,12 +95,12 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
                 {presenceChain.status.isBroken
                   ? "✗ Presence-Chain gebrochen"
                   : presenceChain.status.isActive
-                    ? `🔗 Presence #${presenceChain.status.blockCount}`
-                    : `⏸ Presence pausiert — #${presenceChain.status.blockCount}`}
+                    ? `🔗 Sys2 Presence #${presenceChain.status.blockCount}`
+                    : `⏸ Sys2 pausiert — #${presenceChain.status.blockCount}`}
               </span>
             </div>
           </div>
-          {/* EDNA Genesis indicator */}
+          {/* System 1: EDNA */}
           <div className="rounded-xl border px-3 py-2 backdrop-blur-xl" style={{
             background: "hsl(var(--bloom-dark) / 0.9)",
             borderColor: edna.chainPaused
@@ -110,8 +120,8 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
                   : "hsl(var(--bloom-pink) / 0.7)",
               }}>
                 {edna.chainPaused
-                  ? "◈ EDNA pausiert — Benutzerwechsel"
-                  : `◈ Genesis-Daten… ${(edna.waldoCertainty * 100).toFixed(0)}%`}
+                  ? "◈ Sys1 pausiert — Benutzerwechsel"
+                  : `◈ Sys1 EDNA… ${(edna.waldoCertainty * 100).toFixed(0)}%`}
               </span>
             </div>
           </div>
