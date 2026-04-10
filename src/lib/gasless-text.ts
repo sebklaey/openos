@@ -161,18 +161,50 @@ async function flushBatch() {
 const GENESIS_LOCK_KEY = "openos-genesis-lock";
 const IDENTITY_HASH_KEY = "openos_identity_hash";
 
-/** Check if the current device user is recognized (has genesis lock + identity hash) */
+const DEVELOPER_SESSION_KEY = "openos-developer-session";
+
+/** Check if the current device user is recognized — works on ALL account levels:
+ *  1. Genesis Lock + Identity Hash (crystallized users)
+ *  2. Beta Developer account (authenticated via Supabase)
+ *  3. Any valid developer session
+ *  NOT certificate-dependent — identity recognition at every level.
+ */
 export function isIdentityRecognized(): boolean {
   try {
+    // Path 1: Genesis Lock (crystallized identity)
     const genesisRaw = localStorage.getItem(GENESIS_LOCK_KEY);
-    if (!genesisRaw) return false;
-    const genesis = JSON.parse(genesisRaw);
-    // Must have valid epoch (2 = current)
-    if (!genesis.epoch || genesis.epoch !== 2) return false;
-    // Must have identity hash
-    const identityHash = localStorage.getItem(IDENTITY_HASH_KEY);
-    if (!identityHash || identityHash === "0x0000" || identityHash.length < 10) return false;
-    return true;
+    if (genesisRaw) {
+      const genesis = JSON.parse(genesisRaw);
+      if (genesis.epoch === 2) {
+        const identityHash = localStorage.getItem(IDENTITY_HASH_KEY);
+        if (identityHash && identityHash !== "0x0000" && identityHash.length >= 10) {
+          return true;
+        }
+      }
+    }
+
+    // Path 2: Beta Developer session (authenticated user)
+    const devSession = localStorage.getItem(DEVELOPER_SESSION_KEY);
+    if (devSession) {
+      try {
+        const session = JSON.parse(devSession);
+        if (session.authenticated && session.userId) return true;
+      } catch {}
+    }
+
+    // Path 3: Supabase auth session exists (any logged-in developer)
+    const sbAuthKey = Object.keys(localStorage).find(k => k.startsWith("sb-") && k.endsWith("-auth-token"));
+    if (sbAuthKey) {
+      const authRaw = localStorage.getItem(sbAuthKey);
+      if (authRaw) {
+        try {
+          const auth = JSON.parse(authRaw);
+          if (auth?.user?.id || auth?.access_token) return true;
+        } catch {}
+      }
+    }
+
+    return false;
   } catch {
     return false;
   }
@@ -184,6 +216,8 @@ export function getCnsaLockStatus(): {
   reason: string;
   hasGenesis: boolean;
   hasIdentity: boolean;
+  hasDeveloperSession: boolean;
+  accessLevel: "genesis" | "developer" | "none";
 } {
   const genesisRaw = localStorage.getItem(GENESIS_LOCK_KEY);
   const identityHash = localStorage.getItem(IDENTITY_HASH_KEY);
@@ -191,14 +225,51 @@ export function getCnsaLockStatus(): {
     try { const g = JSON.parse(genesisRaw); return g.epoch === 2; } catch { return false; }
   })();
   const hasIdentity = !!identityHash && identityHash !== "0x0000" && identityHash.length >= 10;
+
+  // Check developer session
+  const hasDeveloperSession = (() => {
+    try {
+      const devSession = localStorage.getItem(DEVELOPER_SESSION_KEY);
+      if (devSession) {
+        const s = JSON.parse(devSession);
+        if (s.authenticated && s.userId) return true;
+      }
+      const sbAuthKey = Object.keys(localStorage).find(k => k.startsWith("sb-") && k.endsWith("-auth-token"));
+      if (sbAuthKey) {
+        const auth = JSON.parse(localStorage.getItem(sbAuthKey) || "{}");
+        if (auth?.user?.id || auth?.access_token) return true;
+      }
+    } catch {}
+    return false;
+  })();
   
   if (hasGenesis && hasIdentity) {
-    return { locked: false, reason: "Identity recognized", hasGenesis, hasIdentity };
+    return { locked: false, reason: "Genesis identity recognized", hasGenesis, hasIdentity, hasDeveloperSession, accessLevel: "genesis" };
   }
-  if (!hasGenesis) {
-    return { locked: true, reason: "No genesis lock — device not registered", hasGenesis, hasIdentity };
+  if (hasDeveloperSession) {
+    return { locked: false, reason: "Beta developer authenticated", hasGenesis, hasIdentity, hasDeveloperSession, accessLevel: "developer" };
   }
-  return { locked: true, reason: "Identity hash missing — user not recognized", hasGenesis, hasIdentity };
+  if (!hasGenesis && !hasDeveloperSession) {
+    return { locked: true, reason: "No identity — not registered and not authenticated", hasGenesis, hasIdentity, hasDeveloperSession, accessLevel: "none" };
+  }
+  return { locked: true, reason: "Identity incomplete — genesis or auth required", hasGenesis, hasIdentity, hasDeveloperSession, accessLevel: "none" };
+}
+
+/** Set developer session for beta accounts (called after Supabase auth login) */
+export function setDeveloperSession(userId: string) {
+  try {
+    localStorage.setItem(DEVELOPER_SESSION_KEY, JSON.stringify({
+      authenticated: true,
+      userId,
+      activatedAt: Date.now(),
+    }));
+    console.log("[Web4] 🔓 Developer session activated — CNSA 2.0 unlocked");
+  } catch {}
+}
+
+/** Clear developer session (logout) */
+export function clearDeveloperSession() {
+  try { localStorage.removeItem(DEVELOPER_SESSION_KEY); } catch {}
 }
 
 // ── Public API ──
