@@ -338,5 +338,6 @@ export function useEdna() {
     identityState, userName, matchScore, matchType, knownCount,
     ednaInstance: ednaRef.current,
     genesisProtocol,
+    chainPaused, waldoCertainty,
   };
 }
