@@ -167,7 +167,32 @@ export default function Web4Hub() {
     readChain(); setLoading(false);
   }
 
-  const [swapPool, setSwapPool] = useState("");
+  // ── Add/Remove Liquidity ──
+  const [addLiqPool, setAddLiqPool] = useState("");
+  const [addLiqAmtA, setAddLiqAmtA] = useState("100");
+  const [addLiqAmtB, setAddLiqAmtB] = useState("100");
+  const [removeLiqPool, setRemoveLiqPool] = useState("");
+  const [removeLiqShares, setRemoveLiqShares] = useState("");
+
+  async function handleAddLiquidity() {
+    if (!addLiqPool) return;
+    setLoading(true);
+    const r = await addLiquidity(addLiqPool, Number(addLiqAmtA), Number(addLiqAmtB), identity);
+    if (r.success) toast.success(`Added liquidity — ${r.shares?.toFixed(4)} LP shares received`);
+    else toast.error(r.error);
+    readChain(); setLoading(false);
+  }
+
+  async function handleRemoveLiquidity() {
+    if (!removeLiqPool || !removeLiqShares) return;
+    setLoading(true);
+    const r = await removeLiquidity(removeLiqPool, Number(removeLiqShares), identity);
+    if (r.success) toast.success(`Withdrawn ${r.amountA?.toFixed(4)} + ${r.amountB?.toFixed(4)} tokens`);
+    else toast.error(r.error);
+    readChain(); setLoading(false);
+  }
+
+  const swapPool = useState("")[0]; const setSwapPool = useState("")[1];
   const [swapIn, setSwapIn] = useState("");
   const [swapAmt, setSwapAmt] = useState("10");
   async function handleSwap() {
