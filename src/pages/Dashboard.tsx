@@ -129,7 +129,7 @@ export default function Dashboard() {
         </button>
       </div>
 
-      <div className="mx-auto max-w-4xl px-4 py-6">
+      <div>
         {/* Tabs */}
         <div className="flex gap-2 mb-6">
           <button className={tabStyle("keys")} onClick={() => setTab("keys")}>API Keys</button>
