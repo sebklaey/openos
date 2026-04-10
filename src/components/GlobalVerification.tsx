@@ -47,22 +47,30 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
   return (
     <VerificationContext.Provider value={state}>
       {children}
-      {/* Genesis data collection indicator — always collecting in background */}
+      {/* Genesis data collection indicator */}
       {!isRecognized && (
         <div className="fixed bottom-4 right-4 z-50 pointer-events-none">
           <div className="rounded-xl border px-3 py-2 backdrop-blur-xl" style={{
             background: "hsl(var(--bloom-dark) / 0.9)",
-            borderColor: "hsl(var(--bloom-pink) / 0.15)",
+            borderColor: edna.chainPaused
+              ? "hsl(0 70% 50% / 0.4)"
+              : "hsl(var(--bloom-pink) / 0.15)",
           }}>
             <div className="flex items-center gap-2">
               <div className="h-1.5 w-1.5 rounded-full" style={{
-                backgroundColor: "hsl(var(--bloom-pink))",
-                animation: "pulse 1.5s ease infinite",
+                backgroundColor: edna.chainPaused
+                  ? "hsl(0, 70%, 50%)"
+                  : "hsl(var(--bloom-pink))",
+                animation: edna.chainPaused ? "none" : "pulse 1.5s ease infinite",
               }} />
               <span className="font-mono text-[8px] tracking-wider uppercase" style={{
-                color: "hsl(var(--bloom-pink) / 0.7)",
+                color: edna.chainPaused
+                  ? "hsl(0 70% 50% / 0.7)"
+                  : "hsl(var(--bloom-pink) / 0.7)",
               }}>
-                ◈ Genesis-Daten sammeln…
+                {edna.chainPaused
+                  ? "◈ Chain pausiert — Benutzerwechsel erkannt"
+                  : `◈ Genesis-Daten sammeln… ${(edna.waldoCertainty * 100).toFixed(0)}%`}
               </span>
             </div>
           </div>
