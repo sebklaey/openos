@@ -297,6 +297,19 @@ export function breakChain(reason: string): void {
 }
 
 /**
+ * Resume a broken chain — called when System 1 re-confirms the same human.
+ * The chain continues from the last block (gap is recorded).
+ */
+export function resumeChain(): boolean {
+  const state = loadChain();
+  if (!state || !state.isBroken) return false;
+  state.isBroken = false;
+  saveChain(state);
+  console.log(`[PresenceChain] 🔗 Chain RESUMED — same human re-confirmed by System 1`);
+  return true;
+}
+
+/**
  * Get chain summary for display.
  */
 export function getChainSummary(): {
