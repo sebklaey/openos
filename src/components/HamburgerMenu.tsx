@@ -4,7 +4,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 
 const menuItems = [
   { label: "Web4 Hub", path: "/hub", icon: "💎" },
-  { label: "Exchange", path: "/exchange", icon: "🔄" },
+  { label: "Exchange", path: "/hub", icon: "🔄" },
   { label: "Contracts", path: "/contracts", icon: "📜" },
   { label: "Identity", path: "/identity", icon: "◈" },
   { label: "Enterprise", path: "/enterprise", icon: "🏢" },

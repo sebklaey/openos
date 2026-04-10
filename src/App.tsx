@@ -22,7 +22,7 @@ import Verify from "./pages/Verify.tsx";
 import Admin from "./pages/Admin.tsx";
 import HumanProof from "./pages/HumanProof.tsx";
 import ContractDeployer from "./pages/ContractDeployer.tsx";
-import Web4Exchange from "./pages/Web4Exchange.tsx";
+
 import Web4Hub from "./pages/Web4Hub.tsx";
 
 const queryClient = new QueryClient();
@@ -52,7 +52,7 @@ const App = () => (
             <Route path="/admin" element={<Admin />} />
             <Route path="/human" element={<HumanProof />} />
             <Route path="/contracts" element={<ContractDeployer />} />
-            <Route path="/exchange" element={<Web4Exchange />} />
+            <Route path="/exchange" element={<Web4Hub />} />
             <Route path="/hub" element={<Web4Hub />} />
             
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
