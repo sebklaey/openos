@@ -77,8 +77,8 @@ export default function GenesisIgnition({ phase, displayId, identityHash }: Prop
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex items-center justify-center transition-opacity duration-500 ${fadeOut ? "opacity-0" : "opacity-100"}`}
-      style={{ background: "radial-gradient(circle at center, hsl(var(--bloom-pink) / 0.08) 0%, hsl(var(--background)) 70%)" }}
+      className={`flex items-center justify-center transition-opacity duration-500 py-8 ${fadeOut ? "opacity-0" : "opacity-100"}`}
+      style={{ background: "radial-gradient(circle at center, hsl(var(--bloom-pink) / 0.08) 0%, transparent 70%)" }}
     >
       {/* Pulsing ring background */}
       <div className="absolute w-80 h-80 rounded-full animate-pulse" style={{
