@@ -157,23 +157,25 @@ export async function generateAndSignFlower(
   const id = flowerId(fingerprint);
   const now = Date.now();
 
-  // Sign the flower cryptographically
-  const fpHash = fingerprint.slice(0, 8).map(v => v.toFixed(4)).join("|");
-  const payload = `chladni-flower|${id}|${fpHash}|${events}|${now}`;
+  // Only sign if identity exists — avoid spamming CNSA lock warnings
+  const hasIdentity = typeof localStorage !== "undefined" && localStorage.getItem("openos_identity_hash");
   
   let signature: string | undefined;
-  try {
-    const result = await storeHashCnsa("0x0000000000000000000000000000000000000000", payload);
-    if (result.success) {
-      signature = result.sigHash;
-      console.log(`[Chladni] 🌸 Flower ${id} signed: ${signature?.slice(0, 16)} (0 gas)`);
-    }
-  } catch { }
+  if (hasIdentity) {
+    try {
+      const fpHash = fingerprint.slice(0, 8).map(v => v.toFixed(4)).join("|");
+      const payload = `chladni-flower|${id}|${fpHash}|${events}|${now}`;
+      const result = await storeHashCnsa("0x0000000000000000000000000000000000000000", payload);
+      if (result.success) {
+        signature = result.sigHash;
+        console.log(`[Chladni] 🌸 Flower ${id} signed: ${signature?.slice(0, 16)} (0 gas)`);
+      }
+    } catch { }
 
-  // Also auto-sign
-  try {
-    autoSign("chladni", id, { fingerprint: fingerprint.slice(0, 8), modes: modes.length });
-  } catch { }
+    try {
+      autoSign("chladni", id, { fingerprint: fingerprint.slice(0, 8), modes: modes.length });
+    } catch { }
+  }
 
   return {
     id,
