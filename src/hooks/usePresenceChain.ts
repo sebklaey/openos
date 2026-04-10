@@ -18,7 +18,7 @@
  */
 import { useEffect, useRef, useState, useCallback } from "react";
 import {
-  loadChain, initChain, appendBlock, breakChain, getChainSummary,
+  loadChain, initChain, appendBlock, breakChain, resumeChain, getChainSummary,
   hashHumanProof, verifyChainIntegrity,
   type PresenceChainState, type ChainIntegrityResult,
 } from "@/lib/presence-chain";
