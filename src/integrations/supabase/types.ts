@@ -609,6 +609,234 @@ export type Database = {
           },
         ]
       }
+      web4_balances: {
+        Row: {
+          balance: number
+          id: string
+          identity_hash: string
+          symbol: string
+          updated_at: string
+        }
+        Insert: {
+          balance?: number
+          id?: string
+          identity_hash: string
+          symbol: string
+          updated_at?: string
+        }
+        Update: {
+          balance?: number
+          id?: string
+          identity_hash?: string
+          symbol?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      web4_orders: {
+        Row: {
+          amount: number
+          created_at: string
+          filled: number
+          id: string
+          identity_hash: string
+          pair: string
+          price: number
+          side: string
+          signature: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          filled?: number
+          id?: string
+          identity_hash: string
+          pair: string
+          price: number
+          side?: string
+          signature?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          filled?: number
+          id?: string
+          identity_hash?: string
+          pair?: string
+          price?: number
+          side?: string
+          signature?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      web4_staking: {
+        Row: {
+          amount: number
+          id: string
+          identity_hash: string
+          price_at_stake: number
+          rewards_accrued: number
+          rewards_claimed: number
+          stake_signature: string
+          staked_at: string
+          symbol: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          id?: string
+          identity_hash: string
+          price_at_stake?: number
+          rewards_accrued?: number
+          rewards_claimed?: number
+          stake_signature?: string
+          staked_at?: string
+          symbol: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          id?: string
+          identity_hash?: string
+          price_at_stake?: number
+          rewards_accrued?: number
+          rewards_claimed?: number
+          stake_signature?: string
+          staked_at?: string
+          symbol?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      web4_state_log: {
+        Row: {
+          created_at: string
+          id: string
+          identity_hash: string
+          mutation_type: string
+          payload: Json
+          sig_hash: string | null
+          signature: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          identity_hash?: string
+          mutation_type: string
+          payload?: Json
+          sig_hash?: string | null
+          signature?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          identity_hash?: string
+          mutation_type?: string
+          payload?: Json
+          sig_hash?: string | null
+          signature?: string
+        }
+        Relationships: []
+      }
+      web4_tokens: {
+        Row: {
+          burnable: boolean
+          created_at: string
+          creation_signature: string
+          creator: string
+          decimals: number
+          id: string
+          max_supply: number | null
+          metadata: Json
+          mintable: boolean
+          name: string
+          paused: boolean
+          sealed: boolean
+          standard: string
+          symbol: string
+          token_id: string
+          total_supply: number
+          updated_at: string
+        }
+        Insert: {
+          burnable?: boolean
+          created_at?: string
+          creation_signature?: string
+          creator: string
+          decimals?: number
+          id?: string
+          max_supply?: number | null
+          metadata?: Json
+          mintable?: boolean
+          name: string
+          paused?: boolean
+          sealed?: boolean
+          standard?: string
+          symbol: string
+          token_id: string
+          total_supply?: number
+          updated_at?: string
+        }
+        Update: {
+          burnable?: boolean
+          created_at?: string
+          creation_signature?: string
+          creator?: string
+          decimals?: number
+          id?: string
+          max_supply?: number | null
+          metadata?: Json
+          mintable?: boolean
+          name?: string
+          paused?: boolean
+          sealed?: boolean
+          standard?: string
+          symbol?: string
+          token_id?: string
+          total_supply?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      web4_transfers: {
+        Row: {
+          amount: number
+          created_at: string
+          from_identity: string
+          id: string
+          sig_hash: string | null
+          signature: string
+          symbol: string
+          to_identity: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          from_identity: string
+          id?: string
+          sig_hash?: string | null
+          signature?: string
+          symbol: string
+          to_identity: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          from_identity?: string
+          id?: string
+          sig_hash?: string | null
+          signature?: string
+          symbol?: string
+          to_identity?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
