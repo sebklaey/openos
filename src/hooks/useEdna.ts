@@ -1,5 +1,6 @@
 /* useEdna — Device-bound identity with 3s signing + Waldo guard */
 import { useEffect, useRef, useState, useCallback } from "react";
+import { useBackgroundInterval } from "@/hooks/useBackgroundTimer";
 import {
   Phase, IdentityState, Requirements, INITIAL_REQUIREMENTS,
   CORE_KEYS, MIN_TIME_SEC, MIN_EVENTS, MIN_ACTIVE_SIGNALS,
