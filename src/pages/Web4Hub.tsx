@@ -328,8 +328,13 @@ export default function Web4Hub() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6 space-y-5">
-        {/* Layer Stack */}
+        {/* Sync Status + Layer Stack */}
         <div className="flex items-center justify-center gap-2 text-[9px] font-mono text-muted-foreground">
+          <span className={`flex items-center gap-1 px-2 py-0.5 rounded border ${web4.synced ? "bg-primary/10 border-primary/30 text-primary" : "bg-muted/60 border-border/40"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${web4.synced ? "bg-primary animate-pulse" : "bg-muted-foreground"}`} />
+            {web4.synced ? "LIVE" : "offline"}
+            {web4.synced && ` · ${web4.tokens.length} tokens`}
+          </span>
           <span className="px-2 py-0.5 rounded bg-muted/60">L1 · Signatures</span>
           <span className="text-primary">→</span>
           <span className="px-2 py-0.5 rounded bg-muted/60">L2 · Contracts</span>
