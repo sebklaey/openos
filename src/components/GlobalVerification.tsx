@@ -90,14 +90,16 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
                 backgroundColor: presenceChain.status.isBroken
                   ? "hsl(0, 70%, 50%)"
                   : presenceChain.status.isActive
-                    ? "hsl(160, 70%, 40%)"
+                    ? "hsl(140, 70%, 45%)"
                     : "hsl(45, 70%, 50%)",
                 animation: presenceChain.status.isActive ? "pulse 1.5s ease infinite" : "none",
               }} />
               <span className="font-mono text-[8px] tracking-wider uppercase" style={{
                 color: presenceChain.status.isBroken
                   ? "hsl(0 70% 50% / 0.7)"
-                  : "hsl(var(--bloom-pink) / 0.6)",
+                  : presenceChain.status.isActive
+                    ? "hsl(140 70% 45% / 0.7)"
+                    : "hsl(var(--bloom-pink) / 0.6)",
               }}>
                 {presenceChain.status.isBroken
                   ? "✗ Sys2 gebrochen — warte auf Sys1"
@@ -118,13 +120,13 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
               <div className="h-1.5 w-1.5 rounded-full" style={{
                 backgroundColor: edna.chainPaused
                   ? "hsl(0, 70%, 50%)"
-                  : "hsl(var(--bloom-pink))",
+                  : "hsl(140, 70%, 45%)",
                 animation: edna.chainPaused ? "none" : "pulse 1.5s ease infinite",
               }} />
               <span className="font-mono text-[8px] tracking-wider uppercase" style={{
                 color: edna.chainPaused
                   ? "hsl(0 70% 50% / 0.7)"
-                  : "hsl(var(--bloom-pink) / 0.7)",
+                  : "hsl(140 70% 45% / 0.7)",
               }}>
                 {edna.chainPaused
                   ? "◈ Sys1 pausiert — Benutzerwechsel"
