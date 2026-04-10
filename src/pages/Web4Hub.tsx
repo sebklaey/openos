@@ -10,6 +10,9 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useWeb4Sync } from "@/hooks/useWeb4Sync";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import ThemeToggle from "@/components/ThemeToggle";
 import HamburgerMenu from "@/components/HamburgerMenu";
 import { SYSTEM_SIGNER } from "@/lib/gasless-text";
@@ -65,6 +68,9 @@ export default function Web4Hub() {
 
 
   const identity = localStorage.getItem("openos_identity_hash") || "0x0000";
+  
+  // ── Realtime Sync — DB is source of truth, visible to ALL users ──
+  const web4 = useWeb4Sync(identity !== "0x0000" ? identity : null);
 
   // Single instant read of ALL chain state — called on every mutation
   const readChain = useCallback(() => {
