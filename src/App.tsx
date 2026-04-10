@@ -21,7 +21,7 @@ import Dashboard from "./pages/Dashboard.tsx";
 import Verify from "./pages/Verify.tsx";
 import Admin from "./pages/Admin.tsx";
 import HumanProof from "./pages/HumanProof.tsx";
-
+import ContractDeployer from "./pages/ContractDeployer.tsx";
 
 const queryClient = new QueryClient();
 
