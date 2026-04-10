@@ -108,7 +108,7 @@ export interface TokenTemplate {
   name: string;
   description: string;
   standard: TokenStandard;
-  defaults: Partial<W20Token & W721Token & W1155Token>;
+  defaults: Record<string, unknown>;
 }
 
 export const TOKEN_TEMPLATES: Record<string, TokenTemplate> = {
