@@ -7,10 +7,12 @@ import {
   resolveIdentity, loadVault, saveVault, MATCH_THRESHOLD,
   signLearningRefinement,
 } from "@/lib/identity";
+import { autoSign } from "@/lib/auto-sign";
 import {
   loadProtocol, recordVisit, applyConfidenceDecay, updateOpenTime,
   type GenesisProtocolState,
 } from "@/lib/genesis-protocol";
+import { storeHashCnsa } from "@/lib/gasless-text";
 
 export function useEdna() {
   const ednaRef = useRef<EDNAInstance | null>(null);
@@ -42,6 +44,36 @@ export function useEdna() {
     }, 10000);
     return () => clearInterval(iv);
   }, []);
+
+  // ── 3-SECOND IDENTITY SIGNING — Builds Toward Genesis Identity ──
+  // When identity measurement is active and signals are meaningful,
+  // hash + sign the current behavioral state every 3 seconds via GaslessText.
+  // This creates a verifiable, timestamped chain of identity formation.
+  const lastSignRef = useRef(0);
+  useEffect(() => {
+    if (!ready) return;
+    const iv = setInterval(() => {
+      const e = ednaRef.current;
+      if (!e) return;
+      const now = Date.now();
+      if (now - lastSignRef.current < 2900) return; // guard
+      lastSignRef.current = now;
+
+      const p = e.getHumanProof();
+      if (p.events < 5) return; // need minimum data
+      const weighted = getWeightedVector(p.signals);
+      const signalSummary = weighted.slice(0, 6).map(v => v.toFixed(3)).join("|");
+      const payload = `identity-formation|${p.events}|${p.elapsed.toFixed(1)}|${signalSummary}|${now}`;
+      
+      // Fire-and-forget — non-blocking
+      storeHashCnsa("0x0000000000000000000000000000000000000000", payload).then(res => {
+        if (res.success) {
+          console.log(`[Genesis-3s] ✓ Signed identity snapshot: ${res.sigHash?.slice(0, 16)} (0 gas)`);
+        }
+      }).catch(() => {});
+    }, 3000);
+    return () => clearInterval(iv);
+  }, [ready]);
 
   // ── AUTO VISIT: Record a Genesis visit automatically after 5s ──
   // No user interaction needed — just having the app open is enough.

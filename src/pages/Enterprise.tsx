@@ -6,6 +6,8 @@ import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Key, Copy
 import HamburgerMenu from "@/components/HamburgerMenu";
 import AppFooter from "@/components/AppFooter";
 import ShieldHero from "@/components/ShieldHero";
+import AnalyticsDashboard from "@/components/AnalyticsDashboard";
+import SandboxEnvironment from "@/components/SandboxEnvironment";
 
 const codeExample = `// OpenOS Identity Verification API
 const response = await fetch(
@@ -61,8 +63,7 @@ const humanProofFeatures = [
   "Bot / Human Detection — Continuous",
   "On-Chain Proof Anchoring (Base L2)",
   "Passive E-DNA Collection (local, hashed)",
-  "Builds Toward Genesis Identity",
-  "Community Support",
+  "Builds Toward Genesis Identity (3s signed)",
   "Basic Analytics Dashboard",
   "Sandbox Environment",
 ];
@@ -408,10 +409,44 @@ export default function Enterprise() {
 
           {/* Pricing note */}
           <p className="text-center font-mono text-[10px] text-muted-foreground mt-6">
-            Human Proof API — free during Beta, then prepaid at market rate. Identity API — available post-Beta with premium pricing.
+            Human Proof API — free forever. Identity API — available post-Beta with premium pricing.
             <br />
             OpenOS Protocol by Sebastian Kläy · SEBKLAEY mint hash Agency · Bern, Switzerland
           </p>
+        </div>
+      </section>
+
+      {/* Analytics Dashboard */}
+      <section className="max-w-7xl mx-auto px-6 py-20">
+        <div className="text-center mb-10">
+          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
+            Basic Analytics Dashboard
+          </h2>
+          <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
+            Real-time overview of your Human Proof API usage and identity formation progress.
+          </p>
+        </div>
+        <div className="max-w-4xl mx-auto">
+          <AnalyticsDashboard />
+        </div>
+      </section>
+
+      {/* Sandbox Environment */}
+      <section className="py-20" style={{
+        background: "linear-gradient(180deg, transparent, hsl(var(--bloom-cyan) / 0.02), transparent)",
+      }}>
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-10">
+            <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
+              Sandbox Environment
+            </h2>
+            <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
+              Test Human Proof verification live — no API key needed. Uses your real behavioral data.
+            </p>
+          </div>
+          <div className="max-w-2xl mx-auto">
+            <SandboxEnvironment />
+          </div>
         </div>
       </section>
 
