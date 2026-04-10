@@ -276,6 +276,11 @@ export async function createPool(
   };
 
   pools.push(pool);
+
+  // Debit creator's token balances for initial liquidity
+  updateTokenBalance(tokenA, creator, -initialA);
+  updateTokenBalance(tokenB, creator, -initialB);
+
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Pool created: ${tokenA}/${tokenB} (k=${pool.k.toFixed(2)})`);
   return { success: true, pool };
@@ -445,6 +450,10 @@ export async function addLiquidity(
     });
   }
 
+  // Debit provider's token balances
+  updateTokenBalance(pool.tokenA, provider, -amountA);
+  updateTokenBalance(pool.tokenB, provider, -amountB);
+
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Liquidity added: ${amountA} ${pool.tokenA} + ${amountB} ${pool.tokenB} → ${newShares.toFixed(4)} shares`);
   return { success: true, shares: newShares };
@@ -490,6 +499,10 @@ export async function removeLiquidity(
   if (providerEntry.shares <= 0.0001) {
     pool.providers = pool.providers.filter(p => p.address !== provider);
   }
+
+  // Credit provider's token balances
+  updateTokenBalance(pool.tokenA, provider, amountA);
+  updateTokenBalance(pool.tokenB, provider, amountB);
 
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Liquidity removed: ${amountA.toFixed(4)} ${pool.tokenA} + ${amountB.toFixed(4)} ${pool.tokenB}`);
