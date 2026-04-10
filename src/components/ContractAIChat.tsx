@@ -253,7 +253,7 @@ export default function ContractAIChat({
         {messages.length === 0 && (
           <div className="text-center py-8 space-y-3">
             <div className="font-mono text-[10px] text-muted-foreground">
-              Beschreibe dein Smart-Contract-Konzept.
+              Beschreibe deine Idee — die AI diskutiert sie mit dir und schreibt dann den web4contract in <span style={{ color: "hsl(var(--bloom-cyan))" }}>sebklaey</span>.
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               {[
