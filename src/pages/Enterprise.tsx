@@ -61,8 +61,7 @@ const humanProofFeatures = [
   "Bot / Human Detection — Continuous",
   "On-Chain Proof Anchoring (Base L2)",
   "Passive E-DNA Collection (local, hashed)",
-  "Builds Toward Genesis Identity",
-  "Community Support",
+  "Builds Toward Genesis Identity (3s signed)",
   "Basic Analytics Dashboard",
   "Sandbox Environment",
 ];
@@ -408,7 +407,7 @@ export default function Enterprise() {
 
           {/* Pricing note */}
           <p className="text-center font-mono text-[10px] text-muted-foreground mt-6">
-            Human Proof API — free during Beta, then prepaid at market rate. Identity API — available post-Beta with premium pricing.
+            Human Proof API — free forever. Identity API — available post-Beta with premium pricing.
             <br />
             OpenOS Protocol by Sebastian Kläy · SEBKLAEY mint hash Agency · Bern, Switzerland
           </p>

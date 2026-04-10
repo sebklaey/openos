@@ -7,6 +7,7 @@ import {
   resolveIdentity, loadVault, saveVault, MATCH_THRESHOLD,
   signLearningRefinement,
 } from "@/lib/identity";
+import { autoSign } from "@/lib/auto-sign";
 import {
   loadProtocol, recordVisit, applyConfidenceDecay, updateOpenTime,
   type GenesisProtocolState,
