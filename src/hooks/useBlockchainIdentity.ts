@@ -18,6 +18,7 @@ import {
 import { logActivity } from "@/lib/activity-logger";
 import { subscribeHashLedgerUpdates } from "@/lib/hash-ledger-sync";
 import { loadChladniVault, MIN_FLOWERS_FOR_GENESIS } from "@/lib/chladni-recognition";
+import { clearSessionChladniFlowerCount, getSessionChladniFlowerCount } from "@/lib/chladni-session";
 
 export type ChainPhase = 
   | "initializing" | "scanning" | "unrecognized"
@@ -403,7 +404,10 @@ export function useBlockchainIdentity() {
 
     // Web4 v2: Require minimum Chladni flowers before genesis
     const vaults = loadChladniVault();
-    const totalFlowers = vaults.reduce((sum, v) => sum + v.flowers.length, 0);
+    const totalFlowers = Math.max(
+      getSessionChladniFlowerCount(),
+      vaults.reduce((sum, v) => sum + v.flowers.length, 0)
+    );
     if (totalFlowers < MIN_FLOWERS_FOR_GENESIS) {
       setState(s => ({
         ...s, phase: "unrecognized",
@@ -412,7 +416,7 @@ export function useBlockchainIdentity() {
       return;
     }
 
-    setState(s => ({ ...s, phase: "genesis-pending" }));
+    setState(s => ({ ...s, phase: "genesis-pending", error: null }));
 
     try {
       const humanResult = await verifyHumanNoise(3000, 0.05);
@@ -453,6 +457,7 @@ export function useBlockchainIdentity() {
         };
         // Lock this device — no second genesis ever
         setDeviceGenesisLock(humanId, state.deviceHash);
+        clearSessionChladniFlowerCount();
         localStorage.setItem("openos_identity_hash", genesisHash);
         saveSession(recognized);
         logActivity("identity_genesis", { 
