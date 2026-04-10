@@ -113,7 +113,7 @@ export default function Web4Hub() {
     if (result.success) {
       toast.success(`${tmpl.standard} Token "${tokenSymbol.toUpperCase()}" created!`);
       setTokenName(""); setTokenSymbol("");
-      refresh();
+      readChain();
     } else toast.error(result.error);
     setLoading(false);
   }
@@ -125,7 +125,7 @@ export default function Web4Hub() {
     setLoading(true);
     const r = await mintW20(mintSymbol, identity, Number(mintAmount), identity);
     r.success ? toast.success(`Minted ${mintAmount} ${mintSymbol}`) : toast.error(r.error);
-    refresh(); setLoading(false);
+    readChain(); setLoading(false);
   }
 
   // ── Transfer ──
@@ -136,7 +136,7 @@ export default function Web4Hub() {
     setLoading(true);
     const r = await transferW20(txSymbol, identity, txTo, Number(txAmount));
     r.success ? toast.success(`Sent ${txAmount} ${txSymbol}`) : toast.error(r.error);
-    refresh(); setLoading(false);
+    readChain(); setLoading(false);
   }
 
   // ── Contract Deploy ──
@@ -147,7 +147,7 @@ export default function Web4Hub() {
     const defHash = registerContract(def);
     const r = await deployContract(defHash, identity);
     r.success ? toast.success(`Contract "${def.name}" deployed!`) : toast.error(r.error);
-    refresh(); setLoading(false);
+    readChain(); setLoading(false);
   }
 
   // ── Pool & Swap ──
@@ -159,7 +159,7 @@ export default function Web4Hub() {
     setLoading(true);
     const r = await createPool(poolTokenA, poolTokenB, Number(poolResA), Number(poolResB), identity);
     r.success ? toast.success(`Pool ${poolTokenA}/${poolTokenB} created!`) : toast.error(r.error);
-    refresh(); setLoading(false);
+    readChain(); setLoading(false);
   }
 
   const [swapPool, setSwapPool] = useState("");
@@ -170,7 +170,7 @@ export default function Web4Hub() {
     const r = await executeSwap(swapPool, identity, swapIn, Number(swapAmt));
     if (r.success && r.swap) toast.success(`Swapped ${r.swap.amountIn} ${r.swap.tokenIn} → ${r.swap.amountOut.toFixed(4)} ${r.swap.tokenOut}`);
     else toast.error(r.error);
-    refresh(); setLoading(false);
+    readChain(); setLoading(false);
   }
 
   // ── Domain ──
@@ -179,7 +179,7 @@ export default function Web4Hub() {
     setLoading(true);
     const r = await registerHashDomain(domainName, identity);
     r.success ? toast.success(`${domainName}.hash registered!`) : toast.error(r.error);
-    setDomainName(""); refresh(); setLoading(false);
+    setDomainName(""); readChain(); setLoading(false);
   }
 
   // ── Staking ──
@@ -203,7 +203,7 @@ export default function Web4Hub() {
     const r = await stakeTokens(stakeSymbol, Number(stakeAmount), identity);
     if (r.success) { toast.success(`Staked ${stakeAmount} ${stakeSymbol}`); setStakeAmount("100"); }
     else toast.error(r.error);
-    refresh(); refreshStaking(); setLoading(false);
+    readChain(); refreshStaking(); setLoading(false);
   }
 
   async function handleUnstake() {
@@ -212,7 +212,7 @@ export default function Web4Hub() {
     const r = await unstakeTokens(unstakeSymbol, Number(unstakeAmount), identity);
     if (r.success) { toast.success(`Unstaked ${unstakeAmount} ${unstakeSymbol}`); }
     else toast.error(r.error);
-    refresh(); refreshStaking(); setLoading(false);
+    readChain(); refreshStaking(); setLoading(false);
   }
 
   async function handleClaimUSDW4() {
@@ -220,7 +220,7 @@ export default function Web4Hub() {
     const r = await claimUSDW4(identity);
     if (r.success) toast.success(`Claimed ${r.amount?.toFixed(6)} USDW4!`);
     else toast.error(r.error);
-    refresh(); refreshStaking(); setLoading(false);
+    readChain(); refreshStaking(); setLoading(false);
   }
 
   // Live data — re-computed on every refresh via web4:change events
