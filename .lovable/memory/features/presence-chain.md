@@ -1,26 +1,31 @@
 ---
-name: Proof-of-Continuous-Presence Chain
-description: Independent interaction-based blockchain proving same human on same device — 3s blocks during interaction, pauses on idle, breaks on user switch
+name: Proof-of-Continuous-Presence Chain + Dual-System Architecture
+description: System 1 (EDNA) detects humans, System 2 (Presence Chain) signs proofs into chain. Master Login requires both. Waldo breaks chain on user switch.
 type: feature
 ---
-## Presence Chain — Eigenständiges System
+## Dual-System Identity Architecture
 
-Komplett unabhängig von EDNA. Eigenes Modul `src/lib/presence-chain.ts` + `src/hooks/usePresenceChain.ts`.
+### System 1 — EDNA (Detection & Recognition)
+- Behavioral fingerprinting, Waldo-Guard, identity matching
+- Feeds signals, matchScore, waldoCertainty into System 2
+- Files: `src/hooks/useEdna.ts`, `src/lib/identity.ts`, `src/lib/adversarial-waldo.ts`
 
-### Prinzip
-- **Interaktionsbasiert**, nicht zeitbasiert
-- Alle 3s während aktiver Interaktion wird ein Block signiert
-- Block = hash(prevHash + deviceId + humanProofHash + timestamp + interactionGap)
-- Bei Inaktivität (15s ohne Input): Chain **pausiert** (nicht gebrochen)
-- Bei Wiederaufnahme: Chain wächst weiter WENN gleicher Mensch + gleiches Gerät
-- Bei anderem Benutzer: Chain **bricht permanent**
+### System 2 — Presence Chain (Signing & Proof)
+- Interaction-based blockchain, each block = hash(prevHash + deviceId + humanProofHash)
+- Signs every 3s during active interaction, pauses on idle (15s timeout)
+- EDNA proof hash embedded in every block (System 1 → System 2 bridge)
+- Waldo user-switch → `breakChain()` — permanent break
+- Files: `src/lib/presence-chain.ts`, `src/hooks/usePresenceChain.ts`
 
-### Login-Mechanismus
-- Login = Chain-Integritätsprüfung: alle Blöcke verknüpft, keine Brüche
-- `verifyChainIntegrity()` prüft jeden Block: Hash korrekt, prevHash korrekt, deviceId konstant
-- 1.5 Jahre = ~15.7M Blöcke kryptografisch verknüpft
+### Bridge (GlobalVerificationProvider)
+- `feedFromSystem1()` called every EDNA poll cycle
+- Passes signals, events, elapsed, waldoCertainty, waldoPaused, matchScore
+- Waldo pause automatically breaks Presence Chain
 
-### Dateien
-- `src/lib/presence-chain.ts` — Core: Block-Mining, Verifikation, Persistence
-- `src/hooks/usePresenceChain.ts` — React Hook: 3s Loop, Idle-Detection, Status
-- Integriert in `GlobalVerificationProvider` als `presenceChain`
+### Master Login — Genesis Moment C
+- `masterLogin()` requires BOTH systems:
+  1. System 1: waldoCertainty > 0.90 AND matchScore > 0.75 AND !waldoPaused
+  2. System 2: chain intact (all blocks linked, no breaks, same device)
+- Confidence = √(min(waldo, match) × chainValid)
+- Authorization threshold: combinedConfidence > 0.85
+- Every login attempt signed to EIP-712 ledger
