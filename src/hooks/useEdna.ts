@@ -407,5 +407,6 @@ export function useEdna() {
     ednaInstance: ednaRef.current,
     genesisProtocol,
     chainPaused, waldoCertainty,
+    searchMode, setSearchMode,
   };
 }
