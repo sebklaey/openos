@@ -350,6 +350,10 @@ export async function executeSwap(
   pool.k = pool.reserveA * pool.reserveB; // recalculate k after fee
   pool.swapHistory.push(swap);
 
+  // ── Update trader token balances INSTANTLY ──
+  updateTokenBalance(tokenIn, trader, -amountIn);
+  updateTokenBalance(swap.tokenOut, trader, amountOut);
+
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Swap: ${amountIn} ${tokenIn} → ${amountOut.toFixed(6)} ${swap.tokenOut}`);
   return { success: true, swap };
