@@ -224,11 +224,13 @@ export async function transferW20(
 export async function mintW20(
   symbol: string, to: string, amount: number, minter: string
 ): Promise<{ success: boolean; error?: string }> {
+  // USDW4 hard block — cryptographically sealed, no minting ever
+  if (symbol === "USDW4") return { success: false, error: "USDW4 is cryptographically sealed — minting permanently disabled" };
   const tokens = loadTokens();
   const idx = tokens.findIndex(t => t.standard === "W20" && (t as W20Token).symbol === symbol);
   if (idx === -1) return { success: false, error: "Token not found" };
   const token = tokens[idx] as W20Token;
-  if (!token.mintable) return { success: false, error: "Token is not mintable" };
+  if (!token.mintable) return { success: false, error: "Token is sealed — minting permanently disabled" };
   if (minter !== token.creator) return { success: false, error: "Only creator can mint" };
   if (token.maxSupply && token.totalSupply + amount > token.maxSupply) {
     return { success: false, error: `Would exceed max supply of ${token.maxSupply}` };
