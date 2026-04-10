@@ -204,11 +204,13 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
     return () => { if (holdInterval.current) clearInterval(holdInterval.current); };
   }, []);
 
-  // Chladni data
+  // Chladni data — use live session count (flowers exist before identity/vault)
   const chladniMatch = edna?.chladniMatch;
   const lastFlower = edna?.lastChladniFlower;
+  const sessionFlowers = edna?.chladniFlowerCount || 0;
   const chladniVaults = loadChladniVault();
-  const totalFlowers = chladniVaults.reduce((sum, v) => sum + v.flowers.length, 0);
+  const vaultFlowers = chladniVaults.reduce((sum, v) => sum + v.flowers.length, 0);
+  const totalFlowers = Math.max(sessionFlowers, vaultFlowers);
   const confLevel = chladniMatch ? getConfidenceLevel(chladniMatch.confidence) : null;
   const genesisReady = totalFlowers >= MIN_FLOWERS_FOR_GENESIS;
 
@@ -242,7 +244,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
                   }} />
                 </div>
                 <p className="text-[9px] text-muted-foreground font-mono">
-                  Alle 15s wird eine neue Chladni-Blume signiert. Bleibe auf der Seite.
+                  Berühre die Seite — alle 2s entsteht eine neue Chladni-Blume.
                 </p>
               </div>
             ) : (
