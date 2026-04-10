@@ -165,7 +165,10 @@ export async function createW20(
 ): Promise<{ success: boolean; token?: W20Token; error?: string }> {
   const tokens = loadTokens();
   if (tokens.find(t => t.standard === "W20" && (t as W20Token).symbol === symbol)) {
-    return { success: false, error: `Token ${symbol} already exists` };
+    return { success: false, error: `Token symbol ${symbol} already exists` };
+  }
+  if (tokens.find(t => t.name.toLowerCase() === name.toLowerCase())) {
+    return { success: false, error: `Token name "${name}" is already taken` };
   }
 
   const tokenId = ethers.utils.id(`w20:${symbol}:${creator}:${Date.now()}`);
@@ -271,6 +274,12 @@ export async function createW721(
   name: string, symbol: string, creator: string
 ): Promise<{ success: boolean; token?: W721Token; error?: string }> {
   const tokens = loadTokens();
+  if (tokens.find(t => t.standard === "W721" && (t as W721Token).symbol === symbol)) {
+    return { success: false, error: `NFT collection ${symbol} already exists` };
+  }
+  if (tokens.find(t => t.name.toLowerCase() === name.toLowerCase())) {
+    return { success: false, error: `Token name "${name}" is already taken` };
+  }
   const tokenId = ethers.utils.id(`w721:${symbol}:${creator}:${Date.now()}`);
   const data = hashActivity(`web4-token-create:W721:${symbol}:${creator}`);
   const result = await storeHash(creator, data);
@@ -333,6 +342,9 @@ export async function createW1155(
   name: string, creator: string
 ): Promise<{ success: boolean; token?: W1155Token; error?: string }> {
   const tokens = loadTokens();
+  if (tokens.find(t => t.name.toLowerCase() === name.toLowerCase())) {
+    return { success: false, error: `Token name "${name}" is already taken` };
+  }
   const tokenId = ethers.utils.id(`w1155:${name}:${creator}:${Date.now()}`);
   const data = hashActivity(`web4-token-create:W1155:${name}:${creator}`);
   const result = await storeHash(creator, data);
