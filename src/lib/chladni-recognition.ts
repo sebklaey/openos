@@ -14,6 +14,7 @@ const STORAGE_KEY = "chladni-flower-vault";
 const MIN_MATCHES_FOR_RECOGNITION = 3;
 const HIGH_CONFIDENCE_MATCHES = 8;
 const MATCH_THRESHOLD = 0.92; // Single flower match threshold
+export const MIN_FLOWERS_FOR_GENESIS = 5; // Minimum signed flowers before genesis is allowed
 
 // ── Chladni math ──
 
