@@ -37,6 +37,8 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
   const edna = useEdna();
   const chain = useBlockchainIdentity();
 
+  const presenceChain = usePresenceChain();
+
   // Identity is ONLY recognized after Genesis moment (3 cycles complete + on-chain anchor)
   const isRecognized = chain.phase === "recognized";
 
@@ -48,6 +50,7 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     displayId: chain.displayId || null,
     chain,
     edna,
+    presenceChain,
   };
 
   return (
