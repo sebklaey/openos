@@ -8,7 +8,6 @@
  */
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { useEdna } from "@/hooks/useEdna";
-import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
 
