@@ -191,6 +191,7 @@ export default function Enterprise() {
             <div key={s.label} className="text-center">
               <div className="font-orbitron text-2xl lg:text-3xl font-black mb-1" style={{ color: "hsl(var(--bloom-cyan))" }}>{s.value}</div>
               <div className="font-mono text-[11px] text-muted-foreground tracking-wider uppercase">{s.label}</div>
+              <div className="font-mono text-[9px] text-muted-foreground/60 mt-0.5">{s.sub}</div>
             </div>
           ))}
         </div>
