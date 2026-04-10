@@ -29,6 +29,7 @@ import {
 } from "@/lib/web4-l2";
 import {
   createPool, executeSwap, getSwapQuote, getPools,
+  addLiquidity, removeLiquidity, getProviderFeeEarnings,
   registerHashDomain, getRegisteredDomains,
   createStateSnapshot, getSnapshots,
 } from "@/lib/web4-l3";
