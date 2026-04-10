@@ -8,6 +8,7 @@ import {
   signLearningRefinement,
 } from "@/lib/identity";
 import { autoSign } from "@/lib/auto-sign";
+import { getStableHardwareDNA } from "@/lib/hardware-dna";
 import {
   loadProtocol, recordVisit, applyConfidenceDecay, updateOpenTime,
   type GenesisProtocolState,
@@ -45,30 +46,48 @@ export function useEdna() {
     return () => clearInterval(iv);
   }, []);
 
-  // ── 3-SECOND IDENTITY SIGNING — Builds Toward Genesis Identity ──
-  // When identity measurement is active and signals are meaningful,
-  // hash + sign the current behavioral state every 3 seconds via GaslessText.
-  // This creates a verifiable, timestamped chain of identity formation.
+  // ── 3-SECOND IDENTITY SIGNING — Device-Bound Identity Formation ──
+  // Every 3 seconds: hash behavioral state + device hardware DNA + IP
+  // This binds identity to the specific device and network, creating
+  // verifiable proof of "one device = one identity".
   const lastSignRef = useRef(0);
+  const deviceDnaRef = useRef<string>("");
+  const deviceIpRef = useRef<string>("");
+
+  // Fetch device DNA and IP once on mount
+  useEffect(() => {
+    getStableHardwareDNA().then(dna => { deviceDnaRef.current = dna; });
+    // Get IP via public API (fire-and-forget)
+    fetch("https://api.ipify.org?format=json")
+      .then(r => r.json())
+      .then(d => { deviceIpRef.current = d.ip || "unknown"; })
+      .catch(() => { deviceIpRef.current = "unknown"; });
+  }, []);
+
   useEffect(() => {
     if (!ready) return;
     const iv = setInterval(() => {
       const e = ednaRef.current;
       if (!e) return;
       const now = Date.now();
-      if (now - lastSignRef.current < 2900) return; // guard
+      if (now - lastSignRef.current < 2900) return;
       lastSignRef.current = now;
 
       const p = e.getHumanProof();
-      if (p.events < 5) return; // need minimum data
+      if (p.events < 5) return;
       const weighted = getWeightedVector(p.signals);
       const signalSummary = weighted.slice(0, 6).map(v => v.toFixed(3)).join("|");
-      const payload = `identity-formation|${p.events}|${p.elapsed.toFixed(1)}|${signalSummary}|${now}`;
+      
+      // Include device hardware DNA + IP in every signature
+      // This makes each signed snapshot device-bound and network-verified
+      const deviceDna = deviceDnaRef.current || "pending";
+      const deviceIp = deviceIpRef.current || "unknown";
+      const payload = `identity-formation|dev:${deviceDna.slice(0, 16)}|ip:${deviceIp}|ev:${p.events}|t:${p.elapsed.toFixed(1)}|sig:${signalSummary}|${now}`;
       
       // Fire-and-forget — non-blocking
       storeHashCnsa("0x0000000000000000000000000000000000000000", payload).then(res => {
         if (res.success) {
-          console.log(`[Genesis-3s] ✓ Signed identity snapshot: ${res.sigHash?.slice(0, 16)} (0 gas)`);
+          console.log(`[Genesis-3s] ✓ Device-bound snapshot: ${res.sigHash?.slice(0, 16)} | dev:${deviceDna.slice(0, 8)}… ip:${deviceIp} (0 gas)`);
         }
       }).catch(() => {});
     }, 3000);
