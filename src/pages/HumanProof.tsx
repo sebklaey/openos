@@ -14,6 +14,9 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import BilliardBall from "@/components/BilliardBall";
 import PageLayout from "@/components/PageLayout";
+import HamburgerMenu from "@/components/HamburgerMenu";
+import ThemeToggle from "@/components/ThemeToggle";
+import AppFooter from "@/components/AppFooter";
 import { useSearchParams, useNavigate } from "react-router-dom";
 
 const TOTAL_ROUNDS = 7;
