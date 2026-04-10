@@ -134,7 +134,8 @@ export function usePresenceChain() {
 
     // If chain is broken BUT System 1 now re-confirms the same human → RESUME
     const chain = loadChain();
-    if (chain && chain.isBroken && !feed.waldoPaused && feed.waldoCertainty > 0.90 && feed.matchScore > 0.75) {
+    // Resume requires 95% certainty — matching the vault pattern threshold from System 1 search mode
+    if (chain && chain.isBroken && !feed.waldoPaused && feed.waldoCertainty > 0.95 && feed.matchScore > 0.75) {
       const resumed = resumeChain();
       if (resumed) {
         syncStatus(true);

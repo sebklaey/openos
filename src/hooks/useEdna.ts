@@ -44,6 +44,10 @@ export function useEdna() {
 
   // ── Search Mode — 100ms fast Waldo polling when chain is broken ──
   const [searchMode, setSearchMode] = useState(false);
+  const [searchConfidence, setSearchConfidence] = useState(0);
+  const searchPatternsRef = useRef<{ vectors: number[][]; timestamps: number[]; similarities: number[] }>({
+    vectors: [], timestamps: [], similarities: [],
+  });
 
   // Genesis Protocol v2 state
   const [genesisProtocol, setGenesisProtocol] = useState<GenesisProtocolState>(() => {
@@ -336,53 +340,118 @@ export function useEdna() {
     return () => clearInterval(iv);
   }, [ready, evaluateCrystallization]);
 
-  // ── FAST SEARCH MODE: 100ms Waldo checks when chain is broken ──
-  // System 1 scans at 10x/sec to re-confirm the device user ASAP
+  // ── FAST SEARCH MODE: 100ms Waldo + Vault pattern matching ──
+  // When chain is broken, System 1 scans at 10x/sec comparing against
+  // ALL stored identity vectors from the vault (historical Chladni patterns).
+  // Requires 95% match to re-confirm. Builds progressive pattern profile
+  // of the unknown user over time to narrow down who it might be.
   useEffect(() => {
     if (!ready || !searchMode) return;
-    console.log("[EDNA] 🔍 Search mode ACTIVATED — 100ms fast Waldo polling");
+    console.log("[EDNA] 🔍 Search mode ACTIVATED — 100ms vault pattern matching (95% threshold)");
+    // Reset progressive pattern accumulation
+    searchPatternsRef.current = { vectors: [], timestamps: [], similarities: [] };
+    setSearchConfidence(0);
+
     const iv = setInterval(() => {
       const e = ednaRef.current;
       if (!e) return;
       const p = e.getHumanProof();
-      if (p.events < 5) return;
+      if (p.events < 3) return;
       const weighted = getWeightedVector(p.signals);
+      const now = Date.now();
 
-      if (!baselineVectorRef.current || recentVectorsRef.current.length < 3) return;
+      // ── Progressive pattern accumulation ──
+      // Build up a pattern profile of whoever is using the device right now
+      const sp = searchPatternsRef.current;
+      sp.vectors.push([...weighted]);
+      sp.timestamps.push(now);
+      if (sp.vectors.length > 100) { sp.vectors.shift(); sp.timestamps.shift(); }
 
-      const envelope = computeEnvelope(recentVectorsRef.current);
-      const waldoInput: WaldoInput = {
-        currentEdnaVector: weighted,
-        baselineEdnaVector: baselineVectorRef.current,
-        ednaEnvelope: envelope,
-        currentModes: weighted.slice(0, 6),
-        baselineModes: baselineVectorRef.current.slice(0, 6),
-        recentVectors: recentVectorsRef.current,
-        currentTimingMs: timingSamplesRef.current.slice(-5),
-        baselineTimingMs: timingSamplesRef.current.slice(0, -5),
-        ednaSimilarity: cosSim(weighted, baselineVectorRef.current),
-        chladniSimilarity: cosSim(weighted.slice(0, 6), baselineVectorRef.current.slice(0, 6)),
-        psychoSimilarity: cosSim(weighted.slice(6), baselineVectorRef.current.slice(6)),
-      };
+      // Compute progressive average of accumulated search vectors
+      const progressiveAvg = sp.vectors[0].map((_, i) => {
+        let sum = 0;
+        for (const v of sp.vectors) sum += v[i];
+        return sum / sp.vectors.length;
+      });
 
-      const round = runWaldoRound(waldoInput, 0, waldoCertaintyRef.current);
-      waldoCertaintyRef.current = round.identityCertainty;
-      setWaldoCertainty(round.identityCertainty);
+      // ── Compare against ALL stored vault identities (historical chain patterns) ──
+      const vault = loadVault();
+      let bestVaultScore = 0;
+      let bestVaultName = "";
+      let bestVaultVector: number[] | null = null;
 
-      const successCount = round.attacks.filter(a => a.attackSucceeded).length;
-
-      // User re-confirmed: 0 attacks succeed + high certainty
-      if (successCount === 0 && round.identityCertainty > 0.90) {
-        if (chainPaused) {
-          setChainPaused(false);
-          waldoCertaintyRef.current = 1;
-          console.log(`[EDNA] ✓ SEARCH MODE: User RE-CONFIRMED — certainty: ${(round.identityCertainty * 100).toFixed(1)}%`);
-          storeHashCnsa("0x0000000000000000000000000000000000000000",
-            `waldo-search-confirm|certainty:${round.identityCertainty.toFixed(4)}|${Date.now()}`
-          ).catch(() => {});
+      for (const entry of vault) {
+        if (!entry.weightedVector) continue;
+        // Compare current snapshot against stored Chladni/behavioral pattern
+        const instantSim = cosSim(weighted, entry.weightedVector);
+        // Compare progressive average (improves over time)
+        const progressiveSim = sp.vectors.length >= 3 ? cosSim(progressiveAvg, entry.weightedVector) : 0;
+        // Use the better of the two
+        const bestSim = Math.max(instantSim, progressiveSim);
+        if (bestSim > bestVaultScore) {
+          bestVaultScore = bestSim;
+          bestVaultName = entry.name;
+          bestVaultVector = entry.weightedVector;
         }
       }
+
+      // Track similarity trend over time
+      sp.similarities.push(bestVaultScore);
+      if (sp.similarities.length > 50) sp.similarities.shift();
+
+      // Progressive confidence: average of recent similarities (smooths noise)
+      const recentSims = sp.similarities.slice(-10);
+      const avgConfidence = recentSims.reduce((a, b) => a + b, 0) / recentSims.length;
+      setSearchConfidence(avgConfidence);
+
+      // ── Also run Waldo adversarial check if we have baseline ──
+      let waldoOk = false;
+      if (baselineVectorRef.current && recentVectorsRef.current.length >= 3) {
+        const envelope = computeEnvelope(recentVectorsRef.current);
+        const waldoInput: WaldoInput = {
+          currentEdnaVector: weighted,
+          baselineEdnaVector: baselineVectorRef.current,
+          ednaEnvelope: envelope,
+          currentModes: weighted.slice(0, 6),
+          baselineModes: baselineVectorRef.current.slice(0, 6),
+          recentVectors: recentVectorsRef.current,
+          currentTimingMs: timingSamplesRef.current.slice(-5),
+          baselineTimingMs: timingSamplesRef.current.slice(0, -5),
+          ednaSimilarity: cosSim(weighted, baselineVectorRef.current),
+          chladniSimilarity: cosSim(weighted.slice(0, 6), baselineVectorRef.current.slice(0, 6)),
+          psychoSimilarity: cosSim(weighted.slice(6), baselineVectorRef.current.slice(6)),
+        };
+        const round = runWaldoRound(waldoInput, 0, waldoCertaintyRef.current);
+        waldoCertaintyRef.current = round.identityCertainty;
+        setWaldoCertainty(round.identityCertainty);
+        const successCount = round.attacks.filter(a => a.attackSucceeded).length;
+        waldoOk = successCount === 0 && round.identityCertainty > 0.90;
+      }
+
+      // ── RE-CONFIRMATION: vault pattern match ≥ 95% ──
+      // The historical Chladni pattern from the chain must match at 95%
+      if (bestVaultScore >= 0.95 && chainPaused) {
+        // Additional check: progressive confidence must also be high (no fluke)
+        if (avgConfidence >= 0.90 || waldoOk) {
+          setChainPaused(false);
+          waldoCertaintyRef.current = 1;
+          // Update baseline to the re-confirmed user
+          if (bestVaultVector) baselineVectorRef.current = [...bestVaultVector];
+          console.log(`[EDNA] ✓ SEARCH: User "${bestVaultName}" RE-CONFIRMED — vault match: ${(bestVaultScore * 100).toFixed(1)}% (≥95%) | progressive: ${(avgConfidence * 100).toFixed(1)}% | samples: ${sp.vectors.length}`);
+          storeHashCnsa("0x0000000000000000000000000000000000000000",
+            `waldo-search-confirm|user:${bestVaultName}|vault:${bestVaultScore.toFixed(4)}|progressive:${avgConfidence.toFixed(4)}|samples:${sp.vectors.length}|${now}`
+          ).catch(() => {});
+          // Reset search patterns
+          searchPatternsRef.current = { vectors: [], timestamps: [], similarities: [] };
+        }
+      }
+
+      // Log progress every 50 samples
+      if (sp.vectors.length % 50 === 0) {
+        console.log(`[EDNA] 🔍 Search progress: ${sp.vectors.length} samples | best vault match: "${bestVaultName}" ${(bestVaultScore * 100).toFixed(1)}% | progressive: ${(avgConfidence * 100).toFixed(1)}%`);
+      }
     }, 100); // 100ms = 10 checks/second
+
     return () => {
       clearInterval(iv);
       console.log("[EDNA] 🔍 Search mode DEACTIVATED");
@@ -407,6 +476,6 @@ export function useEdna() {
     ednaInstance: ednaRef.current,
     genesisProtocol,
     chainPaused, waldoCertainty,
-    searchMode, setSearchMode,
+    searchMode, setSearchMode, searchConfidence,
   };
 }
