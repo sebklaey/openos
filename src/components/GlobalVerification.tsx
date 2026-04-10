@@ -38,8 +38,6 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
   const presenceChain = usePresenceChain();
 
   // ── BRIDGE: System 1 (EDNA) → System 2 (Presence Chain) ──
-  // Feed EDNA's human proof data into the Presence Chain every poll cycle.
-  // This is where the two systems interweave.
   useEffect(() => {
     if (!edna.ready || !edna.proof) return;
     presenceChain.feedFromSystem1({
@@ -51,6 +49,15 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
       matchScore: edna.matchScore,
     });
   }, [edna.proof, edna.waldoCertainty, edna.chainPaused, edna.matchScore]);
+
+  // ── SEARCH MODE: Activate fast 100ms polling when chain is broken ──
+  useEffect(() => {
+    if (presenceChain.status.isBroken && !edna.searchMode) {
+      edna.setSearchMode(true);
+    } else if (!presenceChain.status.isBroken && edna.searchMode) {
+      edna.setSearchMode(false);
+    }
+  }, [presenceChain.status.isBroken, edna.searchMode]);
 
   const isRecognized = chain.phase === "recognized";
 
