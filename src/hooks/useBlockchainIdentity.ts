@@ -247,7 +247,6 @@ export function useBlockchainIdentity() {
             satoshiMonthIndex: month?.index || 0,
           }));
         }
-        }
       } catch (err: any) {
         if (!cancelled) {
           setState(s => ({ ...s, phase: "error", error: err.message }));
