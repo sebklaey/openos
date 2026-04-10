@@ -210,10 +210,35 @@ export function useBlockchainIdentity() {
             satoshiMonthIndex: month?.index || 0,
           }));
         } else {
+          // Check if there's an existing identity hash (e.g. from a previous session)
+          const existingIdentityHash = localStorage.getItem("openos_identity_hash");
+          if (existingIdentityHash && existingIdentityHash !== "0x0000" && existingIdentityHash.length >= 10) {
+            // Identity exists but genesis lock is missing — restore it
+            const humanId = hashId(`human-${deviceHash}`);
+            setDeviceGenesisLock(humanId, deviceHash);
+            console.log("[Web4] 🔄 Identity restored from existing hash — CNSA 2.0 UNLOCKED");
+            const recognized = {
+              phase: "recognized" as ChainPhase,
+              humanId,
+              identityHash: existingIdentityHash,
+              displayId: shortHash(humanId),
+              deviceHash,
+              isHuman: true,
+              txHash: null,
+              sessionActive: true,
+              sessionStartTime: Date.now(),
+              userWalletAddress,
+              onChainBalance: balance,
+              satoshiMonth: month?.name || "",
+              satoshiMonthIndex: month?.index || 0,
+            };
+            saveSession(recognized);
+            setState(s => ({ ...s, ...recognized, error: null }));
+            return;
+          }
+
           // ═══ INITIAL GENESIS MOMENT ═══
-          // No genesis lock, no recognition → AUTO-IGNITE genesis immediately.
-          // Device hash + timestamp → Web4 Dev Account. CNSA 2.0 unlocks instantly.
-          // The full 3-cycle Genesis Protocol continues in background for certificates.
+          // No genesis lock, no recognition, no existing identity → AUTO-IGNITE.
           console.log("[Web4] ⚡ INITIAL GENESIS — Auto-igniting Web4 Dev Account...");
           setState(s => ({ ...s, phase: "genesis-pending", deviceHash, userWalletAddress }));
 
