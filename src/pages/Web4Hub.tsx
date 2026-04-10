@@ -91,6 +91,23 @@ export default function Web4Hub() {
     return () => window.removeEventListener("web4:change", handler);
   }, [readChain]);
 
+  // Auto-mine BTC based on signature activity — runs every 3 seconds
+  useEffect(() => {
+    if (!walletReady) return;
+    let running = true;
+    const mine = async () => {
+      if (!running) return;
+      setBtcMiningActive(true);
+      const result = await autoMine(identity);
+      if (result.mined) {
+        readChain();
+      }
+      setBtcMiningActive(false);
+    };
+    mine();
+    const interval = setInterval(mine, 3000);
+    return () => { running = false; clearInterval(interval); };
+  }, [walletReady, identity, readChain]);
   async function initWallet() {
     const result = await getOrCreateWallet(identity);
     if (result.success) {
