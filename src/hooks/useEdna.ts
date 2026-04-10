@@ -1,3 +1,4 @@
+/* useEdna — Device-bound identity with 3s signing */
 import { useEffect, useRef, useState, useCallback } from "react";
 import {
   Phase, IdentityState, Requirements, INITIAL_REQUIREMENTS,
