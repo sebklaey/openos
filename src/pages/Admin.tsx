@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback } from "react";
 import { clearAllLocalIdentities } from "@/lib/clear-identities";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
+import PageLayout from "@/components/PageLayout";
 import { sha512, hmacSha512, createIntegrityEnvelope, getSecurityReport } from "@/lib/cnsa-crypto";
 import { supabase } from "@/integrations/supabase/client";
 import { REGISTRY_ADDRESS, FORWARDER_ADDRESS, SYSTEM_WALLET_ADDRESS } from "@/lib/blockchain";

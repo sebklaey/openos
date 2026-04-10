@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
+import PageLayout from "@/components/PageLayout";
 
 export default function Embed() {
   const chain = useBlockchainIdentity();

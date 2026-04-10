@@ -10,6 +10,7 @@ import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
 import ChladniVisualizer from "@/components/ChladniVisualizer";
 import GenesisIgnition from "@/components/GenesisIgnition";
+import PageLayout from "@/components/PageLayout";
 import { getCertificateCount, exportCertificate, SYSTEM_ADDRESS } from "@/lib/gasless-text";
 import { getSignCount } from "@/lib/auto-sign";
 import { getConfidenceLevel, loadChladniVault, MIN_FLOWERS_FOR_GENESIS } from "@/lib/chladni-recognition";
