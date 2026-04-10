@@ -52,10 +52,14 @@ export default function Web4Hub() {
     if (p) setPortfolio(p);
   }, [identity]);
 
+  // Live subscription — re-read on any Web4 mutation
   useEffect(() => {
     document.title = "Web4 Developer Hub — Build, Trade, Deploy | OpenOS";
     initWallet();
-  }, []);
+    const handler = () => refresh();
+    window.addEventListener("web4:change", handler);
+    return () => window.removeEventListener("web4:change", handler);
+  }, [refresh]);
 
   async function initWallet() {
     const result = await getOrCreateWallet(identity);
