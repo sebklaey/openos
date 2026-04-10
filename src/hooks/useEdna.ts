@@ -40,6 +40,7 @@ export function useEdna() {
   const baselineVectorRef = useRef<number[] | null>(null);
   const recentVectorsRef = useRef<number[][]>([]);
   const waldoCertaintyRef = useRef(1);
+  const timingSamplesRef = useRef<number[]>([]);
 
   // Genesis Protocol v2 state
   const [genesisProtocol, setGenesisProtocol] = useState<GenesisProtocolState>(() => {
