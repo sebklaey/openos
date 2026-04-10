@@ -21,6 +21,7 @@ import {
   generateAndSignFlower, storeFlower, searchChladniMatch,
   signChladniRecognition, type ChladniFlower, type ChladniMatchResult,
 } from "@/lib/chladni-recognition";
+import { clearSessionChladniFlowerCount, setSessionChladniFlowerCount } from "@/lib/chladni-session";
 
 export function useEdna() {
   const ednaRef = useRef<EDNAInstance | null>(null);
@@ -445,6 +446,10 @@ export function useEdna() {
   const [lastChladniFlower, setLastChladniFlower] = useState<ChladniFlower | null>(null);
   const [chladniFlowerCount, setChladniFlowerCount] = useState(0);
 
+  useEffect(() => {
+    clearSessionChladniFlowerCount();
+  }, []);
+
   const chladniCallback = useCallback(async () => {
     const e = ednaRef.current;
     if (!e) return;
@@ -455,8 +460,10 @@ export function useEdna() {
     const flower = await generateAndSignFlower(signals, p.events, p.elapsed);
     chladniFlowersRef.current.push(flower);
     if (chladniFlowersRef.current.length > 20) chladniFlowersRef.current.shift();
+    const nextCount = chladniFlowersRef.current.length;
     setLastChladniFlower(flower);
-    setChladniFlowerCount(chladniFlowersRef.current.length);
+    setChladniFlowerCount(nextCount);
+    setSessionChladniFlowerCount(nextCount);
 
     // Store flower if identity exists
     const idHash = localStorage.getItem("openos_identity_hash");
