@@ -21,7 +21,7 @@ import Dashboard from "./pages/Dashboard.tsx";
 import Verify from "./pages/Verify.tsx";
 import Admin from "./pages/Admin.tsx";
 import HumanProof from "./pages/HumanProof.tsx";
-
+import ContractDeployer from "./pages/ContractDeployer.tsx";
 
 const queryClient = new QueryClient();
 
@@ -49,6 +49,7 @@ const App = () => (
             <Route path="/verify" element={<Verify />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/human" element={<HumanProof />} />
+            <Route path="/contracts" element={<ContractDeployer />} />
             
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
