@@ -416,6 +416,40 @@ export default function Enterprise() {
         </div>
       </section>
 
+      {/* Analytics Dashboard */}
+      <section className="max-w-7xl mx-auto px-6 py-20">
+        <div className="text-center mb-10">
+          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
+            Basic Analytics Dashboard
+          </h2>
+          <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
+            Real-time overview of your Human Proof API usage and identity formation progress.
+          </p>
+        </div>
+        <div className="max-w-4xl mx-auto">
+          <AnalyticsDashboard />
+        </div>
+      </section>
+
+      {/* Sandbox Environment */}
+      <section className="py-20" style={{
+        background: "linear-gradient(180deg, transparent, hsl(var(--bloom-cyan) / 0.02), transparent)",
+      }}>
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-10">
+            <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
+              Sandbox Environment
+            </h2>
+            <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
+              Test Human Proof verification live — no API key needed. Uses your real behavioral data.
+            </p>
+          </div>
+          <div className="max-w-2xl mx-auto">
+            <SandboxEnvironment />
+          </div>
+        </div>
+      </section>
+
       {/* API Code Example */}
       <section id="api" className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
