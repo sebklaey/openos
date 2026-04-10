@@ -215,6 +215,6 @@ export default function Embed() {
           </div>
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }
