@@ -36,10 +36,6 @@ import {
   getOrCreateStakingPool, stakeTokens, unstakeTokens, claimUSDW4,
   getStakingPool, getAllTokenIndex, getTokenPrices, type StakingPool,
 } from "@/lib/web4-staking";
-import {
-  autoMine, getBtcBalance, getBtcMiningStats, getMinerStats, getRecentBlocks,
-  BTC_MINING_CONTRACT,
-} from "@/lib/web4-bitcoin-mining";
 
 type Tab = "wallet" | "tokens" | "contracts" | "exchange" | "domains" | "staking";
 
@@ -59,12 +55,6 @@ export default function Web4Hub() {
   const [chainIndex, setChainIndex] = useState<ReturnType<typeof getAllTokenIndex>>({ tokens: [], totalValue: 0 });
   const [chainPrices, setChainPrices] = useState<ReturnType<typeof getTokenPrices>>([]);
 
-  // BTC Mining state
-  const [btcBalance, setBtcBalance] = useState(0);
-  const [btcStats, setBtcStats] = useState(getBtcMiningStats());
-  const [btcMiningActive, setBtcMiningActive] = useState(false);
-
-
   const identity = localStorage.getItem("openos_identity_hash") || "0x0000";
   
   // ── Realtime Sync — DB is source of truth, visible to ALL users ──
@@ -81,9 +71,6 @@ export default function Web4Hub() {
     setChainDomains(getRegisteredDomains());
     setChainIndex(getAllTokenIndex());
     setChainPrices(getTokenPrices());
-    // BTC mining state
-    setBtcBalance(getBtcBalance(identity));
-    setBtcStats(getBtcMiningStats());
   }, [identity]);
 
   // Subscribe once — every web4:change triggers instant full read
@@ -95,23 +82,6 @@ export default function Web4Hub() {
     return () => window.removeEventListener("web4:change", handler);
   }, [readChain]);
 
-  // Auto-mine BTC based on signature activity — runs every 3 seconds
-  useEffect(() => {
-    if (!walletReady) return;
-    let running = true;
-    const mine = async () => {
-      if (!running) return;
-      setBtcMiningActive(true);
-      const result = await autoMine(identity);
-      if (result.mined) {
-        readChain();
-      }
-      setBtcMiningActive(false);
-    };
-    mine();
-    const interval = setInterval(mine, 3000);
-    return () => { running = false; clearInterval(interval); };
-  }, [walletReady, identity, readChain]);
   async function initWallet() {
     const result = await getOrCreateWallet(identity);
     if (result.success) {
@@ -355,88 +325,6 @@ export default function Web4Hub() {
         {/* ═══ WALLET TAB ═══ */}
         {tab === "wallet" && (
           <div className="space-y-4">
-            {/* ₿ Bitcoin Mining — Full Width Hero */}
-            <div className="rounded-xl border border-[hsl(var(--bloom-cyan)/0.3)] p-5"
-              style={{ background: "linear-gradient(135deg, hsl(var(--bloom-cyan) / 0.08), hsl(var(--bloom-pink) / 0.04), transparent)" }}>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="text-2xl">₿</div>
-                <div>
-                  <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                    Web4 Bitcoin Mining
-                    <span className={`inline-flex items-center gap-1 text-[9px] font-mono px-2 py-0.5 rounded-full border ${btcMiningActive ? "border-[hsl(var(--bloom-cyan)/0.4)] text-[hsl(var(--bloom-cyan))]" : "border-border text-muted-foreground"}`}>
-                      <span className={`h-1.5 w-1.5 rounded-full ${btcMiningActive ? "bg-[hsl(var(--bloom-cyan))] animate-pulse" : "bg-muted-foreground"}`} />
-                      {btcMiningActive ? "MINING" : "WATCHING"}
-                    </span>
-                  </h3>
-                  <p className="text-[9px] text-muted-foreground font-mono tracking-wider">
-                    21M BTC · Proof of Signature Activity · Like 2009 but gasless
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-                <div className="p-3 rounded-lg bg-card border border-border/30 text-center">
-                  <div className="text-[9px] font-mono text-muted-foreground uppercase tracking-wider mb-1">Your BTC</div>
-                  <div className="text-lg font-bold font-mono text-[hsl(var(--bloom-cyan))]">{btcBalance.toFixed(4)}</div>
-                  <div className="text-[8px] text-muted-foreground">mined via signatures</div>
-                </div>
-                <div className="p-3 rounded-lg bg-card border border-border/30 text-center">
-                  <div className="text-[9px] font-mono text-muted-foreground uppercase tracking-wider mb-1">Block Height</div>
-                  <div className="text-lg font-bold font-mono text-foreground">{btcStats.totalBlocks.toLocaleString()}</div>
-                  <div className="text-[8px] text-muted-foreground">blocks mined</div>
-                </div>
-                <div className="p-3 rounded-lg bg-card border border-border/30 text-center">
-                  <div className="text-[9px] font-mono text-muted-foreground uppercase tracking-wider mb-1">Block Reward</div>
-                  <div className="text-lg font-bold font-mono text-[hsl(var(--bloom-pink))]">{btcStats.currentReward.toFixed(2)}</div>
-                  <div className="text-[8px] text-muted-foreground">BTC per block</div>
-                </div>
-                <div className="p-3 rounded-lg bg-card border border-border/30 text-center">
-                  <div className="text-[9px] font-mono text-muted-foreground uppercase tracking-wider mb-1">Supply Mined</div>
-                  <div className="text-lg font-bold font-mono text-foreground">{btcStats.percentMined.toFixed(4)}%</div>
-                  <div className="text-[8px] text-muted-foreground">{btcStats.totalMined.toFixed(2)} / 21M</div>
-                </div>
-              </div>
-
-              {/* Halving & Network Info */}
-              <div className="grid grid-cols-3 gap-2 mb-3">
-                <div className="p-2 rounded-lg bg-muted/20 border border-border/20 text-center">
-                  <div className="text-[8px] text-muted-foreground">Halving Epoch</div>
-                  <div className="text-[11px] font-mono font-bold text-foreground">{btcStats.halvingEpoch}</div>
-                </div>
-                <div className="p-2 rounded-lg bg-muted/20 border border-border/20 text-center">
-                  <div className="text-[8px] text-muted-foreground">Next Halving</div>
-                  <div className="text-[11px] font-mono font-bold text-foreground">{btcStats.blocksUntilHalving.toLocaleString()} blocks</div>
-                </div>
-                <div className="p-2 rounded-lg bg-muted/20 border border-border/20 text-center">
-                  <div className="text-[8px] text-muted-foreground">Miners</div>
-                  <div className="text-[11px] font-mono font-bold text-foreground">{btcStats.minerCount}</div>
-                </div>
-              </div>
-
-              {/* Progress bar */}
-              <div className="mb-2">
-                <div className="flex justify-between text-[8px] text-muted-foreground mb-1">
-                  <span>0 BTC</span>
-                  <span>21,000,000 BTC</span>
-                </div>
-                <div className="h-2 rounded-full overflow-hidden bg-muted/40">
-                  <div className="h-full rounded-full transition-all duration-1000"
-                    style={{
-                      width: `${Math.max(0.5, btcStats.percentMined)}%`,
-                      background: "linear-gradient(90deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-pink)))",
-                    }} />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 text-[8px] text-muted-foreground font-mono">
-                <span>Contract: {BTC_MINING_CONTRACT.slice(0, 10)}…{BTC_MINING_CONTRACT.slice(-6)}</span>
-                <span>·</span>
-                <span>5 sigs = 1 block</span>
-                <span>·</span>
-                <span>Halving every 210,000 blocks</span>
-              </div>
-            </div>
-
             {/* Original wallet grid */}
             <div className="grid gap-4 md:grid-cols-3">
             {card(<>
