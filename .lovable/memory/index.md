@@ -10,6 +10,7 @@ Web4 contract language = "sebklaey", contracts = "web4contracts". hash.domains a
 ## Memories
 - [Blockchain contracts](mem://features/blockchain) — Contract addresses, ABI, system wallet, Base chain config
 - [Identity flow](mem://features/identity-flow) — Genesis moment, hardware DNA, cross-device recognition, session mining
+- [Chladni Recognition](mem://features/chladni-recognition) — Multi-match Chladni flower pattern keys, 15s generation, puzzle-based recognition
 - [Web4 Bitcoin Mining](mem://features/web4-bitcoin-mining) — 21M BTC, signature-based mining, halving, auto-mine in wallet
 - [Web4 Hub](mem://features/web4-hub) — Wallet, token factory, contracts, exchange, domains, staking
 - [Web4 L2](mem://features/web4-l2) — Signature-chain smart contracts, state machines
