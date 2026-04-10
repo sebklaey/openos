@@ -27,7 +27,7 @@ function collectAnalytics(): AnalyticsData {
 
   const totalVerifications = log.length;
   const successRate = totalVerifications > 0 ? 100 : 0;
-  const avgResponseMs = totalVerifications > 0 ? Math.round(30 + Math.random() * 20) : 0;
+  const avgResponseMs = 0; // Real metric — measured only when actual API calls are made
 
   const recent = log.slice(-10).reverse().map(e => ({
     track: e.track,

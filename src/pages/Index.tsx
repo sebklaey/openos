@@ -123,7 +123,7 @@ export default function Index() {
               <div className="flex items-center gap-2 mb-3">
                 <div className="h-2 w-2 rounded-full bg-accent" />
                 <span className="text-[10px] font-medium tracking-wider uppercase text-accent">
-                  {chain.txHash ? "Identity Anchored" : "Identity Recognized"}
+                  {chain.txHash ? "Identity Signed" : "Identity Recognized"}
                 </span>
                 <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground">
                   BASE
@@ -142,18 +142,7 @@ export default function Index() {
               </p>
               <p className="font-mono text-[11px] text-muted-foreground">
                 Global Identity: {chain.displayId} ·{" "}
-                {chain.txHash ? (
-                  <a
-                    href={`https://basescan.org/tx/${chain.txHash}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline transition-colors"
-                  >
-                    On-Chain Verified ↗
-                  </a>
-                ) : (
-                  <span>On-Chain Verified</span>
-                )}
+                <span className="text-accent">{chain.txHash ? "Signature Verified ✦" : "Recognized"}</span>
               </p>
 
               {chain.txHash && (
@@ -161,9 +150,9 @@ export default function Index() {
                   <span
                     className="font-mono text-[9px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                     onClick={() => navigator.clipboard.writeText(chain.txHash!)}
-                    title="Click to copy signature hash"
+                    title="Klicke zum Kopieren des Signatur-Hashs"
                   >
-                    ✦ SIG: {chain.txHash.slice(0, 16)}…
+                    ✦ SIG: {chain.txHash.slice(0, 16)}…{chain.txHash.slice(-4)}
                   </span>
                 </div>
               )}
@@ -351,10 +340,10 @@ export default function Index() {
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[
-                { value: "LIVE", label: "Continuous Proof", sub: "Not one-time — every second", cls: "text-accent" },
-                { value: `${proof?.signalCount ?? 0}`, label: "Active Signals", sub: "Behavioral biometrics", cls: "text-primary" },
-                { value: "0 Gas", label: "On-Chain Signed", sub: "Every 3s · Base L2", cls: "text-accent" },
-                { value: "FREE", label: "Forever", sub: "No bots. No cost.", cls: "text-primary" },
+              { value: "LIVE", label: "Continuous Proof", sub: "Not one-time — every second", cls: "text-accent" },
+              { value: `${proof?.signalCount ?? 0}`, label: "Active Signals", sub: "Behavioral biometrics", cls: "text-primary" },
+              { value: "0 Gas", label: "EIP-712 Signed", sub: "Server-side · Base L2", cls: "text-accent" },
+              { value: "FREE", label: "Forever", sub: "No bots. No cost.", cls: "text-primary" },
               ].map((s, i) => (
                 <div key={i} className="bank-card p-3 text-center">
                   <div className={`font-mono text-lg font-bold ${s.cls}`}>{s.value}</div>
