@@ -106,7 +106,18 @@ export default function ContractDeployer() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* AI Contract Builder */}
+      <div className="max-w-6xl mx-auto px-4 py-4">
+        <div className="rounded-xl border overflow-hidden" style={{
+          borderColor: "hsl(var(--bloom-cyan) / 0.2)",
+          background: "hsl(var(--card))",
+          height: "420px",
+        }}>
+          <ContractAIChat onContractDeployed={refreshContracts} />
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto px-4 py-2 grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Column 1: Templates */}
         <div className="space-y-4">
           <h2 className="font-mono text-[10px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
