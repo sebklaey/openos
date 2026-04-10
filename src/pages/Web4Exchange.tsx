@@ -6,7 +6,8 @@
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { AreaChart, Area, XAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { useNavigate } from "react-router-dom";
 import ThemeToggle from "@/components/ThemeToggle";
 import HamburgerMenu from "@/components/HamburgerMenu";
@@ -50,6 +51,9 @@ export default function Web4Exchange() {
   useEffect(() => {
     document.title = "Web4 Exchange — L3 Liquidity Pools & hash.domain | OpenOS";
     refresh();
+    const handler = () => refresh();
+    window.addEventListener("web4:change", handler);
+    return () => window.removeEventListener("web4:change", handler);
   }, []);
 
   function refresh() {
@@ -57,6 +61,23 @@ export default function Web4Exchange() {
     setDomains(getRegisteredDomains());
     setSnapshots(getSnapshots());
   }
+
+  // Build live price charts from real swap history
+  const poolChartData = useMemo(() => {
+    const charts: Record<string, { time: string; price: number }[]> = {};
+    pools.forEach(p => {
+      const key = p.poolId;
+      charts[key] = [{ time: new Date(p.createdAt).toLocaleTimeString(), price: p.reserveB / p.reserveA }];
+      let rA = p.reserveA, rB = p.reserveB;
+      // Replay reserves from initial state
+      p.swapHistory.forEach(s => {
+        if (s.tokenIn === p.tokenA) { rA += s.amountIn; rB -= s.amountOut; }
+        else { rB += s.amountIn; rA -= s.amountOut; }
+        charts[key].push({ time: new Date(s.timestamp).toLocaleTimeString(), price: rB / rA });
+      });
+    });
+    return charts;
+  }, [pools]);
 
   async function handleCreatePool() {
     setLoading(true);
