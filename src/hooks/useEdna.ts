@@ -85,23 +85,86 @@ export function useEdna() {
       const p = e.getHumanProof();
       if (p.events < 5) return;
       const weighted = getWeightedVector(p.signals);
+
+      // ── Waldo Guard: detect user switch ──
+      // Store first stable vector as baseline
+      if (!baselineVectorRef.current && weighted.some(v => v > 0)) {
+        baselineVectorRef.current = [...weighted];
+      }
+
+      // Track recent vectors for discontinuity detection
+      recentVectorsRef.current.push([...weighted]);
+      if (recentVectorsRef.current.length > 20) recentVectorsRef.current.shift();
+
+      // Run adversarial check against baseline
+      if (baselineVectorRef.current && recentVectorsRef.current.length >= 3) {
+        const envelope = computeEnvelope(recentVectorsRef.current.slice(0, -1));
+        const waldoInput: WaldoInput = {
+          currentEdnaVector: weighted,
+          baselineEdnaVector: baselineVectorRef.current,
+          ednaEnvelope: envelope,
+          currentModes: weighted.slice(0, 6),
+          baselineModes: baselineVectorRef.current.slice(0, 6),
+          recentVectors: recentVectorsRef.current,
+          currentTimingMs: [p.elapsed * 1000],
+          baselineTimingMs: [p.elapsed * 1000], // grows over time
+          ednaSimilarity: cosSim(weighted, baselineVectorRef.current),
+          chladniSimilarity: cosSim(weighted.slice(0, 6), baselineVectorRef.current.slice(0, 6)),
+          psychoSimilarity: cosSim(weighted.slice(6), baselineVectorRef.current.slice(6)),
+        };
+
+        const round = runWaldoRound(waldoInput, 0, waldoCertaintyRef.current);
+        waldoCertaintyRef.current = round.identityCertainty;
+        setWaldoCertainty(round.identityCertainty);
+
+        // Count how many attacks succeeded
+        const successCount = round.attacks.filter(a => a.attackSucceeded).length;
+
+        if (successCount >= 2) {
+          // ≥2 attacks succeeded → likely different person → PAUSE chain
+          if (!chainPaused) {
+            setChainPaused(true);
+            console.warn(`[Waldo-Guard] ⚠ CHAIN PAUSED — ${successCount}/5 attacks succeeded, certainty: ${(round.identityCertainty * 100).toFixed(1)}% — possible user switch`);
+            storeHashCnsa("0x0000000000000000000000000000000000000000",
+              `waldo-pause|attacks:${successCount}|certainty:${round.identityCertainty.toFixed(4)}|${now}`
+            ).catch(() => {});
+          }
+          return; // Don't sign while paused
+        } else if (chainPaused && successCount === 0 && round.identityCertainty > 0.95) {
+          // All attacks failed + high certainty → original user is back → RESUME
+          setChainPaused(false);
+          waldoCertaintyRef.current = 1; // Reset certainty
+          console.log(`[Waldo-Guard] ✓ CHAIN RESUMED — original user detected, certainty: ${(round.identityCertainty * 100).toFixed(1)}%`);
+          storeHashCnsa("0x0000000000000000000000000000000000000000",
+            `waldo-resume|certainty:${round.identityCertainty.toFixed(4)}|${now}`
+          ).catch(() => {});
+        }
+      }
+
+      // If chain is paused, don't sign
+      if (chainPaused) return;
+
       const signalSummary = weighted.slice(0, 6).map(v => v.toFixed(3)).join("|");
       
       // Include device hardware DNA + IP in every signature
-      // This makes each signed snapshot device-bound and network-verified
       const deviceDna = deviceDnaRef.current || "pending";
       const deviceIp = deviceIpRef.current || "unknown";
-      const payload = `identity-formation|dev:${deviceDna.slice(0, 16)}|ip:${deviceIp}|ev:${p.events}|t:${p.elapsed.toFixed(1)}|sig:${signalSummary}|${now}`;
+      const payload = `identity-formation|dev:${deviceDna.slice(0, 16)}|ip:${deviceIp}|ev:${p.events}|t:${p.elapsed.toFixed(1)}|sig:${signalSummary}|waldo:${waldoCertaintyRef.current.toFixed(4)}|${now}`;
       
+      // Refine baseline with gentle blend (original user keeps improving baseline)
+      if (baselineVectorRef.current) {
+        baselineVectorRef.current = baselineVectorRef.current.map((v, i) => v * 0.95 + weighted[i] * 0.05);
+      }
+
       // Fire-and-forget — non-blocking
       storeHashCnsa("0x0000000000000000000000000000000000000000", payload).then(res => {
         if (res.success) {
-          console.log(`[Genesis-3s] ✓ Device-bound snapshot: ${res.sigHash?.slice(0, 16)} | dev:${deviceDna.slice(0, 8)}… ip:${deviceIp} (0 gas)`);
+          console.log(`[Genesis-3s] ✓ Device-bound snapshot: ${res.sigHash?.slice(0, 16)} | dev:${deviceDna.slice(0, 8)}… ip:${deviceIp} | waldo:${(waldoCertaintyRef.current * 100).toFixed(0)}% (0 gas)`);
         }
       }).catch(() => {});
     }, 3000);
     return () => clearInterval(iv);
-  }, [ready]);
+  }, [ready, chainPaused]);
 
   // ── AUTO VISIT: Record a Genesis visit automatically after 5s ──
   // No user interaction needed — just having the app open is enough.
