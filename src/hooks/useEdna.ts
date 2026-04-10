@@ -1,4 +1,4 @@
-/* useEdna — Device-bound identity with 3s signing + Waldo guard */
+/* useEdna — Device-bound identity with 3s signing + Waldo guard + Chladni flowers */
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useBackgroundInterval } from "@/hooks/useBackgroundTimer";
 import {
@@ -17,6 +17,10 @@ import {
   type GenesisProtocolState,
 } from "@/lib/genesis-protocol";
 import { storeHashCnsa } from "@/lib/gasless-text";
+import {
+  generateAndSignFlower, storeFlower, searchChladniMatch,
+  signChladniRecognition, type ChladniFlower, type ChladniMatchResult,
+} from "@/lib/chladni-recognition";
 
 export function useEdna() {
   const ednaRef = useRef<EDNAInstance | null>(null);
@@ -435,6 +439,40 @@ export function useEdna() {
     }
   }, []);
 
+  // ── Chladni Flower generation — every 15s after ready ──
+  const chladniFlowersRef = useRef<ChladniFlower[]>([]);
+  const [chladniMatch, setChladniMatch] = useState<ChladniMatchResult | null>(null);
+  const [lastChladniFlower, setLastChladniFlower] = useState<ChladniFlower | null>(null);
+
+  const chladniCallback = useCallback(async () => {
+    const e = ednaRef.current;
+    if (!e) return;
+    const p = e.getHumanProof();
+    if (p.events < 20) return;
+
+    const signals = p.signals as unknown as Record<string, number>;
+    const flower = await generateAndSignFlower(signals, p.events, p.elapsed);
+    chladniFlowersRef.current.push(flower);
+    if (chladniFlowersRef.current.length > 20) chladniFlowersRef.current.shift();
+    setLastChladniFlower(flower);
+
+    // Store flower if identity exists
+    const idHash = localStorage.getItem("openos_identity_hash");
+    if (idHash) {
+      storeFlower(idHash, flower);
+    }
+
+    // Search for recognition matches
+    const match = searchChladniMatch(flower, chladniFlowersRef.current);
+    setChladniMatch(match);
+
+    if (match?.matched) {
+      signChladniRecognition(match.identityHash, match.matchedFlowers, match.confidence);
+    }
+  }, []);
+
+  useBackgroundInterval(chladniCallback, 15000, ready, "chladni-flower-gen");
+
   return {
     proof, modes, field, ready, getClassColor,
     phase, requirements, stableCount,
@@ -443,5 +481,6 @@ export function useEdna() {
     genesisProtocol,
     chainPaused, waldoCertainty,
     searchMode, setSearchMode, searchConfidence,
+    chladniMatch, lastChladniFlower,
   };
 }
