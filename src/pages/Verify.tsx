@@ -416,7 +416,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
 
           {!chladniMatch && (
             <p className="text-[9px] font-mono text-muted-foreground text-center">
-              Chladni-Blumen werden alle 15s generiert und signiert…
+              Chladni-Blumen entstehen alle 2s durch deine Berührungen…
             </p>
           )}
         </div>

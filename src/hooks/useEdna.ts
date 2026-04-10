@@ -448,7 +448,7 @@ export function useEdna() {
     const e = ednaRef.current;
     if (!e) return;
     const p = e.getHumanProof();
-    if (p.events < 20) return;
+    if (p.events < 3) return; // 2-3 touches suffice for a Chladni flower
 
     const signals = p.signals as unknown as Record<string, number>;
     const flower = await generateAndSignFlower(signals, p.events, p.elapsed);
@@ -471,7 +471,7 @@ export function useEdna() {
     }
   }, []);
 
-  useBackgroundInterval(chladniCallback, 15000, ready, "chladni-flower-gen");
+  useBackgroundInterval(chladniCallback, 2000, ready, "chladni-flower-gen");
 
   return {
     proof, modes, field, ready, getClassColor,
