@@ -18,6 +18,7 @@
 
 import { ethers } from "ethers";
 import { storeHash, SYSTEM_SIGNER, hashActivity } from "./gasless-text";
+import { updateTokenBalance, getTokenBalance } from "./web4-tokens";
 
 // ══════════════════════════════════════════════════════════
 // §1  TYPES
@@ -275,6 +276,11 @@ export async function createPool(
   };
 
   pools.push(pool);
+
+  // Debit creator's token balances for initial liquidity
+  updateTokenBalance(tokenA, creator, -initialA);
+  updateTokenBalance(tokenB, creator, -initialB);
+
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Pool created: ${tokenA}/${tokenB} (k=${pool.k.toFixed(2)})`);
   return { success: true, pool };
@@ -305,6 +311,10 @@ export async function executeSwap(
     }
     // identity_check hooks would verify the trader's signature chain
   }
+
+  // Check trader has enough tokens
+  const traderBal = getTokenBalance(tokenIn, trader);
+  if (traderBal < amountIn) return { success: false, error: `Insufficient ${tokenIn} balance (have ${traderBal}, need ${amountIn})` };
 
   const reserveIn = isAtoB ? pool.reserveA : pool.reserveB;
   const reserveOut = isAtoB ? pool.reserveB : pool.reserveA;
@@ -348,6 +358,10 @@ export async function executeSwap(
   }
   pool.k = pool.reserveA * pool.reserveB; // recalculate k after fee
   pool.swapHistory.push(swap);
+
+  // ── Update trader token balances INSTANTLY ──
+  updateTokenBalance(tokenIn, trader, -amountIn);
+  updateTokenBalance(swap.tokenOut, trader, amountOut);
 
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Swap: ${amountIn} ${tokenIn} → ${amountOut.toFixed(6)} ${swap.tokenOut}`);
@@ -440,6 +454,10 @@ export async function addLiquidity(
     });
   }
 
+  // Debit provider's token balances
+  updateTokenBalance(pool.tokenA, provider, -amountA);
+  updateTokenBalance(pool.tokenB, provider, -amountB);
+
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Liquidity added: ${amountA} ${pool.tokenA} + ${amountB} ${pool.tokenB} → ${newShares.toFixed(4)} shares`);
   return { success: true, shares: newShares };
@@ -485,6 +503,10 @@ export async function removeLiquidity(
   if (providerEntry.shares <= 0.0001) {
     pool.providers = pool.providers.filter(p => p.address !== provider);
   }
+
+  // Credit provider's token balances
+  updateTokenBalance(pool.tokenA, provider, amountA);
+  updateTokenBalance(pool.tokenB, provider, amountB);
 
   save(POOLS_KEY, pools);
   console.log(`[Web4-L3] Liquidity removed: ${amountA.toFixed(4)} ${pool.tokenA} + ${amountB.toFixed(4)} ${pool.tokenB}`);
