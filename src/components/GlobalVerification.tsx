@@ -58,7 +58,39 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
       {children}
       {/* Genesis data collection indicator */}
       {!isRecognized && (
-        <div className="fixed bottom-4 right-4 z-50 pointer-events-none">
+        <div className="fixed bottom-4 right-4 z-50 pointer-events-none space-y-2">
+          {/* Presence Chain indicator */}
+          <div className="rounded-xl border px-3 py-2 backdrop-blur-xl" style={{
+            background: "hsl(var(--bloom-dark) / 0.9)",
+            borderColor: presenceChain.status.isBroken
+              ? "hsl(0 70% 50% / 0.4)"
+              : presenceChain.status.isActive
+                ? "hsl(160 70% 40% / 0.3)"
+                : "hsl(45 70% 50% / 0.2)",
+          }}>
+            <div className="flex items-center gap-2">
+              <div className="h-1.5 w-1.5 rounded-full" style={{
+                backgroundColor: presenceChain.status.isBroken
+                  ? "hsl(0, 70%, 50%)"
+                  : presenceChain.status.isActive
+                    ? "hsl(160, 70%, 40%)"
+                    : "hsl(45, 70%, 50%)",
+                animation: presenceChain.status.isActive ? "pulse 1.5s ease infinite" : "none",
+              }} />
+              <span className="font-mono text-[8px] tracking-wider uppercase" style={{
+                color: presenceChain.status.isBroken
+                  ? "hsl(0 70% 50% / 0.7)"
+                  : "hsl(var(--bloom-pink) / 0.6)",
+              }}>
+                {presenceChain.status.isBroken
+                  ? "✗ Presence-Chain gebrochen"
+                  : presenceChain.status.isActive
+                    ? `🔗 Presence #${presenceChain.status.blockCount}`
+                    : `⏸ Presence pausiert — #${presenceChain.status.blockCount}`}
+              </span>
+            </div>
+          </div>
+          {/* EDNA Genesis indicator */}
           <div className="rounded-xl border px-3 py-2 backdrop-blur-xl" style={{
             background: "hsl(var(--bloom-dark) / 0.9)",
             borderColor: edna.chainPaused
@@ -78,8 +110,8 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
                   : "hsl(var(--bloom-pink) / 0.7)",
               }}>
                 {edna.chainPaused
-                  ? "◈ Chain pausiert — Benutzerwechsel erkannt"
-                  : `◈ Genesis-Daten sammeln… ${(edna.waldoCertainty * 100).toFixed(0)}%`}
+                  ? "◈ EDNA pausiert — Benutzerwechsel"
+                  : `◈ Genesis-Daten… ${(edna.waldoCertainty * 100).toFixed(0)}%`}
               </span>
             </div>
           </div>
