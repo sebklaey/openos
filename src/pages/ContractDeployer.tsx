@@ -464,6 +464,6 @@ export default function ContractDeployer() {
           </div>
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }
