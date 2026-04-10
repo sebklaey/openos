@@ -160,11 +160,54 @@ export default function Web4Hub() {
     setDomainName(""); refresh(); setLoading(false);
   }
 
+  // ── Staking ──
+  const [stakeSymbol, setStakeSymbol] = useState("");
+  const [stakeAmount, setStakeAmount] = useState("100");
+  const [unstakeSymbol, setUnstakeSymbol] = useState("");
+  const [unstakeAmount, setUnstakeAmount] = useState("50");
+  const [stakingPool, setStakingPool] = useState<StakingPool | null>(null);
+
+  useEffect(() => {
+    if (walletReady) {
+      getOrCreateStakingPool(identity).then(r => { if (r.pool) setStakingPool(r.pool); });
+    }
+  }, [walletReady, identity]);
+
+  function refreshStaking() { setStakingPool(getStakingPool()); }
+
+  async function handleStake() {
+    if (!stakeSymbol || !stakeAmount) return;
+    setLoading(true);
+    const r = await stakeTokens(stakeSymbol, Number(stakeAmount), identity);
+    if (r.success) { toast.success(`Staked ${stakeAmount} ${stakeSymbol}`); setStakeAmount("100"); }
+    else toast.error(r.error);
+    refresh(); refreshStaking(); setLoading(false);
+  }
+
+  async function handleUnstake() {
+    if (!unstakeSymbol || !unstakeAmount) return;
+    setLoading(true);
+    const r = await unstakeTokens(unstakeSymbol, Number(unstakeAmount), identity);
+    if (r.success) { toast.success(`Unstaked ${unstakeAmount} ${unstakeSymbol}`); }
+    else toast.error(r.error);
+    refresh(); refreshStaking(); setLoading(false);
+  }
+
+  async function handleClaimUSDW4() {
+    setLoading(true);
+    const r = await claimUSDW4(identity);
+    if (r.success) toast.success(`Claimed ${r.amount?.toFixed(6)} USDW4!`);
+    else toast.error(r.error);
+    refresh(); refreshStaking(); setLoading(false);
+  }
+
   const pools = getPools();
   const allTokens = getAllTokens();
   const w20Tokens = getW20Tokens();
   const contracts = getDeployedContracts();
   const domains = getRegisteredDomains();
+  const tokenIndex = getAllTokenIndex();
+  const tokenPrices = getTokenPrices();
 
   const tabBtn = (t: Tab, label: string, icon: string) => (
     <button key={t} onClick={() => setTab(t)}
