@@ -24,6 +24,7 @@ import {
 } from "@/lib/presence-chain";
 import { getStableHardwareDNA } from "@/lib/hardware-dna";
 import { storeHashCnsa } from "@/lib/gasless-text";
+import { useBackgroundInterval } from "@/hooks/useBackgroundTimer";
 
 const IDLE_TIMEOUT_MS = 15_000;  // 15s without interaction = pause
 const SIGN_INTERVAL_MS = 3_000;  // Sign every 3s during interaction
