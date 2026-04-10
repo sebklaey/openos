@@ -18,7 +18,7 @@
 
 import { ethers } from "ethers";
 import { storeHash, hashActivity } from "./gasless-text";
-import { getW20Tokens, createW20, mintW20, type W20Token } from "./web4-tokens";
+import { getW20Tokens, createW20, sealW20, type W20Token } from "./web4-tokens";
 import { getPools } from "./web4-l3";
 
 // ── Types ──
@@ -77,15 +77,21 @@ function saveStaking(pool: StakingPool) {
 
 const USDW4_SYMBOL = "USDW4";
 
-/** Ensure USDW4 token exists as a W20 */
+/** Ensure USDW4 token exists as a sealed W20 with fixed supply */
 export async function ensureUSDW4(creator: string): Promise<boolean> {
   const existing = getW20Tokens().find(t => t.symbol === USDW4_SYMBOL);
   if (existing) return true;
+  // Create with fixed 1B supply, then cryptographically seal forever
+  const FIXED_SUPPLY = 1_000_000_000; // 1 billion USDW4
   const r = await createW20(
-    "Web4 USD Stablecoin", USDW4_SYMBOL, 0, creator,
-    { decimals: 6, maxSupply: null, mintable: true, burnable: true, pausable: false }
+    "Web4 USD Stablecoin", USDW4_SYMBOL, FIXED_SUPPLY, creator,
+    { decimals: 6, maxSupply: FIXED_SUPPLY, mintable: true, burnable: true, pausable: false }
   );
-  return r.success;
+  if (!r.success) return false;
+  // Immediately seal — no more minting ever
+  const seal = await sealW20(USDW4_SYMBOL, creator);
+  console.log(`[Web4-USDW4] 🔒 Sealed with signature: ${seal.sealSignature?.slice(0, 20)}…`);
+  return seal.success;
 }
 
 // ── Price Oracle ──
