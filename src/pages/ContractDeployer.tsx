@@ -7,6 +7,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import ContractAIChat from "@/components/ContractAIChat";
 import {
   TEMPLATES,
   registerContract,
