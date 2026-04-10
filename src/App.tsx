@@ -49,6 +49,7 @@ const App = () => (
             <Route path="/verify" element={<Verify />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/human" element={<HumanProof />} />
+            <Route path="/contracts" element={<ContractDeployer />} />
             
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
