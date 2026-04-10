@@ -246,6 +246,27 @@ export async function mintW20(
   return { success: true };
 }
 
+/** Cryptographically seal a W20 token — permanently disables minting. Irreversible. */
+export async function sealW20(
+  symbol: string, sealer: string
+): Promise<{ success: boolean; sealSignature?: string; error?: string }> {
+  const tokens = loadTokens();
+  const idx = tokens.findIndex(t => t.standard === "W20" && (t as W20Token).symbol === symbol);
+  if (idx === -1) return { success: false, error: "Token not found" };
+  const token = tokens[idx] as W20Token;
+  if (sealer !== token.creator) return { success: false, error: "Only creator can seal" };
+  if (!token.mintable) return { success: false, error: "Token is already sealed" };
+
+  const data = hashActivity(`web4-w20-seal:${symbol}:${token.totalSupply}:PERMANENT:${sealer}:${Date.now()}`);
+  const result = await storeHash(sealer, data);
+  if (!result.success) return { success: false, error: result.error };
+
+  token.mintable = false;
+  saveTokens(tokens);
+  console.log(`[Web4-Token] 🔒 SEALED: ${symbol} — minting permanently disabled. Final supply: ${token.totalSupply}`);
+  return { success: true, sealSignature: result.signature };
+}
+
 export async function burnW20(
   symbol: string, from: string, amount: number
 ): Promise<{ success: boolean; error?: string }> {

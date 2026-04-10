@@ -291,8 +291,16 @@ export async function claimUSDW4(identity: string): Promise<{
   const result = await storeHash(identity, data);
   if (!result.success) return { success: false, error: result.error };
 
-  // Mint USDW4 to user
-  await mintW20(USDW4_SYMBOL, identity, claimable, identity);
+  // Transfer USDW4 from reserve (no more minting — token is sealed)
+  const allTokens = JSON.parse(localStorage.getItem("web4_tokens") || "[]");
+  const usdw4Idx = allTokens.findIndex((t: any) => t.standard === "W20" && t.symbol === USDW4_SYMBOL);
+  if (usdw4Idx === -1) return { success: false, error: "USDW4 token not found" };
+  const usdw4 = allTokens[usdw4Idx];
+  const reserveBalance = usdw4.balances[usdw4.creator] || 0;
+  if (reserveBalance < claimable) return { success: false, error: `USDW4 reserve exhausted (${reserveBalance.toFixed(2)} left)` };
+  usdw4.balances[usdw4.creator] -= claimable;
+  usdw4.balances[identity] = (usdw4.balances[identity] || 0) + claimable;
+  localStorage.setItem("web4_tokens", JSON.stringify(allTokens));
 
   pool.rewardsAccrued = 0;
   pool.rewardsClaimed += claimable;
