@@ -86,19 +86,31 @@ export function useEdna() {
       if (p.events < 5) return;
       const weighted = getWeightedVector(p.signals);
 
-      // ── Waldo Guard: detect user switch ──
-      // Store first stable vector as baseline
+      // ── Waldo Guard: continuous re-recognition ──
+      // Baseline = exponential moving average of ALL vectors from this user
+      // This ensures natural drift is absorbed, only sudden jumps trigger
       if (!baselineVectorRef.current && weighted.some(v => v > 0)) {
         baselineVectorRef.current = [...weighted];
+      } else if (baselineVectorRef.current) {
+        // Slowly blend current into baseline (α=0.05 → 95% old, 5% new)
+        const alpha = 0.05;
+        baselineVectorRef.current = baselineVectorRef.current.map(
+          (b, i) => b * (1 - alpha) + (weighted[i] || 0) * alpha
+        );
       }
 
       // Track recent vectors for discontinuity detection
       recentVectorsRef.current.push([...weighted]);
       if (recentVectorsRef.current.length > 20) recentVectorsRef.current.shift();
 
-      // Run adversarial check against baseline
-      if (baselineVectorRef.current && recentVectorsRef.current.length >= 3) {
-        const envelope = computeEnvelope(recentVectorsRef.current.slice(0, -1));
+      // Accumulate timing samples for real baseline comparison
+      if (!timingSamplesRef.current) timingSamplesRef.current = [];
+      timingSamplesRef.current.push(p.elapsed * 1000);
+      if (timingSamplesRef.current.length > 30) timingSamplesRef.current.shift();
+
+      // Run adversarial check — need at least 5 vectors for meaningful comparison
+      if (baselineVectorRef.current && recentVectorsRef.current.length >= 5) {
+        const envelope = computeEnvelope(recentVectorsRef.current);
         const waldoInput: WaldoInput = {
           currentEdnaVector: weighted,
           baselineEdnaVector: baselineVectorRef.current,
@@ -106,8 +118,8 @@ export function useEdna() {
           currentModes: weighted.slice(0, 6),
           baselineModes: baselineVectorRef.current.slice(0, 6),
           recentVectors: recentVectorsRef.current,
-          currentTimingMs: [p.elapsed * 1000],
-          baselineTimingMs: [p.elapsed * 1000], // grows over time
+          currentTimingMs: timingSamplesRef.current.slice(-5),
+          baselineTimingMs: timingSamplesRef.current.slice(0, -5),
           ednaSimilarity: cosSim(weighted, baselineVectorRef.current),
           chladniSimilarity: cosSim(weighted.slice(0, 6), baselineVectorRef.current.slice(0, 6)),
           psychoSimilarity: cosSim(weighted.slice(6), baselineVectorRef.current.slice(6)),
@@ -120,8 +132,8 @@ export function useEdna() {
         // Count how many attacks succeeded
         const successCount = round.attacks.filter(a => a.attackSucceeded).length;
 
-        if (successCount >= 2) {
-          // ≥2 attacks succeeded → likely different person → PAUSE chain
+        // ≥3 attacks must succeed to pause (stricter — avoids false positives from natural drift)
+        if (successCount >= 3) {
           if (!chainPaused) {
             setChainPaused(true);
             console.warn(`[Waldo-Guard] ⚠ CHAIN PAUSED — ${successCount}/5 attacks succeeded, certainty: ${(round.identityCertainty * 100).toFixed(1)}% — possible user switch`);
@@ -131,9 +143,8 @@ export function useEdna() {
           }
           return; // Don't sign while paused
         } else if (chainPaused && successCount === 0 && round.identityCertainty > 0.95) {
-          // All attacks failed + high certainty → original user is back → RESUME
           setChainPaused(false);
-          waldoCertaintyRef.current = 1; // Reset certainty
+          waldoCertaintyRef.current = 1;
           console.log(`[Waldo-Guard] ✓ CHAIN RESUMED — original user detected, certainty: ${(round.identityCertainty * 100).toFixed(1)}%`);
           storeHashCnsa("0x0000000000000000000000000000000000000000",
             `waldo-resume|certainty:${round.identityCertainty.toFixed(4)}|${now}`
