@@ -1,0 +1,541 @@
+/**
+ * Web4 Developer Hub — The Ultimate Crypto Playground
+ * 
+ * Everything Web3 has, but gasless and one-click.
+ * Developer identity auto-starts with SYS1+SYS2.
+ * 
+ * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
+ */
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import ThemeToggle from "@/components/ThemeToggle";
+import HamburgerMenu from "@/components/HamburgerMenu";
+import { SYSTEM_SIGNER } from "@/lib/gasless-text";
+import {
+  getOrCreateWallet, getPortfolio, type WalletPortfolio,
+} from "@/lib/web4-wallet";
+import {
+  TOKEN_TEMPLATES, createW20, createW721, createW1155,
+  mintW20, burnW20, transferW20, mintW721,
+  getAllTokens, getW20Tokens, type AnyToken, type W20Token,
+} from "@/lib/web4-tokens";
+import {
+  TEMPLATES, registerContract, deployContract,
+  getDeployedContracts, verifyContractIntegrity, executeTransition,
+  hashContractDefinition, type W4ContractInstance,
+} from "@/lib/web4-l2";
+import {
+  createPool, executeSwap, getSwapQuote, getPools,
+  registerHashDomain, getRegisteredDomains,
+  createStateSnapshot, getSnapshots,
+} from "@/lib/web4-l3";
+
+type Tab = "wallet" | "tokens" | "contracts" | "exchange" | "domains";
+
+export default function Web4Hub() {
+  const navigate = useNavigate();
+  const [tab, setTab] = useState<Tab>("wallet");
+  const [portfolio, setPortfolio] = useState<WalletPortfolio | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [walletReady, setWalletReady] = useState(false);
+
+  const identity = localStorage.getItem("openos_identity_hash") || "0x0000";
+
+  const refresh = useCallback(() => {
+    const p = getPortfolio(identity);
+    if (p) setPortfolio(p);
+  }, [identity]);
+
+  useEffect(() => {
+    document.title = "Web4 Developer Hub — Build, Trade, Deploy | OpenOS";
+    initWallet();
+  }, []);
+
+  async function initWallet() {
+    const result = await getOrCreateWallet(identity);
+    if (result.success) {
+      if (result.isNew) toast.success("Web4 Wallet created — Developer Identity active");
+      setWalletReady(true);
+      refresh();
+    }
+  }
+
+  // ── Token Actions ──
+  const [tokenName, setTokenName] = useState("");
+  const [tokenSymbol, setTokenSymbol] = useState("");
+  const [tokenSupply, setTokenSupply] = useState("1000000");
+  const [selectedTemplate, setSelectedTemplate] = useState("currency");
+
+  async function handleCreateToken() {
+    if (!tokenName || !tokenSymbol) return;
+    setLoading(true);
+    const tmpl = TOKEN_TEMPLATES[selectedTemplate];
+    let result;
+    if (tmpl.standard === "W20") {
+      result = await createW20(tokenName, tokenSymbol.toUpperCase(), Number(tokenSupply), identity, {
+        decimals: (tmpl.defaults as Record<string, unknown>).decimals as number ?? 18,
+        maxSupply: (tmpl.defaults as Record<string, unknown>).maxSupply as number | null ?? null,
+        mintable: (tmpl.defaults as Record<string, unknown>).mintable as boolean ?? true,
+        burnable: (tmpl.defaults as Record<string, unknown>).burnable as boolean ?? true,
+      });
+    } else if (tmpl.standard === "W721") {
+      result = await createW721(tokenName, tokenSymbol.toUpperCase(), identity);
+    } else {
+      result = await createW1155(tokenName, identity);
+    }
+    if (result.success) {
+      toast.success(`${tmpl.standard} Token "${tokenSymbol.toUpperCase()}" created!`);
+      setTokenName(""); setTokenSymbol("");
+      refresh();
+    } else toast.error(result.error);
+    setLoading(false);
+  }
+
+  // ── Mint ──
+  const [mintSymbol, setMintSymbol] = useState("");
+  const [mintAmount, setMintAmount] = useState("1000");
+  async function handleMint() {
+    setLoading(true);
+    const r = await mintW20(mintSymbol, identity, Number(mintAmount), identity);
+    r.success ? toast.success(`Minted ${mintAmount} ${mintSymbol}`) : toast.error(r.error);
+    refresh(); setLoading(false);
+  }
+
+  // ── Transfer ──
+  const [txSymbol, setTxSymbol] = useState("");
+  const [txTo, setTxTo] = useState("");
+  const [txAmount, setTxAmount] = useState("100");
+  async function handleTransfer() {
+    setLoading(true);
+    const r = await transferW20(txSymbol, identity, txTo, Number(txAmount));
+    r.success ? toast.success(`Sent ${txAmount} ${txSymbol}`) : toast.error(r.error);
+    refresh(); setLoading(false);
+  }
+
+  // ── Contract Deploy ──
+  const [contractTemplate, setContractTemplate] = useState("verification");
+  async function handleDeployContract() {
+    setLoading(true);
+    const def = TEMPLATES[contractTemplate];
+    const defHash = registerContract(def);
+    const r = await deployContract(defHash, identity);
+    r.success ? toast.success(`Contract "${def.name}" deployed!`) : toast.error(r.error);
+    refresh(); setLoading(false);
+  }
+
+  // ── Pool & Swap ──
+  const [poolTokenA, setPoolTokenA] = useState("OSHASH");
+  const [poolTokenB, setPoolTokenB] = useState("USDC");
+  const [poolResA, setPoolResA] = useState("1000");
+  const [poolResB, setPoolResB] = useState("1000");
+  async function handleCreatePool() {
+    setLoading(true);
+    const r = await createPool(poolTokenA, poolTokenB, Number(poolResA), Number(poolResB), identity);
+    r.success ? toast.success(`Pool ${poolTokenA}/${poolTokenB} created!`) : toast.error(r.error);
+    refresh(); setLoading(false);
+  }
+
+  const [swapPool, setSwapPool] = useState("");
+  const [swapIn, setSwapIn] = useState("");
+  const [swapAmt, setSwapAmt] = useState("10");
+  async function handleSwap() {
+    setLoading(true);
+    const r = await executeSwap(swapPool, identity, swapIn, Number(swapAmt));
+    if (r.success && r.swap) toast.success(`Swapped ${r.swap.amountIn} ${r.swap.tokenIn} → ${r.swap.amountOut.toFixed(4)} ${r.swap.tokenOut}`);
+    else toast.error(r.error);
+    refresh(); setLoading(false);
+  }
+
+  // ── Domain ──
+  const [domainName, setDomainName] = useState("");
+  async function handleRegisterDomain() {
+    setLoading(true);
+    const r = await registerHashDomain(domainName, identity);
+    r.success ? toast.success(`${domainName}.hash registered!`) : toast.error(r.error);
+    setDomainName(""); refresh(); setLoading(false);
+  }
+
+  const pools = getPools();
+  const allTokens = getAllTokens();
+  const w20Tokens = getW20Tokens();
+  const contracts = getDeployedContracts();
+  const domains = getRegisteredDomains();
+
+  const tabBtn = (t: Tab, label: string, icon: string) => (
+    <button key={t} onClick={() => setTab(t)}
+      className={`flex items-center gap-1.5 px-3 py-2 text-[11px] font-medium rounded-lg transition-all ${tab === t ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted/50"}`}>
+      <span>{icon}</span>{label}
+    </button>
+  );
+
+  const card = (children: React.ReactNode, className = "") => (
+    <div className={`rounded-xl border border-border/50 bg-card p-4 space-y-3 ${className}`}>{children}</div>
+  );
+
+  const inputCls = "w-full px-3 py-2 rounded-lg border border-border bg-background text-xs focus:ring-1 focus:ring-primary/30 outline-none";
+  const btnPrimary = "w-full py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 transition-all disabled:opacity-50";
+  const btnAccent = "w-full py-2.5 rounded-lg bg-accent text-accent-foreground text-xs font-semibold hover:opacity-90 transition-all disabled:opacity-50";
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-3">
+            <button onClick={() => navigate("/")} className="text-xs font-medium px-2.5 py-1.5 rounded-xl border border-border/60 hover:bg-muted/50 active:scale-95 transition-all">← Home</button>
+            <div>
+              <h1 className="text-sm font-bold tracking-wide text-foreground">Web4 Developer Hub</h1>
+              <p className="text-[9px] font-mono text-muted-foreground tracking-widest uppercase">Build · Trade · Deploy — Zero Gas</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {walletReady && (
+              <div className="hidden sm:flex items-center gap-1.5 text-[9px] font-mono text-muted-foreground border border-border/40 rounded-lg px-2.5 py-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
+                <span>{portfolio?.totalSignatures || 0} sigs</span>
+                <span className="text-border">·</span>
+                <span>{identity.slice(0, 8)}…</span>
+              </div>
+            )}
+            <HamburgerMenu /><ThemeToggle />
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-6 space-y-5">
+        {/* Layer Stack */}
+        <div className="flex items-center justify-center gap-2 text-[9px] font-mono text-muted-foreground">
+          <span className="px-2 py-0.5 rounded bg-muted/60">L1 · Signatures</span>
+          <span className="text-primary">→</span>
+          <span className="px-2 py-0.5 rounded bg-muted/60">L2 · Contracts</span>
+          <span className="text-primary">→</span>
+          <span className="px-2 py-0.5 rounded bg-primary/15 text-primary font-bold border border-primary/20">L3 · Hub</span>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex flex-wrap gap-1.5 justify-center">
+          {tabBtn("wallet", "Wallet", "💎")}
+          {tabBtn("tokens", "Token Factory", "🪙")}
+          {tabBtn("contracts", "Contracts", "📜")}
+          {tabBtn("exchange", "Exchange", "🔄")}
+          {tabBtn("domains", "Domains", "🌐")}
+        </div>
+
+        {/* ═══ WALLET TAB ═══ */}
+        {tab === "wallet" && (
+          <div className="grid gap-4 md:grid-cols-3">
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Developer Wallet</h3>
+              <div className="space-y-2 text-[10px]">
+                <div className="flex justify-between"><span className="text-muted-foreground">Wallet ID</span><span className="font-mono text-foreground">{portfolio?.wallet.walletId.slice(0, 14)}…</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Identity</span><span className="font-mono text-foreground">{identity.slice(0, 14)}…</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Signatures</span><span className="font-mono text-primary font-bold">{portfolio?.totalSignatures || 0}</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Created</span><span className="font-mono">{portfolio?.wallet.createdAt ? new Date(portfolio.wallet.createdAt).toLocaleDateString() : "—"}</span></div>
+              </div>
+              <div className="text-[9px] font-mono p-2 rounded-lg bg-muted/30 text-muted-foreground/60 break-all">
+                Sig: {portfolio?.wallet.creationSignature.slice(0, 40)}…
+              </div>
+            </>)}
+
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Token Balances</h3>
+              {(!portfolio?.tokens.length) ? (
+                <p className="text-[10px] text-muted-foreground italic">No tokens yet — create one in Token Factory</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {portfolio.tokens.map(t => (
+                    <div key={t.token.symbol} className="flex justify-between items-center p-2 rounded-lg bg-muted/20 border border-border/20">
+                      <span className="text-[10px] font-bold text-foreground">{t.token.symbol}</span>
+                      <span className="text-[10px] font-mono text-primary">{t.balance.toLocaleString()}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>)}
+
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Assets Overview</h3>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { label: "Tokens", count: portfolio?.tokens.length || 0, icon: "🪙" },
+                  { label: "NFTs", count: portfolio?.nfts.reduce((a, n) => a + n.items.length, 0) || 0, icon: "🖼" },
+                  { label: "Contracts", count: portfolio?.contracts.length || 0, icon: "📜" },
+                  { label: "Domains", count: portfolio?.domains.length || 0, icon: "🌐" },
+                  { label: "Pools", count: portfolio?.pools.length || 0, icon: "💧" },
+                ].map(a => (
+                  <div key={a.label} className="p-2 rounded-lg bg-muted/20 border border-border/20 text-center">
+                    <div className="text-sm">{a.icon}</div>
+                    <div className="text-[10px] font-bold text-foreground">{a.count}</div>
+                    <div className="text-[8px] text-muted-foreground">{a.label}</div>
+                  </div>
+                ))}
+              </div>
+            </>)}
+          </div>
+        )}
+
+        {/* ═══ TOKEN FACTORY TAB ═══ */}
+        {tab === "tokens" && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Create Token</h3>
+              <p className="text-[10px] text-muted-foreground">One-click token deployment. Gasless. Signature-verified.</p>
+              <div>
+                <label className="text-[10px] text-muted-foreground">Template</label>
+                <select className={inputCls + " mt-1"} value={selectedTemplate} onChange={e => setSelectedTemplate(e.target.value)}>
+                  {Object.entries(TOKEN_TEMPLATES).map(([k, t]) => (
+                    <option key={k} value={k}>{t.name} ({t.standard})</option>
+                  ))}
+                </select>
+                <p className="text-[9px] text-muted-foreground mt-1">{TOKEN_TEMPLATES[selectedTemplate].description}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] text-muted-foreground">Name</label>
+                  <input className={inputCls + " mt-1"} placeholder="My Token" value={tokenName} onChange={e => setTokenName(e.target.value)} />
+                </div>
+                <div>
+                  <label className="text-[10px] text-muted-foreground">Symbol</label>
+                  <input className={inputCls + " mt-1"} placeholder="TKN" value={tokenSymbol} onChange={e => setTokenSymbol(e.target.value)} />
+                </div>
+              </div>
+              {TOKEN_TEMPLATES[selectedTemplate].standard === "W20" && (
+                <div>
+                  <label className="text-[10px] text-muted-foreground">Initial Supply</label>
+                  <input className={inputCls + " mt-1"} type="number" value={tokenSupply} onChange={e => setTokenSupply(e.target.value)} />
+                </div>
+              )}
+              <button disabled={loading || !tokenName || !tokenSymbol} onClick={handleCreateToken} className={btnPrimary}>
+                {loading ? "Signing…" : `Deploy ${TOKEN_TEMPLATES[selectedTemplate].standard} Token (Free)`}
+              </button>
+            </>)}
+
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Quick Actions</h3>
+              {w20Tokens.length === 0 ? (
+                <p className="text-[10px] text-muted-foreground italic">Create a W20 token first</p>
+              ) : (
+                <div className="space-y-3">
+                  {/* Mint */}
+                  <div className="p-3 rounded-lg bg-muted/20 border border-border/20 space-y-2">
+                    <h4 className="text-[10px] font-semibold text-foreground">Mint</h4>
+                    <div className="grid grid-cols-2 gap-2">
+                      <select className={inputCls} value={mintSymbol} onChange={e => setMintSymbol(e.target.value)}>
+                        <option value="">Token…</option>
+                        {w20Tokens.filter(t => t.mintable && t.creator === identity).map(t => <option key={t.symbol} value={t.symbol}>{t.symbol}</option>)}
+                      </select>
+                      <input className={inputCls} type="number" placeholder="Amount" value={mintAmount} onChange={e => setMintAmount(e.target.value)} />
+                    </div>
+                    <button disabled={loading || !mintSymbol} onClick={handleMint} className={btnAccent}>Mint</button>
+                  </div>
+                  {/* Transfer */}
+                  <div className="p-3 rounded-lg bg-muted/20 border border-border/20 space-y-2">
+                    <h4 className="text-[10px] font-semibold text-foreground">Transfer</h4>
+                    <select className={inputCls} value={txSymbol} onChange={e => setTxSymbol(e.target.value)}>
+                      <option value="">Token…</option>
+                      {w20Tokens.filter(t => (t.balances[identity] || 0) > 0).map(t => <option key={t.symbol} value={t.symbol}>{t.symbol} ({t.balances[identity]})</option>)}
+                    </select>
+                    <input className={inputCls} placeholder="Recipient address" value={txTo} onChange={e => setTxTo(e.target.value)} />
+                    <input className={inputCls} type="number" placeholder="Amount" value={txAmount} onChange={e => setTxAmount(e.target.value)} />
+                    <button disabled={loading || !txSymbol || !txTo} onClick={handleTransfer} className={btnAccent}>Send (Gasless)</button>
+                  </div>
+                </div>
+              )}
+            </>)}
+
+            {/* All Tokens */}
+            {allTokens.length > 0 && card(<>
+              <h3 className="text-xs font-semibold text-foreground">All Tokens ({allTokens.length})</h3>
+              <div className="space-y-1.5">
+                {allTokens.map(t => (
+                  <div key={t.tokenId} className="p-2.5 rounded-lg bg-muted/20 border border-border/20 text-[10px]">
+                    <div className="flex justify-between items-center">
+                      <span className="font-bold text-foreground">
+                        {t.standard === "W20" ? (t as W20Token).symbol : t.name}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded text-[8px] font-mono bg-primary/10 text-primary">{t.standard}</span>
+                    </div>
+                    <div className="text-[9px] text-muted-foreground mt-0.5">
+                      {t.standard === "W20" && `Supply: ${(t as W20Token).totalSupply.toLocaleString()} · ${(t as W20Token).transferHistory.length} transfers`}
+                      {t.standard === "W721" && `${(t as any).items.length} items`}
+                      {t.standard === "W1155" && `${(t as any).types.length} types`}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>, "md:col-span-2")}
+          </div>
+        )}
+
+        {/* ═══ CONTRACTS TAB ═══ */}
+        {tab === "contracts" && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Deploy Contract</h3>
+              <p className="text-[10px] text-muted-foreground">L2 smart contracts on signature chain. One click.</p>
+              <div>
+                <label className="text-[10px] text-muted-foreground">Template</label>
+                <select className={inputCls + " mt-1"} value={contractTemplate} onChange={e => setContractTemplate(e.target.value)}>
+                  {Object.entries(TEMPLATES).map(([k, d]) => (
+                    <option key={k} value={k}>{d.name} — {d.states.length} states, {d.transitions.length} transitions</option>
+                  ))}
+                </select>
+                <p className="text-[9px] text-muted-foreground mt-1">{TEMPLATES[contractTemplate].description}</p>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {TEMPLATES[contractTemplate].states.map((s, i) => (
+                  <span key={s} className="px-2 py-0.5 rounded-full text-[8px] font-mono border border-border/50 text-muted-foreground">
+                    {i === 0 ? "● " : ""}{s}
+                  </span>
+                ))}
+              </div>
+              <button disabled={loading} onClick={handleDeployContract} className={btnPrimary}>
+                {loading ? "Deploying…" : "Deploy Contract (Gasless)"}
+              </button>
+            </>)}
+
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Deployed ({contracts.length})</h3>
+              {contracts.length === 0 ? (
+                <p className="text-[10px] text-muted-foreground italic">No contracts yet</p>
+              ) : (
+                <div className="space-y-1.5 max-h-80 overflow-y-auto">
+                  {contracts.map(c => {
+                    const integ = verifyContractIntegrity(c.contractId);
+                    return (
+                      <div key={c.contractId} className="p-2.5 rounded-lg bg-muted/20 border border-border/20 text-[10px]">
+                        <div className="flex justify-between items-center">
+                          <span className="font-mono font-bold text-foreground">{c.contractId.slice(0, 12)}…</span>
+                          <span className={`px-1.5 py-0.5 rounded text-[8px] font-mono ${c.status === "active" ? "bg-green-500/15 text-green-500" : "bg-muted text-muted-foreground"}`}>
+                            {c.status}
+                          </span>
+                        </div>
+                        <div className="text-[9px] text-muted-foreground mt-0.5">
+                          State: <span className="text-primary">{c.currentState}</span> · {c.stateHistory.length} changes · {c.l1Anchors.length} anchors
+                          {integ.valid ? " · ✓" : " · ✗"}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>)}
+          </div>
+        )}
+
+        {/* ═══ EXCHANGE TAB ═══ */}
+        {tab === "exchange" && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Create Liquidity Pool</h3>
+              <p className="text-[10px] text-muted-foreground">Uniswap V2 AMM (x·y=k). Zero gas.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <div><label className="text-[10px] text-muted-foreground">Token A</label><input className={inputCls + " mt-1"} value={poolTokenA} onChange={e => setPoolTokenA(e.target.value)} /></div>
+                <div><label className="text-[10px] text-muted-foreground">Token B</label><input className={inputCls + " mt-1"} value={poolTokenB} onChange={e => setPoolTokenB(e.target.value)} /></div>
+                <div><label className="text-[10px] text-muted-foreground">Reserve A</label><input className={inputCls + " mt-1"} type="number" value={poolResA} onChange={e => setPoolResA(e.target.value)} /></div>
+                <div><label className="text-[10px] text-muted-foreground">Reserve B</label><input className={inputCls + " mt-1"} type="number" value={poolResB} onChange={e => setPoolResB(e.target.value)} /></div>
+              </div>
+              <button disabled={loading} onClick={handleCreatePool} className={btnPrimary}>
+                {loading ? "Signing…" : "Create Pool (Gasless)"}
+              </button>
+            </>)}
+
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Swap</h3>
+              {pools.length === 0 ? (
+                <p className="text-[10px] text-muted-foreground italic">Create a pool first</p>
+              ) : (<>
+                <select className={inputCls} value={swapPool} onChange={e => {
+                  setSwapPool(e.target.value);
+                  const p = pools.find(p => p.poolId === e.target.value);
+                  if (p) setSwapIn(p.tokenA);
+                }}>
+                  <option value="">Select pool…</option>
+                  {pools.map(p => <option key={p.poolId} value={p.poolId}>{p.tokenA}/{p.tokenB}</option>)}
+                </select>
+                {swapPool && (() => {
+                  const pool = pools.find(p => p.poolId === swapPool)!;
+                  const quote = getSwapQuote(swapPool, swapIn, Number(swapAmt));
+                  return (<>
+                    <div className="grid grid-cols-2 gap-2">
+                      <select className={inputCls} value={swapIn} onChange={e => setSwapIn(e.target.value)}>
+                        <option value={pool.tokenA}>{pool.tokenA}</option>
+                        <option value={pool.tokenB}>{pool.tokenB}</option>
+                      </select>
+                      <input className={inputCls} type="number" value={swapAmt} onChange={e => setSwapAmt(e.target.value)} />
+                    </div>
+                    {quote && (
+                      <div className="text-[10px] p-2.5 rounded-lg bg-muted/30 space-y-0.5">
+                        <div className="flex justify-between"><span className="text-muted-foreground">Output:</span><span className="font-bold text-foreground">{quote.amountOut.toFixed(4)} {swapIn === pool.tokenA ? pool.tokenB : pool.tokenA}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">Fee:</span><span>{quote.fee.toFixed(4)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">Impact:</span><span className={quote.priceImpact > 0.05 ? "text-destructive" : ""}>{(quote.priceImpact * 100).toFixed(2)}%</span></div>
+                      </div>
+                    )}
+                    <button disabled={loading} onClick={handleSwap} className={btnAccent}>
+                      {loading ? "Signing…" : "Execute Swap"}
+                    </button>
+                  </>);
+                })()}
+              </>)}
+            </>)}
+
+            {/* Active pools */}
+            {pools.length > 0 && card(<>
+              <h3 className="text-xs font-semibold text-foreground">Active Pools ({pools.length})</h3>
+              <div className="space-y-1.5">
+                {pools.map(p => (
+                  <div key={p.poolId} className="p-2.5 rounded-lg bg-muted/20 border border-border/20 text-[10px]">
+                    <div className="flex justify-between"><span className="font-bold">{p.tokenA}/{p.tokenB}</span><span className="text-muted-foreground">{p.swapHistory.length} swaps</span></div>
+                    <div className="text-[9px] text-muted-foreground">A: {p.reserveA.toFixed(2)} · B: {p.reserveB.toFixed(2)} · k={p.k.toFixed(0)}</div>
+                  </div>
+                ))}
+              </div>
+            </>, "md:col-span-2")}
+          </div>
+        )}
+
+        {/* ═══ DOMAINS TAB ═══ */}
+        {tab === "domains" && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Register .hash Domain</h3>
+              <p className="text-[10px] text-muted-foreground">Genesis signature = permanent ownership. Free forever.</p>
+              <div className="flex gap-2 items-center">
+                <input className={inputCls + " flex-1"} placeholder="yourname" value={domainName} onChange={e => setDomainName(e.target.value)} />
+                <span className="text-xs font-mono text-muted-foreground">.hash</span>
+              </div>
+              <button disabled={loading || !domainName} onClick={handleRegisterDomain} className={btnPrimary}>
+                {loading ? "Signing Genesis…" : "Register (Free Forever)"}
+              </button>
+            </>)}
+
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Registered ({domains.length})</h3>
+              {domains.length === 0 ? (
+                <p className="text-[10px] text-muted-foreground italic">No domains yet</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {domains.map(d => (
+                    <div key={d.name} className="p-2.5 rounded-lg bg-muted/20 border border-border/20 text-[10px]">
+                      <div className="flex justify-between items-center">
+                        <span className="font-mono font-bold text-foreground">{d.name}</span>
+                        <span className="px-1.5 py-0.5 rounded text-[8px] bg-green-500/15 text-green-500">✓</span>
+                      </div>
+                      <div className="text-[9px] text-muted-foreground">{d.records.length} records · {d.owner.slice(0, 12)}…</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>)}
+          </div>
+        )}
+
+        {/* Footer stats */}
+        <div className="text-center text-[9px] font-mono text-muted-foreground/50 pt-4 border-t border-border/20">
+          Web4 Signature Chain · L1 + L2 + L3 · {allTokens.length} tokens · {contracts.length} contracts · {pools.length} pools · {domains.length} domains · 0 gas · ∞ free
+        </div>
+      </main>
+    </div>
+  );
+}

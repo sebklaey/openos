@@ -14,3 +14,4 @@ Web4 L1=Signatures, L2=SmartContract.hash, L3=Pools+Domains+Snapshots. All gasle
 - [GaslessText L1](mem://features/gasless-text) — EIP-712 signature chain, zero gas, server-side signing
 - [Web4 L2](mem://features/web4-l2) — SmartContract.hash state machines, L1-anchored every 10 transitions
 - [Web4 L3](mem://features/web4-l3) — Liquidity pools (AMM), hash.domain ENS, recursive state snapshots
+- [Web4 Hub](mem://features/web4-hub) — Developer playground at /hub: wallet, token factory (W20/W721/W1155), contracts, exchange, domains
