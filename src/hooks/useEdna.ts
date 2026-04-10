@@ -440,7 +440,7 @@ export function useEdna() {
     }
   }, []);
 
-  // ── Chladni Flower generation — every 2s after ready ──
+  // ── Chladni Flower generation — every 6s after ready (3x slower for accuracy) ──
   const chladniFlowersRef = useRef<ChladniFlower[]>([]);
   const [chladniMatch, setChladniMatch] = useState<ChladniMatchResult | null>(null);
   const [lastChladniFlower, setLastChladniFlower] = useState<ChladniFlower | null>(null);
@@ -480,7 +480,7 @@ export function useEdna() {
     }
   }, []);
 
-  useBackgroundInterval(chladniCallback, 2000, ready, "chladni-flower-gen");
+  useBackgroundInterval(chladniCallback, 6000, ready, "chladni-flower-gen");
 
   return {
     proof, modes, field, ready, getClassColor,
