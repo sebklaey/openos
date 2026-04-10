@@ -30,8 +30,12 @@ import {
   registerHashDomain, getRegisteredDomains,
   createStateSnapshot, getSnapshots,
 } from "@/lib/web4-l3";
+import {
+  getOrCreateStakingPool, stakeTokens, unstakeTokens, claimUSDW4,
+  getStakingPool, getAllTokenIndex, getTokenPrices, type StakingPool,
+} from "@/lib/web4-staking";
 
-type Tab = "wallet" | "tokens" | "contracts" | "exchange" | "domains";
+type Tab = "wallet" | "tokens" | "contracts" | "exchange" | "domains" | "staking";
 
 export default function Web4Hub() {
   const navigate = useNavigate();
