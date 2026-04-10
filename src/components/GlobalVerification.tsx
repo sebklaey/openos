@@ -7,7 +7,7 @@
  * - Master Login requires BOTH systems at Genesis Moment C
  */
 import { createContext, useContext, useEffect, type ReactNode } from "react";
-import GenesisIgnition from "@/components/GenesisIgnition";
+import { useEdna } from "@/hooks/useEdna";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
@@ -74,7 +74,6 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
 
   return (
     <VerificationContext.Provider value={state}>
-      <GenesisIgnition phase={chain.phase} displayId={chain.displayId} identityHash={chain.identityHash} />
       {children}
       {!isRecognized && (
         <div className="fixed bottom-4 right-4 z-50 pointer-events-none space-y-2">
