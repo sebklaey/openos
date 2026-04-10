@@ -612,6 +612,10 @@ export function useBlockchainIdentity() {
       userWalletAddress: state.userWalletAddress,
       txHash: state.txHash,
     };
+    // Ensure identity hash is set for CNSA 2.0 gate
+    if (state.identityHash && state.identityHash !== "0x0000000000000000000000000000000000000000000000000000000000000000") {
+      localStorage.setItem("openos_identity_hash", state.identityHash);
+    }
     saveSession(update);
     logActivity("identity_recognize", { humanId: state.humanId, displayId: state.displayId, verified: true });
     setState(s => ({ ...s, ...update }));
