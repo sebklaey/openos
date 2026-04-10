@@ -562,16 +562,57 @@ export default function Web4Hub() {
               </>)}
             </>)}
 
-            {/* Active pools */}
+            {/* Active pools with live charts */}
             {pools.length > 0 && card(<>
               <h3 className="text-xs font-semibold text-foreground">Active Pools ({pools.length})</h3>
-              <div className="space-y-1.5">
-                {pools.map(p => (
-                  <div key={p.poolId} className="p-2.5 rounded-lg bg-muted/20 border border-border/20 text-[10px]">
-                    <div className="flex justify-between"><span className="font-bold">{p.tokenA}/{p.tokenB}</span><span className="text-muted-foreground">{p.swapHistory.length} swaps</span></div>
-                    <div className="text-[9px] text-muted-foreground">A: {p.reserveA.toFixed(2)} · B: {p.reserveB.toFixed(2)} · k={p.k.toFixed(0)}</div>
-                  </div>
-                ))}
+              <div className="space-y-4">
+                {pools.map(p => {
+                  const pairKey = `${p.tokenA}/${p.tokenB}`;
+                  const chartData = poolChartData[pairKey] || [];
+                  const currentPrice = p.reserveB / p.reserveA;
+                  const startPrice = chartData[0]?.price || currentPrice;
+                  const priceChange = startPrice > 0 ? ((currentPrice - startPrice) / startPrice) * 100 : 0;
+                  return (
+                    <div key={p.poolId} className="p-3 rounded-xl bg-muted/20 border border-border/20 space-y-2">
+                      <div className="flex justify-between items-center">
+                        <div>
+                          <span className="text-xs font-bold text-foreground">{pairKey}</span>
+                          <span className="ml-2 text-[10px] font-mono text-primary">{currentPrice.toFixed(6)}</span>
+                          <span className={`ml-1.5 text-[9px] font-mono ${priceChange >= 0 ? "text-green-500" : "text-red-500"}`}>
+                            {priceChange >= 0 ? "+" : ""}{priceChange.toFixed(2)}%
+                          </span>
+                        </div>
+                        <div className="text-[9px] text-muted-foreground">{p.swapHistory.length} swaps · TVL: {(p.reserveA + p.reserveB).toFixed(0)}</div>
+                      </div>
+                      {/* Live price chart */}
+                      {chartData.length > 1 && (
+                        <div className="h-24">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+                              <defs>
+                                <linearGradient id={`grad-${p.poolId.slice(0,8)}`} x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="0%" stopColor={priceChange >= 0 ? "hsl(var(--primary))" : "hsl(0 84% 60%)"} stopOpacity={0.3} />
+                                  <stop offset="100%" stopColor={priceChange >= 0 ? "hsl(var(--primary))" : "hsl(0 84% 60%)"} stopOpacity={0} />
+                                </linearGradient>
+                              </defs>
+                              <Area type="monotone" dataKey="price" stroke={priceChange >= 0 ? "hsl(var(--primary))" : "hsl(0 84% 60%)"} strokeWidth={1.5} fill={`url(#grad-${p.poolId.slice(0,8)})`} dot={false} />
+                              <Tooltip
+                                contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "10px" }}
+                                labelStyle={{ color: "hsl(var(--muted-foreground))", fontSize: "9px" }}
+                                formatter={(v: number) => [v.toFixed(6), "Price"]}
+                              />
+                            </AreaChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-3 gap-2 text-[9px] text-muted-foreground">
+                        <span>Reserve {p.tokenA}: {p.reserveA.toFixed(2)}</span>
+                        <span>Reserve {p.tokenB}: {p.reserveB.toFixed(2)}</span>
+                        <span>k = {p.k.toFixed(0)}</span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </>, "md:col-span-2")}
           </div>
