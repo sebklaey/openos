@@ -30,8 +30,12 @@ import {
   registerHashDomain, getRegisteredDomains,
   createStateSnapshot, getSnapshots,
 } from "@/lib/web4-l3";
+import {
+  getOrCreateStakingPool, stakeTokens, unstakeTokens, claimUSDW4,
+  getStakingPool, getAllTokenIndex, getTokenPrices, type StakingPool,
+} from "@/lib/web4-staking";
 
-type Tab = "wallet" | "tokens" | "contracts" | "exchange" | "domains";
+type Tab = "wallet" | "tokens" | "contracts" | "exchange" | "domains" | "staking";
 
 export default function Web4Hub() {
   const navigate = useNavigate();
@@ -156,11 +160,54 @@ export default function Web4Hub() {
     setDomainName(""); refresh(); setLoading(false);
   }
 
+  // ── Staking ──
+  const [stakeSymbol, setStakeSymbol] = useState("");
+  const [stakeAmount, setStakeAmount] = useState("100");
+  const [unstakeSymbol, setUnstakeSymbol] = useState("");
+  const [unstakeAmount, setUnstakeAmount] = useState("50");
+  const [stakingPool, setStakingPool] = useState<StakingPool | null>(null);
+
+  useEffect(() => {
+    if (walletReady) {
+      getOrCreateStakingPool(identity).then(r => { if (r.pool) setStakingPool(r.pool); });
+    }
+  }, [walletReady, identity]);
+
+  function refreshStaking() { setStakingPool(getStakingPool()); }
+
+  async function handleStake() {
+    if (!stakeSymbol || !stakeAmount) return;
+    setLoading(true);
+    const r = await stakeTokens(stakeSymbol, Number(stakeAmount), identity);
+    if (r.success) { toast.success(`Staked ${stakeAmount} ${stakeSymbol}`); setStakeAmount("100"); }
+    else toast.error(r.error);
+    refresh(); refreshStaking(); setLoading(false);
+  }
+
+  async function handleUnstake() {
+    if (!unstakeSymbol || !unstakeAmount) return;
+    setLoading(true);
+    const r = await unstakeTokens(unstakeSymbol, Number(unstakeAmount), identity);
+    if (r.success) { toast.success(`Unstaked ${unstakeAmount} ${unstakeSymbol}`); }
+    else toast.error(r.error);
+    refresh(); refreshStaking(); setLoading(false);
+  }
+
+  async function handleClaimUSDW4() {
+    setLoading(true);
+    const r = await claimUSDW4(identity);
+    if (r.success) toast.success(`Claimed ${r.amount?.toFixed(6)} USDW4!`);
+    else toast.error(r.error);
+    refresh(); refreshStaking(); setLoading(false);
+  }
+
   const pools = getPools();
   const allTokens = getAllTokens();
   const w20Tokens = getW20Tokens();
   const contracts = getDeployedContracts();
   const domains = getRegisteredDomains();
+  const tokenIndex = getAllTokenIndex();
+  const tokenPrices = getTokenPrices();
 
   const tabBtn = (t: Tab, label: string, icon: string) => (
     <button key={t} onClick={() => setTab(t)}
@@ -220,6 +267,7 @@ export default function Web4Hub() {
           {tabBtn("contracts", "Contracts", "📜")}
           {tabBtn("exchange", "Exchange", "🔄")}
           {tabBtn("domains", "Domains", "🌐")}
+          {tabBtn("staking", "Staking", "🏦")}
         </div>
 
         {/* ═══ WALLET TAB ═══ */}
@@ -528,6 +576,148 @@ export default function Web4Hub() {
                 </div>
               )}
             </>)}
+          </div>
+        )}
+
+        {/* ═══ STAKING TAB ═══ */}
+        {tab === "staking" && (
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* All-Token Index */}
+            {card(<>
+              <div className="flex justify-between items-center">
+                <h3 className="text-xs font-semibold text-foreground">🏦 All-Token Index</h3>
+                <span className="text-[10px] font-mono text-primary font-bold">
+                  ${tokenIndex.totalValue.toFixed(2)} USDW4
+                </span>
+              </div>
+              <p className="text-[10px] text-muted-foreground">
+                All staked tokens fused into one bundle. Combined value = All-Token Price → paid out in USDW4.
+              </p>
+              {tokenIndex.tokens.length === 0 ? (
+                <p className="text-[10px] text-muted-foreground italic">No tokens staked yet</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {tokenIndex.tokens.map(t => (
+                    <div key={t.symbol} className="p-2 rounded-lg bg-muted/20 border border-border/20">
+                      <div className="flex justify-between items-center text-[10px]">
+                        <span className="font-bold text-foreground">{t.symbol}</span>
+                        <span className="font-mono text-primary">${t.value.toFixed(4)}</span>
+                      </div>
+                      <div className="flex justify-between text-[9px] text-muted-foreground mt-0.5">
+                        <span>{t.amount.toLocaleString()} × ${t.price.toFixed(6)}</span>
+                        <span>{(t.share * 100).toFixed(1)}% of bundle</span>
+                      </div>
+                      {/* Share bar */}
+                      <div className="mt-1 h-1 rounded-full bg-muted/30 overflow-hidden">
+                        <div className="h-full rounded-full bg-primary/60" style={{ width: `${t.share * 100}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {/* Rewards */}
+              {stakingPool && (
+                <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-2">
+                  <div className="flex justify-between text-[10px]">
+                    <span className="text-muted-foreground">Accrued Rewards</span>
+                    <span className="font-mono font-bold text-primary">{stakingPool.rewardsAccrued.toFixed(6)} USDW4</span>
+                  </div>
+                  <div className="flex justify-between text-[10px]">
+                    <span className="text-muted-foreground">Total Claimed</span>
+                    <span className="font-mono text-foreground">{stakingPool.rewardsClaimed.toFixed(6)} USDW4</span>
+                  </div>
+                  <div className="flex justify-between text-[10px]">
+                    <span className="text-muted-foreground">APY (base 5% + diversity bonus)</span>
+                    <span className="font-mono text-foreground">{(5 * (1 + Math.min(stakingPool.positions.length * 0.1, 0.5))).toFixed(1)}%</span>
+                  </div>
+                  <button disabled={loading || stakingPool.rewardsAccrued <= 0} onClick={handleClaimUSDW4} className={btnPrimary}>
+                    {loading ? "Signing…" : `Claim ${stakingPool.rewardsAccrued.toFixed(6)} USDW4`}
+                  </button>
+                </div>
+              )}
+            </>, "md:col-span-2")}
+
+            {/* Stake */}
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Stake Tokens</h3>
+              <p className="text-[10px] text-muted-foreground">Add any W20 token to the All-Token bundle. Earn USDW4 rewards.</p>
+              {w20Tokens.filter(t => t.symbol !== "USDW4" && (t.balances[identity] || 0) > 0).length === 0 ? (
+                <p className="text-[10px] text-muted-foreground italic">No stakeable tokens — create tokens first in Token Factory</p>
+              ) : (<>
+                <select className={inputCls} value={stakeSymbol} onChange={e => setStakeSymbol(e.target.value)}>
+                  <option value="">Select token…</option>
+                  {w20Tokens.filter(t => t.symbol !== "USDW4" && (t.balances[identity] || 0) > 0).map(t => (
+                    <option key={t.symbol} value={t.symbol}>{t.symbol} (balance: {t.balances[identity]})</option>
+                  ))}
+                </select>
+                <input className={inputCls} type="number" placeholder="Amount" value={stakeAmount} onChange={e => setStakeAmount(e.target.value)} />
+                {stakeSymbol && (
+                  <div className="text-[9px] text-muted-foreground">
+                    Price: ${getTokenPrices().find(p => p.symbol === stakeSymbol)?.priceUSDW4.toFixed(6) || "?"} USDW4 per token
+                  </div>
+                )}
+                <button disabled={loading || !stakeSymbol} onClick={handleStake} className={btnPrimary}>
+                  {loading ? "Signing…" : "Stake (Gasless)"}
+                </button>
+              </>)}
+            </>)}
+
+            {/* Unstake */}
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">Unstake Tokens</h3>
+              <p className="text-[10px] text-muted-foreground">Withdraw tokens from the bundle back to your wallet.</p>
+              {(!stakingPool || stakingPool.positions.length === 0) ? (
+                <p className="text-[10px] text-muted-foreground italic">Nothing staked yet</p>
+              ) : (<>
+                <select className={inputCls} value={unstakeSymbol} onChange={e => setUnstakeSymbol(e.target.value)}>
+                  <option value="">Select position…</option>
+                  {stakingPool.positions.map(p => (
+                    <option key={p.symbol} value={p.symbol}>{p.symbol} (staked: {p.amount})</option>
+                  ))}
+                </select>
+                <input className={inputCls} type="number" placeholder="Amount" value={unstakeAmount} onChange={e => setUnstakeAmount(e.target.value)} />
+                <button disabled={loading || !unstakeSymbol} onClick={handleUnstake} className={btnAccent}>
+                  {loading ? "Signing…" : "Unstake"}
+                </button>
+              </>)}
+            </>)}
+
+            {/* Price Oracle */}
+            {tokenPrices.length > 0 && card(<>
+              <h3 className="text-xs font-semibold text-foreground">Token Price Oracle</h3>
+              <p className="text-[10px] text-muted-foreground">Prices derived from pool ratios + supply. All signature-verified.</p>
+              <div className="space-y-1">
+                {tokenPrices.map(p => (
+                  <div key={p.symbol} className="flex justify-between items-center p-1.5 rounded bg-muted/20 text-[10px]">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-foreground">{p.symbol}</span>
+                      <span className={`px-1 py-0.5 rounded text-[7px] font-mono ${p.confidence > 0.7 ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+                        {p.source}
+                      </span>
+                    </div>
+                    <span className="font-mono text-foreground">${p.priceUSDW4.toFixed(6)}</span>
+                  </div>
+                ))}
+              </div>
+            </>, "md:col-span-2")}
+
+            {/* Claim History */}
+            {stakingPool && stakingPool.claimHistory.length > 0 && card(<>
+              <h3 className="text-xs font-semibold text-foreground">Claim History</h3>
+              <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                {stakingPool.claimHistory.slice().reverse().map((c, i) => (
+                  <div key={i} className="p-2 rounded-lg bg-muted/20 border border-border/20 text-[10px]">
+                    <div className="flex justify-between">
+                      <span className="font-bold text-primary">+{c.amount.toFixed(6)} USDW4</span>
+                      <span className="text-muted-foreground">{new Date(c.timestamp).toLocaleString()}</span>
+                    </div>
+                    <div className="text-[8px] font-mono text-muted-foreground mt-0.5 break-all">
+                      Sig: {c.signature.slice(0, 40)}…
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>, "md:col-span-2")}
           </div>
         )}
 
