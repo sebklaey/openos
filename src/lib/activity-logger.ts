@@ -26,6 +26,7 @@ export type ActivityType =
   | "session_start"
   | "session_end"
   | "identity_genesis"
+  | "initial_genesis"
   | "identity_recognize"
   | "device_link"
   | "mining_start"
