@@ -11,6 +11,11 @@
  *   published in the Web4Anchor contract for trust reference
  * - Works completely offline for verification
  * 
+ * CNSA 2.0 IDENTITY LOCK:
+ * If the device user is NOT recognized (no genesis lock / no identity hash),
+ * ALL signature operations are BLOCKED by design. No exceptions.
+ * This is enforced at the chain level — not UI, not middleware, but here.
+ * 
  * BATCH SIGNING: All sign requests within 5ms are collected and sent
  * in a single HTTP request. 20 signatures = 1 round-trip = instant.
  * 
