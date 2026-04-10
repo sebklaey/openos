@@ -192,7 +192,7 @@ export default function Web4Hub() {
     readChain(); setLoading(false);
   }
 
-  const swapPool = useState("")[0]; const setSwapPool = useState("")[1];
+  const [swapPool2, setSwapPool2] = useState("");
   const [swapIn, setSwapIn] = useState("");
   const [swapAmt, setSwapAmt] = useState("10");
   async function handleSwap() {
