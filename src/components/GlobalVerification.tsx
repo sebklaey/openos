@@ -7,6 +7,7 @@
  * - Master Login requires BOTH systems at Genesis Moment C
  */
 import { createContext, useContext, useEffect, type ReactNode } from "react";
+import GenesisIgnition from "@/components/GenesisIgnition";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
