@@ -248,6 +248,12 @@ export function getCnsaLockStatus(): {
         const auth = JSON.parse(localStorage.getItem(sbAuthKey) || "{}");
         if (auth?.user?.id || auth?.access_token) return true;
       }
+      // Path 4: Web4 Wallet with valid identity
+      const walletRaw = localStorage.getItem("web4_wallet");
+      if (walletRaw) {
+        const wallet = JSON.parse(walletRaw);
+        if (wallet?.identity && wallet.identity.length >= 10 && wallet?.walletId) return true;
+      }
     } catch {}
     return false;
   })();
