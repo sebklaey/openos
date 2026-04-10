@@ -19,6 +19,7 @@ import { logActivity } from "@/lib/activity-logger";
 import { subscribeHashLedgerUpdates } from "@/lib/hash-ledger-sync";
 import { loadChladniVault, MIN_FLOWERS_FOR_GENESIS } from "@/lib/chladni-recognition";
 import { clearSessionChladniFlowerCount, getSessionChladniFlowerCount } from "@/lib/chladni-session";
+import { getOrCreateWallet } from "@/lib/web4-wallet";
 
 export type ChainPhase = 
   | "initializing" | "scanning" | "unrecognized"
@@ -197,6 +198,11 @@ export function useBlockchainIdentity() {
             satoshiMonth: month?.name || "",
             satoshiMonthIndex: month?.index || 0,
           }));
+
+          // Auto-create Web4 wallet for recognized dev
+          if (result.identityHash) {
+            getOrCreateWallet(result.identityHash).catch(() => {});
+          }
         } else if (genesisLock) {
           // Device has a genesis lock but chain doesn't recognize it
           // Auto-restore from lock (device = identity)
@@ -211,6 +217,9 @@ export function useBlockchainIdentity() {
             satoshiMonth: month?.name || "",
             satoshiMonthIndex: month?.index || 0,
           }));
+
+          // Auto-create Web4 wallet for genesis-locked dev
+          getOrCreateWallet(genesisLock.humanId).catch(() => {});
         } else {
           // Check if there's an existing identity hash (e.g. from a previous session)
           const existingIdentityHash = localStorage.getItem("openos_identity_hash");
@@ -236,6 +245,13 @@ export function useBlockchainIdentity() {
             };
             saveSession(recognized);
             setState(s => ({ ...s, ...recognized, error: null }));
+
+            // Auto-create Web4 wallet for restored identity
+            getOrCreateWallet(existingIdentityHash).then(res => {
+              if (res.success && res.isNew) {
+                console.log(`[Web4] 💼 Wallet restored for ${shortHash(humanId)}`);
+              }
+            }).catch(() => {});
             return;
           }
 
@@ -467,6 +483,13 @@ export function useBlockchainIdentity() {
           onChain: (result as any).onChain || false,
         });
         setState(s => ({ ...s, ...recognized, error: null }));
+
+        // Auto-create Web4 wallet for new genesis
+        getOrCreateWallet(genesisHash).then(res => {
+          if (res.success && res.isNew) {
+            console.log(`[Web4] 💼 Wallet created after Genesis`);
+          }
+        }).catch(() => {});
       } else {
         setState(s => ({
           ...s, phase: "unrecognized",
