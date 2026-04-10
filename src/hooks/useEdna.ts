@@ -312,20 +312,19 @@ export function useEdna() {
     }
   }, []);
 
-  useEffect(() => {
-    if (!ready) return;
-    const iv = setInterval(() => {
-      if (!ednaRef.current) return;
-      const p = ednaRef.current.getHumanProof();
-      const m = ednaRef.current.getModes();
-      const f = ednaRef.current.getForceField();
-      setProof(p);
-      setModes(m);
-      setField(f);
-      evaluateCrystallization(p.signals, p.elapsed, p.events);
-    }, 500);
-    return () => clearInterval(iv);
-  }, [ready, evaluateCrystallization]);
+  // 500ms EDNA polling — Background Worker backed
+  const pollingCallback = useCallback(() => {
+    if (!ednaRef.current) return;
+    const p = ednaRef.current.getHumanProof();
+    const m = ednaRef.current.getModes();
+    const f = ednaRef.current.getForceField();
+    setProof(p);
+    setModes(m);
+    setField(f);
+    evaluateCrystallization(p.signals, p.elapsed, p.events);
+  }, [evaluateCrystallization]);
+
+  useBackgroundInterval(pollingCallback, 500, ready, "edna-500ms-poll");
 
   // ── FAST SEARCH MODE: 100ms Waldo + Vault pattern matching ──
   // When chain is broken, System 1 scans at 10x/sec comparing against
