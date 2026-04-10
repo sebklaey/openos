@@ -8,6 +8,7 @@ import {
   signLearningRefinement,
 } from "@/lib/identity";
 import { autoSign } from "@/lib/auto-sign";
+import { getStableHardwareDNA } from "@/lib/hardware-dna";
 import {
   loadProtocol, recordVisit, applyConfidenceDecay, updateOpenTime,
   type GenesisProtocolState,
