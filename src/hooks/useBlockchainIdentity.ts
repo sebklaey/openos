@@ -626,6 +626,15 @@ export function useBlockchainIdentity() {
     saveSession(update);
     logActivity("identity_recognize", { humanId: state.humanId, displayId: state.displayId, verified: true });
     setState(s => ({ ...s, ...update }));
+
+    // Auto-create Web4 wallet for verified identity
+    if (state.identityHash) {
+      getOrCreateWallet(state.identityHash).then(res => {
+        if (res.success && res.isNew) {
+          console.log(`[Web4] 💼 Wallet created for verified identity ${state.displayId}`);
+        }
+      }).catch(() => {});
+    }
   }, [state.humanId, state.identityHash, state.displayId, state.deviceHash, state.userWalletAddress, state.txHash]);
 
   return {
