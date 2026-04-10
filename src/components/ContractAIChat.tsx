@@ -234,11 +234,11 @@ export default function ContractAIChat({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-2 border-b" style={{ borderColor: "hsl(var(--bloom-cyan) / 0.15)" }}>
         <div>
-          <div className="font-mono text-[10px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
-            Contract AI
+        <div className="font-mono text-[10px] tracking-[3px] uppercase" style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}>
+            web4contract AI
           </div>
           <div className="font-mono text-[8px] text-muted-foreground">
-            Web4 SmartContract Architect · CNSA 2.0 geschützt
+            sebklaey Architect · CNSA 2.0 geschützt
           </div>
         </div>
         <div className="h-2 w-2 rounded-full" style={{
@@ -253,7 +253,7 @@ export default function ContractAIChat({
         {messages.length === 0 && (
           <div className="text-center py-8 space-y-3">
             <div className="font-mono text-[10px] text-muted-foreground">
-              Beschreibe dein Smart-Contract-Konzept.
+              Beschreibe deine Idee — die AI diskutiert sie mit dir und schreibt dann den web4contract in <span style={{ color: "hsl(var(--bloom-cyan))" }}>sebklaey</span>.
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               {[
