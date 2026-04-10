@@ -17,6 +17,7 @@ import {
 } from "@/lib/mining-contract";
 import { logActivity } from "@/lib/activity-logger";
 import { subscribeHashLedgerUpdates } from "@/lib/hash-ledger-sync";
+import { loadChladniVault, MIN_FLOWERS_FOR_GENESIS } from "@/lib/chladni-recognition";
 
 export type ChainPhase = 
   | "initializing" | "scanning" | "unrecognized"
@@ -396,6 +397,17 @@ export function useBlockchainIdentity() {
       setState(s => ({
         ...s, phase: "error",
         error: `Dieses Gerät hat bereits eine Identität: ${shortHash(lock?.humanId || "")}. Nur ein Genesis-Moment pro Gerät erlaubt.`,
+      }));
+      return;
+    }
+
+    // Web4 v2: Require minimum Chladni flowers before genesis
+    const vaults = loadChladniVault();
+    const totalFlowers = vaults.reduce((sum, v) => sum + v.flowers.length, 0);
+    if (totalFlowers < MIN_FLOWERS_FOR_GENESIS) {
+      setState(s => ({
+        ...s, phase: "unrecognized",
+        error: `Noch ${MIN_FLOWERS_FOR_GENESIS - totalFlowers} Chladni-Blumen nötig. Bitte warte bis genügend Signatur-Keys gesammelt sind.`,
       }));
       return;
     }

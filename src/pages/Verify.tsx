@@ -12,7 +12,7 @@ import ChladniVisualizer from "@/components/ChladniVisualizer";
 import GenesisIgnition from "@/components/GenesisIgnition";
 import { getCertificateCount, exportCertificate, SYSTEM_ADDRESS } from "@/lib/gasless-text";
 import { getSignCount } from "@/lib/auto-sign";
-import { getConfidenceLevel, loadChladniVault } from "@/lib/chladni-recognition";
+import { getConfidenceLevel, loadChladniVault, MIN_FLOWERS_FOR_GENESIS } from "@/lib/chladni-recognition";
 
 const API_BASE = `https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1`;
 
@@ -210,6 +210,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
   const chladniVaults = loadChladniVault();
   const totalFlowers = chladniVaults.reduce((sum, v) => sum + v.flowers.length, 0);
   const confLevel = chladniMatch ? getConfidenceLevel(chladniMatch.confidence) : null;
+  const genesisReady = totalFlowers >= MIN_FLOWERS_FOR_GENESIS;
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-start px-4 py-8">
@@ -227,59 +228,78 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
         {!isRecognized && !isIgniting && (
           <div className="rounded-2xl border border-border/60 p-6 mb-6 text-center" style={{ background: "hsl(var(--card))" }}>
             <h2 className="font-orbitron text-sm font-bold text-foreground mb-2">
-              Web4 Dev Account erstellen
+              Web4 v2 — Genesis
             </h2>
-            <p className="text-[10px] text-muted-foreground font-mono mb-6">
-              Halte den Knopf 3 Sekunden gedrückt um deine Genesis zu starten
-            </p>
-
-            {/* Hold button */}
-            <div className="relative inline-block">
-              <button
-                onMouseDown={startHold}
-                onMouseUp={stopHold}
-                onMouseLeave={stopHold}
-                onTouchStart={startHold}
-                onTouchEnd={stopHold}
-                className="relative w-28 h-28 rounded-full border-2 transition-all duration-200 select-none touch-none"
-                style={{
-                  borderColor: isHolding
-                    ? `hsl(var(--bloom-pink) / ${0.4 + holdProgress * 0.6})`
-                    : "hsl(var(--border) / 0.5)",
-                  background: isHolding
-                    ? `radial-gradient(circle, hsl(var(--bloom-pink) / ${holdProgress * 0.3}) 0%, transparent 70%)`
-                    : "transparent",
-                  boxShadow: isHolding
-                    ? `0 0 ${holdProgress * 40}px hsl(var(--bloom-pink) / ${holdProgress * 0.4})`
-                    : "none",
-                }}
-              >
-                {/* Circular progress */}
-                <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
-                  <circle
-                    cx="50" cy="50" r="46"
-                    fill="none"
-                    stroke="hsl(var(--bloom-pink))"
-                    strokeWidth="2"
-                    strokeDasharray={`${holdProgress * 289} 289`}
-                    strokeLinecap="round"
-                    opacity={holdProgress > 0 ? 1 : 0}
-                    className="transition-opacity"
-                  />
-                </svg>
-                <div className="relative flex flex-col items-center justify-center h-full">
-                  <span className="text-3xl">{holdProgress >= 1 ? "⚡" : "◎"}</span>
-                  <span className="text-[8px] font-mono text-muted-foreground mt-1">
-                    {isHolding ? `${((1 - holdProgress) * 3).toFixed(1)}s` : "GENESIS"}
-                  </span>
+            {!genesisReady ? (
+              <div>
+                <p className="text-[10px] text-muted-foreground font-mono mb-4">
+                  Chladni-Blumen werden gesammelt… {totalFlowers} / {MIN_FLOWERS_FOR_GENESIS} 🌸
+                </p>
+                <div className="h-2 w-full max-w-xs mx-auto rounded-full overflow-hidden mb-3" style={{ background: "hsl(var(--muted) / 0.3)" }}>
+                  <div className="h-full rounded-full transition-all duration-500" style={{
+                    width: `${Math.min(100, (totalFlowers / MIN_FLOWERS_FOR_GENESIS) * 100)}%`,
+                    background: "linear-gradient(90deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                  }} />
                 </div>
-              </button>
-            </div>
+                <p className="text-[9px] text-muted-foreground font-mono">
+                  Alle 15s wird eine neue Chladni-Blume signiert. Bleibe auf der Seite.
+                </p>
+              </div>
+            ) : (
+              <div>
+                <p className="text-[10px] text-muted-foreground font-mono mb-6">
+                  ✦ {totalFlowers} Chladni-Blumen signiert — Genesis bereit!<br/>
+                  Halte den Knopf 3 Sekunden gedrückt.
+                </p>
 
-            {chain?.error && (
-              <p className="text-[10px] font-mono mt-3" style={{ color: "hsl(var(--bloom-pink))" }}>
-                {chain.error}
-              </p>
+                {/* Hold button */}
+                <div className="relative inline-block">
+                  <button
+                    onMouseDown={startHold}
+                    onMouseUp={stopHold}
+                    onMouseLeave={stopHold}
+                    onTouchStart={startHold}
+                    onTouchEnd={stopHold}
+                    className="relative w-28 h-28 rounded-full border-2 transition-all duration-200 select-none touch-none"
+                    style={{
+                      borderColor: isHolding
+                        ? `hsl(var(--bloom-pink) / ${0.4 + holdProgress * 0.6})`
+                        : "hsl(var(--border) / 0.5)",
+                      background: isHolding
+                        ? `radial-gradient(circle, hsl(var(--bloom-pink) / ${holdProgress * 0.3}) 0%, transparent 70%)`
+                        : "transparent",
+                      boxShadow: isHolding
+                        ? `0 0 ${holdProgress * 40}px hsl(var(--bloom-pink) / ${holdProgress * 0.4})`
+                        : "none",
+                    }}
+                  >
+                    <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
+                      <circle
+                        cx="50" cy="50" r="46"
+                        fill="none"
+                        stroke="hsl(var(--bloom-pink))"
+                        strokeWidth="2"
+                        strokeDasharray={`${holdProgress * 289} 289`}
+                        strokeLinecap="round"
+                        opacity={holdProgress > 0 ? 1 : 0}
+                        className="transition-opacity"
+                      />
+                    </svg>
+                    <div className="relative flex flex-col items-center justify-center h-full">
+                      <span className="text-3xl">{holdProgress >= 1 ? "⚡" : "◎"}</span>
+                      <span className="text-[8px] font-mono text-muted-foreground mt-1">
+                        {isHolding ? `${((1 - holdProgress) * 3).toFixed(1)}s` : "GENESIS"}
+                      </span>
+                    </div>
+                  </button>
+                </div>
+
+                {chain?.error && (
+                  <p className="text-[10px] font-mono mt-3" style={{ color: "hsl(var(--bloom-pink))" }}>
+                    {chain.error}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         )}

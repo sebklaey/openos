@@ -15,7 +15,7 @@ const GENESIS_LOCK_KEY = "openos-genesis-lock";
  * Any genesis lock or session with a different epoch is treated as invalid.
  * Epoch 2 = all pre-protocol-v2 identities are void.
  */
-export const GENESIS_EPOCH = 2;
+export const GENESIS_EPOCH = 3;
 
 /**
  * Detect device type — informational only.
