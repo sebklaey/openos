@@ -22,7 +22,10 @@ import {
   signChladniRecognition, type ChladniFlower, type ChladniMatchResult,
 } from "@/lib/chladni-recognition";
 import { clearSessionChladniFlowerCount, setSessionChladniFlowerCount } from "@/lib/chladni-session";
-import { pushDeviceVector, pullMergedVector, applyMergedVectorToVault } from "@/lib/paired-vector-sync";
+import {
+  pushDeviceVector, pullMergedVector, applyMergedVectorToVault,
+  unifyEdnaIdentity, mergeWalletsForPairedDevices,
+} from "@/lib/paired-vector-sync";
 
 export function useEdna() {
   const ednaRef = useRef<EDNAInstance | null>(null);
