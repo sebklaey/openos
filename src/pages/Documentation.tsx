@@ -13,10 +13,10 @@ export default function Documentation() {
       if (!el) { el = document.createElement("meta"); el.setAttribute(name.startsWith("og:") ? "property" : "name", name); document.head.appendChild(el); }
       el.content = content;
     };
-     setMeta("description", "OpenOS: Web4 3-layer signature-chain protocol — L1 gasless EIP-712 signatures, L2 SmartContract.hash state machines, L3 liquidity pools + hash.domain ENS. 6-track behavioral biometrics, 3-cycle Genesis certification, CNSA 2.0 post-quantum security. Zero gas, zero cost. Built on Base blockchain by Sebastian Kläy.");
-     setMeta("keywords", "Web4, OpenOS, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, liquidity pools, AMM, OSHASH, EDNA, behavioral identity, CNSA 2.0, post-quantum, Base blockchain, EIP-712, Sebastian Kläy, decentralized identity, DeFi");
-     setMeta("og:title", "OpenOS — Web4 Signature-Chain L1/L2/L3 Protocol | Gasless Identity + DeFi");
-     setMeta("og:description", "3-layer Web4 architecture: L1 gasless signatures, L2 SmartContract.hash, L3 liquidity pools + hash.domain. 6-track biometrics, Genesis certification, CNSA 2.0 security on Base blockchain.");
+     setMeta("description", "OpenOS: Web4 passwordless login — play with a ball to authenticate. 6-track behavioral biometrics get more secure with every session. L1 gasless EIP-712 signatures, L2 SmartContract.hash, L3 liquidity pools. CNSA 2.0 post-quantum security on Base blockchain by Sebastian Kläy.");
+     setMeta("keywords", "Web4, OpenOS, passwordless login, behavioral biometrics, play to authenticate, ball login, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, EDNA, Chladni, CNSA 2.0, post-quantum, Base blockchain, EIP-712, Sebastian Kläy, decentralized identity");
+     setMeta("og:title", "OpenOS — Play With a Ball to Log In | Web4 Behavioral Authentication");
+     setMeta("og:description", "No password, no 2FA — just play with a ball. OpenOS recognizes you by behavior using 6 independent analysis tracks. Gets more secure with every login. CNSA 2.0 post-quantum security on Base blockchain.");
     setMeta("og:type", "article");
 
     const ld = document.createElement("script");
