@@ -396,7 +396,7 @@ export default function Web4Hub() {
                           <div key={t.symbol} className="flex justify-between items-center p-2 rounded-lg bg-muted/20 border border-border/20">
                             <div className="flex flex-col">
                               <span className="text-[10px] font-bold text-foreground">🪙 {t.symbol}</span>
-                              <span className="text-[8px] text-muted-foreground">{t.name} · supply {Number(t.total_supply).toLocaleString()}</span>
+                              <span className="text-[8px] text-muted-foreground">{t.name} · supply {Number(t.totalSupply).toLocaleString()}</span>
                             </div>
                             <span className={`text-[10px] font-mono font-bold ${bal > 0 ? "text-primary" : "text-muted-foreground"}`}>{bal.toLocaleString()}</span>
                           </div>
