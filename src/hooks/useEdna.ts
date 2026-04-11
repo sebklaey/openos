@@ -11,7 +11,7 @@ import {
 } from "@/lib/identity";
 import { runWaldoRound, computeEnvelope, type WaldoInput } from "@/lib/adversarial-waldo";
 import { autoSign } from "@/lib/auto-sign";
-import { getStableHardwareDNA, getDeviceGenesisLock } from "@/lib/hardware-dna";
+import { getStableHardwareDNA, getDeviceGenesisLock, setDeviceGenesisLock } from "@/lib/hardware-dna";
 import {
   loadProtocol, recordVisit, applyConfidenceDecay, updateOpenTime,
   type GenesisProtocolState,
