@@ -213,13 +213,27 @@ Deno.serve(async (req) => {
         .eq("identity_hash", identity_hash);
 
       if (!vectors || vectors.length === 0) {
-        return new Response(JSON.stringify({ merged: null, device_count: 0 }), { headers: corsHeaders });
+        return new Response(JSON.stringify({ merged: null, device_count: 0, primary_edna_name: null }), { headers: corsHeaders });
       }
+
+      // Find primary device's EDNA name (the canonical unified identity)
+      const { data: primaryDevice } = await supabase
+        .from("device_pairings")
+        .select("device_hash")
+        .eq("identity_hash", identity_hash)
+        .eq("is_primary", true)
+        .single();
+
+      const primaryVector = primaryDevice
+        ? vectors.find(v => v.device_hash === primaryDevice.device_hash)
+        : vectors[0];
+      const primaryEdnaName = primaryVector?.edna_name || vectors[0]?.edna_name || null;
 
       if (vectors.length === 1) {
         return new Response(JSON.stringify({
           merged: vectors[0].weighted_vector,
           device_count: 1,
+          primary_edna_name: primaryEdnaName,
           devices: vectors.map(v => ({
             device_hash: v.device_hash,
             edna_name: v.edna_name,
@@ -260,6 +274,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({
         merged,
         device_count: vectors.length,
+        primary_edna_name: primaryEdnaName,
         devices: weightedVectors.map(v => ({
           device_hash: v.device_hash,
           edna_name: v.edna_name,

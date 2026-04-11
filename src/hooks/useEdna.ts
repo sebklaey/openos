@@ -22,7 +22,10 @@ import {
   signChladniRecognition, type ChladniFlower, type ChladniMatchResult,
 } from "@/lib/chladni-recognition";
 import { clearSessionChladniFlowerCount, setSessionChladniFlowerCount } from "@/lib/chladni-session";
-import { pushDeviceVector, pullMergedVector, applyMergedVectorToVault } from "@/lib/paired-vector-sync";
+import {
+  pushDeviceVector, pullMergedVector, applyMergedVectorToVault,
+  unifyEdnaIdentity, mergeWalletsForPairedDevices,
+} from "@/lib/paired-vector-sync";
 
 export function useEdna() {
   const ednaRef = useRef<EDNAInstance | null>(null);
@@ -513,6 +516,21 @@ export function useEdna() {
       const { applied, similarity } = applyMergedVectorToVault(result.merged, lock?.ednaName || null);
       if (applied) {
         console.log(`[VectorSync] Merged ${result.deviceCount} devices — similarity: ${(similarity * 100).toFixed(1)}%`);
+      }
+
+      // Unify EDNA ID: use primary device's name as canonical
+      if (result.primaryEdnaName) {
+        const { unified, mergedIdentities } = unifyEdnaIdentity(result.primaryEdnaName);
+        if (unified) {
+          setUserName(result.primaryEdnaName);
+          console.log(`[VectorSync] ✓ Unified EDNA ID to "${result.primaryEdnaName}", merged: ${mergedIdentities.join(", ")}`);
+        }
+      }
+
+      // Merge wallets: transfer all tokens to this identity
+      const { totalTransferred } = mergeWalletsForPairedDevices(idHash, result.devices);
+      if (totalTransferred > 0) {
+        console.log(`[WalletMerge] ✓ ${totalTransferred} assets consolidated into unified wallet`);
       }
     }
   }, [matchScore, userName]);
