@@ -923,20 +923,29 @@ export default function Web4Hub() {
             </>)}
 
             {card(<>
-              <h3 className="text-xs font-semibold text-foreground">Registered ({domains.length})</h3>
+              <h3 className="text-xs font-semibold text-foreground">🌍 Alle registrierten Domains ({domains.length})</h3>
+              <p className="text-[10px] text-muted-foreground">Öffentliches Domain-Register — sichtbar für alle Nutzer.</p>
               {domains.length === 0 ? (
-                <p className="text-[10px] text-muted-foreground italic">No domains yet</p>
+                <p className="text-[10px] text-muted-foreground italic">Noch keine Domains registriert</p>
               ) : (
                 <div className="space-y-1.5">
-                  {domains.map(d => (
-                    <div key={d.name} className="p-2.5 rounded-lg bg-muted/20 border border-border/20 text-[10px]">
-                      <div className="flex justify-between items-center">
-                        <span className="font-mono font-bold text-foreground">{d.name}</span>
-                        <span className="px-1.5 py-0.5 rounded text-[8px] bg-green-500/15 text-green-500">✓</span>
+                  {domains.map(d => {
+                    const isOwn = d.owner === identity;
+                    return (
+                      <div key={d.name} className={`p-2.5 rounded-lg border text-[10px] ${isOwn ? "bg-primary/5 border-primary/30" : "bg-muted/20 border-border/20"}`}>
+                        <div className="flex justify-between items-center">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-foreground">{d.name}</span>
+                            {isOwn && <span className="text-[8px] px-1.5 py-0.5 rounded bg-primary/15 text-primary font-semibold">Deine</span>}
+                          </div>
+                          <span className="px-1.5 py-0.5 rounded text-[8px] bg-green-500/15 text-green-500">✓</span>
+                        </div>
+                        <div className="text-[9px] text-muted-foreground mt-0.5">
+                          Owner: <span className="font-mono">{d.owner.slice(0, 16)}…</span> · {d.records.length} records · {new Date(d.registeredAt).toLocaleDateString()}
+                        </div>
                       </div>
-                      <div className="text-[9px] text-muted-foreground">{d.records.length} records · {d.owner.slice(0, 12)}…</div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </>)}
