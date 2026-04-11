@@ -71,7 +71,7 @@ export const STABILITY_THRESHOLD = 0.97;
  * Since identity is purely behavioral, there's no "same device"
  * vs "cross device" distinction anymore.
  */
-export const MATCH_THRESHOLD = 0.88;
+export const MATCH_THRESHOLD = 0.93;
 export const STORAGE_KEY = "edna-identity-vault";
 
 export type Phase = "collecting" | "forming" | "stabilizing" | "crystallized";

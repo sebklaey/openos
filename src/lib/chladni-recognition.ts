@@ -11,10 +11,10 @@ import { storeHashCnsa } from "./gasless-text";
 import { autoSign } from "./auto-sign";
 
 const STORAGE_KEY = "chladni-flower-vault";
-const MIN_MATCHES_FOR_RECOGNITION = 3;
-const HIGH_CONFIDENCE_MATCHES = 8;
-const MATCH_THRESHOLD = 0.92; // Single flower match threshold
-export const MIN_FLOWERS_FOR_GENESIS = 3; // 3 flowers @ 6s = ~18s minimum
+const MIN_MATCHES_FOR_RECOGNITION = 5;   // Need 5+ flowers to recognize (was 3)
+const HIGH_CONFIDENCE_MATCHES = 10;
+const MATCH_THRESHOLD = 0.95;             // Single flower cosine threshold (was 0.92)
+export const MIN_FLOWERS_FOR_GENESIS = 5; // 5 flowers @ 6s = ~30s minimum
 
 // ── Chladni math ──
 
@@ -286,7 +286,9 @@ export function searchChladniMatch(
     // 1 match = 40%, 2 = 65%, 3 = 85%, 5 = 95%, 8+ = 99.5%
     const n = matchDetails.length;
     const avgSim = matchDetails.reduce((a, m) => a + m.similarity, 0) / n;
-    const confidence = Math.min(0.999, 1 - Math.pow(0.6, n) * (1 - avgSim * 0.3));
+    // Stricter confidence formula: need more flowers for high confidence
+    // 1=20%, 3=55%, 5=85%, 8=95%, 12+=99%
+    const confidence = Math.min(0.999, 1 - Math.pow(0.7, n) * (1 - avgSim * 0.2));
 
     const result: ChladniMatchResult = {
       matched: n >= MIN_MATCHES_FOR_RECOGNITION && confidence >= 0.85,

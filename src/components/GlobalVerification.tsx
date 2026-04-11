@@ -7,11 +7,14 @@
  * - Master Login requires BOTH systems at Genesis Moment C
  * - Auto-login: Chladni flower matching verifies device-bound identity
  */
-import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
 import { getDeviceGenesisLock } from "@/lib/hardware-dna";
+
+/** Minimum seconds of continuous observation before auto-login is allowed */
+const MIN_OBSERVATION_SECONDS = 45;
 
 
 interface VerificationState {
@@ -40,6 +43,17 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
   const chain = useBlockchainIdentity();
   const presenceChain = usePresenceChain();
   const autoVerifiedRef = useRef(false);
+  const mountTimeRef = useRef(Date.now());
+  const [observationReady, setObservationReady] = useState(false);
+
+  // ── OBSERVATION TIMER: Must watch user for MIN_OBSERVATION_SECONDS before auto-login ──
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setObservationReady(true);
+      console.log(`[AutoLogin] ⏱ ${MIN_OBSERVATION_SECONDS}s observation period complete — auto-login now eligible`);
+    }, MIN_OBSERVATION_SECONDS * 1000);
+    return () => clearTimeout(timer);
+  }, []);
 
   // ── BRIDGE: System 1 (EDNA) → System 2 (Presence Chain) ──
   useEffect(() => {
@@ -73,8 +87,9 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     const match = edna.chladniMatch;
     if (!match) return;
 
-    // Need ≥3 matched flowers with ≥85% confidence for auto-login
-    if (match.matched && match.matchedFlowers >= 3 && match.confidence >= 0.85) {
+    // Need ≥5 matched flowers with ≥92% confidence AND observation time passed
+    if (!observationReady) return;
+    if (match.matched && match.matchedFlowers >= 5 && match.confidence >= 0.92) {
       console.log(
         `[AutoLogin] 🌸 Chladni auto-verify: ${match.matchedFlowers} flowers matched, ` +
         `${(match.confidence * 100).toFixed(1)}% confidence → AUTO LOGIN`
@@ -82,14 +97,15 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
       autoVerifiedRef.current = true;
       chain.confirmVerification();
     }
-  }, [chain.phase, edna.chladniMatch]);
+  }, [chain.phase, edna.chladniMatch, observationReady]);
 
   // ── FAST AUTO-LOGIN: If EDNA recognizes the user (behavioral match ≥99%) ──
   useEffect(() => {
     if (autoVerifiedRef.current) return;
+    if (!observationReady) return; // Must observe for MIN_OBSERVATION_SECONDS first
 
-    // Case 1: verification-required → confirm
-    if (chain.phase === "verification-required" && edna.identityState === "recognized" && edna.matchScore >= 0.99) {
+    // Case 1: verification-required → confirm (need ≥99.5% match)
+    if (chain.phase === "verification-required" && edna.identityState === "recognized" && edna.matchScore >= 0.995) {
       console.log(
         `[AutoLogin] ◈ EDNA behavioral match: ${(edna.matchScore * 100).toFixed(1)}% → AUTO LOGIN`
       );
@@ -100,7 +116,7 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
 
     // Case 2: EDNA recognizes user but chain says "unrecognized" (genesis lock lost)
     // → Only restore if genesis lock exists (never create a NEW identity here)
-    if (chain.phase === "unrecognized" && edna.identityState === "recognized" && edna.matchScore >= 0.95) {
+    if (chain.phase === "unrecognized" && edna.identityState === "recognized" && edna.matchScore >= 0.98) {
       const existingLock = getDeviceGenesisLock();
       if (existingLock) {
         console.log(
@@ -110,7 +126,7 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
         window.location.reload();
       }
     }
-  }, [chain.phase, edna.identityState, edna.matchScore]);
+  }, [chain.phase, edna.identityState, edna.matchScore, observationReady]);
 
   // Reset auto-verify flag when chain phase changes away from recognized
   useEffect(() => {
