@@ -376,15 +376,11 @@ export default function Web4Hub() {
             {/* Original wallet grid */}
             <div className="grid gap-4 md:grid-cols-3">
             {card(<>
-              <h3 className="text-xs font-semibold text-foreground">Developer Wallet</h3>
+              <h3 className="text-xs font-semibold text-foreground">Identity</h3>
               <div className="space-y-2 text-[10px]">
-                <div className="flex justify-between"><span className="text-muted-foreground">Wallet ID</span><span className="font-mono text-foreground">{portfolio?.wallet.walletId.slice(0, 14)}…</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Identity</span><span className="font-mono text-foreground">{identity.slice(0, 14)}…</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Identity Hash</span><span className="font-mono text-foreground">{identity.slice(0, 14)}…</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Signatures</span><span className="font-mono text-primary font-bold">{portfolio?.totalSignatures || 0}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Created</span><span className="font-mono">{portfolio?.wallet.createdAt ? new Date(portfolio.wallet.createdAt).toLocaleDateString() : "—"}</span></div>
-              </div>
-              <div className="text-[9px] font-mono p-2 rounded-lg bg-muted/30 text-muted-foreground/60 break-all">
-                Sig: {portfolio?.wallet.creationSignature.slice(0, 40)}…
               </div>
             </>)}
 

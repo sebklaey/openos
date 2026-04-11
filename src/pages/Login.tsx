@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
@@ -7,11 +7,16 @@ import PageLayout from "@/components/PageLayout";
 export default function Login() {
   const ctx = useGlobalVerification();
   const navigate = useNavigate();
+  const [showWelcome, setShowWelcome] = useState(false);
 
-  // Auto-redirect when recognized
+  // Auto-redirect when recognized — show welcome popup first
   useEffect(() => {
     if (ctx?.isRecognized) {
-      navigate("/", { replace: true });
+      setShowWelcome(true);
+      const timer = setTimeout(() => {
+        navigate("/", { replace: true });
+      }, 3000);
+      return () => clearTimeout(timer);
     }
   }, [ctx?.isRecognized, navigate]);
 
@@ -62,12 +67,36 @@ export default function Login() {
             {identityState === "recognized" && (
               <div className="text-[10px] font-mono text-green-400 animate-fade-in">
                 ◈ EDNA erkannt — {(matchScore * 100).toFixed(0)}% Match
+                {displayId && <span className="block mt-1">User: {displayId}</span>}
               </div>
             )}
           </div>
 
+          {/* Welcome Popup */}
+          {showWelcome && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
+              <div className="rounded-2xl border border-border/60 p-8 max-w-sm w-full text-center space-y-4" style={{ background: "hsl(var(--card))" }}>
+                <div className="text-5xl">✦</div>
+                <h2 className="font-orbitron text-lg font-bold text-foreground">You are Logged in</h2>
+                <p className="text-sm text-muted-foreground font-mono">
+                  Welcome <span className="text-primary font-bold">{displayId || "User"}</span>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  You can now use the entire platform.
+                </p>
+                <div className="h-1 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
+                  <div className="h-full rounded-full animate-pulse" style={{
+                    width: "100%",
+                    background: "linear-gradient(90deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                  }} />
+                </div>
+                <p className="text-[9px] text-muted-foreground font-mono">Weiterleitung in 3s…</p>
+              </div>
+            </div>
+          )}
+
           {/* Billiard Ball — generates behavioral data */}
-          <BilliardBall active={true} />
+          <BilliardBall active={!showWelcome} />
 
           {/* Main Card */}
           <div className="rounded-2xl border border-border/60 p-5 space-y-4" style={{ background: "hsl(var(--card))" }}>
