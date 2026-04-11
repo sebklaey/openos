@@ -190,6 +190,14 @@ export default function Login() {
                   <p className="text-[10px] font-mono text-primary animate-pulse">
                     Identität gefunden: <span className="font-bold">{targetId}</span>
                   </p>
+                ) : deviceDetected && !hasUser && recoveryStatus === "searching" ? (
+                  <p className="text-[10px] font-mono text-muted-foreground animate-pulse">
+                    🔍 Server wird nach bekannter Identität für dieses Gerät gefragt…
+                  </p>
+                ) : deviceDetected && !hasUser && recoveryStatus === "found" ? (
+                  <p className="text-[10px] font-mono text-green-400">
+                    ✓ Identität wiederhergestellt! Seite wird neu geladen…
+                  </p>
                 ) : deviceDetected && !hasUser ? (
                   <p className="text-[10px] font-mono text-muted-foreground">
                     Kein registrierter User — <Link to="/verify" className="text-primary underline">Account erstellen</Link>
