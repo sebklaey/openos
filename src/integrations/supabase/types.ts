@@ -86,33 +86,30 @@ export type Database = {
       chladni_flower_vault: {
         Row: {
           created_at: string
-          fingerprint: number[]
+          fingerprint_hash: string
           flower_id: string
           id: string
           identity_hash: string
-          modes: Json
           session_duration: number
           session_events: number
           signature: string | null
         }
         Insert: {
           created_at?: string
-          fingerprint?: number[]
+          fingerprint_hash?: string
           flower_id: string
           id?: string
           identity_hash: string
-          modes?: Json
           session_duration?: number
           session_events?: number
           signature?: string | null
         }
         Update: {
           created_at?: string
-          fingerprint?: number[]
+          fingerprint_hash?: string
           flower_id?: string
           id?: string
           identity_hash?: string
-          modes?: Json
           session_duration?: number
           session_events?: number
           signature?: string | null
