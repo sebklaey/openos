@@ -54,6 +54,8 @@ export default function Login() {
             lock = getDeviceGenesisLock();
             setRecoveryStatus("found");
             console.log("[Login] Recovered identity from server:", data.known_identity.slice(0, 16));
+            // Reload after short delay so the system picks up the restored lock
+            setTimeout(() => window.location.reload(), 1500);
           } else {
             setRecoveryStatus("failed");
           }
