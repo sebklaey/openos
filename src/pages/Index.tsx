@@ -51,6 +51,8 @@ export default function Index() {
   const isGenesisPending = chain?.phase === "genesis-pending" || chain?.phase === "genesis-verified" || chain?.phase === "anchoring";
   const isVerificationRequired = chain?.phase === "verification-required";
   const bgVerified = gv?.verified;
+  // Wallet short tag: last 4 chars of wallet address
+  const walletTag = chain?.userWalletAddress ? `…${chain.userWalletAddress.slice(-4)}` : chain?.displayId;
   const crossBrowser = useSessionHeartbeat(chain?.identityHash || "", !!chain?.deviceHash);
 
   useEffect(() => {
