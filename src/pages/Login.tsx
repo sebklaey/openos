@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useGlobalVerification } from "@/components/GlobalVerification";
+import BilliardBall from "@/components/BilliardBall";
 import PageLayout from "@/components/PageLayout";
 
 export default function Login() {
@@ -20,10 +21,10 @@ export default function Login() {
 
   const phase = edna?.phase || "collecting";
   const req = edna?.requirements;
-  const identityState = edna?.identityState || "scanning";
   const waldoCertainty = edna?.waldoCertainty ?? 0;
   const chladniCount = edna?.chladniFlowerCount ?? 0;
   const chainPhase = chain?.phase || "initializing";
+  const displayId = chain?.displayId || "";
 
   // Progress calculation
   const checks = [
@@ -35,7 +36,7 @@ export default function Login() {
   return (
     <PageLayout title="Login" maxWidth="max-w-lg">
       <div className="flex items-center justify-center min-h-[70vh]">
-        <div className="w-full space-y-6">
+        <div className="w-full space-y-5">
           {/* Header */}
           <div className="text-center space-y-2">
             <div className="text-4xl">◈</div>
@@ -43,12 +44,18 @@ export default function Login() {
               Identität wird erkannt
             </h1>
             <p className="text-xs text-muted-foreground font-mono">
-              Interagiere mit der Seite — Dein Verhalten ist Dein Login
+              Spiele mit dem Ball — Dein Verhalten ist Dein Login
             </p>
+            {displayId && (
+              <p className="text-[10px] font-mono text-primary">{displayId}</p>
+            )}
           </div>
 
+          {/* Billiard Ball — generates behavioral data */}
+          <BilliardBall active={true} />
+
           {/* Main Card */}
-          <div className="rounded-2xl border border-border/60 p-6 space-y-5" style={{ background: "hsl(var(--card))" }}>
+          <div className="rounded-2xl border border-border/60 p-5 space-y-4" style={{ background: "hsl(var(--card))" }}>
             
             {/* Progress Bar */}
             <div className="space-y-2">
@@ -69,95 +76,73 @@ export default function Login() {
               </div>
             </div>
 
-            {/* System Status */}
-            <div className="space-y-3">
-              {/* System 1: EDNA */}
-              <div className="flex items-center justify-between p-3 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full" style={{
-                    backgroundColor: phase === "crystallized" ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
-                    animation: phase !== "crystallized" ? "pulse 1.5s ease infinite" : "none",
-                  }} />
-                  <span className="text-xs font-mono text-foreground">System 1 — EDNA</span>
-                </div>
-                <span className="text-[10px] font-mono text-muted-foreground">
-                  {phase === "collecting" && "Sammle Signale…"}
-                  {phase === "forming" && "Muster bilden sich…"}
-                  {phase === "stabilizing" && "Stabilisierung…"}
-                  {phase === "crystallized" && "✓ Kristallisiert"}
+            {/* Compact System Status */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex items-center gap-2 p-2 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
+                <div className="h-1.5 w-1.5 rounded-full" style={{
+                  backgroundColor: phase === "crystallized" ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
+                  animation: phase !== "crystallized" ? "pulse 1.5s ease infinite" : "none",
+                }} />
+                <span className="text-[10px] font-mono text-foreground">
+                  EDNA {phase === "crystallized" ? "✓" : "…"}
                 </span>
               </div>
 
-              {/* System 2: Presence Chain */}
-              <div className="flex items-center justify-between p-3 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full" style={{
-                    backgroundColor: presenceChain?.status.isActive ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
-                    animation: presenceChain?.status.isActive ? "pulse 1.5s ease infinite" : "none",
-                  }} />
-                  <span className="text-xs font-mono text-foreground">System 2 — Presence</span>
-                </div>
-                <span className="text-[10px] font-mono text-muted-foreground">
-                  Blöcke: {presenceChain?.status.blockCount ?? 0}
+              <div className="flex items-center gap-2 p-2 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
+                <div className="h-1.5 w-1.5 rounded-full" style={{
+                  backgroundColor: presenceChain?.status.isActive ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
+                  animation: presenceChain?.status.isActive ? "pulse 1.5s ease infinite" : "none",
+                }} />
+                <span className="text-[10px] font-mono text-foreground">
+                  Presence #{presenceChain?.status.blockCount ?? 0}
                 </span>
               </div>
 
-              {/* Chladni */}
-              <div className="flex items-center justify-between p-3 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full" style={{
-                    backgroundColor: chladniCount >= 3 ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
-                  }} />
-                  <span className="text-xs font-mono text-foreground">Chladni Flowers</span>
-                </div>
-                <span className="text-[10px] font-mono text-muted-foreground">
-                  {chladniCount} / 3
+              <div className="flex items-center gap-2 p-2 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
+                <div className="h-1.5 w-1.5 rounded-full" style={{
+                  backgroundColor: chladniCount >= 3 ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
+                }} />
+                <span className="text-[10px] font-mono text-foreground">
+                  Chladni {chladniCount}/3
                 </span>
               </div>
 
-              {/* Blockchain Phase */}
-              <div className="flex items-center justify-between p-3 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
-                <div className="flex items-center gap-2">
-                  <div className="h-2 w-2 rounded-full" style={{
-                    backgroundColor: chainPhase === "recognized" ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
-                  }} />
-                  <span className="text-xs font-mono text-foreground">Chain Identity</span>
-                </div>
-                <span className="text-[10px] font-mono text-muted-foreground capitalize">
-                  {chainPhase.replace(/-/g, " ")}
+              <div className="flex items-center gap-2 p-2 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
+                <div className="h-1.5 w-1.5 rounded-full" style={{
+                  backgroundColor: chainPhase === "recognized" ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
+                }} />
+                <span className="text-[10px] font-mono text-foreground capitalize">
+                  {chainPhase === "recognized" ? "✓ Erkannt" : chainPhase.replace(/-/g, " ")}
                 </span>
               </div>
             </div>
 
-            {/* Requirements Detail */}
+            {/* Requirements */}
             {req && (
-              <div className="grid grid-cols-2 gap-2 text-[10px] font-mono">
-                <div className={`p-2 rounded ${req.time ? "text-green-400" : "text-muted-foreground"}`}>
-                  ⏱ Zeit: {req.timeSec}s / 45s
+              <div className="grid grid-cols-3 gap-1.5 text-[9px] font-mono">
+                <div className={req.time ? "text-green-400" : "text-muted-foreground"}>
+                  ⏱ {req.timeSec}s/45s
                 </div>
-                <div className={`p-2 rounded ${req.events ? "text-green-400" : "text-muted-foreground"}`}>
-                  ⚡ Events: {req.eventCount} / 200
+                <div className={req.events ? "text-green-400" : "text-muted-foreground"}>
+                  ⚡ {req.eventCount}/200
                 </div>
-                <div className={`p-2 rounded ${req.activeSignals ? "text-green-400" : "text-muted-foreground"}`}>
-                  📡 Signale: {req.activeCount} / 7
+                <div className={req.activeSignals ? "text-green-400" : "text-muted-foreground"}>
+                  📡 {req.activeCount}/7
                 </div>
-                <div className={`p-2 rounded ${req.coreSignals ? "text-green-400" : "text-muted-foreground"}`}>
-                  🧠 Kern: {req.coreCount} / 5
+                <div className={req.coreSignals ? "text-green-400" : "text-muted-foreground"}>
+                  🧠 {req.coreCount}/5
                 </div>
-                <div className={`p-2 rounded ${req.meanConf ? "text-green-400" : "text-muted-foreground"}`}>
-                  📊 Konfidenz: {req.meanConfValue}%
+                <div className={req.meanConf ? "text-green-400" : "text-muted-foreground"}>
+                  📊 {req.meanConfValue}%
                 </div>
-                <div className={`p-2 rounded ${req.stable ? "text-green-400" : "text-muted-foreground"}`}>
-                  🔒 Stabil: {req.stableCount} / 8
+                <div className={req.stable ? "text-green-400" : "text-muted-foreground"}>
+                  🔒 {req.stableCount}/8
                 </div>
               </div>
             )}
 
-            {/* Waldo Certainty */}
-            <div className="text-center">
-              <span className="text-[10px] font-mono text-muted-foreground">
-                Waldo-Certainty: {(waldoCertainty * 100).toFixed(0)}%
-              </span>
+            <div className="text-center text-[9px] font-mono text-muted-foreground">
+              Waldo: {(waldoCertainty * 100).toFixed(0)}%
             </div>
           </div>
 
@@ -171,10 +156,8 @@ export default function Login() {
             </Link>
           </div>
 
-          {/* Hint */}
-          <p className="text-[10px] text-center text-muted-foreground font-mono leading-relaxed">
-            Scrolle, tippe, bewege die Maus — das System lernt Dein einzigartiges Verhaltensmuster.<br />
-            Kein Passwort nötig. Du bist Dein eigenes Login.
+          <p className="text-[9px] text-center text-muted-foreground font-mono leading-relaxed">
+            Spiele mit dem roten Ball, scrolle und tippe — das System lernt Dein Verhaltensmuster.
           </p>
         </div>
       </div>
