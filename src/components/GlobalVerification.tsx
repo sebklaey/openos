@@ -11,6 +11,8 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from "re
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
+import { getStableHardwareDNA, setDeviceGenesisLock } from "@/lib/hardware-dna";
+import { hashId } from "@/lib/blockchain";
 
 interface VerificationState {
   verified: boolean;
@@ -85,14 +87,34 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
   // ── FAST AUTO-LOGIN: If EDNA recognizes the user (behavioral match ≥99%) ──
   useEffect(() => {
     if (autoVerifiedRef.current) return;
-    if (chain.phase !== "verification-required") return;
 
-    if (edna.identityState === "recognized" && edna.matchScore >= 0.99) {
+    // Case 1: verification-required → confirm
+    if (chain.phase === "verification-required" && edna.identityState === "recognized" && edna.matchScore >= 0.99) {
       console.log(
         `[AutoLogin] ◈ EDNA behavioral match: ${(edna.matchScore * 100).toFixed(1)}% → AUTO LOGIN`
       );
       autoVerifiedRef.current = true;
       chain.confirmVerification();
+      return;
+    }
+
+    // Case 2: EDNA recognizes user but chain says "unrecognized" (genesis lock lost)
+    // → Directly restore identity by setting genesis lock + reloading
+    if (chain.phase === "unrecognized" && edna.identityState === "recognized" && edna.matchScore >= 0.95) {
+      console.log(
+        `[AutoLogin] ◈ EDNA recognized at ${(edna.matchScore * 100).toFixed(1)}% but chain unrecognized → RESTORING IDENTITY`
+      );
+      autoVerifiedRef.current = true;
+      // Restore: create genesis lock from device hash + force reload
+      (async () => {
+        const deviceHash = await getStableHardwareDNA();
+        const humanId = hashId(`human-${deviceHash}`);
+        const identityHash = hashId(`genesis-${humanId}-${deviceHash}`);
+        setDeviceGenesisLock(humanId, deviceHash);
+        localStorage.setItem("openos_identity_hash", identityHash);
+        console.log(`[AutoLogin] 🔄 Identity restored: ${humanId.slice(0, 16)}… → reloading`);
+        window.location.reload();
+      })();
     }
   }, [chain.phase, edna.identityState, edna.matchScore]);
 
