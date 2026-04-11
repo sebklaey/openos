@@ -1,21 +1,34 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
 import PageLayout from "@/components/PageLayout";
+import { getStableHardwareDNA, getDeviceGenesisLock } from "@/lib/hardware-dna";
 
 export default function Login() {
   const ctx = useGlobalVerification();
   const navigate = useNavigate();
   const [showWelcome, setShowWelcome] = useState(false);
+  const [deviceHash, setDeviceHash] = useState<string | null>(null);
+  const [genesisLock, setGenesisLock] = useState<{ humanId: string; deviceHash: string } | null>(null);
+  const [deviceDetected, setDeviceDetected] = useState(false);
 
-  // Auto-redirect when recognized — show welcome popup first
+  // Step 1: Detect device hardware immediately
+  useEffect(() => {
+    (async () => {
+      const hash = await getStableHardwareDNA();
+      setDeviceHash(hash);
+      setDeviceDetected(true);
+      const lock = getDeviceGenesisLock();
+      setGenesisLock(lock);
+    })();
+  }, []);
+
+  // Auto-redirect when recognized
   useEffect(() => {
     if (ctx?.isRecognized) {
       setShowWelcome(true);
-      const timer = setTimeout(() => {
-        navigate("/", { replace: true });
-      }, 3000);
+      const timer = setTimeout(() => navigate("/", { replace: true }), 3000);
       return () => clearTimeout(timer);
     }
   }, [ctx?.isRecognized, navigate]);
@@ -24,22 +37,34 @@ export default function Login() {
   const chain = ctx?.chain;
   const presenceChain = ctx?.presenceChain;
 
-  const phase = edna?.phase || "collecting";
-  const req = edna?.requirements;
-  const waldoCertainty = edna?.waldoCertainty ?? 0;
-  const chladniCount = edna?.chladniFlowerCount ?? 0;
-  const chladniMatch = edna?.chladniMatch;
   const chainPhase = chain?.phase || "initializing";
   const displayId = chain?.displayId || "";
   const identityState = edna?.identityState || "scanning";
   const matchScore = edna?.matchScore ?? 0;
+  const waldoCertainty = edna?.waldoCertainty ?? 0;
+  const chladniCount = edna?.chladniFlowerCount ?? 0;
+  const chladniMatch = edna?.chladniMatch;
+  const req = edna?.requirements;
 
-  // Progress calculation
   const checks = [
     req?.time, req?.events, req?.activeSignals,
     req?.coreSignals, req?.meanConf, req?.stable,
   ].filter(Boolean).length;
   const progress = Math.round((checks / 6) * 100);
+
+  const hasUser = genesisLock !== null || chainPhase === "verification-required" || chainPhase === "recognized";
+  const searchingUser = hasUser && chainPhase !== "recognized";
+  const targetId = genesisLock?.humanId
+    ? `0x${genesisLock.humanId.slice(2, 10)}`
+    : displayId || null;
+
+  // Current step for visual feedback
+  const currentStep = useMemo(() => {
+    if (!deviceDetected) return 0;
+    if (!hasUser) return 1;
+    if (chainPhase === "recognized") return 3;
+    return 2; // searching/matching
+  }, [deviceDetected, hasUser, chainPhase]);
 
   return (
     <PageLayout title="Login" maxWidth="max-w-lg">
@@ -49,27 +74,14 @@ export default function Login() {
           <div className="text-center space-y-2">
             <div className="text-4xl">◈</div>
             <h1 className="font-orbitron text-xl font-bold text-foreground">
-              {chainPhase === "verification-required" ? "Identität wird verifiziert…" : "Identität wird erkannt"}
+              {!deviceDetected
+                ? "Hardware wird erkannt…"
+                : !hasUser
+                  ? "Kein User auf diesem Gerät"
+                  : chainPhase === "recognized"
+                    ? "Eingeloggt"
+                    : "User wird gesucht…"}
             </h1>
-            <p className="text-xs text-muted-foreground font-mono">
-              {chainPhase === "verification-required"
-                ? "Dein Gerät wurde erkannt — Chladni-Blumen werden abgeglichen"
-                : "Spiele mit dem Ball — Dein Verhalten ist Dein Login"}
-            </p>
-            {displayId && (
-              <p className="text-[10px] font-mono text-primary animate-pulse">{displayId}</p>
-            )}
-            {chladniMatch && chladniMatch.matchedFlowers > 0 && (
-              <div className="text-[10px] font-mono text-green-400 animate-fade-in">
-                🌸 {chladniMatch.matchedFlowers} Blumen matched — {(chladniMatch.confidence * 100).toFixed(0)}% Konfidenz
-              </div>
-            )}
-            {identityState === "recognized" && (
-              <div className="text-[10px] font-mono text-green-400 animate-fade-in">
-                ◈ EDNA erkannt — {(matchScore * 100).toFixed(0)}% Match
-                {displayId && <span className="block mt-1">User: {displayId}</span>}
-              </div>
-            )}
           </div>
 
           {/* Welcome Popup */}
@@ -81,9 +93,7 @@ export default function Login() {
                 <p className="text-sm text-muted-foreground font-mono">
                   Welcome <span className="text-primary font-bold">{displayId || "User"}</span>
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  You can now use the entire platform.
-                </p>
+                <p className="text-xs text-muted-foreground">You can now use the entire platform.</p>
                 <div className="h-1 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
                   <div className="h-full rounded-full animate-pulse" style={{
                     width: "100%",
@@ -95,113 +105,149 @@ export default function Login() {
             </div>
           )}
 
-          {/* Billiard Ball — generates behavioral data */}
+          {/* Billiard Ball */}
           <BilliardBall active={!showWelcome} />
 
-          {/* Main Card */}
+          {/* Device & Identity Detection Steps */}
           <div className="rounded-2xl border border-border/60 p-5 space-y-4" style={{ background: "hsl(var(--card))" }}>
-            
-            {/* Progress Bar */}
-            <div className="space-y-2">
-              <div className="flex justify-between text-[10px] font-mono text-muted-foreground uppercase tracking-wider">
-                <span>Erkennung</span>
-                <span>{progress}%</span>
+
+            {/* Step 1: Hardware Detection */}
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0" style={{
+                background: deviceDetected ? "hsl(140, 70%, 45%)" : "hsl(var(--muted))",
+                color: deviceDetected ? "#fff" : "hsl(var(--muted-foreground))",
+              }}>
+                {deviceDetected ? "✓" : "1"}
               </div>
-              <div className="h-2 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-mono font-semibold text-foreground">Hardware-Erkennung</p>
+                {deviceDetected && deviceHash ? (
+                  <p className="text-[10px] font-mono text-primary truncate">
+                    Gerät: {deviceHash.slice(0, 16)}…
+                  </p>
+                ) : (
+                  <p className="text-[10px] font-mono text-muted-foreground animate-pulse">
+                    GPU, CPU, Screen, Touch werden gelesen…
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Step 2: User Lookup */}
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0" style={{
+                background: currentStep >= 2 ? "hsl(140, 70%, 45%)" : currentStep === 1 ? "hsl(45, 70%, 50%)" : "hsl(var(--muted))",
+                color: currentStep >= 1 ? "#fff" : "hsl(var(--muted-foreground))",
+                animation: currentStep === 1 && hasUser ? "pulse 1.5s ease infinite" : "none",
+              }}>
+                {currentStep >= 2 ? "✓" : "2"}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-mono font-semibold text-foreground">User-Suche auf Gerät</p>
+                {hasUser && targetId ? (
+                  <p className="text-[10px] font-mono text-primary animate-pulse">
+                    Identität gefunden: <span className="font-bold">{targetId}</span>
+                  </p>
+                ) : deviceDetected && !hasUser ? (
+                  <p className="text-[10px] font-mono text-muted-foreground">
+                    Kein registrierter User — <Link to="/verify" className="text-primary underline">Account erstellen</Link>
+                  </p>
+                ) : (
+                  <p className="text-[10px] font-mono text-muted-foreground">Warte auf Hardware…</p>
+                )}
+              </div>
+            </div>
+
+            {/* Step 3: Behavioral Matching */}
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0" style={{
+                background: chainPhase === "recognized" ? "hsl(140, 70%, 45%)" : searchingUser ? "hsl(45, 70%, 50%)" : "hsl(var(--muted))",
+                color: searchingUser || chainPhase === "recognized" ? "#fff" : "hsl(var(--muted-foreground))",
+                animation: searchingUser ? "pulse 1.5s ease infinite" : "none",
+              }}>
+                {chainPhase === "recognized" ? "✓" : "3"}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-mono font-semibold text-foreground">Verhaltens-Verifizierung</p>
+                {chainPhase === "recognized" ? (
+                  <p className="text-[10px] font-mono text-green-400">
+                    ◈ EDNA erkannt — {(matchScore * 100).toFixed(0)}% Match → Eingeloggt als {displayId}
+                  </p>
+                ) : searchingUser ? (
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-mono text-muted-foreground animate-pulse">
+                      Suche User {targetId} via Verhalten + Chladni-Blumen…
+                    </p>
+                    <div className="flex gap-3 text-[9px] font-mono text-muted-foreground">
+                      <span className={waldoCertainty > 0.5 ? "text-green-400" : ""}>
+                        EDNA {(waldoCertainty * 100).toFixed(0)}%
+                      </span>
+                      <span className={chladniCount >= 3 ? "text-green-400" : ""}>
+                        Chladni {chladniCount}/3
+                      </span>
+                      {chladniMatch && chladniMatch.matchedFlowers > 0 && (
+                        <span className="text-green-400">
+                          🌸 {chladniMatch.matchedFlowers} matched
+                        </span>
+                      )}
+                    </div>
+                    {identityState === "recognized" && (
+                      <p className="text-[10px] font-mono text-green-400 animate-pulse">
+                        ◈ Match: {(matchScore * 100).toFixed(0)}% — Login wird ausgeführt…
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-[10px] font-mono text-muted-foreground">Warte auf User-Erkennung…</p>
+                )}
+              </div>
+            </div>
+
+            {/* Progress bar */}
+            {searchingUser && (
+              <div className="space-y-1">
+                <div className="flex justify-between text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
+                  <span>Erkennung</span>
+                  <span>{progress}%</span>
+                </div>
+                <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
+                  <div className="h-full rounded-full transition-all duration-500" style={{
                     width: `${progress}%`,
-                    background: progress >= 100
-                      ? "hsl(140, 70%, 45%)"
-                      : "hsl(var(--primary))",
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Compact System Status */}
-            <div className="grid grid-cols-2 gap-2">
-              <div className="flex items-center gap-2 p-2 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
-                <div className="h-1.5 w-1.5 rounded-full" style={{
-                  backgroundColor: phase === "crystallized" ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
-                  animation: phase !== "crystallized" ? "pulse 1.5s ease infinite" : "none",
-                }} />
-                <span className="text-[10px] font-mono text-foreground">
-                  EDNA {phase === "crystallized" ? "✓" : "…"}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 p-2 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
-                <div className="h-1.5 w-1.5 rounded-full" style={{
-                  backgroundColor: presenceChain?.status.isActive ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
-                  animation: presenceChain?.status.isActive ? "pulse 1.5s ease infinite" : "none",
-                }} />
-                <span className="text-[10px] font-mono text-foreground">
-                  Presence #{presenceChain?.status.blockCount ?? 0}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 p-2 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
-                <div className="h-1.5 w-1.5 rounded-full" style={{
-                  backgroundColor: chladniCount >= 3 ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
-                }} />
-                <span className="text-[10px] font-mono text-foreground">
-                  Chladni {chladniCount}/3
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2 p-2 rounded-lg" style={{ background: "hsl(var(--muted) / 0.5)" }}>
-                <div className="h-1.5 w-1.5 rounded-full" style={{
-                  backgroundColor: chainPhase === "recognized" ? "hsl(140, 70%, 45%)" : "hsl(45, 70%, 50%)",
-                }} />
-                <span className="text-[10px] font-mono text-foreground capitalize">
-                  {chainPhase === "recognized" ? "✓ Erkannt" : chainPhase.replace(/-/g, " ")}
-                </span>
-              </div>
-            </div>
-
-            {/* Requirements */}
-            {req && (
-              <div className="grid grid-cols-3 gap-1.5 text-[9px] font-mono">
-                <div className={req.time ? "text-green-400" : "text-muted-foreground"}>
-                  ⏱ {req.timeSec}s/45s
-                </div>
-                <div className={req.events ? "text-green-400" : "text-muted-foreground"}>
-                  ⚡ {req.eventCount}/200
-                </div>
-                <div className={req.activeSignals ? "text-green-400" : "text-muted-foreground"}>
-                  📡 {req.activeCount}/7
-                </div>
-                <div className={req.coreSignals ? "text-green-400" : "text-muted-foreground"}>
-                  🧠 {req.coreCount}/5
-                </div>
-                <div className={req.meanConf ? "text-green-400" : "text-muted-foreground"}>
-                  📊 {req.meanConfValue}%
-                </div>
-                <div className={req.stable ? "text-green-400" : "text-muted-foreground"}>
-                  🔒 {req.stableCount}/8
+                    background: progress >= 100 ? "hsl(140, 70%, 45%)" : "hsl(var(--primary))",
+                  }} />
                 </div>
               </div>
             )}
 
-            <div className="text-center text-[9px] font-mono text-muted-foreground">
-              Waldo: {(waldoCertainty * 100).toFixed(0)}%
-            </div>
+            {/* Requirements detail */}
+            {searchingUser && req && (
+              <div className="grid grid-cols-3 gap-1.5 text-[9px] font-mono">
+                <div className={req.time ? "text-green-400" : "text-muted-foreground"}>⏱ {req.timeSec}s/45s</div>
+                <div className={req.events ? "text-green-400" : "text-muted-foreground"}>⚡ {req.eventCount}/200</div>
+                <div className={req.activeSignals ? "text-green-400" : "text-muted-foreground"}>📡 {req.activeCount}/7</div>
+                <div className={req.coreSignals ? "text-green-400" : "text-muted-foreground"}>🧠 {req.coreCount}/5</div>
+                <div className={req.meanConf ? "text-green-400" : "text-muted-foreground"}>📊 {req.meanConfValue}%</div>
+                <div className={req.stable ? "text-green-400" : "text-muted-foreground"}>🔒 {req.stableCount}/8</div>
+              </div>
+            )}
           </div>
 
-          {/* Verify Button */}
-          <div className="text-center">
-            <Link
-              to="/verify"
-              className="inline-block px-6 py-2.5 rounded-lg font-mono text-xs font-semibold transition-all border border-border/60 text-foreground hover:bg-primary hover:text-primary-foreground"
-            >
-              Developer Account erstellen →
-            </Link>
-          </div>
+          {/* Verify button — only when no user */}
+          {!hasUser && deviceDetected && (
+            <div className="text-center">
+              <Link
+                to="/verify"
+                className="inline-block px-6 py-2.5 rounded-lg font-mono text-xs font-semibold transition-all border border-border/60 text-foreground hover:bg-primary hover:text-primary-foreground"
+              >
+                Developer Account erstellen →
+              </Link>
+            </div>
+          )}
 
           <p className="text-[9px] text-center text-muted-foreground font-mono leading-relaxed">
-            Spiele mit dem roten Ball, scrolle und tippe — das System lernt Dein Verhaltensmuster.
+            {hasUser
+              ? "Spiele mit dem Ball — das System verifiziert Dein Verhalten gegen Deine gespeicherte Identität."
+              : "Kein Account gefunden. Erstelle einen über /verify."}
           </p>
         </div>
       </div>
