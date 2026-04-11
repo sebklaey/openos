@@ -230,7 +230,24 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
       <div className="w-full max-w-md">
         <VerifyHeader />
 
-        {/* Genesis Button — Only when not recognized */}
+        {/* Already recognized — block duplicate creation */}
+        {isRecognized && (
+          <div className="rounded-2xl border border-border/60 p-6 mb-6 text-center" style={{ background: "hsl(var(--card))" }}>
+            <div className="text-3xl mb-3">✦</div>
+            <h2 className="font-orbitron text-sm font-bold text-foreground mb-2">
+              Bereits verifiziert
+            </h2>
+            <p className="text-[10px] text-muted-foreground font-mono mb-4">
+              Du bist bereits als <span className="text-primary">{chain?.displayId || "HUMAN"}</span> erkannt.<br/>
+              Ein weiterer Account kann nicht erstellt werden.
+            </p>
+            <button onClick={() => navigate("/")} className="px-4 py-2 rounded-lg text-xs font-mono font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+              Zurück zur Plattform →
+            </button>
+          </div>
+        )}
+
+        {/* Genesis Button — Only when not recognized and not igniting */}
         {!isRecognized && !isIgniting && (
           <div className="rounded-2xl border border-border/60 p-6 mb-6 text-center" style={{ background: "hsl(var(--card))" }}>
             <h2 className="font-orbitron text-sm font-bold text-foreground mb-2">
