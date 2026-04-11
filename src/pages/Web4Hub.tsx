@@ -22,6 +22,7 @@ import {
   mintW20, burnW20, transferW20, mintW721,
   getAllTokens, getW20Tokens, getW721Tokens, getW1155Tokens,
   type AnyToken, type W20Token, type W721Token, type W1155Token,
+  syncTokensFromDB,
 } from "@/lib/web4-tokens";
 import {
   TEMPLATES, registerContract, deployContract,
@@ -111,6 +112,8 @@ export default function Web4Hub() {
     const result = await getOrCreateWallet(identity);
     if (result.success) {
       if (result.isNew) toast.success("Web4 Wallet created — Developer Identity active");
+      // Sync DB balances into localStorage so Exchange/Pool can read them
+      await syncTokensFromDB(identity);
       setWalletReady(true);
       readChain();
     }
