@@ -11,8 +11,8 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from "re
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
-import { getStableHardwareDNA, setDeviceGenesisLock, getDeviceGenesisLock } from "@/lib/hardware-dna";
-import { hashId } from "@/lib/blockchain";
+import { getDeviceGenesisLock } from "@/lib/hardware-dna";
+import { } from "@/lib/blockchain";
 
 interface VerificationState {
   verified: boolean;
