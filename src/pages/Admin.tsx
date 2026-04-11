@@ -207,15 +207,15 @@ export default function Admin() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {[
               { label: "Human ID", value: chain?.humanId || "—", icon: Hash },
-              { label: "Identity Hash", value: chain?.identityHash ? chain.identityHash.slice(0, 18) + "…" : "—", icon: Fingerprint },
-              { label: "Device Hash", value: chain?.deviceHash ? chain.deviceHash.slice(0, 18) + "…" : "—", icon: Cpu },
+              { label: "Identity Hash", value: chain?.identityHash || "—", icon: Fingerprint },
+              { label: "Device Hash", value: chain?.deviceHash || "—", icon: Cpu },
               { label: "Display ID", value: displayId || "—", icon: Users },
-              { label: "Wallet Address", value: chain?.userWalletAddress ? chain.userWalletAddress.slice(0, 18) + "…" : "—", icon: Wallet },
+              { label: "Wallet Address", value: chain?.userWalletAddress || "—", icon: Wallet },
               { label: "On-Chain Balance", value: chain?.onChainBalance || "0", icon: BarChart3 },
               { label: "Satoshi Month", value: chain?.satoshiMonth || "—", icon: Clock },
               { label: "Session Tokens", value: String(chain?.sessionTokens || 0), icon: Activity },
               { label: "Interaction Score", value: String(chain?.interactionScore || 0), icon: Activity },
-              { label: "Genesis TX", value: chain?.txHash ? chain.txHash.slice(0, 18) + "…" : "No TX yet", icon: Link2 },
+              { label: "Genesis TX", value: chain?.txHash || "No TX yet", icon: Link2 },
             ].map(({ label, value, icon: Icon }) => (
               <div key={label} className="flex items-start gap-3 rounded-lg p-3 border border-border/20"
                 style={{ background: "hsl(var(--muted) / 0.15)" }}>

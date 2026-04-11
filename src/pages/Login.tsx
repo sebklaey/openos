@@ -166,8 +166,8 @@ export default function Login() {
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-mono font-semibold text-foreground">Hardware-Erkennung</p>
                 {deviceDetected && deviceHash ? (
-                  <p className="text-[10px] font-mono text-primary truncate">
-                    Gerät: {deviceHash.slice(0, 16)}…
+                  <p className="text-[10px] font-mono text-primary break-all">
+                    Gerät: {deviceHash}
                   </p>
                 ) : (
                   <p className="text-[10px] font-mono text-muted-foreground animate-pulse">

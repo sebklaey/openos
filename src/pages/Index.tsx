@@ -421,21 +421,25 @@ export default function Index() {
             <div className="bank-card p-3">
               <div className="text-[9px] font-medium tracking-wide uppercase text-muted-foreground mb-2">Infrastructure</div>
               <div className="font-mono text-[9px] text-muted-foreground space-y-1.5">
-                <div className="flex justify-between">
-                  <span>Registry</span>
-                  <span className="text-accent/60">{getRegistryAddress().slice(0, 10)}…{getRegistryAddress().slice(-6)}</span>
+                <div className="flex justify-between gap-2">
+                  <span className="shrink-0">Registry</span>
+                  <span className="text-accent/60 break-all text-right">{getRegistryAddress()}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Network</span>
+                <div className="flex justify-between gap-2">
+                  <span className="shrink-0">Network</span>
                   <span className="text-accent/60">Base Mainnet</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Device Hash</span>
-                  <span className="text-primary/60">{chain.deviceHash ? chain.deviceHash.slice(0, 10) + "…" : "—"}</span>
+                <div className="flex justify-between gap-2">
+                  <span className="shrink-0">Device Hash</span>
+                  <span className="text-primary/60 break-all text-right">{chain.deviceHash || "—"}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>E-DNA ID</span>
-                  <span className="text-accent/60">{chain.displayId || "—"}</span>
+                <div className="flex justify-between gap-2">
+                  <span className="shrink-0">E-DNA ID</span>
+                  <span className="text-accent/60 break-all text-right">{chain.displayId || "—"}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="shrink-0">Identity Hash</span>
+                  <span className="text-foreground break-all text-right">{chain.identityHash || "—"}</span>
                 </div>
               </div>
             </div>
