@@ -480,3 +480,78 @@ export function getW721Items(symbol: string, owner: string): W721Item[] {
   const token = loadTokens().find(t => t.standard === "W721" && (t as W721Token).symbol === symbol) as W721Token | undefined;
   return token?.items.filter(i => i.owner === owner) || [];
 }
+
+/**
+ * Merge all token balances from a source identity into a target identity.
+ * Transfers all W20 balances, W721 ownership, and W1155 balances.
+ * Used when paired devices consolidate into one unified wallet.
+ */
+export function mergeWalletBalances(sourceIdentity: string, targetIdentity: string): {
+  transferred: { type: string; symbol: string; amount: number }[];
+} {
+  if (sourceIdentity === targetIdentity) return { transferred: [] };
+  
+  const tokens = loadTokens();
+  const transferred: { type: string; symbol: string; amount: number }[] = [];
+
+  for (const token of tokens) {
+    if (token.standard === "W20") {
+      const w20 = token as W20Token;
+      const sourceBal = w20.balances[sourceIdentity] || 0;
+      if (sourceBal > 0) {
+        w20.balances[targetIdentity] = (w20.balances[targetIdentity] || 0) + sourceBal;
+        delete w20.balances[sourceIdentity];
+        w20.transferHistory.push({
+          from: sourceIdentity,
+          to: targetIdentity,
+          amount: sourceBal,
+          signature: `wallet-merge-${Date.now()}`,
+          timestamp: Date.now(),
+        });
+        transferred.push({ type: "W20", symbol: w20.symbol, amount: sourceBal });
+      }
+    } else if (token.standard === "W721") {
+      const w721 = token as W721Token;
+      let count = 0;
+      for (const item of w721.items) {
+        if (item.owner === sourceIdentity) {
+          item.owner = targetIdentity;
+          count++;
+        }
+      }
+      if (count > 0) {
+        w721.transferHistory.push({
+          from: sourceIdentity,
+          to: targetIdentity,
+          amount: count,
+          signature: `wallet-merge-${Date.now()}`,
+          timestamp: Date.now(),
+        });
+        transferred.push({ type: "W721", symbol: w721.symbol, amount: count });
+      }
+    } else if (token.standard === "W1155") {
+      const w1155 = token as W1155Token;
+      const sourceBals = w1155.balances[sourceIdentity];
+      if (sourceBals) {
+        if (!w1155.balances[targetIdentity]) w1155.balances[targetIdentity] = {};
+        let totalMoved = 0;
+        for (const [typeId, amount] of Object.entries(sourceBals)) {
+          w1155.balances[targetIdentity][Number(typeId)] = 
+            (w1155.balances[targetIdentity][Number(typeId)] || 0) + amount;
+          totalMoved += amount;
+        }
+        delete w1155.balances[sourceIdentity];
+        if (totalMoved > 0) {
+          transferred.push({ type: "W1155", symbol: w1155.name, amount: totalMoved });
+        }
+      }
+    }
+  }
+
+  if (transferred.length > 0) {
+    saveTokens(tokens);
+    console.log(`[WalletMerge] Transferred ${transferred.length} assets from ${sourceIdentity.slice(0, 12)} → ${targetIdentity.slice(0, 12)}`);
+  }
+
+  return { transferred };
+}
