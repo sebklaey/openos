@@ -9,6 +9,7 @@
  */
 import { storeHashCnsa } from "./gasless-text";
 import { autoSign } from "./auto-sign";
+import { supabase } from "@/integrations/supabase/client";
 
 const STORAGE_KEY = "chladni-flower-vault";
 const MIN_MATCHES_FOR_RECOGNITION = 5;   // Need 5+ flowers to recognize (was 3)
@@ -207,9 +208,37 @@ export function storeFlower(identityHash: string, flower: ChladniFlower) {
     vault.flowers.push(flower);
     // Keep max 50 flowers per identity
     if (vault.flowers.length > 50) vault.flowers.shift();
+    
+    // Auto-sync to server (fire-and-forget)
+    syncFlowersToServer(identityHash, [flower]).catch(() => {});
   }
   vault.lastSeen = Date.now();
   saveChladniVault(vaults);
+}
+
+/**
+ * Sync flowers to server-side vault for recovery.
+ * Called automatically on every new flower — fire-and-forget.
+ */
+export async function syncFlowersToServer(identityHash: string, flowers: ChladniFlower[]) {
+  try {
+    await supabase.functions.invoke("chladni-recovery", {
+      body: {
+        mode: "sync",
+        identity_hash: identityHash,
+        flowers: flowers.map(f => ({
+          id: f.id,
+          fingerprint: f.fingerprint,
+          modes: f.modes,
+          signature: f.signature,
+          sessionEvents: f.sessionEvents,
+          sessionDuration: f.sessionDuration,
+        })),
+      },
+    });
+  } catch (err) {
+    console.warn("[Chladni] Server sync failed (non-blocking):", err);
+  }
 }
 
 /**

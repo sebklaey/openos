@@ -208,6 +208,8 @@ export default function Login() {
                 ) : deviceDetected && !hasUser ? (
                   <p className="text-[10px] font-mono text-muted-foreground">
                     Kein registrierter User — <Link to="/verify" className="text-primary underline">Account erstellen</Link>
+                    {" oder "}
+                    <Link to="/recovery" className="text-primary underline">Recovery starten</Link>
                   </p>
                 ) : (
                   <p className="text-[10px] font-mono text-muted-foreground">Warte auf Hardware…</p>
