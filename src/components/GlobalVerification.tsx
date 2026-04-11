@@ -82,14 +82,12 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     }
   }, [chain.phase, edna.chladniMatch]);
 
-  // ── FAST AUTO-LOGIN: If EDNA recognizes the user (behavioral match) ──
-  // Even before Chladni reaches 3 flowers, if EDNA crystallizes and recognizes
-  // the same identity, auto-login immediately.
+  // ── FAST AUTO-LOGIN: If EDNA recognizes the user (behavioral match ≥99%) ──
   useEffect(() => {
     if (autoVerifiedRef.current) return;
     if (chain.phase !== "verification-required") return;
 
-    if (edna.identityState === "recognized" && edna.matchScore >= 0.88) {
+    if (edna.identityState === "recognized" && edna.matchScore >= 0.99) {
       console.log(
         `[AutoLogin] ◈ EDNA behavioral match: ${(edna.matchScore * 100).toFixed(1)}% → AUTO LOGIN`
       );

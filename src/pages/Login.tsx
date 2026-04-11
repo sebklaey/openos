@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
@@ -7,11 +7,16 @@ import PageLayout from "@/components/PageLayout";
 export default function Login() {
   const ctx = useGlobalVerification();
   const navigate = useNavigate();
+  const [showWelcome, setShowWelcome] = useState(false);
 
-  // Auto-redirect when recognized
+  // Auto-redirect when recognized — show welcome popup first
   useEffect(() => {
     if (ctx?.isRecognized) {
-      navigate("/", { replace: true });
+      setShowWelcome(true);
+      const timer = setTimeout(() => {
+        navigate("/", { replace: true });
+      }, 3000);
+      return () => clearTimeout(timer);
     }
   }, [ctx?.isRecognized, navigate]);
 
