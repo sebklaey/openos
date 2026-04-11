@@ -23,7 +23,7 @@ import { useBackgroundInterval } from "@/hooks/useBackgroundTimer";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveHardwareDNAProfile, setDeviceGenesisLock } from "@/lib/hardware-dna";
 import type { ChladniFlower } from "@/lib/chladni-recognition";
-import { generateAndSignFlower } from "@/lib/chladni-recognition";
+import { generateAndSignFlower, hashFingerprint } from "@/lib/chladni-recognition";
 
 const RECOVERY_MIN_FLOWERS = 50;
 const RECOVERY_MIN_SECONDS = 900; // 15 min
