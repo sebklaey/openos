@@ -13,10 +13,10 @@ export default function Documentation() {
       if (!el) { el = document.createElement("meta"); el.setAttribute(name.startsWith("og:") ? "property" : "name", name); document.head.appendChild(el); }
       el.content = content;
     };
-     setMeta("description", "OpenOS: Web4 passwordless login — play with a ball to authenticate. 6-track behavioral biometrics get more secure with every session. L1 gasless EIP-712 signatures, L2 SmartContract.hash, L3 liquidity pools. CNSA 2.0 post-quantum security on Base blockchain by Sebastian Kläy.");
-     setMeta("keywords", "Web4, OpenOS, passwordless login, behavioral biometrics, play to authenticate, ball login, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, EDNA, Chladni, CNSA 2.0, post-quantum, Base blockchain, EIP-712, Sebastian Kläy, decentralized identity");
-     setMeta("og:title", "OpenOS — Play With a Ball to Log In | Web4 Behavioral Authentication");
-     setMeta("og:description", "No password, no 2FA — just play with a ball. OpenOS recognizes you by behavior using 6 independent analysis tracks. Gets more secure with every login. CNSA 2.0 post-quantum security on Base blockchain.");
+     setMeta("description", "OpenOS: Web4 passwordless login — play with a ball to authenticate. 6-track behavioral biometrics get more secure with every session. Identity recovery without old device — only SHA-256 hashes stored server-side, zero raw data leaves your device. L1 gasless EIP-712 signatures, L2 SmartContract.hash, L3 liquidity pools. CNSA 2.0 post-quantum security on Base blockchain by Sebastian Kläy.");
+     setMeta("keywords", "Web4, OpenOS, passwordless login, behavioral biometrics, play to authenticate, ball login, identity recovery, SHA-256 hash, privacy-first, zero knowledge, no seed phrase, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, EDNA, Chladni, CNSA 2.0, post-quantum, Base blockchain, EIP-712, Sebastian Kläy, decentralized identity");
+     setMeta("og:title", "OpenOS — Play With a Ball to Log In | Privacy-First Identity Recovery");
+     setMeta("og:description", "No password, no seed phrase, no old device needed. OpenOS recovers your identity through behavior — only SHA-256 hashes stored server-side, raw data never leaves your device. CNSA 2.0 post-quantum security.");
     setMeta("og:type", "article");
 
     const ld = document.createElement("script");
@@ -89,7 +89,8 @@ export default function Documentation() {
               ["14", "Enterprise API — Two-Tier Model (Human Proof + Human Identity)"],
               ["15", "Mathematical Foundations & References"],
               ["16", "Login System — Play to Authenticate"],
-              ["17", "Intellectual Property"],
+              ["17", "Identity Recovery — Privacy-First Behavioral Matching"],
+              ["18", "Intellectual Property"],
             ].map(([num, label]) => (
               <div key={num} className="flex items-center gap-3 text-sm text-muted-foreground">
                 <span className="font-mono text-[10px] font-bold text-primary/60 w-6">{num}</span>
@@ -926,8 +927,76 @@ Types: {
             </SubSection>
           </Section>
 
-          {/* ─── 17. IP ─── */}
-          <Section num="17" title="Intellectual Property">
+          {/* ─── 17. RECOVERY ─── */}
+          <Section num="17" title="Identity Recovery — Privacy-First Behavioral Matching">
+            <P>
+              If a user loses their only device, OpenOS provides a <strong>behavioral recovery mode</strong> — no password, no seed phrase, no old device required. The user simply opens <code>/recovery</code> on any new device and plays with the billiard ball for 15+ minutes while the system generates Chladni flowers in the background.
+            </P>
+
+            <SubSection title="Privacy Architecture: Only Hashes Leave the Device">
+              <P>
+                <strong>Raw behavioral data (fingerprints, EDNA vectors, Chladni modes) never leave the client device.</strong> Before any data is transmitted to the server, the 64-element behavioral fingerprint is hashed locally using the <strong>Web Crypto API (SHA-256)</strong>:
+              </P>
+              <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
+                <pre className="whitespace-pre-wrap">{`// Client-side only — runs in the browser
+fingerprint: number[64] → map(v => v.toFixed(6)).join("|")
+                         → SHA-256 digest
+                         → hex string (64 chars)
+
+Server stores: { identity_hash, flower_id, fingerprint_hash }
+Server NEVER receives: raw fingerprint[], modes[], behavioral vectors`}</pre>
+              </div>
+              <P>
+                The server-side <code>chladni_flower_vault</code> table contains <strong>only indexed SHA-256 hashes</strong> — not the underlying behavioral data. Even if the database were compromised, an attacker would obtain only irreversible hashes with no way to reconstruct the original behavioral patterns.
+              </P>
+            </SubSection>
+
+            <SubSection title="Recovery Thresholds (10× Stricter Than Login)">
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead><tr className="text-left text-primary/70 border-b border-border/50">
+                    <th className="pb-2 pr-4">Parameter</th><th className="pb-2 pr-4">Normal Login</th><th className="pb-2">Recovery</th>
+                  </tr></thead>
+                  <tbody className="text-muted-foreground">
+                    <tr className="border-b border-border/30"><td className="py-2 pr-4">Flowers required</td><td className="pr-4">5</td><td className="font-semibold text-primary">50</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 pr-4">Confidence threshold</td><td className="pr-4">92%</td><td className="font-semibold text-primary">98%</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 pr-4">Minimum duration</td><td className="pr-4">~45 seconds</td><td className="font-semibold text-primary">15 minutes</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 pr-4">Rate limit</td><td className="pr-4">—</td><td>3 attempts / 24h per device</td></tr>
+                    <tr><td className="py-2 pr-4">Single flower match</td><td className="pr-4" colSpan={2}>≥ 0.95 cosine similarity (same threshold)</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </SubSection>
+
+            <SubSection title="How Recovery Works">
+              <ol className="list-decimal list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+                <li>User opens <code>/recovery</code> on any new device</li>
+                <li>Plays with the billiard ball — app can run in <strong>background</strong></li>
+                <li>System generates 50+ Chladni flowers from behavioral signals</li>
+                <li>Each flower fingerprint is <strong>SHA-256 hashed on-device</strong></li>
+                <li>Hashes are sent to the server for exact comparison against all stored vaults</li>
+                <li>50+ hash matches at 98%+ confidence → identity recovered</li>
+                <li>New device auto-paired via Genesis Lock</li>
+              </ol>
+            </SubSection>
+
+            <SubSection title="Security Properties">
+              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+                <li><strong>Zero-knowledge server</strong> — server never sees raw behavioral data</li>
+                <li><strong>SHA-256 irreversibility</strong> — hashes cannot be reversed to fingerprints</li>
+                <li><strong>Rate limiting</strong> — 3 attempts per device per 24 hours (server-enforced)</li>
+                <li><strong>All attempts logged</strong> — full audit trail in <code>recovery_attempts</code> table</li>
+                <li><strong>Background-safe</strong> — Web Workers prevent browser throttling</li>
+                <li><strong>No secrets to steal</strong> — no password, no seed phrase, no private key</li>
+              </ul>
+            </SubSection>
+
+            <Ref url="https://csrc.nist.gov/projects/hash-functions/sha-2-family" title="NIST SHA-2 Standard (FIPS 180-4)" journal="National Institute of Standards and Technology" />
+            <Ref url="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest" title="Web Crypto API — SubtleCrypto.digest()" journal="MDN Web Docs" />
+          </Section>
+
+          {/* ─── 18. IP ─── */}
+          <Section num="18" title="Intellectual Property">
             <P>
               The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Kläy</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
