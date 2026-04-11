@@ -12,7 +12,7 @@ import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
 import { getDeviceGenesisLock } from "@/lib/hardware-dna";
-import { } from "@/lib/blockchain";
+
 
 interface VerificationState {
   verified: boolean;
