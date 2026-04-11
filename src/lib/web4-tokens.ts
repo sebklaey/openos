@@ -207,12 +207,19 @@ export async function createW20(
   opts: { decimals?: number; maxSupply?: number | null; mintable?: boolean; burnable?: boolean; pausable?: boolean } = {}
 ): Promise<{ success: boolean; token?: W20Token; error?: string }> {
   const tokens = loadTokens();
+  // Check local duplicates
   if (tokens.find(t => t.standard === "W20" && (t as W20Token).symbol === symbol)) {
     return { success: false, error: `Token symbol ${symbol} already exists` };
   }
   if (tokens.find(t => t.name.toLowerCase() === name.toLowerCase())) {
     return { success: false, error: `Token name "${name}" is already taken` };
   }
+  // Check DB for cross-device duplicates
+  try {
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { data: dbToken } = await supabase.from("web4_tokens").select("id").eq("symbol", symbol).maybeSingle();
+    if (dbToken) return { success: false, error: `Token symbol ${symbol} already exists (global registry)` };
+  } catch {}
 
   const tokenId = ethers.utils.id(`w20:${symbol}:${creator}:${Date.now()}`);
   const data = hashActivity(`web4-token-create:W20:${symbol}:${initialSupply}:${creator}`);
@@ -346,6 +353,12 @@ export async function createW721(
   if (tokens.find(t => t.name.toLowerCase() === name.toLowerCase())) {
     return { success: false, error: `Token name "${name}" is already taken` };
   }
+  // Check DB for cross-device duplicates
+  try {
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { data: dbToken } = await supabase.from("web4_tokens").select("id").eq("symbol", symbol).maybeSingle();
+    if (dbToken) return { success: false, error: `NFT collection ${symbol} already exists (global registry)` };
+  } catch {}
   const tokenId = ethers.utils.id(`w721:${symbol}:${creator}:${Date.now()}`);
   const data = hashActivity(`web4-token-create:W721:${symbol}:${creator}`);
   const result = await storeHash(creator, data);
