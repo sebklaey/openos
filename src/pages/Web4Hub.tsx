@@ -252,18 +252,37 @@ export default function Web4Hub() {
   async function handleStake() {
     if (!stakeSymbol || !stakeAmount) return;
     setLoading(true);
-    const r = await stakeTokens(stakeSymbol, Number(stakeAmount), identity);
-    if (r.success) { toast.success(`Staked ${stakeAmount} ${stakeSymbol}`); setStakeAmount("100"); }
-    else toast.error(r.error);
+    try {
+      // Use DB-synced staking via edge function for cross-device sync
+      await web4Sync.stake(stakeSymbol, Number(stakeAmount));
+      toast.success(`Staked ${stakeAmount} ${stakeSymbol}`);
+      setStakeAmount("100");
+      // Also update local staking state
+      const r = await stakeTokens(stakeSymbol, Number(stakeAmount), identity);
+      if (r.success) readChain();
+    } catch (err: any) {
+      toast.error(err.message || "Staking failed");
+    }
     setLoading(false);
   }
 
   async function handleUnstake() {
     if (!unstakeSymbol || !unstakeAmount) return;
     setLoading(true);
-    const r = await unstakeTokens(unstakeSymbol, Number(unstakeAmount), identity);
-    if (r.success) { toast.success(`Unstaked ${unstakeAmount} ${unstakeSymbol}`); }
-    else toast.error(r.error);
+    try {
+      // Find the DB stake ID for this symbol
+      const myStakes = web4Sync.getMyStakes();
+      const dbStake = myStakes.find(s => s.symbol === unstakeSymbol);
+      if (dbStake) {
+        await web4Sync.unstake(dbStake.id);
+      }
+      toast.success(`Unstaked ${unstakeAmount} ${unstakeSymbol}`);
+      // Also update local state
+      const r = await unstakeTokens(unstakeSymbol, Number(unstakeAmount), identity);
+      if (r.success) readChain();
+    } catch (err: any) {
+      toast.error(err.message || "Unstaking failed");
+    }
     setLoading(false);
   }
 
