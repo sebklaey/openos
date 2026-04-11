@@ -28,7 +28,6 @@ export default function Login() {
   const displayId = chain?.displayId || "";
   const identityState = edna?.identityState || "scanning";
   const matchScore = edna?.matchScore ?? 0;
-  const displayId = chain?.displayId || "";
 
   // Progress calculation
   const checks = [
