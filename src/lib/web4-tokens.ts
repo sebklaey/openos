@@ -16,7 +16,6 @@
 import { ethers } from "ethers";
 import { storeHash, SYSTEM_SIGNER, hashActivity } from "./gasless-text";
 import { emitWeb4Change } from "./web4-events";
-import { supabase } from "@/integrations/supabase/client";
 
 // ── Types ──
 
@@ -433,86 +432,9 @@ export function getW20Tokens(): W20Token[] { return loadTokens().filter(t => t.s
 export function getW721Tokens(): W721Token[] { return loadTokens().filter(t => t.standard === "W721") as W721Token[]; }
 export function getW1155Tokens(): W1155Token[] { return loadTokens().filter(t => t.standard === "W1155") as W1155Token[]; }
 
-// DB balance cache — populated by syncTokensFromDB
-let _dbBalanceCache: Record<string, Record<string, number>> = {};
-
 export function getTokenBalance(symbol: string, address: string): number {
-  // First check localStorage tokens
   const token = loadTokens().find(t => t.standard === "W20" && (t as W20Token).symbol === symbol) as W20Token | undefined;
-  const localBal = token?.balances[address] || 0;
-  if (localBal > 0) return localBal;
-  
-  // Fallback: check DB cache
-  return _dbBalanceCache[symbol]?.[address] || 0;
-}
-
-/**
- * Sync DB balances + tokens into localStorage so Exchange/Pool code can use them.
- * Called once on app init when identity is known.
- */
-export async function syncTokensFromDB(identityHash: string): Promise<void> {
-  try {
-    const [{ data: dbBalances }, { data: dbTokens }] = await Promise.all([
-      supabase.from("web4_balances").select("*").eq("identity_hash", identityHash),
-      supabase.from("web4_tokens").select("*"),
-    ]);
-    
-    // Update DB cache
-    _dbBalanceCache = {};
-    if (dbBalances) {
-      for (const b of dbBalances) {
-        if (!_dbBalanceCache[b.symbol]) _dbBalanceCache[b.symbol] = {};
-        _dbBalanceCache[b.symbol][identityHash] = Number(b.balance);
-      }
-    }
-    
-    // Ensure localStorage tokens exist with correct balances
-    if (dbTokens && dbTokens.length > 0) {
-      const tokens = loadTokens();
-      for (const dt of dbTokens) {
-        if (dt.standard !== "W20") continue;
-        const existing = tokens.find(t => t.standard === "W20" && (t as W20Token).symbol === dt.symbol);
-        if (existing) {
-          // Update balance from DB
-          const w20 = existing as W20Token;
-          const dbBal = _dbBalanceCache[dt.symbol]?.[identityHash] || 0;
-          if (dbBal > 0 && (w20.balances[identityHash] || 0) < dbBal) {
-            w20.balances[identityHash] = dbBal;
-          }
-        } else {
-          // Create localStorage token entry from DB
-          const dbBal = _dbBalanceCache[dt.symbol]?.[identityHash] || 0;
-          const balances: Record<string, number> = {};
-          if (dbBal > 0) balances[identityHash] = dbBal;
-          
-          tokens.push({
-            tokenId: dt.token_id,
-            standard: "W20",
-            name: dt.name,
-            symbol: dt.symbol,
-            decimals: dt.decimals,
-            totalSupply: Number(dt.total_supply),
-            maxSupply: dt.max_supply ? Number(dt.max_supply) : null,
-            creator: dt.creator,
-            creationSignature: dt.creation_signature || "",
-            createdAt: new Date(dt.created_at).getTime(),
-            balances,
-            allowances: {},
-            transferHistory: [],
-            mintable: dt.mintable,
-            burnable: dt.burnable,
-            pausable: false,
-            paused: dt.paused,
-          } as W20Token);
-        }
-      }
-      saveTokens(tokens);
-    }
-    
-    console.log(`[Web4-Tokens] DB sync complete: ${Object.keys(_dbBalanceCache).length} tokens cached`);
-  } catch (err) {
-    console.warn("[Web4-Tokens] DB sync failed (non-blocking):", err);
-  }
+  return token?.balances[address] || 0;
 }
 
 /**
