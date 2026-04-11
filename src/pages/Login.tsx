@@ -10,7 +10,7 @@ export default function Login() {
   // Auto-redirect when recognized
   useEffect(() => {
     if (ctx?.isRecognized) {
-      navigate("/", replace: true);
+      navigate("/", { replace: true });
     }
   }, [ctx?.isRecognized, navigate]);
 
