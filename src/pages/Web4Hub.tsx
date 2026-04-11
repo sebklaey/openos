@@ -369,16 +369,61 @@ export default function Web4Hub() {
         {/* ═══ WALLET TAB ═══ */}
         {tab === "wallet" && (
           <div className="space-y-4">
+            {/* ── Prominent Wallet Address ── */}
+            {card(<>
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-lg">💎</div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-xs font-semibold text-foreground">Web4 Wallet</h3>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="font-mono text-sm text-primary font-bold break-all">{portfolio?.wallet.walletId?.slice(0, 18) || identity.slice(0, 18)}…</span>
+                    <button onClick={() => { navigator.clipboard.writeText(portfolio?.wallet.walletId || identity); toast.success("Wallet ID kopiert!"); }}
+                      className="shrink-0 text-[9px] px-2 py-0.5 rounded border border-border/40 hover:bg-muted/50 text-muted-foreground transition-all">📋</button>
+                  </div>
+                </div>
+              </div>
+              <div className="mt-3 p-2.5 rounded-lg bg-muted/20 border border-border/20">
+                <div className="text-[9px] text-muted-foreground mb-1">Vollständige Wallet-Adresse</div>
+                <div className="font-mono text-[10px] text-foreground break-all select-all">{portfolio?.wallet.walletId || identity}</div>
+              </div>
+              <div className="grid grid-cols-3 gap-2 mt-2">
+                <div className="text-center p-2 rounded-lg bg-muted/20 border border-border/20">
+                  <div className="text-[8px] text-muted-foreground">Signatures</div>
+                  <div className="text-xs font-bold text-primary">{portfolio?.totalSignatures || 0}</div>
+                </div>
+                <div className="text-center p-2 rounded-lg bg-muted/20 border border-border/20">
+                  <div className="text-[8px] text-muted-foreground">Erstellt</div>
+                  <div className="text-[10px] font-mono text-foreground">{portfolio?.wallet.createdAt ? new Date(portfolio.wallet.createdAt).toLocaleDateString() : "—"}</div>
+                </div>
+                <div className="text-center p-2 rounded-lg bg-muted/20 border border-border/20">
+                  <div className="text-[8px] text-muted-foreground">Domains</div>
+                  <div className="text-xs font-bold text-foreground">{portfolio?.domains.length || 0}</div>
+                </div>
+              </div>
+            </>, "md:col-span-3")}
+
+            {/* ── Meine Domains ── */}
+            {card(<>
+              <h3 className="text-xs font-semibold text-foreground">🌐 Meine Domains</h3>
+              {(!portfolio?.domains || portfolio.domains.length === 0) ? (
+                <p className="text-[10px] text-muted-foreground italic">Keine Domains — registriere eine unter dem Domains-Tab</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {portfolio.domains.map(d => (
+                    <div key={d.name} className="flex justify-between items-center p-2.5 rounded-lg bg-muted/20 border border-border/20">
+                      <div>
+                        <span className="font-mono text-xs font-bold text-foreground">{d.name}</span>
+                        <div className="text-[9px] text-muted-foreground">{d.records.length} Records · seit {new Date(d.registeredAt).toLocaleDateString()}</div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded text-[8px] bg-green-500/15 text-green-500 font-semibold">Aktiv ✓</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>, "md:col-span-2")}
+
             {/* Original wallet grid */}
             <div className="grid gap-4 md:grid-cols-3">
-            {card(<>
-              <h3 className="text-xs font-semibold text-foreground">Identity</h3>
-              <div className="space-y-2 text-[10px]">
-                <div className="flex justify-between gap-2"><span className="text-muted-foreground shrink-0">Identity Hash</span><span className="font-mono text-foreground break-all text-right">{identity}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Signatures</span><span className="font-mono text-primary font-bold">{portfolio?.totalSignatures || 0}</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Created</span><span className="font-mono">{portfolio?.wallet.createdAt ? new Date(portfolio.wallet.createdAt).toLocaleDateString() : "—"}</span></div>
-              </div>
-            </>)}
 
             {card(<>
               <h3 className="text-xs font-semibold text-foreground">Token Balances (System-Wallet Synced)</h3>
@@ -878,20 +923,29 @@ export default function Web4Hub() {
             </>)}
 
             {card(<>
-              <h3 className="text-xs font-semibold text-foreground">Registered ({domains.length})</h3>
+              <h3 className="text-xs font-semibold text-foreground">🌍 Alle registrierten Domains ({domains.length})</h3>
+              <p className="text-[10px] text-muted-foreground">Öffentliches Domain-Register — sichtbar für alle Nutzer.</p>
               {domains.length === 0 ? (
-                <p className="text-[10px] text-muted-foreground italic">No domains yet</p>
+                <p className="text-[10px] text-muted-foreground italic">Noch keine Domains registriert</p>
               ) : (
                 <div className="space-y-1.5">
-                  {domains.map(d => (
-                    <div key={d.name} className="p-2.5 rounded-lg bg-muted/20 border border-border/20 text-[10px]">
-                      <div className="flex justify-between items-center">
-                        <span className="font-mono font-bold text-foreground">{d.name}</span>
-                        <span className="px-1.5 py-0.5 rounded text-[8px] bg-green-500/15 text-green-500">✓</span>
+                  {domains.map(d => {
+                    const isOwn = d.owner === identity;
+                    return (
+                      <div key={d.name} className={`p-2.5 rounded-lg border text-[10px] ${isOwn ? "bg-primary/5 border-primary/30" : "bg-muted/20 border-border/20"}`}>
+                        <div className="flex justify-between items-center">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-foreground">{d.name}</span>
+                            {isOwn && <span className="text-[8px] px-1.5 py-0.5 rounded bg-primary/15 text-primary font-semibold">Deine</span>}
+                          </div>
+                          <span className="px-1.5 py-0.5 rounded text-[8px] bg-green-500/15 text-green-500">✓</span>
+                        </div>
+                        <div className="text-[9px] text-muted-foreground mt-0.5">
+                          Owner: <span className="font-mono">{d.owner.slice(0, 16)}…</span> · {d.records.length} records · {new Date(d.registeredAt).toLocaleDateString()}
+                        </div>
                       </div>
-                      <div className="text-[9px] text-muted-foreground">{d.records.length} records · {d.owner.slice(0, 12)}…</div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </>)}
