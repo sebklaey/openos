@@ -155,7 +155,7 @@ export default function DevicePairing({ identityHash }: DevicePairingProps) {
     setScannerActive(false);
   };
 
-  // Accept pairing from scanned code
+  // Accept pairing from scanned code — propagates canonical identity to this device
   const acceptPairing = async (code: string) => {
     setState("polling");
     try {
@@ -174,6 +174,32 @@ export default function DevicePairing({ identityHash }: DevicePairingProps) {
         setError(data?.error || "Pairing fehlgeschlagen");
         return;
       }
+
+      // ── CRITICAL: Adopt the primary device's canonical identity_hash ──
+      // This ensures both devices use the EXACT same identity for wallet, tokens, staking, etc.
+      if (data?.canonical_identity_hash) {
+        const currentHash = localStorage.getItem("openos_identity_hash");
+        if (currentHash !== data.canonical_identity_hash) {
+          console.log(`[DevicePairing] Adopting canonical identity: ${data.canonical_identity_hash.slice(0, 16)}… (was: ${currentHash?.slice(0, 16)}…)`);
+          localStorage.setItem("openos_identity_hash", data.canonical_identity_hash);
+          // Update Genesis Lock to match the primary device's EDNA name
+          if (data.primary_edna_name) {
+            const { getDeviceGenesisLock, setDeviceGenesisLock } = await import("@/lib/hardware-dna");
+            const lock = getDeviceGenesisLock();
+            if (lock) {
+              setDeviceGenesisLock(
+                lock.humanId,
+                lock.deviceHash,
+                lock.canonicalHash || "",
+                [...new Set([...(lock.legacyHashes || []), currentHash || ""])],
+                data.primary_edna_name,
+              );
+              console.log(`[DevicePairing] Genesis lock updated to primary EDNA: "${data.primary_edna_name}"`);
+            }
+          }
+        }
+      }
+
       setState("paired");
       loadDevices();
     } catch {
