@@ -6,7 +6,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { recognizeDevice, recognizeByBehavior, anchorHuman, linkDevice, hashId, shortHash, ethers } from "@/lib/blockchain";
 import { getWeightedVector, cosSim, loadVault, MATCH_THRESHOLD } from "@/lib/identity";
-import { getStableHardwareDNA, verifyHumanNoise, createGenesisHash, isGenesisAllowed, setDeviceGenesisLock, getDeviceGenesisLock, GENESIS_EPOCH } from "@/lib/hardware-dna";
+import { resolveHardwareDNAProfile, verifyHumanNoise, createGenesisHash, isGenesisAllowed, setDeviceGenesisLock, getDeviceGenesisLock, GENESIS_EPOCH } from "@/lib/hardware-dna";
 import {
   deriveUserWallet,
   getOnChainBalance,
@@ -120,6 +120,8 @@ export function useBlockchainIdentity() {
   const lastInteraction = useRef(Date.now());
   const interactionEvents = useRef(0);
   const sessionStart = useRef(Date.now());
+  const canonicalDeviceHashRef = useRef("");
+  const deviceHashAliasesRef = useRef<string[]>([]);
 
   const refreshLiveBalance = useCallback(async (addresses?: string[]) => {
     if (!state.userWalletAddress) return;
@@ -143,14 +145,19 @@ export function useBlockchainIdentity() {
       try {
         // Check for existing verified session first
         const saved = loadSession();
-        
-        const deviceHash = await getStableHardwareDNA();
+
+        const profile = await resolveHardwareDNAProfile();
+        const deviceHash = profile.effectiveHash;
+        canonicalDeviceHashRef.current = profile.canonicalHash;
+        deviceHashAliasesRef.current = profile.legacyHashes;
         if (cancelled) return;
 
         const { address: userWalletAddress } = deriveUserWallet(deviceHash);
+        const compatibleHashes = new Set([deviceHash, profile.canonicalHash, ...profile.legacyHashes]);
+        const isCompatibleDeviceHash = (candidate?: string | null) => !!candidate && compatibleHashes.has(candidate);
         
         // If we have a valid saved session for this device, restore it immediately
-        if (saved && saved.deviceHash === deviceHash && saved.phase === "recognized") {
+        if (saved && isCompatibleDeviceHash(saved.deviceHash) && saved.phase === "recognized") {
           const [balance, month] = await Promise.all([
             getOnChainBalance(userWalletAddress),
             getSatoshiMonth(),
@@ -187,10 +194,10 @@ export function useBlockchainIdentity() {
 
         // PRIORITY 1: Genesis lock exists → this device has a locked identity
         if (genesisLock) {
-          // Update deviceHash in lock if hardware fingerprint changed (e.g. browser change)
-          if (genesisLock.deviceHash !== deviceHash) {
-            console.log(`[Web4] 🔄 Device hash changed (hardware-dna update) — updating genesis lock`);
-            setDeviceGenesisLock(genesisLock.humanId, deviceHash);
+          // Keep the wallet-compatible device hash, but upgrade the lock with the canonical key.
+          if (genesisLock.canonicalHash !== profile.canonicalHash || !isCompatibleDeviceHash(genesisLock.deviceHash)) {
+            console.log(`[Web4] 🔄 Upgrading genesis lock with canonical hardware key`);
+            setDeviceGenesisLock(genesisLock.humanId, genesisLock.deviceHash, profile.canonicalHash, profile.legacyHashes);
           }
           
           const identityHash = existingIdentityHash || genesisLock.humanId;
@@ -221,7 +228,7 @@ export function useBlockchainIdentity() {
           if (cancelled) return;
           
           const humanId = result.recognized ? result.humanId : hashId(`human-${deviceHash}`);
-          setDeviceGenesisLock(humanId, deviceHash);
+          setDeviceGenesisLock(humanId, deviceHash, profile.canonicalHash, profile.legacyHashes);
           console.log("[Web4] 🔄 Identity restored from existing hash — genesis lock created");
           
           const recognized = {
@@ -251,7 +258,7 @@ export function useBlockchainIdentity() {
 
         if (result.recognized) {
           logActivity("identity_recognize", { humanId: result.humanId, displayId: shortHash(result.humanId) });
-          setDeviceGenesisLock(result.humanId, deviceHash);
+          setDeviceGenesisLock(result.humanId, deviceHash, profile.canonicalHash, profile.legacyHashes);
           setState(s => ({
             ...s,
             phase: "verification-required",
@@ -482,7 +489,12 @@ export function useBlockchainIdentity() {
           userWalletAddress: state.userWalletAddress,
         };
         // Lock this device — no second genesis ever
-        setDeviceGenesisLock(humanId, state.deviceHash);
+        setDeviceGenesisLock(
+          humanId,
+          state.deviceHash,
+          canonicalDeviceHashRef.current || state.deviceHash,
+          deviceHashAliasesRef.current,
+        );
         clearSessionChladniFlowerCount();
         localStorage.setItem("openos_identity_hash", genesisHash);
         saveSession(recognized);

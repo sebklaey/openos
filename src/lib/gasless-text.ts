@@ -175,7 +175,7 @@ export function isIdentityRecognized(): boolean {
     const genesisRaw = localStorage.getItem(GENESIS_LOCK_KEY);
     if (genesisRaw) {
       const genesis = JSON.parse(genesisRaw);
-      if (genesis.epoch === 2) {
+      if (genesis?.humanId && genesis?.deviceHash) {
         const identityHash = localStorage.getItem(IDENTITY_HASH_KEY);
         if (identityHash && identityHash !== "0x0000" && identityHash.length >= 10) {
           return true;

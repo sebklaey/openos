@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
 import PageLayout from "@/components/PageLayout";
-import { getStableHardwareDNA, getDeviceGenesisLock, setDeviceGenesisLock, GENESIS_EPOCH } from "@/lib/hardware-dna";
+import { getDeviceGenesisLock, resolveHardwareDNAProfile, setDeviceGenesisLock, GENESIS_EPOCH } from "@/lib/hardware-dna";
 import { supabase } from "@/integrations/supabase/client";
 
 export default function Login() {
@@ -18,7 +18,10 @@ export default function Login() {
   // Step 1: Detect device hardware + recover lost genesis lock
   useEffect(() => {
     (async () => {
-      const hash = await getStableHardwareDNA();
+      const profile = await resolveHardwareDNAProfile();
+      const hash = profile.effectiveHash;
+      const fallbackKeys = [...new Set([profile.effectiveHash, ...profile.legacyHashes].filter(Boolean))];
+
       setDeviceHash(hash);
       setDeviceDetected(true);
       let lock = getDeviceGenesisLock();
@@ -28,7 +31,7 @@ export default function Login() {
         const storedHash = localStorage.getItem("openos_identity_hash");
         if (storedHash) {
           // Identity exists but genesis lock is missing — restore it
-          setDeviceGenesisLock(storedHash, hash);
+          setDeviceGenesisLock(storedHash, hash, profile.canonicalHash, profile.legacyHashes);
           lock = getDeviceGenesisLock();
           console.log("[Login] Recovered genesis lock from stored identity:", storedHash.slice(0, 16));
         }
@@ -42,14 +45,16 @@ export default function Login() {
             body: {
               session_id: `recovery-${Date.now().toString(36)}`,
               identity_hash: "",
-              browser_fingerprint: navigator.userAgent.slice(0, 50),
+              browser_fingerprint: profile.canonicalHash,
+              device_key: profile.canonicalHash,
+              fallback_keys: fallbackKeys,
               behavioral_vector: [],
               recovery_mode: true,
             },
           });
           if (data?.known_identity) {
             // Server found a known identity for this IP — restore genesis lock
-            setDeviceGenesisLock(data.known_identity, hash);
+            setDeviceGenesisLock(data.known_identity, hash, profile.canonicalHash, profile.legacyHashes);
             localStorage.setItem("openos_identity_hash", data.known_identity);
             lock = getDeviceGenesisLock();
             setRecoveryStatus("found");
@@ -171,7 +176,7 @@ export default function Login() {
                   </p>
                 ) : (
                   <p className="text-[10px] font-mono text-muted-foreground animate-pulse">
-                    GPU, CPU, Screen, Touch werden gelesen…
+                    Nur konstante Hardwarewerte werden gelesen…
                   </p>
                 )}
               </div>
