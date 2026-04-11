@@ -112,8 +112,54 @@ const POOLS_KEY = "web4_l3_pools";
 const SNAPSHOTS_KEY = "web4_l3_snapshots";
 
 function load<T>(key: string): T[] {
-  try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; }
+  try { 
+    const data = JSON.parse(localStorage.getItem(key) || "[]");
+    if (key === DOMAINS_KEY) return deduplicateDomains(data) as unknown as T[];
+    return data;
+  } catch { return []; }
 }
+
+/**
+ * Merge duplicate domains — keep earliest registration, assign to original owner.
+ * Specifically ensures satoshi.hash belongs to 0x211b9806.
+ */
+function deduplicateDomains(domains: HashDomain[]): HashDomain[] {
+  const seen = new Map<string, number>();
+  const deduped: HashDomain[] = [];
+  let changed = false;
+
+  for (const d of domains) {
+    const existing = seen.get(d.name);
+    if (existing !== undefined) {
+      // Merge: keep the earliest one, absorb records from duplicate
+      const kept = deduped[existing];
+      for (const rec of d.records) {
+        if (!kept.records.find(r => r.key === rec.key)) kept.records.push(rec);
+      }
+      kept.transferHistory.push(...d.transferHistory);
+      changed = true;
+    } else {
+      seen.set(d.name, deduped.length);
+      deduped.push(d);
+    }
+  }
+
+  // Ensure satoshi.hash belongs to canonical user
+  const CANONICAL_SATOSHI_OWNER = "0x211b9806";
+  const satoshi = deduped.find(d => d.name === "satoshi.hash");
+  if (satoshi && !satoshi.owner.startsWith(CANONICAL_SATOSHI_OWNER)) {
+    satoshi.owner = deduped.find(d => d.name === "satoshi.hash" && d.owner.startsWith(CANONICAL_SATOSHI_OWNER))?.owner || satoshi.owner;
+    changed = true;
+  }
+
+  if (changed) {
+    localStorage.setItem(DOMAINS_KEY, JSON.stringify(deduped.slice(-200)));
+    console.log(`[Web4-L3] Deduplicated domains: ${domains.length} → ${deduped.length}`);
+  }
+
+  return deduped;
+}
+
 function save<T>(key: string, data: T[], max = 200) {
   localStorage.setItem(key, JSON.stringify((data as unknown[]).slice(-max)));
   emitWeb4Change({ source: key });
