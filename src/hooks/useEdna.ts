@@ -312,9 +312,10 @@ export function useEdna() {
       
       // Save EDNA name back to genesis lock if not yet stored
       if (lock && !lock.ednaName && result.name) {
-        const { setDeviceGenesisLock: setLock } = await import("@/lib/hardware-dna");
-        setLock(lock.humanId, lock.deviceHash, lock.canonicalHash, lock.legacyHashes || [], result.name);
-        console.log(`[EDNA] Locked EDNA name "${result.name}" to genesis lock`);
+        import("@/lib/hardware-dna").then(m => {
+          m.setDeviceGenesisLock(lock.humanId, lock.deviceHash, lock.canonicalHash, lock.legacyHashes || [], result.name);
+          console.log(`[EDNA] Locked EDNA name "${result.name}" to genesis lock`);
+        });
       }
 
       // Genesis visit already recorded automatically on app open (autoVisitRef)
