@@ -83,6 +83,42 @@ export type Database = {
         }
         Relationships: []
       }
+      chladni_flower_vault: {
+        Row: {
+          created_at: string
+          fingerprint: number[]
+          flower_id: string
+          id: string
+          identity_hash: string
+          modes: Json
+          session_duration: number
+          session_events: number
+          signature: string | null
+        }
+        Insert: {
+          created_at?: string
+          fingerprint?: number[]
+          flower_id: string
+          id?: string
+          identity_hash: string
+          modes?: Json
+          session_duration?: number
+          session_events?: number
+          signature?: string | null
+        }
+        Update: {
+          created_at?: string
+          fingerprint?: number[]
+          flower_id?: string
+          id?: string
+          identity_hash?: string
+          modes?: Json
+          session_duration?: number
+          session_events?: number
+          signature?: string | null
+        }
+        Relationships: []
+      }
       credit_balances: {
         Row: {
           balance: number
@@ -435,6 +471,42 @@ export type Database = {
           id?: string
           identity_hash?: string
           pairing_code?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      recovery_attempts: {
+        Row: {
+          confidence: number
+          created_at: string
+          device_hash: string
+          duration_seconds: number
+          flowers_generated: number
+          flowers_matched: number
+          id: string
+          matched_identity: string | null
+          status: string
+        }
+        Insert: {
+          confidence?: number
+          created_at?: string
+          device_hash: string
+          duration_seconds?: number
+          flowers_generated?: number
+          flowers_matched?: number
+          id?: string
+          matched_identity?: string | null
+          status?: string
+        }
+        Update: {
+          confidence?: number
+          created_at?: string
+          device_hash?: string
+          duration_seconds?: number
+          flowers_generated?: number
+          flowers_matched?: number
+          id?: string
+          matched_identity?: string | null
           status?: string
         }
         Relationships: []
