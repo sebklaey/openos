@@ -114,7 +114,7 @@ export default function Index() {
       </div>
 
       {/* Shield Hero Animation */}
-      <ShieldHero isHumanRecognized={isRecognized} identityId={chain.displayId} />
+      <ShieldHero isHumanRecognized={isRecognized} identityId={walletTag || ""} />
 
       <div className="mx-auto max-w-7xl px-4 py-3 pb-24">
 
