@@ -385,22 +385,22 @@ export default function Web4Hub() {
             </>)}
 
             {card(<>
-              <h3 className="text-xs font-semibold text-foreground">Token Balances (Chain)</h3>
-              {chainW20.length === 0 && chainW721.length === 0 && chainW1155.length === 0 ? (
+              <h3 className="text-xs font-semibold text-foreground">Token Balances (DB-Synced)</h3>
+              {web4.tokens.length === 0 && chainW721.length === 0 && chainW1155.length === 0 ? (
                 <p className="text-[10px] text-muted-foreground italic">No tokens yet — create one in Token Factory</p>
               ) : (
                 <div className="space-y-2">
-                  {/* W20 Fungible Tokens */}
-                  {chainW20.length > 0 && (
+                  {/* W20 Fungible Tokens from DB */}
+                  {web4.tokens.length > 0 && (
                     <div className="space-y-1.5">
                       <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider">Fungible (W20)</span>
-                      {chainW20.map(t => {
-                        const bal = t.balances[identity] || 0;
+                      {web4.tokens.map(t => {
+                        const bal = web4.getBalance(t.symbol);
                         return (
                           <div key={t.symbol} className="flex justify-between items-center p-2 rounded-lg bg-muted/20 border border-border/20">
                             <div className="flex flex-col">
                               <span className="text-[10px] font-bold text-foreground">🪙 {t.symbol}</span>
-                              <span className="text-[8px] text-muted-foreground">{t.name} · supply {t.totalSupply.toLocaleString()}</span>
+                              <span className="text-[8px] text-muted-foreground">{t.name} · supply {Number(t.total_supply).toLocaleString()}</span>
                             </div>
                             <span className={`text-[10px] font-mono font-bold ${bal > 0 ? "text-primary" : "text-muted-foreground"}`}>{bal.toLocaleString()}</span>
                           </div>
