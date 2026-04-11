@@ -486,6 +486,39 @@ export function useEdna() {
 
   useBackgroundInterval(chladniCallback, 6000, ready, "chladni-flower-gen");
 
+  // ── PAIRED DEVICE VECTOR SYNC — push/pull every 60s after crystallization ──
+  const [pairedDeviceCount, setPairedDeviceCount] = useState(0);
+
+  const vectorSyncCallback = useCallback(async () => {
+    if (!identityLockedRef.current) return;
+    const idHash = localStorage.getItem("openos_identity_hash");
+    const dnaHash = deviceDnaRef.current;
+    if (!idHash || !dnaHash) return;
+
+    const e = ednaRef.current;
+    if (!e) return;
+    const p = e.getHumanProof();
+    const weighted = getWeightedVector(p.signals);
+    const raw = getRawVector(p.signals);
+
+    // Push this device's vector
+    await pushDeviceVector(idHash, dnaHash, weighted, raw, matchScore, userName || undefined);
+
+    // Pull merged vector from all paired devices
+    const result = await pullMergedVector(idHash);
+    setPairedDeviceCount(result.deviceCount);
+
+    if (result.merged && result.deviceCount > 1) {
+      const lock = getDeviceGenesisLock();
+      const { applied, similarity } = applyMergedVectorToVault(result.merged, lock?.ednaName || null);
+      if (applied) {
+        console.log(`[VectorSync] Merged ${result.deviceCount} devices — similarity: ${(similarity * 100).toFixed(1)}%`);
+      }
+    }
+  }, [matchScore, userName]);
+
+  useBackgroundInterval(vectorSyncCallback, 60000, ready && identityLockedRef.current, "paired-vector-sync");
+
   return {
     proof, modes, field, ready, getClassColor,
     phase, requirements, stableCount,
@@ -495,5 +528,6 @@ export function useEdna() {
     chainPaused, waldoCertainty,
     searchMode, setSearchMode, searchConfidence,
     chladniMatch, lastChladniFlower, chladniFlowerCount,
+    pairedDeviceCount,
   };
 }
