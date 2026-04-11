@@ -97,8 +97,50 @@ export type AnyToken = W20Token | W721Token | W1155Token;
 const TOKENS_KEY = "web4_tokens";
 
 function loadTokens(): AnyToken[] {
-  try { return JSON.parse(localStorage.getItem(TOKENS_KEY) || "[]"); } catch { return []; }
+  try { 
+    const tokens = JSON.parse(localStorage.getItem(TOKENS_KEY) || "[]");
+    return deduplicateBTC(tokens);
+  } catch { return []; }
 }
+
+/**
+ * Merge duplicate BTC tokens into one canonical "Bitcoin" BTC token.
+ * Consolidates balances, transfer histories, and keeps the original creator.
+ */
+function deduplicateBTC(tokens: AnyToken[]): AnyToken[] {
+  const btcTokens = tokens.filter(t => t.standard === "W20" && (t as W20Token).symbol === "BTC") as W20Token[];
+  if (btcTokens.length <= 1) return tokens;
+
+  // Keep the first one as canonical, merge all others into it
+  const canonical = btcTokens[0];
+  for (let i = 1; i < btcTokens.length; i++) {
+    const dup = btcTokens[i];
+    // Merge balances
+    for (const [addr, bal] of Object.entries(dup.balances)) {
+      canonical.balances[addr] = (canonical.balances[addr] || 0) + bal;
+    }
+    // Merge supply
+    canonical.totalSupply += dup.totalSupply;
+    // Merge transfer history
+    canonical.transferHistory.push(...dup.transferHistory);
+    // Keep mintable if any was mintable
+    if (dup.mintable) canonical.mintable = true;
+    if (dup.burnable) canonical.burnable = true;
+  }
+
+  // Remove duplicates, keep only canonical
+  const nonBtc = tokens.filter(t => !(t.standard === "W20" && (t as W20Token).symbol === "BTC"));
+  nonBtc.push(canonical);
+  
+  // Save the deduplicated state
+  if (btcTokens.length > 1) {
+    localStorage.setItem(TOKENS_KEY, JSON.stringify(nonBtc.slice(-100)));
+    console.log(`[Web4-Token] Merged ${btcTokens.length} BTC tokens into 1 canonical BTC`);
+  }
+  
+  return nonBtc;
+}
+
 function saveTokens(t: AnyToken[], notify = true) {
   localStorage.setItem(TOKENS_KEY, JSON.stringify(t.slice(-100)));
   if (notify) emitWeb4Change({ source: "tokens", entity: "balances" });
