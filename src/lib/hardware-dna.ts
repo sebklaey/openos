@@ -33,44 +33,19 @@ export function detectDeviceType(): string {
  * but differ between devices: screen, cores, memory, GPU, platform.
  */
 export async function getStableHardwareDNA(): Promise<string> {
+  // ONLY use signals that are IDENTICAL across ALL browsers on the same device.
+  // Removed: canvas fingerprint (browser-dependent rendering)
+  // Removed: WebGL renderer string (blocked/different per browser)
   const signals: string[] = [
-    `lang:${navigator.language || "en"}`,
-    `tz:${Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"}`,
     `cores:${navigator.hardwareConcurrency || 0}`,
     `mem:${(navigator as any).deviceMemory || 0}`,
     `platform:${navigator.platform || ""}`,
     `screen:${screen.width}x${screen.height}x${screen.colorDepth}`,
     `dpr:${devicePixelRatio || 1}`,
     `touch:${navigator.maxTouchPoints || 0}`,
+    `lang:${navigator.language || "en"}`,
+    `tz:${Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"}`,
   ];
-
-  // Canvas fingerprint — renders differently per GPU/driver
-  try {
-    const canvas = document.createElement("canvas");
-    canvas.width = 64;
-    canvas.height = 16;
-    const ctx = canvas.getContext("2d");
-    if (ctx) {
-      ctx.textBaseline = "top";
-      ctx.font = "14px Arial";
-      ctx.fillStyle = "#f60";
-      ctx.fillRect(0, 0, 64, 16);
-      ctx.fillStyle = "#069";
-      ctx.fillText("OpenOS", 2, 1);
-      signals.push(`cvs:${canvas.toDataURL().slice(-32)}`);
-    }
-  } catch {}
-
-  // WebGL renderer string
-  try {
-    const gl = document.createElement("canvas").getContext("webgl");
-    if (gl) {
-      const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-      if (dbg) {
-        signals.push(`gpu:${gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || ""}`);
-      }
-    }
-  } catch {}
 
   return hashId(signals.join("|"));
 }
