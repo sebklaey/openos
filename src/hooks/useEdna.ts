@@ -1,4 +1,4 @@
-/* useEdna — Device-bound identity with 3s signing + Waldo guard + Chladni flowers */
+/* useEdna — Device-bound identity with 3s signing + Waldo guard + Chladni flowers + Paired vector sync */
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useBackgroundInterval } from "@/hooks/useBackgroundTimer";
 import {
@@ -12,6 +12,17 @@ import {
 import { runWaldoRound, computeEnvelope, type WaldoInput } from "@/lib/adversarial-waldo";
 import { autoSign } from "@/lib/auto-sign";
 import { getStableHardwareDNA, getDeviceGenesisLock } from "@/lib/hardware-dna";
+import {
+  loadProtocol, recordVisit, applyConfidenceDecay, updateOpenTime,
+  type GenesisProtocolState,
+} from "@/lib/genesis-protocol";
+import { storeHashCnsa } from "@/lib/gasless-text";
+import {
+  generateAndSignFlower, storeFlower, searchChladniMatch,
+  signChladniRecognition, type ChladniFlower, type ChladniMatchResult,
+} from "@/lib/chladni-recognition";
+import { clearSessionChladniFlowerCount, setSessionChladniFlowerCount } from "@/lib/chladni-session";
+import { pushDeviceVector, pullMergedVector, applyMergedVectorToVault } from "@/lib/paired-vector-sync";
 import {
   loadProtocol, recordVisit, applyConfidenceDecay, updateOpenTime,
   type GenesisProtocolState,
