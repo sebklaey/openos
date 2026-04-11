@@ -366,11 +366,15 @@ export default function Web4Hub() {
 
       <main className="mx-auto max-w-6xl px-4 py-6 space-y-5">
         {/* Sync Status + Layer Stack */}
-        <div className="flex items-center justify-center gap-2 text-[9px] font-mono text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 text-[9px] font-mono text-muted-foreground flex-wrap">
           <span className={`flex items-center gap-1 px-2 py-0.5 rounded border ${walletReady ? "bg-primary/10 border-primary/30 text-primary" : "bg-muted/60 border-border/40"}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${walletReady ? "bg-primary animate-pulse" : "bg-muted-foreground"}`} />
             {walletReady ? "LIVE" : "booting"}
             {walletReady && ` · ${chainW20.length} tokens`}
+          </span>
+          <span className={`flex items-center gap-1 px-2 py-0.5 rounded border ${web4Sync.synced ? "bg-accent/10 border-accent/30 text-accent" : "bg-muted/60 border-border/40"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${web4Sync.synced ? "bg-accent animate-pulse" : "bg-muted-foreground"}`} />
+            {web4Sync.synced ? `DB SYNC · ${web4Sync.tokens.length} tokens · ${web4Sync.stakes.length} stakes` : "syncing…"}
           </span>
           <span className="px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/20">System Wallet · Signatures</span>
           <span className="text-primary">→</span>
