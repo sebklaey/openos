@@ -525,6 +525,18 @@ export function useEdna() {
           setUserName(result.primaryEdnaName);
           console.log(`[VectorSync] ✓ Unified EDNA ID to "${result.primaryEdnaName}", merged: ${mergedIdentities.join(", ")}`);
         }
+        // Update genesis lock ednaName to match unified name (prevents auto-login failure)
+        const currentLock = getDeviceGenesisLock();
+        if (currentLock && currentLock.ednaName !== result.primaryEdnaName) {
+          setDeviceGenesisLock(
+            currentLock.humanId,
+            currentLock.deviceHash,
+            currentLock.canonicalHash || "",
+            currentLock.legacyHashes || [],
+            result.primaryEdnaName,
+          );
+          console.log(`[VectorSync] 🔒 Genesis lock ednaName updated to "${result.primaryEdnaName}"`);
+        }
       }
 
       // Merge wallets: transfer all tokens to this identity
