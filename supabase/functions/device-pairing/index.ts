@@ -114,9 +114,19 @@ Deno.serve(async (req) => {
         .update({ status: "accepted", accepted_by_device: device_hash })
         .eq("id", request.id);
 
+      // Fetch primary device's EDNA name for identity unification
+      const { data: primaryVec } = await supabase
+        .from("paired_edna_vectors")
+        .select("edna_name")
+        .eq("identity_hash", request.identity_hash)
+        .eq("device_hash", request.device_hash)
+        .single();
+
       return new Response(JSON.stringify({
         success: true,
         identity_hash: request.identity_hash,
+        canonical_identity_hash: request.identity_hash,
+        primary_edna_name: primaryVec?.edna_name || null,
         paired_with: request.device_hash.slice(0, 8) + "…",
       }), { headers: corsHeaders });
     }
