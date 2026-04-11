@@ -1,11 +1,13 @@
 /**
- * device-pairing — Cross-Device Identity Pairing via QR Code
+ * device-pairing — Cross-Device Identity Pairing via QR Code + EDNA Vector Sync
  * 
  * Actions:
  * - create_pairing: Generate a pairing code (shown as QR on primary device)
  * - accept_pairing: Second device scans QR and joins the identity
  * - list_devices: Get all paired devices for an identity
  * - check_pairing: Poll if pairing was accepted
+ * - sync_vectors: Upload this device's EDNA vector for cross-device merging
+ * - get_merged_vector: Get the merged EDNA vector from all paired devices
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
@@ -37,7 +39,8 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { action, identity_hash, device_hash, device_name, pairing_code } = await req.json();
+    const body = await req.json();
+    const { action, identity_hash, device_hash, device_name, pairing_code } = body;
 
     // CREATE PAIRING — primary device generates a code
     if (action === "create_pairing") {
@@ -45,7 +48,6 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Missing identity_hash or device_hash" }), { status: 400, headers: corsHeaders });
       }
 
-      // Ensure primary device is registered
       await supabase.from("device_pairings").upsert({
         identity_hash,
         device_hash,
@@ -54,7 +56,6 @@ Deno.serve(async (req) => {
         last_seen: new Date().toISOString(),
       }, { onConflict: "identity_hash,device_hash" });
 
-      // Create pairing request
       const code = generatePairingCode();
       const { error } = await supabase.from("pairing_requests").insert({
         pairing_code: code,
@@ -70,7 +71,7 @@ Deno.serve(async (req) => {
 
       return new Response(JSON.stringify({
         pairing_code: code,
-        expires_in: 300, // 5 minutes
+        expires_in: 300,
       }), { headers: corsHeaders });
     }
 
@@ -80,7 +81,6 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Missing pairing_code or device_hash" }), { status: 400, headers: corsHeaders });
       }
 
-      // Find the pairing request
       const { data: request, error: findErr } = await supabase
         .from("pairing_requests")
         .select("*")
@@ -93,12 +93,10 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Pairing code invalid or expired" }), { status: 404, headers: corsHeaders });
       }
 
-      // Don't pair with yourself
       if (request.device_hash === device_hash) {
         return new Response(JSON.stringify({ error: "Cannot pair device with itself" }), { status: 400, headers: corsHeaders });
       }
 
-      // Register the new device under the same identity
       const { error: pairErr } = await supabase.from("device_pairings").upsert({
         identity_hash: request.identity_hash,
         device_hash,
@@ -112,7 +110,6 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Failed to pair device" }), { status: 500, headers: corsHeaders });
       }
 
-      // Mark pairing request as accepted
       await supabase.from("pairing_requests")
         .update({ status: "accepted", accepted_by_device: device_hash })
         .eq("id", request.id);
@@ -157,6 +154,119 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({
         devices: devices || [],
         count: devices?.length || 0,
+      }), { headers: corsHeaders });
+    }
+
+    // SYNC VECTORS — upload this device's EDNA vector for cross-device merging
+    if (action === "sync_vectors") {
+      const { weighted_vector, raw_vector, match_score, edna_name } = body;
+      if (!identity_hash || !device_hash || !weighted_vector) {
+        return new Response(JSON.stringify({ error: "Missing identity_hash, device_hash, or weighted_vector" }), { status: 400, headers: corsHeaders });
+      }
+
+      // Verify device is actually paired to this identity
+      const { data: pairing } = await supabase
+        .from("device_pairings")
+        .select("id")
+        .eq("identity_hash", identity_hash)
+        .eq("device_hash", device_hash)
+        .single();
+
+      if (!pairing) {
+        return new Response(JSON.stringify({ error: "Device not paired to this identity" }), { status: 403, headers: corsHeaders });
+      }
+
+      // Upsert the vector
+      const { error: upsertErr } = await supabase.from("paired_edna_vectors").upsert({
+        identity_hash,
+        device_hash,
+        weighted_vector,
+        raw_vector: raw_vector || [],
+        match_score: match_score || 0,
+        edna_name: edna_name || null,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "identity_hash,device_hash" });
+
+      if (upsertErr) {
+        console.error("Sync vectors error:", upsertErr);
+        return new Response(JSON.stringify({ error: "Failed to sync vectors" }), { status: 500, headers: corsHeaders });
+      }
+
+      // Update device last_seen
+      await supabase.from("device_pairings")
+        .update({ last_seen: new Date().toISOString() })
+        .eq("identity_hash", identity_hash)
+        .eq("device_hash", device_hash);
+
+      return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });
+    }
+
+    // GET MERGED VECTOR — compute weighted average of all paired device vectors
+    if (action === "get_merged_vector") {
+      if (!identity_hash) {
+        return new Response(JSON.stringify({ error: "Missing identity_hash" }), { status: 400, headers: corsHeaders });
+      }
+
+      const { data: vectors } = await supabase
+        .from("paired_edna_vectors")
+        .select("*")
+        .eq("identity_hash", identity_hash);
+
+      if (!vectors || vectors.length === 0) {
+        return new Response(JSON.stringify({ merged: null, device_count: 0 }), { headers: corsHeaders });
+      }
+
+      if (vectors.length === 1) {
+        return new Response(JSON.stringify({
+          merged: vectors[0].weighted_vector,
+          device_count: 1,
+          devices: vectors.map(v => ({
+            device_hash: v.device_hash,
+            edna_name: v.edna_name,
+            match_score: v.match_score,
+            updated_at: v.updated_at,
+          })),
+        }), { headers: corsHeaders });
+      }
+
+      // Weighted average: newer vectors get more weight, higher match scores get more weight
+      const now = Date.now();
+      const weightedVectors = vectors.map(v => {
+        const age = (now - new Date(v.updated_at).getTime()) / (1000 * 60 * 60); // hours
+        const recencyWeight = Math.max(0.1, 1 - age / 168); // decay over 1 week
+        const scoreWeight = Math.max(0.1, v.match_score);
+        return {
+          vector: v.weighted_vector as number[],
+          weight: recencyWeight * scoreWeight,
+          device_hash: v.device_hash,
+          edna_name: v.edna_name,
+          match_score: v.match_score,
+          updated_at: v.updated_at,
+        };
+      });
+
+      const totalWeight = weightedVectors.reduce((s, v) => s + v.weight, 0);
+      const vectorLength = (weightedVectors[0].vector as number[]).length;
+      const merged: number[] = new Array(vectorLength).fill(0);
+
+      for (const wv of weightedVectors) {
+        const vec = wv.vector as number[];
+        const normalizedWeight = wv.weight / totalWeight;
+        for (let i = 0; i < vectorLength; i++) {
+          merged[i] += (vec[i] || 0) * normalizedWeight;
+        }
+      }
+
+      return new Response(JSON.stringify({
+        merged,
+        device_count: vectors.length,
+        devices: weightedVectors.map(v => ({
+          device_hash: v.device_hash,
+          edna_name: v.edna_name,
+          match_score: v.match_score,
+          weight: v.weight / totalWeight,
+          updated_at: v.updated_at,
+        })),
       }), { headers: corsHeaders });
     }
 

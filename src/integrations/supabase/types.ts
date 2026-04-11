@@ -367,6 +367,42 @@ export type Database = {
           },
         ]
       }
+      paired_edna_vectors: {
+        Row: {
+          created_at: string
+          device_hash: string
+          edna_name: string | null
+          id: string
+          identity_hash: string
+          match_score: number
+          raw_vector: Json
+          updated_at: string
+          weighted_vector: Json
+        }
+        Insert: {
+          created_at?: string
+          device_hash: string
+          edna_name?: string | null
+          id?: string
+          identity_hash: string
+          match_score?: number
+          raw_vector?: Json
+          updated_at?: string
+          weighted_vector?: Json
+        }
+        Update: {
+          created_at?: string
+          device_hash?: string
+          edna_name?: string | null
+          id?: string
+          identity_hash?: string
+          match_score?: number
+          raw_vector?: Json
+          updated_at?: string
+          weighted_vector?: Json
+        }
+        Relationships: []
+      }
       pairing_requests: {
         Row: {
           accepted_by_device: string | null
