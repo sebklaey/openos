@@ -25,6 +25,7 @@ import Admin from "./pages/Admin.tsx";
 import HumanProof from "./pages/HumanProof.tsx";
 import ContractDeployer from "./pages/ContractDeployer.tsx";
 import Web4Hub from "./pages/Web4Hub.tsx";
+import Recovery from "./pages/Recovery.tsx";
 
 const queryClient = new QueryClient();
 
@@ -43,6 +44,7 @@ const App = () => (
             {/* Public pages */}
             <Route path="/login" element={<Login />} />
             <Route path="/verify" element={<Verify />} />
+            <Route path="/recovery" element={<Recovery />} />
 
             {/* All other routes require EDNA recognition */}
             <Route path="/" element={<P><Enterprise /></P>} />
