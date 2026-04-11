@@ -3,7 +3,8 @@ import { useNavigate, Link } from "react-router-dom";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
 import PageLayout from "@/components/PageLayout";
-import { getStableHardwareDNA, getDeviceGenesisLock } from "@/lib/hardware-dna";
+import { getStableHardwareDNA, getDeviceGenesisLock, setDeviceGenesisLock, GENESIS_EPOCH } from "@/lib/hardware-dna";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function Login() {
   const ctx = useGlobalVerification();
@@ -12,14 +13,55 @@ export default function Login() {
   const [deviceHash, setDeviceHash] = useState<string | null>(null);
   const [genesisLock, setGenesisLock] = useState<{ humanId: string; deviceHash: string } | null>(null);
   const [deviceDetected, setDeviceDetected] = useState(false);
+  const [recoveryStatus, setRecoveryStatus] = useState<"idle" | "searching" | "found" | "failed">("idle");
 
-  // Step 1: Detect device hardware immediately
+  // Step 1: Detect device hardware + recover lost genesis lock
   useEffect(() => {
     (async () => {
       const hash = await getStableHardwareDNA();
       setDeviceHash(hash);
       setDeviceDetected(true);
-      const lock = getDeviceGenesisLock();
+      let lock = getDeviceGenesisLock();
+
+      // Recovery: If no genesis lock, check localStorage for identity hash
+      if (!lock) {
+        const storedHash = localStorage.getItem("openos_identity_hash");
+        if (storedHash) {
+          // Identity exists but genesis lock is missing — restore it
+          setDeviceGenesisLock(storedHash, hash);
+          lock = getDeviceGenesisLock();
+          console.log("[Login] Recovered genesis lock from stored identity:", storedHash.slice(0, 16));
+        }
+      }
+
+      // Recovery 2: If still no lock, ask server for known sessions from this device
+      if (!lock) {
+        setRecoveryStatus("searching");
+        try {
+          const { data } = await supabase.functions.invoke("session-heartbeat", {
+            body: {
+              session_id: `recovery-${Date.now().toString(36)}`,
+              identity_hash: "",
+              browser_fingerprint: navigator.userAgent.slice(0, 50),
+              behavioral_vector: [],
+              recovery_mode: true,
+            },
+          });
+          if (data?.known_identity) {
+            // Server found a known identity for this IP — restore genesis lock
+            setDeviceGenesisLock(data.known_identity, hash);
+            localStorage.setItem("openos_identity_hash", data.known_identity);
+            lock = getDeviceGenesisLock();
+            setRecoveryStatus("found");
+            console.log("[Login] Recovered identity from server:", data.known_identity.slice(0, 16));
+          } else {
+            setRecoveryStatus("failed");
+          }
+        } catch {
+          setRecoveryStatus("failed");
+        }
+      }
+
       setGenesisLock(lock);
     })();
   }, []);
