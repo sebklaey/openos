@@ -85,14 +85,25 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
   // ── FAST AUTO-LOGIN: If EDNA recognizes the user (behavioral match ≥99%) ──
   useEffect(() => {
     if (autoVerifiedRef.current) return;
-    if (chain.phase !== "verification-required") return;
 
-    if (edna.identityState === "recognized" && edna.matchScore >= 0.99) {
+    // Case 1: verification-required → confirm
+    if (chain.phase === "verification-required" && edna.identityState === "recognized" && edna.matchScore >= 0.99) {
       console.log(
         `[AutoLogin] ◈ EDNA behavioral match: ${(edna.matchScore * 100).toFixed(1)}% → AUTO LOGIN`
       );
       autoVerifiedRef.current = true;
       chain.confirmVerification();
+      return;
+    }
+
+    // Case 2: EDNA recognizes user but chain says "unrecognized" (genesis lock lost)
+    // → Trigger auto-genesis to restore the identity
+    if (chain.phase === "unrecognized" && edna.identityState === "recognized" && edna.matchScore >= 0.95) {
+      console.log(
+        `[AutoLogin] ◈ EDNA recognized at ${(edna.matchScore * 100).toFixed(1)}% but chain unrecognized → AUTO GENESIS RECOVERY`
+      );
+      autoVerifiedRef.current = true;
+      chain.startGenesis();
     }
   }, [chain.phase, edna.identityState, edna.matchScore]);
 
