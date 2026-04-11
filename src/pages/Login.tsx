@@ -23,7 +23,11 @@ export default function Login() {
   const req = edna?.requirements;
   const waldoCertainty = edna?.waldoCertainty ?? 0;
   const chladniCount = edna?.chladniFlowerCount ?? 0;
+  const chladniMatch = edna?.chladniMatch;
   const chainPhase = chain?.phase || "initializing";
+  const displayId = chain?.displayId || "";
+  const identityState = edna?.identityState || "scanning";
+  const matchScore = edna?.matchScore ?? 0;
   const displayId = chain?.displayId || "";
 
   // Progress calculation
@@ -41,13 +45,25 @@ export default function Login() {
           <div className="text-center space-y-2">
             <div className="text-4xl">◈</div>
             <h1 className="font-orbitron text-xl font-bold text-foreground">
-              Identität wird erkannt
+              {chainPhase === "verification-required" ? "Identität wird verifiziert…" : "Identität wird erkannt"}
             </h1>
             <p className="text-xs text-muted-foreground font-mono">
-              Spiele mit dem Ball — Dein Verhalten ist Dein Login
+              {chainPhase === "verification-required"
+                ? "Dein Gerät wurde erkannt — Chladni-Blumen werden abgeglichen"
+                : "Spiele mit dem Ball — Dein Verhalten ist Dein Login"}
             </p>
             {displayId && (
-              <p className="text-[10px] font-mono text-primary">{displayId}</p>
+              <p className="text-[10px] font-mono text-primary animate-pulse">{displayId}</p>
+            )}
+            {chladniMatch && chladniMatch.matchedFlowers > 0 && (
+              <div className="text-[10px] font-mono text-green-400 animate-fade-in">
+                🌸 {chladniMatch.matchedFlowers} Blumen matched — {(chladniMatch.confidence * 100).toFixed(0)}% Konfidenz
+              </div>
+            )}
+            {identityState === "recognized" && (
+              <div className="text-[10px] font-mono text-green-400 animate-fade-in">
+                ◈ EDNA erkannt — {(matchScore * 100).toFixed(0)}% Match
+              </div>
             )}
           </div>
 
