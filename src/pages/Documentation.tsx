@@ -926,8 +926,8 @@ Types: {
             </SubSection>
           </Section>
 
-          {/* ─── 16. IP ─── */}
-          <Section num="16" title="Intellectual Property">
+          {/* ─── 17. IP ─── */}
+          <Section num="17" title="Intellectual Property">
             <P>
               The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Kläy</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
