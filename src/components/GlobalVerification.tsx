@@ -100,8 +100,14 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     if (chain.phase !== "verification-required") return;
 
     const match = edna.chladniMatch;
+    const lock = getDeviceGenesisLock();
+    const hasHighConfidenceEdna = edna.identityState === "recognized" && edna.matchScore >= 0.995;
+    const hasExactLockedEdnaMatch = !!lock?.ednaName && hasHighConfidenceEdna && edna.userName === lock.ednaName;
+    const canBindInitialEdna = !!lock && !lock.ednaName && hasHighConfidenceEdna;
+
     if (!match) return;
     if (!chain.identityHash || match.identityHash !== chain.identityHash) return;
+    if (!hasExactLockedEdnaMatch && !canBindInitialEdna) return;
 
     // Need ≥5 matched flowers with ≥92% confidence AND observation time passed
     if (!observationReady) return;
@@ -126,16 +132,6 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
       && edna.identityState === "recognized"
       && edna.userName === lock.ednaName
       && edna.matchScore >= 0.995;
-
-    // Case 1: verification-required → confirm ONLY for the exact EDNA ID bound to the account
-    if (chain.phase === "verification-required" && hasExactLockedEdnaMatch) {
-      console.log(
-        `[AutoLogin] ◈ EDNA behavioral match: ${(edna.matchScore * 100).toFixed(1)}% → AUTO LOGIN`
-      );
-      autoVerifiedRef.current = true;
-      chain.confirmVerification();
-      return;
-    }
 
     // Case 2: EDNA recognizes user but chain says "unrecognized" (genesis lock lost)
     // → Only restore if the exact bound EDNA ID is present (never create a NEW identity here)

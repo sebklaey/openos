@@ -143,9 +143,6 @@ export function useBlockchainIdentity() {
     
     (async () => {
       try {
-        // Check for existing verified session first
-        const saved = loadSession();
-
         const profile = await resolveHardwareDNAProfile();
         const deviceHash = profile.effectiveHash;
         canonicalDeviceHashRef.current = profile.canonicalHash;
@@ -155,29 +152,6 @@ export function useBlockchainIdentity() {
         const { address: userWalletAddress } = deriveUserWallet(deviceHash);
         const compatibleHashes = new Set([deviceHash, profile.canonicalHash, ...profile.legacyHashes]);
         const isCompatibleDeviceHash = (candidate?: string | null) => !!candidate && compatibleHashes.has(candidate);
-        
-        // If we have a valid saved session for this device, restore it immediately
-        if (saved && isCompatibleDeviceHash(saved.deviceHash) && saved.phase === "recognized") {
-          const [balance, month] = await Promise.all([
-            getOnChainBalance(userWalletAddress),
-            getSatoshiMonth(),
-          ]);
-          if (cancelled) return;
-
-          setState(s => ({
-            ...s,
-            ...saved,
-            phase: "recognized" as ChainPhase,
-            deviceHash,
-            userWalletAddress,
-            isHuman: true,
-            sessionActive: true,
-            onChainBalance: balance,
-            satoshiMonth: month?.name || "",
-            satoshiMonthIndex: month?.index || 0,
-          }));
-          return;
-        }
 
         // Check genesis lock — SINGLE SOURCE OF TRUTH for identity
         const genesisLock = getDeviceGenesisLock();
@@ -221,33 +195,32 @@ export function useBlockchainIdentity() {
           return;
         }
 
-        // PRIORITY 2: No genesis lock but identity hash in localStorage → restore
+        // PRIORITY 2: No genesis lock but identity hash in localStorage → require fresh verification
         if (existingIdentityHash && existingIdentityHash !== "0x0000" && existingIdentityHash.length >= 10) {
           // Try on-chain recognition first
           const result = await recognizeDevice(deviceHash);
           if (cancelled) return;
-          
+
           const humanId = result.recognized ? result.humanId : hashId(`human-${deviceHash}`);
           setDeviceGenesisLock(humanId, deviceHash, profile.canonicalHash, profile.legacyHashes);
-          console.log("[Web4] 🔄 Identity restored from existing hash — genesis lock created");
-          
-          const recognized = {
-            phase: "recognized" as ChainPhase,
+          console.log("[Web4] 🔄 Identity restored from existing hash — fresh verification required");
+
+          setState(s => ({
+            ...s,
+            phase: "verification-required" as ChainPhase,
             humanId,
             identityHash: existingIdentityHash,
             displayId: shortHash(humanId),
             deviceHash,
-            isHuman: true,
+            isHuman: false,
             txHash: null,
-            sessionActive: true,
-            sessionStartTime: Date.now(),
+            sessionActive: false,
             userWalletAddress,
             onChainBalance: balance,
             satoshiMonth: month?.name || "",
             satoshiMonthIndex: month?.index || 0,
-          };
-          saveSession(recognized);
-          setState(s => ({ ...s, ...recognized, error: null }));
+            error: null,
+          }));
           getOrCreateWallet(existingIdentityHash).catch(() => {});
           return;
         }
