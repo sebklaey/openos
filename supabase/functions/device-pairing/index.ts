@@ -274,6 +274,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({
         merged,
         device_count: vectors.length,
+        primary_edna_name: primaryEdnaName,
         devices: weightedVectors.map(v => ({
           device_hash: v.device_hash,
           edna_name: v.edna_name,
