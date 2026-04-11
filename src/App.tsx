@@ -40,8 +40,9 @@ const App = () => (
       <BrowserRouter>
         <GlobalVerificationProvider>
           <Routes>
-            {/* Public: Login / scanning page */}
+            {/* Public pages */}
             <Route path="/login" element={<Login />} />
+            <Route path="/verify" element={<Verify />} />
 
             {/* All other routes require EDNA recognition */}
             <Route path="/" element={<P><Enterprise /></P>} />
@@ -57,7 +58,7 @@ const App = () => (
             <Route path="/stats" element={<P><Stats /></P>} />
             <Route path="/auth" element={<P><Auth /></P>} />
             <Route path="/dashboard" element={<P><Dashboard /></P>} />
-            <Route path="/verify" element={<P><Verify /></P>} />
+            {/* /verify is public — see above */}
             <Route path="/admin" element={<P><Admin /></P>} />
             <Route path="/human" element={<P><HumanProof /></P>} />
             <Route path="/contracts" element={<P><ContractDeployer /></P>} />
