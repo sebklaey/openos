@@ -23,16 +23,6 @@ import {
 } from "@/lib/chladni-recognition";
 import { clearSessionChladniFlowerCount, setSessionChladniFlowerCount } from "@/lib/chladni-session";
 import { pushDeviceVector, pullMergedVector, applyMergedVectorToVault } from "@/lib/paired-vector-sync";
-import {
-  loadProtocol, recordVisit, applyConfidenceDecay, updateOpenTime,
-  type GenesisProtocolState,
-} from "@/lib/genesis-protocol";
-import { storeHashCnsa } from "@/lib/gasless-text";
-import {
-  generateAndSignFlower, storeFlower, searchChladniMatch,
-  signChladniRecognition, type ChladniFlower, type ChladniMatchResult,
-} from "@/lib/chladni-recognition";
-import { clearSessionChladniFlowerCount, setSessionChladniFlowerCount } from "@/lib/chladni-session";
 
 export function useEdna() {
   const ednaRef = useRef<EDNAInstance | null>(null);
