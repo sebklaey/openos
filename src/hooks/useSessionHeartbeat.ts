@@ -10,6 +10,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getWeightedVector, loadVault } from "@/lib/identity";
+import { resolveHardwareDNAProfile } from "@/lib/hardware-dna";
 
 const HEARTBEAT_INTERVAL = 30000; // 30 seconds
 const SESSION_ID_KEY = "openos-session-id";
@@ -43,11 +44,23 @@ export function useSessionHeartbeat(identityHash: string, isActive: boolean) {
   const [crossBrowser, setCrossBrowser] = useState<CrossBrowserState>(INITIAL);
   const sessionId = useRef(getOrCreateSessionId());
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const deviceKeyRef = useRef("");
+  const fallbackKeysRef = useRef<string[]>([]);
+
+  const ensureDeviceProfile = useCallback(async () => {
+    if (deviceKeyRef.current) return;
+
+    const profile = await resolveHardwareDNAProfile();
+    deviceKeyRef.current = profile.canonicalHash;
+    fallbackKeysRef.current = [...new Set([profile.effectiveHash, ...profile.legacyHashes].filter(Boolean))];
+  }, []);
 
   const sendHeartbeat = useCallback(async () => {
     if (!isActive) return;
 
     try {
+      await ensureDeviceProfile();
+
       // Get current behavioral vector from vault
       const vault = loadVault();
       let vector: number[] = [];
@@ -59,7 +72,9 @@ export function useSessionHeartbeat(identityHash: string, isActive: boolean) {
         body: {
           session_id: sessionId.current,
           identity_hash: identityHash || "",
-          browser_fingerprint: navigator.userAgent.slice(0, 50),
+          browser_fingerprint: deviceKeyRef.current || navigator.userAgent.slice(0, 50),
+          device_key: deviceKeyRef.current,
+          fallback_keys: fallbackKeysRef.current,
           behavioral_vector: vector,
         },
       });
@@ -84,7 +99,7 @@ export function useSessionHeartbeat(identityHash: string, isActive: boolean) {
     } catch (err) {
       // Silent fail — heartbeat is non-critical
     }
-  }, [identityHash, isActive]);
+  }, [ensureDeviceProfile, identityHash, isActive]);
 
   useEffect(() => {
     if (!isActive) return;

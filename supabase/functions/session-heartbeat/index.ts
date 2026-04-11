@@ -28,9 +28,15 @@ const BodySchema = z.object({
   session_id: z.string().min(3),
   identity_hash: z.string().optional().default(""),
   browser_fingerprint: z.string().optional().default(""),
+  device_key: z.string().optional().default(""),
+  fallback_keys: z.array(z.string()).optional().default([]),
   behavioral_vector: z.array(z.number()).optional().default([]),
   recovery_mode: z.boolean().optional().default(false),
 });
+
+function uniqueKeys(values: string[]): string[] {
+  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+}
 
 // Cosine similarity for vector fusion
 function cosSim(a: number[], b: number[]): number {
@@ -77,6 +83,9 @@ Deno.serve(async (req) => {
 
   const userAgent = req.headers.get("user-agent") || "";
   const now = new Date().toISOString();
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const stableDeviceKey = body.device_key || body.browser_fingerprint || "";
+  const lookupKeys = uniqueKeys([stableDeviceKey, ...body.fallback_keys]);
 
   // Upsert this session's heartbeat
   const { error: upsertErr } = await supabase
@@ -86,7 +95,7 @@ Deno.serve(async (req) => {
       identity_hash: body.identity_hash,
       device_ip: deviceIp,
       user_agent: userAgent,
-      browser_fingerprint: body.browser_fingerprint,
+      browser_fingerprint: stableDeviceKey || body.browser_fingerprint,
       behavioral_vector: body.behavioral_vector,
       last_heartbeat: now,
     }, { onConflict: "session_id" });
@@ -100,14 +109,35 @@ Deno.serve(async (req) => {
   await supabase
     .from("active_sessions")
     .delete()
-    .lt("last_heartbeat", fiveMinAgo);
+    .lt("created_at", thirtyDaysAgo);
 
-  // Find all active sessions from the SAME device IP
-  const { data: siblings } = await supabase
+  await supabase
     .from("active_sessions")
-    .select("session_id, identity_hash, browser_fingerprint, behavioral_vector, user_agent")
-    .eq("device_ip", deviceIp)
-    .gte("last_heartbeat", fiveMinAgo);
+    .delete()
+    .lt("last_heartbeat", fiveMinAgo)
+    .eq("identity_hash", "");
+
+  // Find all active sessions from the same canonical device key, then fall back to IP for legacy clients.
+  let siblings: any[] | null = null;
+  if (lookupKeys.length > 0) {
+    const { data } = await supabase
+      .from("active_sessions")
+      .select("session_id, identity_hash, browser_fingerprint, behavioral_vector, user_agent")
+      .in("browser_fingerprint", lookupKeys)
+      .gte("last_heartbeat", fiveMinAgo);
+
+    siblings = data || null;
+  }
+
+  if (!siblings || siblings.length === 0) {
+    const { data } = await supabase
+      .from("active_sessions")
+      .select("session_id, identity_hash, browser_fingerprint, behavioral_vector, user_agent")
+      .eq("device_ip", deviceIp)
+      .gte("last_heartbeat", fiveMinAgo);
+
+    siblings = data || null;
+  }
 
   const activeSiblings = (siblings || []).filter(s => s.session_id !== body.session_id);
   const allSessions = siblings || [];
@@ -135,28 +165,30 @@ Deno.serve(async (req) => {
   // Recovery mode: find known identity for this device IP
   let knownIdentity: string | null = null;
   if (body.recovery_mode && !body.identity_hash) {
-    // Look for any session from this IP that has an identity
-    const { data: knownSessions } = await supabase
-      .from("active_sessions")
-      .select("identity_hash")
-      .eq("device_ip", deviceIp)
-      .neq("identity_hash", "")
-      .limit(1);
+    if (lookupKeys.length > 0) {
+      const { data: knownSessions } = await supabase
+        .from("active_sessions")
+        .select("identity_hash")
+        .in("browser_fingerprint", lookupKeys)
+        .neq("identity_hash", "")
+        .gte("created_at", thirtyDaysAgo)
+        .order("last_heartbeat", { ascending: false })
+        .limit(1);
 
-    if (knownSessions && knownSessions.length > 0) {
-      knownIdentity = knownSessions[0].identity_hash;
+      if (knownSessions && knownSessions.length > 0) {
+        knownIdentity = knownSessions[0].identity_hash;
+      }
     }
 
-    // Also check historical sessions (within last 30 days)
+    // Legacy fallback: use IP for older clients that did not send the canonical key.
     if (!knownIdentity) {
-      // Check if there's any identity associated with this IP in the broader session history
-      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
       const { data: historicalSessions } = await supabase
         .from("active_sessions")
         .select("identity_hash")
         .eq("device_ip", deviceIp)
         .neq("identity_hash", "")
         .gte("created_at", thirtyDaysAgo)
+        .order("last_heartbeat", { ascending: false })
         .limit(1);
 
       if (historicalSessions && historicalSessions.length > 0) {

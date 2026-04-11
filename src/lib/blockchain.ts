@@ -152,8 +152,8 @@ export async function recognizeDevice(deviceDNAHash: string): Promise<{
     const genesisRaw = localStorage.getItem("openos-genesis-lock");
     if (genesisRaw) {
       const genesis = JSON.parse(genesisRaw);
-      if (genesis.epoch === 2 && genesis.humanId) {
-        const identityHash = localStorage.getItem("openos_identity_hash") || ethers.utils.id(`identity-${deviceDNAHash}`);
+      if (genesis?.humanId && typeof genesis.deviceHash === "string") {
+        const identityHash = localStorage.getItem("openos_identity_hash") || ethers.utils.id(`identity-${genesis.deviceHash || deviceDNAHash}`);
         return { humanId: genesis.humanId, identityHash, recognized: true };
       }
     }
