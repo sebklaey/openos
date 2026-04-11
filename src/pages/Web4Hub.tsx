@@ -452,67 +452,80 @@ export default function Web4Hub() {
             {/* Original wallet grid */}
             <div className="grid gap-4 md:grid-cols-3">
 
+            {/* ── DB-Synced Balances (cross-device canonical) ── */}
             {card(<>
-              <h3 className="text-xs font-semibold text-foreground">Token Balances (System-Wallet Synced)</h3>
-              {chainW20.length === 0 && chainW721.length === 0 && chainW1155.length === 0 ? (
-                <p className="text-[10px] text-muted-foreground italic">No tokens yet — create one in Token Factory</p>
-              ) : (
-                <div className="space-y-2">
-                  {/* W20 Fungible Tokens from signature-chain state */}
-                  {chainW20.length > 0 && (
-                    <div className="space-y-1.5">
-                      <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider">Fungible (W20)</span>
-                      {chainW20.map(t => {
-                        const bal = t.balances[identity] || 0;
-                        return (
-                          <div key={t.symbol} className="flex justify-between items-center p-2 rounded-lg bg-muted/20 border border-border/20">
-                            <div className="flex flex-col">
-                              <span className="text-[10px] font-bold text-foreground">🪙 {t.symbol}</span>
-                              <span className="text-[8px] text-muted-foreground">{t.name} · supply {Number(t.totalSupply).toLocaleString()}</span>
-                            </div>
-                            <span className={`text-[10px] font-mono font-bold ${bal > 0 ? "text-primary" : "text-muted-foreground"}`}>{bal.toLocaleString()}</span>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold text-foreground">Token Balances (Cross-Device Synced)</h3>
+                <span className={`text-[8px] px-1.5 py-0.5 rounded ${web4Sync.synced ? "bg-accent/15 text-accent" : "bg-muted text-muted-foreground"}`}>
+                  {web4Sync.synced ? "✓ DB SYNC" : "syncing…"}
+                </span>
+              </div>
+              {(() => {
+                const myDbBalances = web4Sync.getMyBalances();
+                const localW20 = chainW20;
+                // Merge: prefer DB balances, add local-only tokens
+                const allSymbols = new Set([
+                  ...myDbBalances.map(b => b.symbol),
+                  ...localW20.map(t => t.symbol),
+                ]);
+                if (allSymbols.size === 0) {
+                  return <p className="text-[10px] text-muted-foreground italic">No tokens yet — create one in Token Factory</p>;
+                }
+                return (
+                  <div className="space-y-1.5">
+                    {Array.from(allSymbols).map(sym => {
+                      const dbBal = myDbBalances.find(b => b.symbol === sym);
+                      const localToken = localW20.find(t => t.symbol === sym);
+                      const balance = Number(dbBal?.balance) || localToken?.balances[identity] || 0;
+                      const name = web4Sync.tokens.find(t => t.symbol === sym)?.name || localToken?.name || sym;
+                      const supply = web4Sync.tokens.find(t => t.symbol === sym)?.total_supply || localToken?.totalSupply || 0;
+                      return (
+                        <div key={sym} className="flex justify-between items-center p-2 rounded-lg bg-muted/20 border border-border/20">
+                          <div className="flex flex-col">
+                            <span className="text-[10px] font-bold text-foreground">🪙 {sym}</span>
+                            <span className="text-[8px] text-muted-foreground">{name} · supply {Number(supply).toLocaleString()}</span>
                           </div>
-                        );
-                      })}
+                          <span className={`text-[10px] font-mono font-bold ${balance > 0 ? "text-primary" : "text-muted-foreground"}`}>{Number(balance).toLocaleString()}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+              {/* W721 NFT Collections */}
+              {chainW721.length > 0 && (
+                <div className="space-y-1.5 mt-2">
+                  <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider">NFTs (W721)</span>
+                  {chainW721.map(t => {
+                    const myItems = t.items.filter(i => i.owner === identity).length;
+                    return (
+                      <div key={t.tokenId} className="flex justify-between items-center p-2 rounded-lg bg-muted/20 border border-border/20">
+                        <div className="flex flex-col">
+                          <span className="text-[10px] font-bold text-foreground">🖼 {t.symbol}</span>
+                          <span className="text-[8px] text-muted-foreground">{t.name} · {t.items.length} minted</span>
+                        </div>
+                        <span className={`text-[10px] font-mono font-bold ${myItems > 0 ? "text-primary" : "text-muted-foreground"}`}>{myItems} owned</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {/* Staking Positions (DB-synced) */}
+              {web4Sync.getMyStakes().length > 0 && (
+                <div className="space-y-1.5 mt-2">
+                  <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider">Staked Positions (Synced)</span>
+                  {web4Sync.getMyStakes().map(s => (
+                    <div key={s.id} className="flex justify-between items-center p-2 rounded-lg bg-accent/5 border border-accent/20">
+                      <div className="flex flex-col">
+                        <span className="text-[10px] font-bold text-foreground">🏦 {s.symbol}</span>
+                        <span className="text-[8px] text-muted-foreground">seit {new Date(s.staked_at).toLocaleDateString()}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-[10px] font-mono font-bold text-accent">{Number(s.amount).toLocaleString()}</span>
+                        <div className="text-[8px] text-muted-foreground">+{Number(s.rewards_accrued).toFixed(4)} rewards</div>
+                      </div>
                     </div>
-                  )}
-                  {/* W721 NFT Collections */}
-                  {chainW721.length > 0 && (
-                    <div className="space-y-1.5">
-                      <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider">NFTs (W721)</span>
-                      {chainW721.map(t => {
-                        const myItems = t.items.filter(i => i.owner === identity).length;
-                        return (
-                          <div key={t.tokenId} className="flex justify-between items-center p-2 rounded-lg bg-muted/20 border border-border/20">
-                            <div className="flex flex-col">
-                              <span className="text-[10px] font-bold text-foreground">🖼 {t.symbol}</span>
-                              <span className="text-[8px] text-muted-foreground">{t.name} · {t.items.length} minted</span>
-                            </div>
-                            <span className={`text-[10px] font-mono font-bold ${myItems > 0 ? "text-primary" : "text-muted-foreground"}`}>{myItems} owned</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {/* W1155 Multi-Tokens */}
-                  {chainW1155.length > 0 && (
-                    <div className="space-y-1.5">
-                      <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider">Multi-Token (W1155)</span>
-                      {chainW1155.map(t => {
-                        const myBals = t.balances[identity] || {};
-                        const totalOwned = Object.values(myBals).reduce((a, b) => a + b, 0);
-                        return (
-                          <div key={t.tokenId} className="flex justify-between items-center p-2 rounded-lg bg-muted/20 border border-border/20">
-                            <div className="flex flex-col">
-                              <span className="text-[10px] font-bold text-foreground">🎮 {t.name}</span>
-                              <span className="text-[8px] text-muted-foreground">{t.types.length} types</span>
-                            </div>
-                            <span className={`text-[10px] font-mono font-bold ${totalOwned > 0 ? "text-primary" : "text-muted-foreground"}`}>{totalOwned} items</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
+                  ))}
                 </div>
               )}
             </>)}
