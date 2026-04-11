@@ -5,8 +5,9 @@
  * - System 1 detects & recognizes the human
  * - System 2 signs & chains those proofs cryptographically
  * - Master Login requires BOTH systems at Genesis Moment C
+ * - Auto-login: Chladni flower matching verifies device-bound identity
  */
-import { createContext, useContext, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
@@ -36,6 +37,7 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
   const edna = useEdna();
   const chain = useBlockchainIdentity();
   const presenceChain = usePresenceChain();
+  const autoVerifiedRef = useRef(false);
 
   // ── BRIDGE: System 1 (EDNA) → System 2 (Presence Chain) ──
   useEffect(() => {
@@ -58,6 +60,50 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
       edna.setSearchMode(false);
     }
   }, [presenceChain.status.isBroken, edna.searchMode]);
+
+  // ── AUTO-LOGIN via Chladni Flower Matching ──
+  // When device has identity (verification-required) and Chladni flowers match,
+  // auto-confirm verification → user is logged in without manual action.
+  useEffect(() => {
+    if (autoVerifiedRef.current) return;
+    if (chain.phase !== "verification-required") return;
+
+    const match = edna.chladniMatch;
+    if (!match) return;
+
+    // Need ≥3 matched flowers with ≥85% confidence for auto-login
+    if (match.matched && match.matchedFlowers >= 3 && match.confidence >= 0.85) {
+      console.log(
+        `[AutoLogin] 🌸 Chladni auto-verify: ${match.matchedFlowers} flowers matched, ` +
+        `${(match.confidence * 100).toFixed(1)}% confidence → AUTO LOGIN`
+      );
+      autoVerifiedRef.current = true;
+      chain.confirmVerification();
+    }
+  }, [chain.phase, edna.chladniMatch]);
+
+  // ── FAST AUTO-LOGIN: If EDNA recognizes the user (behavioral match) ──
+  // Even before Chladni reaches 3 flowers, if EDNA crystallizes and recognizes
+  // the same identity, auto-login immediately.
+  useEffect(() => {
+    if (autoVerifiedRef.current) return;
+    if (chain.phase !== "verification-required") return;
+
+    if (edna.identityState === "recognized" && edna.matchScore >= 0.88) {
+      console.log(
+        `[AutoLogin] ◈ EDNA behavioral match: ${(edna.matchScore * 100).toFixed(1)}% → AUTO LOGIN`
+      );
+      autoVerifiedRef.current = true;
+      chain.confirmVerification();
+    }
+  }, [chain.phase, edna.identityState, edna.matchScore]);
+
+  // Reset auto-verify flag when chain phase changes away from recognized
+  useEffect(() => {
+    if (chain.phase !== "recognized" && chain.phase !== "verification-required") {
+      autoVerifiedRef.current = false;
+    }
+  }, [chain.phase]);
 
   const isRecognized = chain.phase === "recognized";
 
