@@ -172,20 +172,86 @@ export function useBlockchainIdentity() {
           return;
         }
 
-        // Check genesis lock — if device already has an identity, use it
+        // Check genesis lock — SINGLE SOURCE OF TRUTH for identity
         const genesisLock = getDeviceGenesisLock();
+        // Also check localStorage identity hash as fallback
+        const existingIdentityHash = localStorage.getItem("openos_identity_hash");
         
         setState(s => ({ ...s, phase: "scanning", deviceHash, userWalletAddress }));
 
-        const [result, balance, month] = await Promise.all([
-          recognizeDevice(deviceHash),
+        const [balance, month] = await Promise.all([
           getOnChainBalance(userWalletAddress),
           getSatoshiMonth(),
         ]);
         if (cancelled) return;
 
+        // PRIORITY 1: Genesis lock exists → this device has a locked identity
+        if (genesisLock) {
+          // Update deviceHash in lock if hardware fingerprint changed (e.g. browser change)
+          if (genesisLock.deviceHash !== deviceHash) {
+            console.log(`[Web4] 🔄 Device hash changed (hardware-dna update) — updating genesis lock`);
+            setDeviceGenesisLock(genesisLock.humanId, deviceHash);
+          }
+          
+          const identityHash = existingIdentityHash || genesisLock.humanId;
+          logActivity("identity_recognize", { humanId: genesisLock.humanId, displayId: shortHash(genesisLock.humanId) });
+          
+          setState(s => ({
+            ...s,
+            phase: "verification-required",
+            humanId: genesisLock.humanId,
+            identityHash,
+            displayId: shortHash(genesisLock.humanId),
+            isHuman: false,
+            sessionActive: false,
+            onChainBalance: balance,
+            satoshiMonth: month?.name || "",
+            satoshiMonthIndex: month?.index || 0,
+          }));
+
+          // Auto-create Web4 wallet
+          getOrCreateWallet(identityHash).catch(() => {});
+          return;
+        }
+
+        // PRIORITY 2: No genesis lock but identity hash in localStorage → restore
+        if (existingIdentityHash && existingIdentityHash !== "0x0000" && existingIdentityHash.length >= 10) {
+          // Try on-chain recognition first
+          const result = await recognizeDevice(deviceHash);
+          if (cancelled) return;
+          
+          const humanId = result.recognized ? result.humanId : hashId(`human-${deviceHash}`);
+          setDeviceGenesisLock(humanId, deviceHash);
+          console.log("[Web4] 🔄 Identity restored from existing hash — genesis lock created");
+          
+          const recognized = {
+            phase: "recognized" as ChainPhase,
+            humanId,
+            identityHash: existingIdentityHash,
+            displayId: shortHash(humanId),
+            deviceHash,
+            isHuman: true,
+            txHash: null,
+            sessionActive: true,
+            sessionStartTime: Date.now(),
+            userWalletAddress,
+            onChainBalance: balance,
+            satoshiMonth: month?.name || "",
+            satoshiMonthIndex: month?.index || 0,
+          };
+          saveSession(recognized);
+          setState(s => ({ ...s, ...recognized, error: null }));
+          getOrCreateWallet(existingIdentityHash).catch(() => {});
+          return;
+        }
+
+        // PRIORITY 3: Try on-chain recognition
+        const result = await recognizeDevice(deviceHash);
+        if (cancelled) return;
+
         if (result.recognized) {
           logActivity("identity_recognize", { humanId: result.humanId, displayId: shortHash(result.humanId) });
+          setDeviceGenesisLock(result.humanId, deviceHash);
           setState(s => ({
             ...s,
             phase: "verification-required",
@@ -198,65 +264,9 @@ export function useBlockchainIdentity() {
             satoshiMonth: month?.name || "",
             satoshiMonthIndex: month?.index || 0,
           }));
-
-          // Auto-create Web4 wallet for recognized dev
-          if (result.identityHash) {
-            getOrCreateWallet(result.identityHash).catch(() => {});
-          }
-        } else if (genesisLock) {
-          // Device has a genesis lock but chain doesn't recognize it
-          // Auto-restore from lock (device = identity)
-          setState(s => ({
-            ...s,
-            phase: "verification-required",
-            humanId: genesisLock.humanId,
-            displayId: shortHash(genesisLock.humanId),
-            isHuman: false,
-            sessionActive: false,
-            onChainBalance: balance,
-            satoshiMonth: month?.name || "",
-            satoshiMonthIndex: month?.index || 0,
-          }));
-
-          // Auto-create Web4 wallet for genesis-locked dev
-          getOrCreateWallet(genesisLock.humanId).catch(() => {});
+          if (result.identityHash) getOrCreateWallet(result.identityHash).catch(() => {});
         } else {
-          // Check if there's an existing identity hash (e.g. from a previous session)
-          const existingIdentityHash = localStorage.getItem("openos_identity_hash");
-          if (existingIdentityHash && existingIdentityHash !== "0x0000" && existingIdentityHash.length >= 10) {
-            // Identity exists but genesis lock is missing — restore it
-            const humanId = hashId(`human-${deviceHash}`);
-            setDeviceGenesisLock(humanId, deviceHash);
-            console.log("[Web4] 🔄 Identity restored from existing hash — CNSA 2.0 UNLOCKED");
-            const recognized = {
-              phase: "recognized" as ChainPhase,
-              humanId,
-              identityHash: existingIdentityHash,
-              displayId: shortHash(humanId),
-              deviceHash,
-              isHuman: true,
-              txHash: null,
-              sessionActive: true,
-              sessionStartTime: Date.now(),
-              userWalletAddress,
-              onChainBalance: balance,
-              satoshiMonth: month?.name || "",
-              satoshiMonthIndex: month?.index || 0,
-            };
-            saveSession(recognized);
-            setState(s => ({ ...s, ...recognized, error: null }));
-
-            // Auto-create Web4 wallet for restored identity
-            getOrCreateWallet(existingIdentityHash).then(res => {
-              if (res.success && res.isNew) {
-                console.log(`[Web4] 💼 Wallet restored for ${shortHash(humanId)}`);
-              }
-            }).catch(() => {});
-            return;
-          }
-
-          // No genesis lock, no recognition, no existing identity.
-          // Don't auto-ignite — redirect to /verify for manual genesis.
+          // No identity at all — genesis needed
           console.log("[Web4] ⏸ No identity found — genesis available at /verify");
           setState(s => ({
             ...s, phase: "unrecognized",
