@@ -25,10 +25,11 @@ const supabase = createClient(
 );
 
 const BodySchema = z.object({
-  session_id: z.string().min(8),
+  session_id: z.string().min(3),
   identity_hash: z.string().optional().default(""),
   browser_fingerprint: z.string().optional().default(""),
   behavioral_vector: z.array(z.number()).optional().default([]),
+  recovery_mode: z.boolean().optional().default(false),
 });
 
 // Cosine similarity for vector fusion
