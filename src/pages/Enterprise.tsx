@@ -140,7 +140,7 @@ export default function Enterprise() {
         }} />
 
         {/* Animated Shield */}
-        <ShieldHero isHumanRecognized={isRecognized} identityId={chain?.displayId || ""} />
+        <ShieldHero isHumanRecognized={isRecognized} identityId={chain?.userWalletAddress ? `…${chain.userWalletAddress.slice(-4)}` : ""} />
 
         <div className="relative max-w-7xl mx-auto px-6 pb-24">
           <div className="max-w-3xl mx-auto text-center">
