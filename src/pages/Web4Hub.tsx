@@ -38,6 +38,7 @@ import {
   getStakingPool, getAllTokenIndex, getTokenPrices, type StakingPool,
 } from "@/lib/web4-staking";
 import { subscribeToWeb4Changes } from "@/lib/web4-events";
+import { useWeb4Sync } from "@/hooks/useWeb4Sync";
 
 type Tab = "wallet" | "tokens" | "contracts" | "exchange" | "domains" | "staking";
 
@@ -61,6 +62,9 @@ export default function Web4Hub() {
   const [chainPrices, setChainPrices] = useState<ReturnType<typeof getTokenPrices>>([]);
 
   const identity = localStorage.getItem("openos_identity_hash") || "0x0000";
+
+  // ── DB-synced state via useWeb4Sync — canonical source of truth across all devices ──
+  const web4Sync = useWeb4Sync(identity !== "0x0000" ? identity : null);
 
   // Single instant read of ALL chain state — called on every mutation
   const readChain = useCallback(() => {
