@@ -353,6 +353,12 @@ export async function createW721(
   if (tokens.find(t => t.name.toLowerCase() === name.toLowerCase())) {
     return { success: false, error: `Token name "${name}" is already taken` };
   }
+  // Check DB for cross-device duplicates
+  try {
+    const { supabase } = await import("@/integrations/supabase/client");
+    const { data: dbToken } = await supabase.from("web4_tokens").select("id").eq("symbol", symbol).maybeSingle();
+    if (dbToken) return { success: false, error: `NFT collection ${symbol} already exists (global registry)` };
+  } catch {}
   const tokenId = ethers.utils.id(`w721:${symbol}:${creator}:${Date.now()}`);
   const data = hashActivity(`web4-token-create:W721:${symbol}:${creator}`);
   const result = await storeHash(creator, data);
