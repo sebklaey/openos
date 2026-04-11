@@ -16,6 +16,7 @@ interface GenesisLockData {
   deviceHash: string;
   canonicalHash?: string;
   legacyHashes?: string[];
+  ednaName?: string;
   createdAt: number;
   epoch: number;
 }
@@ -215,6 +216,7 @@ export function setDeviceGenesisLock(
   deviceHash: string,
   canonicalHash?: string,
   legacyHashes: string[] = [],
+  ednaName?: string,
 ): void {
   const current = readGenesisLockRaw();
   const nextCanonicalHash = canonicalHash || current?.canonicalHash || deviceHash;
@@ -230,6 +232,7 @@ export function setDeviceGenesisLock(
     deviceHash,
     canonicalHash: nextCanonicalHash,
     legacyHashes: nextLegacyHashes,
+    ednaName: ednaName || current?.ednaName || undefined,
     createdAt: current?.createdAt || Date.now(),
     epoch: GENESIS_EPOCH,
   });
