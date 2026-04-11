@@ -14,6 +14,9 @@ const KEYS_TO_CLEAR = [
   "openos-hash-chain",
   "openos-activity-log",
   "openos-username",
+  "edna-identity-vault",
+  "openos_identity_hash",
+  "openos-web4-version",
 ];
 
 export function clearAllLocalIdentities(): { cleared: string[] } {
