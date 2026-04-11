@@ -51,6 +51,8 @@ export default function Index() {
   const isGenesisPending = chain?.phase === "genesis-pending" || chain?.phase === "genesis-verified" || chain?.phase === "anchoring";
   const isVerificationRequired = chain?.phase === "verification-required";
   const bgVerified = gv?.verified;
+  // Wallet short tag: last 4 chars of wallet address
+  const walletTag = chain?.userWalletAddress ? `…${chain.userWalletAddress.slice(-4)}` : chain?.displayId;
   const crossBrowser = useSessionHeartbeat(chain?.identityHash || "", !!chain?.deviceHash);
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export default function Index() {
           <div className="flex items-center gap-1.5">
             {isRecognized && (
               <div className="font-mono text-[10px] font-medium px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
-                {chain.displayId}
+                {walletTag}
               </div>
             )}
             <ChainStatusBadge phase={chain.phase} />
@@ -112,7 +114,7 @@ export default function Index() {
       </div>
 
       {/* Shield Hero Animation */}
-      <ShieldHero isHumanRecognized={isRecognized} identityId={chain.displayId} />
+      <ShieldHero isHumanRecognized={isRecognized} identityId={walletTag || ""} />
 
       <div className="mx-auto max-w-7xl px-4 py-3 pb-24">
 
@@ -141,7 +143,7 @@ export default function Index() {
                 Welcome back. It's awesome you are here. Love. 💖
               </p>
               <p className="font-mono text-[11px] text-muted-foreground">
-                Global Identity: {chain.displayId} ·{" "}
+                Wallet: {walletTag} ·{" "}
                 <span className="text-accent">{chain.txHash ? "Signature Verified ✦" : "Recognized"}</span>
               </p>
 
@@ -186,7 +188,7 @@ export default function Index() {
                 {isRecognized && (
                   <div className="absolute bottom-2 left-0 right-0 text-center">
                     <span className="glass px-2.5 py-0.5 rounded-lg font-mono text-[10px] tracking-widest text-accent">
-                      {chain.displayId}
+                      {walletTag}
                     </span>
                   </div>
                 )}
@@ -295,7 +297,7 @@ export default function Index() {
                     I know you.
                   </span>
                   <span className="font-mono text-[10px] text-muted-foreground mt-1">
-                    {chain.displayId} · Base Chain
+                    {walletTag} · Base Chain
                   </span>
                 </div>
               )}
