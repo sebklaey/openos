@@ -9,6 +9,7 @@
  */
 import { storeHashCnsa } from "./gasless-text";
 import { autoSign } from "./auto-sign";
+import { supabase } from "@/integrations/supabase/client";
 
 const STORAGE_KEY = "chladni-flower-vault";
 const MIN_MATCHES_FOR_RECOGNITION = 5;   // Need 5+ flowers to recognize (was 3)
