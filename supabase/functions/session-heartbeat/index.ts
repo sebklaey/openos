@@ -132,9 +132,42 @@ Deno.serve(async (req) => {
     crossBrowserSimilarity = count > 0 ? totalSim / count : 0;
   }
 
+  // Recovery mode: find known identity for this device IP
+  let knownIdentity: string | null = null;
+  if (body.recovery_mode && !body.identity_hash) {
+    // Look for any session from this IP that has an identity
+    const { data: knownSessions } = await supabase
+      .from("active_sessions")
+      .select("identity_hash")
+      .eq("device_ip", deviceIp)
+      .neq("identity_hash", "")
+      .limit(1);
+
+    if (knownSessions && knownSessions.length > 0) {
+      knownIdentity = knownSessions[0].identity_hash;
+    }
+
+    // Also check historical sessions (within last 30 days)
+    if (!knownIdentity) {
+      // Check if there's any identity associated with this IP in the broader session history
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const { data: historicalSessions } = await supabase
+        .from("active_sessions")
+        .select("identity_hash")
+        .eq("device_ip", deviceIp)
+        .neq("identity_hash", "")
+        .gte("created_at", thirtyDaysAgo)
+        .limit(1);
+
+      if (historicalSessions && historicalSessions.length > 0) {
+        knownIdentity = historicalSessions[0].identity_hash;
+      }
+    }
+  }
+
   return new Response(JSON.stringify({
     session_id: body.session_id,
-    device_ip_hash: deviceIp.replace(/\d/g, "*"), // Masked for privacy
+    device_ip_hash: deviceIp.replace(/\d/g, "*"),
     active_browsers: allSessions.length,
     sibling_sessions: activeSiblings.map(s => ({
       session_id: s.session_id.slice(0, 8) + "…",
@@ -144,5 +177,6 @@ Deno.serve(async (req) => {
     cross_browser_similarity: crossBrowserSimilarity,
     fused_vector: fusedVector,
     is_multi_browser: activeSiblings.length > 0,
+    known_identity: knownIdentity,
   }), { status: 200, headers: corsHeaders });
 });
