@@ -309,14 +309,6 @@ export function useEdna() {
       setMatchScore(result.matchScore);
       setMatchType(result.matchType);
       setKnownCount(result.knownCount);
-      
-      // Save EDNA name back to genesis lock if not yet stored
-      if (lock && !lock.ednaName && result.name) {
-        import("@/lib/hardware-dna").then(m => {
-          m.setDeviceGenesisLock(lock.humanId, lock.deviceHash, lock.canonicalHash, lock.legacyHashes || [], result.name);
-          console.log(`[EDNA] Locked EDNA name "${result.name}" to genesis lock`);
-        });
-      }
 
       // Genesis visit already recorded automatically on app open (autoVisitRef)
     } else if (reqTime && reqEvents && reqActive) {
