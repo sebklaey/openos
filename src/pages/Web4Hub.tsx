@@ -10,7 +10,6 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { useWeb4Sync } from "@/hooks/useWeb4Sync";
 import ThemeToggle from "@/components/ThemeToggle";
 import HamburgerMenu from "@/components/HamburgerMenu";
 import { SYSTEM_SIGNER } from "@/lib/gasless-text";
@@ -22,7 +21,6 @@ import {
   mintW20, burnW20, transferW20, mintW721,
   getAllTokens, getW20Tokens, getW721Tokens, getW1155Tokens,
   type AnyToken, type W20Token, type W721Token, type W1155Token,
-  syncTokensFromDB,
 } from "@/lib/web4-tokens";
 import {
   TEMPLATES, registerContract, deployContract,
@@ -63,9 +61,6 @@ export default function Web4Hub() {
   const [chainPrices, setChainPrices] = useState<ReturnType<typeof getTokenPrices>>([]);
 
   const identity = localStorage.getItem("openos_identity_hash") || "0x0000";
-  
-  // ── Realtime Sync — DB is source of truth, visible to ALL users ──
-  const web4 = useWeb4Sync(identity !== "0x0000" ? identity : null);
 
   // Single instant read of ALL chain state — called on every mutation
   const readChain = useCallback(() => {
@@ -112,8 +107,6 @@ export default function Web4Hub() {
     const result = await getOrCreateWallet(identity);
     if (result.success) {
       if (result.isNew) toast.success("Web4 Wallet created — Developer Identity active");
-      // Sync DB balances into localStorage so Exchange/Pool can read them
-      await syncTokensFromDB(identity);
       setWalletReady(true);
       readChain();
     }
@@ -351,12 +344,12 @@ export default function Web4Hub() {
       <main className="mx-auto max-w-6xl px-4 py-6 space-y-5">
         {/* Sync Status + Layer Stack */}
         <div className="flex items-center justify-center gap-2 text-[9px] font-mono text-muted-foreground">
-          <span className={`flex items-center gap-1 px-2 py-0.5 rounded border ${web4.synced ? "bg-primary/10 border-primary/30 text-primary" : "bg-muted/60 border-border/40"}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${web4.synced ? "bg-primary animate-pulse" : "bg-muted-foreground"}`} />
-            {web4.synced ? "LIVE" : "offline"}
-            {web4.synced && ` · ${web4.tokens.length} tokens`}
+          <span className={`flex items-center gap-1 px-2 py-0.5 rounded border ${walletReady ? "bg-primary/10 border-primary/30 text-primary" : "bg-muted/60 border-border/40"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${walletReady ? "bg-primary animate-pulse" : "bg-muted-foreground"}`} />
+            {walletReady ? "LIVE" : "booting"}
+            {walletReady && ` · ${chainW20.length} tokens`}
           </span>
-          <span className="px-2 py-0.5 rounded bg-muted/60">L1 · Signatures</span>
+          <span className="px-2 py-0.5 rounded bg-primary/15 text-primary border border-primary/20">System Wallet · Signatures</span>
           <span className="text-primary">→</span>
           <span className="px-2 py-0.5 rounded bg-muted/60">L2 · Contracts</span>
           <span className="text-primary">→</span>
@@ -388,17 +381,17 @@ export default function Web4Hub() {
             </>)}
 
             {card(<>
-              <h3 className="text-xs font-semibold text-foreground">Token Balances (DB-Synced)</h3>
-              {web4.tokens.length === 0 && chainW721.length === 0 && chainW1155.length === 0 ? (
+              <h3 className="text-xs font-semibold text-foreground">Token Balances (System-Wallet Synced)</h3>
+              {chainW20.length === 0 && chainW721.length === 0 && chainW1155.length === 0 ? (
                 <p className="text-[10px] text-muted-foreground italic">No tokens yet — create one in Token Factory</p>
               ) : (
                 <div className="space-y-2">
-                  {/* W20 Fungible Tokens from DB */}
-                  {web4.tokens.length > 0 && (
+                  {/* W20 Fungible Tokens from signature-chain state */}
+                  {chainW20.length > 0 && (
                     <div className="space-y-1.5">
                       <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider">Fungible (W20)</span>
-                      {web4.tokens.map(t => {
-                        const bal = web4.getBalance(t.symbol);
+                      {chainW20.map(t => {
+                        const bal = t.balances[identity] || 0;
                         return (
                           <div key={t.symbol} className="flex justify-between items-center p-2 rounded-lg bg-muted/20 border border-border/20">
                             <div className="flex flex-col">
