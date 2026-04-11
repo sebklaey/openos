@@ -122,19 +122,28 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     }
   }, [chain.phase, chain.identityHash, edna.chladniMatch, observationReady, edna.identityState, edna.userName, edna.matchScore]);
 
-  // ── FAST AUTO-LOGIN: If EDNA recognizes the user (behavioral match ≥99%) ──
+  // ── FAST AUTO-LOGIN: If EDNA recognizes the user (behavioral match ≥99.5%) ──
   useEffect(() => {
     if (autoVerifiedRef.current) return;
-    if (!observationReady) return; // Must observe for MIN_OBSERVATION_SECONDS first
+    if (!observationReady) return;
 
     const lock = getDeviceGenesisLock();
-    const hasExactLockedEdnaMatch = !!lock?.ednaName
-      && edna.identityState === "recognized"
-      && edna.userName === lock.ednaName
-      && edna.matchScore >= 0.995;
+    const hasHighConfidenceEdna = edna.identityState === "recognized" && edna.matchScore >= 0.995;
+    const hasExactLockedEdnaMatch = !!lock?.ednaName && hasHighConfidenceEdna && edna.userName === lock.ednaName;
+    const canBindInitialEdna = !!lock && !lock.ednaName && hasHighConfidenceEdna;
 
-    // Case 2: EDNA recognizes user but chain says "unrecognized" (genesis lock lost)
-    // → Only restore if the exact bound EDNA ID is present (never create a NEW identity here)
+    // Case 1: verification-required + EDNA recognized → confirm directly (no Chladni needed)
+    if (chain.phase === "verification-required" && (hasExactLockedEdnaMatch || canBindInitialEdna)) {
+      console.log(
+        `[AutoLogin] ◈ EDNA fast-verify at ${(edna.matchScore * 100).toFixed(1)}% → AUTO LOGIN (skip Chladni)`
+      );
+      bindEdnaNameToGenesisLock();
+      autoVerifiedRef.current = true;
+      chain.confirmVerification();
+      return;
+    }
+
+    // Case 2: unrecognized + exact EDNA match → restore from genesis lock
     if (chain.phase === "unrecognized" && hasExactLockedEdnaMatch) {
       if (lock) {
         console.log(
