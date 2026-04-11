@@ -11,7 +11,7 @@ import {
 } from "@/lib/identity";
 import { runWaldoRound, computeEnvelope, type WaldoInput } from "@/lib/adversarial-waldo";
 import { autoSign } from "@/lib/auto-sign";
-import { getStableHardwareDNA } from "@/lib/hardware-dna";
+import { getStableHardwareDNA, getDeviceGenesisLock } from "@/lib/hardware-dna";
 import {
   loadProtocol, recordVisit, applyConfidenceDecay, updateOpenTime,
   type GenesisProtocolState,
@@ -300,12 +300,22 @@ export function useEdna() {
     if (reqTime && reqEvents && reqActive && reqCore && reqMean && reqStable) {
       setPhase("crystallized");
       identityLockedRef.current = true;
-      const result = resolveIdentity(sig, weighted);
+      // Pass locked EDNA name from genesis lock → only match against this identity
+      const lock = getDeviceGenesisLock();
+      const lockedName = lock?.ednaName || null;
+      const result = resolveIdentity(sig, weighted, lockedName);
       setIdentityState(result.state);
       setUserName(result.name);
       setMatchScore(result.matchScore);
       setMatchType(result.matchType);
       setKnownCount(result.knownCount);
+      
+      // Save EDNA name back to genesis lock if not yet stored
+      if (lock && !lock.ednaName && result.name) {
+        const { setDeviceGenesisLock: setLock } = await import("@/lib/hardware-dna");
+        setLock(lock.humanId, lock.deviceHash, lock.canonicalHash, lock.legacyHashes || [], result.name);
+        console.log(`[EDNA] Locked EDNA name "${result.name}" to genesis lock`);
+      }
 
       // Genesis visit already recorded automatically on app open (autoVisitRef)
     } else if (reqTime && reqEvents && reqActive) {
