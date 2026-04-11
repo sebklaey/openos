@@ -1,10 +1,13 @@
 /**
  * Chladni Recovery Edge Function
  * 
+ * PRIVACY: Only fingerprint HASHES are stored server-side.
+ * Raw behavioral data never leaves the client.
+ * 
  * Modes:
- * 1. "sync" — Upload flowers from a logged-in session (automatic)
- * 2. "search" — Recovery mode: search ALL vaults for matching flowers
- * 3. "rate-check" — Check if device can attempt recovery (3/24h limit)
+ * 1. "sync" — Upload flower hashes from a logged-in session
+ * 2. "search" — Recovery: client sends flowers, server returns matching hashes
+ * 3. "rate-check" — Check rate limit for device
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
@@ -18,22 +21,16 @@ const supabase = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 );
 
-// Recovery thresholds — much stricter than normal login
-const RECOVERY_MIN_FLOWERS = 50;
-const RECOVERY_CONFIDENCE = 0.98;
-const RECOVERY_MATCH_THRESHOLD = 0.95;
 const MAX_RECOVERY_PER_DAY = 3;
-const RECOVERY_MIN_DURATION = 900; // 15 minutes in seconds
+const RECOVERY_MIN_DURATION = 900;
+const RECOVERY_MIN_HASHES = 50;
+const RECOVERY_CONFIDENCE = 0.98;
 
-function cosSim(a: number[], b: number[]): number {
-  if (a.length !== b.length || a.length === 0) return 0;
-  let dot = 0, mA = 0, mB = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i];
-    mA += a[i] * a[i];
-    mB += b[i] * b[i];
-  }
-  return (mA && mB) ? dot / (Math.sqrt(mA) * Math.sqrt(mB)) : 0;
+/** SHA-256 hash a string */
+async function sha256(data: string): Promise<string> {
+  const encoded = new TextEncoder().encode(data);
+  const buf = await crypto.subtle.digest("SHA-256", encoded);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
 Deno.serve(async (req: Request) => {
@@ -43,35 +40,34 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const { mode } = body;
 
-    // ── SYNC: Upload flowers from active session ──
+    // ── SYNC: Store flower HASHES (not raw data) ──
     if (mode === "sync") {
-      const { identity_hash, flowers } = body;
-      if (!identity_hash || !flowers?.length) {
-        return new Response(JSON.stringify({ error: "Missing identity_hash or flowers" }), {
+      const { identity_hash, flower_hashes } = body;
+      if (!identity_hash || !flower_hashes?.length) {
+        return new Response(JSON.stringify({ error: "Missing identity_hash or flower_hashes" }), {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
       let synced = 0;
-      for (const flower of flowers) {
+      for (const entry of flower_hashes) {
         const { error } = await supabase.from("chladni_flower_vault").upsert({
           identity_hash,
-          flower_id: flower.id,
-          fingerprint: flower.fingerprint,
-          modes: flower.modes,
-          signature: flower.signature || null,
-          session_events: flower.sessionEvents || 0,
-          session_duration: flower.sessionDuration || 0,
+          flower_id: entry.flower_id,
+          fingerprint_hash: entry.fingerprint_hash,
+          signature: entry.signature || null,
+          session_events: entry.session_events || 0,
+          session_duration: entry.session_duration || 0,
         }, { onConflict: "identity_hash,flower_id" });
         if (!error) synced++;
       }
 
-      return new Response(JSON.stringify({ synced, total: flowers.length }), {
+      return new Response(JSON.stringify({ synced, total: flower_hashes.length }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // ── RATE-CHECK: Can this device attempt recovery? ──
+    // ── RATE-CHECK ──
     if (mode === "rate-check") {
       const { device_hash } = body;
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -87,16 +83,17 @@ Deno.serve(async (req: Request) => {
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // ── SEARCH: Recovery mode — match flowers against ALL stored vaults ──
+    // ── SEARCH: Client sends fingerprint hashes, server matches against stored hashes ──
+    // No raw behavioral data is sent — only hashes for comparison
     if (mode === "search") {
-      const { device_hash, flowers, duration_seconds } = body;
-      if (!device_hash || !flowers?.length) {
+      const { device_hash, recovery_hashes, duration_seconds } = body;
+      if (!device_hash || !recovery_hashes?.length) {
         return new Response(JSON.stringify({ error: "Missing data" }), {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      // Rate limit check
+      // Rate limit
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const { count: recentAttempts } = await supabase
         .from("recovery_attempts")
@@ -105,114 +102,88 @@ Deno.serve(async (req: Request) => {
         .gte("created_at", since);
       
       if ((recentAttempts || 0) >= MAX_RECOVERY_PER_DAY) {
-        return new Response(JSON.stringify({ 
-          error: "Rate limit: max 3 recovery attempts per 24h",
-          retry_after_hours: 24,
-        }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ error: "Rate limit", retry_after_hours: 24 }), {
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
 
-      // Duration check
       if ((duration_seconds || 0) < RECOVERY_MIN_DURATION) {
-        return new Response(JSON.stringify({
-          error: `Minimum ${RECOVERY_MIN_DURATION}s observation required`,
-          current: duration_seconds,
-          required: RECOVERY_MIN_DURATION,
-        }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        return new Response(JSON.stringify({ error: `Min ${RECOVERY_MIN_DURATION}s required`, current: duration_seconds }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
 
-      // Flower count check
-      if (flowers.length < RECOVERY_MIN_FLOWERS) {
-        return new Response(JSON.stringify({
-          error: `Minimum ${RECOVERY_MIN_FLOWERS} flowers required`,
-          current: flowers.length,
-          required: RECOVERY_MIN_FLOWERS,
-        }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (recovery_hashes.length < RECOVERY_MIN_HASHES) {
+        return new Response(JSON.stringify({ error: `Min ${RECOVERY_MIN_HASHES} hashes required`, current: recovery_hashes.length }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
 
-      // Load ALL stored flower vaults from DB
-      const { data: storedFlowers } = await supabase
+      // Load all stored hashes
+      const { data: storedEntries } = await supabase
         .from("chladni_flower_vault")
-        .select("identity_hash, flower_id, fingerprint");
+        .select("identity_hash, fingerprint_hash");
 
-      if (!storedFlowers?.length) {
-        // Log attempt
+      if (!storedEntries?.length) {
         await supabase.from("recovery_attempts").insert({
-          device_hash,
-          flowers_generated: flowers.length,
-          flowers_matched: 0,
-          confidence: 0,
-          status: "failed",
+          device_hash, flowers_generated: recovery_hashes.length,
+          flowers_matched: 0, confidence: 0, status: "failed",
           duration_seconds: duration_seconds || 0,
         });
-        return new Response(JSON.stringify({ found: false, reason: "No stored flowers in system" }), {
+        return new Response(JSON.stringify({ found: false, reason: "No stored data" }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      // Group by identity
-      const identityFlowers: Record<string, { flower_id: string; fingerprint: number[] }[]> = {};
-      for (const sf of storedFlowers) {
-        if (!identityFlowers[sf.identity_hash]) identityFlowers[sf.identity_hash] = [];
-        identityFlowers[sf.identity_hash].push({ flower_id: sf.flower_id, fingerprint: sf.fingerprint });
+      // Group stored hashes by identity
+      const byIdentity: Record<string, Set<string>> = {};
+      for (const e of storedEntries) {
+        if (!byIdentity[e.identity_hash]) byIdentity[e.identity_hash] = new Set();
+        byIdentity[e.identity_hash].add(e.fingerprint_hash);
       }
 
-      // Match each recovery flower against each identity's stored flowers
+      // Match: exact hash comparison (no raw data needed)
+      const recoveryHashSet = new Set(recovery_hashes as string[]);
       let bestIdentity = "";
       let bestMatchCount = 0;
-      let bestConfidence = 0;
 
-      for (const [identityHash, stored] of Object.entries(identityFlowers)) {
-        const matched = new Set<string>();
-        
-        for (const recoveryFlower of flowers) {
-          for (const storedFlower of stored) {
-            if (matched.has(storedFlower.flower_id)) continue;
-            const sim = cosSim(recoveryFlower.fingerprint, storedFlower.fingerprint);
-            if (sim >= RECOVERY_MATCH_THRESHOLD) {
-              matched.add(storedFlower.flower_id);
-              break;
-            }
-          }
+      for (const [identityHash, storedHashes] of Object.entries(byIdentity)) {
+        let matched = 0;
+        for (const h of recoveryHashSet) {
+          if (storedHashes.has(h)) matched++;
         }
-
-        const n = matched.size;
-        if (n > bestMatchCount) {
-          // Confidence: 10=30%, 25=70%, 50=98%, 75+=99.5%
-          const confidence = Math.min(0.999, 1 - Math.pow(0.6, n / 5) * 0.8);
-          bestMatchCount = n;
-          bestConfidence = confidence;
+        if (matched > bestMatchCount) {
+          bestMatchCount = matched;
           bestIdentity = identityHash;
         }
       }
 
-      const success = bestMatchCount >= RECOVERY_MIN_FLOWERS && bestConfidence >= RECOVERY_CONFIDENCE;
+      // Confidence: 10=30%, 25=70%, 50=98%, 75+=99.5%
+      const confidence = bestMatchCount > 0 
+        ? Math.min(0.999, 1 - Math.pow(0.6, bestMatchCount / 5) * 0.8)
+        : 0;
+      const success = bestMatchCount >= RECOVERY_MIN_HASHES && confidence >= RECOVERY_CONFIDENCE;
 
-      // Log attempt
       await supabase.from("recovery_attempts").insert({
         device_hash,
         matched_identity: success ? bestIdentity : null,
-        flowers_generated: flowers.length,
+        flowers_generated: recovery_hashes.length,
         flowers_matched: bestMatchCount,
-        confidence: bestConfidence,
+        confidence,
         status: success ? "success" : "failed",
         duration_seconds: duration_seconds || 0,
       });
 
       if (success) {
         return new Response(JSON.stringify({
-          found: true,
-          identity_hash: bestIdentity,
-          matched_flowers: bestMatchCount,
-          confidence: bestConfidence,
+          found: true, identity_hash: bestIdentity,
+          matched_flowers: bestMatchCount, confidence,
         }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       return new Response(JSON.stringify({
-        found: false,
-        best_match: bestMatchCount,
-        best_confidence: bestConfidence,
-        required_flowers: RECOVERY_MIN_FLOWERS,
-        required_confidence: RECOVERY_CONFIDENCE,
+        found: false, best_match: bestMatchCount, best_confidence: confidence,
+        required_flowers: RECOVERY_MIN_HASHES, required_confidence: RECOVERY_CONFIDENCE,
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
