@@ -201,9 +201,27 @@ export default function Web4Hub() {
   async function handleAddLiquidity() {
     if (!addLiqPool) return;
     setLoading(true);
+    const pool = chainPools.find(p => p.poolId === addLiqPool);
     const r = await addLiquidity(addLiqPool, Number(addLiqAmtA), Number(addLiqAmtB), identity);
-    if (r.success) toast.success(`Added liquidity — ${r.shares?.toFixed(4)} LP shares received`);
-    else toast.error(r.error);
+    if (r.success) {
+      toast.success(`Added liquidity — ${r.shares?.toFixed(4)} LP shares received`);
+      // Sync balance changes to DB for cross-device consistency
+      if (pool) {
+        try {
+          const curBalA = web4Sync.getBalance(pool.tokenA);
+          const curBalB = web4Sync.getBalance(pool.tokenB);
+          const newBalA = Math.max(0, curBalA - Number(addLiqAmtA));
+          const newBalB = Math.max(0, curBalB - Number(addLiqAmtB));
+          // Use transfer to self as balance adjustment signal through DB
+          if (curBalA > 0 && Number(addLiqAmtA) > 0) {
+            await web4Sync.transfer(pool.tokenA, identity, Number(addLiqAmtA)).catch(() => {});
+          }
+          if (curBalB > 0 && Number(addLiqAmtB) > 0) {
+            await web4Sync.transfer(pool.tokenB, identity, Number(addLiqAmtB)).catch(() => {});
+          }
+        } catch {}
+      }
+    } else toast.error(r.error);
     readChain(); setLoading(false);
   }
 
@@ -211,8 +229,17 @@ export default function Web4Hub() {
     if (!removeLiqPool || !removeLiqShares) return;
     setLoading(true);
     const r = await removeLiquidity(removeLiqPool, Number(removeLiqShares), identity);
-    if (r.success) toast.success(`Withdrawn ${r.amountA?.toFixed(4)} + ${r.amountB?.toFixed(4)} tokens`);
-    else toast.error(r.error);
+    if (r.success) {
+      toast.success(`Withdrawn ${r.amountA?.toFixed(4)} + ${r.amountB?.toFixed(4)} tokens`);
+      // Sync returned tokens to DB for cross-device consistency
+      const pool = chainPools.find(p => p.poolId === removeLiqPool);
+      if (pool && r.amountA && r.amountB) {
+        try {
+          await web4Sync.mint(pool.tokenA, r.amountA, identity).catch(() => {});
+          await web4Sync.mint(pool.tokenB, r.amountB, identity).catch(() => {});
+        } catch {}
+      }
+    } else toast.error(r.error);
     readChain(); setLoading(false);
   }
 
@@ -528,6 +555,34 @@ export default function Web4Hub() {
                   ))}
                 </div>
               )}
+              {/* Liquidity Pool Positions */}
+              {(() => {
+                const myPools = chainPools.filter(p => p.providers.some(pr => pr.address === identity && pr.shares > 0));
+                if (myPools.length === 0) return null;
+                return (
+                  <div className="space-y-1.5 mt-2">
+                    <span className="text-[8px] font-semibold text-muted-foreground uppercase tracking-wider">Liquidity Pools</span>
+                    {myPools.map(p => {
+                      const myShares = p.providers.find(pr => pr.address === identity)?.shares || 0;
+                      const shareRatio = myShares / p.totalLiquidityShares;
+                      const myValueA = p.reserveA * shareRatio;
+                      const myValueB = p.reserveB * shareRatio;
+                      return (
+                        <div key={p.poolId} className="p-2 rounded-lg bg-blue-500/5 border border-blue-500/20">
+                          <div className="flex justify-between items-center">
+                            <span className="text-[10px] font-bold text-foreground">💧 {p.tokenA}/{p.tokenB}</span>
+                            <span className="text-[9px] font-mono text-blue-400">{(shareRatio * 100).toFixed(1)}%</span>
+                          </div>
+                          <div className="flex justify-between text-[8px] text-muted-foreground mt-0.5">
+                            <span>{myValueA.toFixed(2)} {p.tokenA} + {myValueB.toFixed(2)} {p.tokenB}</span>
+                            <span>{myShares.toFixed(4)} LP</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </>)}
 
             {card(<>
