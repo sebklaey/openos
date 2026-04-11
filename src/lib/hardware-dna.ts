@@ -16,6 +16,7 @@ interface GenesisLockData {
   deviceHash: string;
   canonicalHash?: string;
   legacyHashes?: string[];
+  ednaName?: string;
   createdAt: number;
   epoch: number;
 }

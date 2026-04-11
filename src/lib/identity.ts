@@ -169,9 +169,48 @@ async function signIdentityEvent(eventType: string, name: string, vector: number
  */
 export function resolveIdentity(
   sig: EDNASignals,
-  weighted: number[]
+  weighted: number[],
+  lockedName?: string | null
 ): { state: IdentityState; name: string; matchScore: number; matchType: string; knownCount: number } {
   const vault = loadVault();
+
+  // ── LOCKED MODE: Device has a genesis lock → ONLY match against that identity ──
+  if (lockedName) {
+    const locked = vault.find(id => id.name === lockedName);
+    if (locked && locked.weightedVector) {
+      const sim = cosSim(weighted, locked.weightedVector);
+      // Always update the locked identity's vector (adaptive learning)
+      locked.weightedVector = locked.weightedVector.map((v, i) => v * 0.7 + weighted[i] * 0.3);
+      locked.rawVector = getRawVector(sig);
+      locked.lastSeen = Date.now();
+      locked.visits = (locked.visits || 1) + 1;
+      locked.devices = [...new Set([...(locked.devices || []), detectDevice()])];
+      saveVault(vault);
+
+      if (sim >= MATCH_THRESHOLD) {
+        signIdentityEvent("recognized", locked.name, weighted, sim);
+        autoSign("edna", locked.name, { event: "recognized", score: sim, vector: weighted.slice(0, 6) });
+        return { state: "recognized", name: locked.name, matchScore: sim, matchType: "behavioral", knownCount: vault.length };
+      }
+      // Below threshold but locked → return scanning, NEVER create new identity
+      return { state: "scanning", name: locked.name, matchScore: sim, matchType: "behavioral-locked", knownCount: vault.length };
+    }
+    // Locked name not in vault yet → create it (first session after genesis)
+    vault.push({
+      name: lockedName,
+      weightedVector: weighted,
+      rawVector: getRawVector(sig),
+      createdAt: Date.now(),
+      lastSeen: Date.now(),
+      visits: 1,
+      devices: [detectDevice()],
+    });
+    saveVault(vault);
+    signIdentityEvent("locked-init", lockedName, weighted);
+    return { state: "new", name: lockedName, matchScore: 0, matchType: "locked-init", knownCount: vault.length };
+  }
+
+  // ── UNLOCKED MODE: No genesis lock → match best or create new ──
   let bestMatch: StoredIdentity | null = null;
   let bestScore = 0;
 
@@ -182,7 +221,6 @@ export function resolveIdentity(
   }
 
   if (bestScore >= MATCH_THRESHOLD && bestMatch) {
-    // Adaptive learning: blend existing vector with new observation
     bestMatch.weightedVector = bestMatch.weightedVector.map((v, i) => v * 0.7 + weighted[i] * 0.3);
     bestMatch.rawVector = getRawVector(sig);
     bestMatch.lastSeen = Date.now();
@@ -190,17 +228,10 @@ export function resolveIdentity(
     bestMatch.devices = [...new Set([...(bestMatch.devices || []), detectDevice()])];
     saveVault(vault);
     
-    // Sign recognition event via GaslessText (async, non-blocking)
     signIdentityEvent("recognized", bestMatch.name, weighted, bestScore);
     autoSign("edna", bestMatch.name, { event: "recognized", score: bestScore, vector: weighted.slice(0, 6) });
     
-    return {
-      state: "recognized",
-      name: bestMatch.name,
-      matchScore: bestScore,
-      matchType: "behavioral",
-      knownCount: vault.length,
-    };
+    return { state: "recognized", name: bestMatch.name, matchScore: bestScore, matchType: "behavioral", knownCount: vault.length };
   }
 
   const name = generateName(weighted);
@@ -215,7 +246,6 @@ export function resolveIdentity(
   });
   saveVault(vault);
   
-  // Sign new identity creation via GaslessText (async, non-blocking)
   signIdentityEvent("new-identity", name, weighted);
   autoSign("edna", name, { event: "new-identity", vector: weighted.slice(0, 6) });
   
