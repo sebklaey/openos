@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import PageLayout from "@/components/PageLayout";
 
@@ -159,6 +159,16 @@ export default function Login() {
                 Waldo-Certainty: {(waldoCertainty * 100).toFixed(0)}%
               </span>
             </div>
+          </div>
+
+          {/* Verify Button */}
+          <div className="text-center">
+            <Link
+              to="/verify"
+              className="inline-block px-6 py-2.5 rounded-lg font-mono text-xs font-semibold transition-all border border-border/60 text-foreground hover:bg-primary hover:text-primary-foreground"
+            >
+              Developer Account erstellen →
+            </Link>
           </div>
 
           {/* Hint */}
