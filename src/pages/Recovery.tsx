@@ -23,7 +23,7 @@ import { useBackgroundInterval } from "@/hooks/useBackgroundTimer";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveHardwareDNAProfile, setDeviceGenesisLock } from "@/lib/hardware-dna";
 import type { ChladniFlower } from "@/lib/chladni-recognition";
-import { generateAndSignFlower } from "@/lib/chladni-recognition";
+import { generateAndSignFlower, hashFingerprint } from "@/lib/chladni-recognition";
 
 const RECOVERY_MIN_FLOWERS = 50;
 const RECOVERY_MIN_SECONDS = 900; // 15 min
@@ -129,17 +129,17 @@ export default function Recovery() {
     setPhase("searching");
 
     try {
+      // Hash all fingerprints client-side — only hashes leave the device
+      const recoveryHashes = await Promise.all(
+        flowers.map(f => hashFingerprint(f.fingerprint))
+      );
+
       const { data, error } = await supabase.functions.invoke("chladni-recovery", {
         body: {
           mode: "search",
           device_hash: deviceHash,
           duration_seconds: duration,
-          flowers: flowers.map(f => ({
-            id: f.id,
-            fingerprint: f.fingerprint,
-            modes: f.modes,
-            signature: f.signature,
-          })),
+          recovery_hashes: recoveryHashes,
         },
       });
 

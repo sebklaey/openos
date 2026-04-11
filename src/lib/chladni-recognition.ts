@@ -217,23 +217,36 @@ export function storeFlower(identityHash: string, flower: ChladniFlower) {
 }
 
 /**
- * Sync flowers to server-side vault for recovery.
+ * Hash a fingerprint array into a SHA-256 hex string.
+ * Only this hash is sent to the server — raw data stays on-device.
+ */
+export async function hashFingerprint(fingerprint: number[]): Promise<string> {
+  const data = fingerprint.map(v => v.toFixed(6)).join("|");
+  const encoded = new TextEncoder().encode(data);
+  const buf = await crypto.subtle.digest("SHA-256", encoded);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Sync flower HASHES to server-side vault for recovery.
+ * PRIVACY: Only SHA-256 hashes are uploaded — no raw behavioral data.
  * Called automatically on every new flower — fire-and-forget.
  */
 export async function syncFlowersToServer(identityHash: string, flowers: ChladniFlower[]) {
   try {
+    const flowerHashes = await Promise.all(flowers.map(async f => ({
+      flower_id: f.id,
+      fingerprint_hash: await hashFingerprint(f.fingerprint),
+      signature: f.signature,
+      session_events: f.sessionEvents,
+      session_duration: f.sessionDuration,
+    })));
+
     await supabase.functions.invoke("chladni-recovery", {
       body: {
         mode: "sync",
         identity_hash: identityHash,
-        flowers: flowers.map(f => ({
-          id: f.id,
-          fingerprint: f.fingerprint,
-          modes: f.modes,
-          signature: f.signature,
-          sessionEvents: f.sessionEvents,
-          sessionDuration: f.sessionDuration,
-        })),
+        flower_hashes: flowerHashes,
       },
     });
   } catch (err) {
