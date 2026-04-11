@@ -11,7 +11,7 @@ import {
 } from "@/lib/identity";
 import { runWaldoRound, computeEnvelope, type WaldoInput } from "@/lib/adversarial-waldo";
 import { autoSign } from "@/lib/auto-sign";
-import { getStableHardwareDNA, getDeviceGenesisLock } from "@/lib/hardware-dna";
+import { getStableHardwareDNA, getDeviceGenesisLock, setDeviceGenesisLock } from "@/lib/hardware-dna";
 import {
   loadProtocol, recordVisit, applyConfidenceDecay, updateOpenTime,
   type GenesisProtocolState,
@@ -524,6 +524,18 @@ export function useEdna() {
         if (unified) {
           setUserName(result.primaryEdnaName);
           console.log(`[VectorSync] ✓ Unified EDNA ID to "${result.primaryEdnaName}", merged: ${mergedIdentities.join(", ")}`);
+        }
+        // Update genesis lock ednaName to match unified name (prevents auto-login failure)
+        const currentLock = getDeviceGenesisLock();
+        if (currentLock && currentLock.ednaName !== result.primaryEdnaName) {
+          setDeviceGenesisLock(
+            currentLock.humanId,
+            currentLock.deviceHash,
+            currentLock.canonicalHash || "",
+            currentLock.legacyHashes || [],
+            result.primaryEdnaName,
+          );
+          console.log(`[VectorSync] 🔒 Genesis lock ednaName updated to "${result.primaryEdnaName}"`);
         }
       }
 
