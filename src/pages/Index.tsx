@@ -423,7 +423,7 @@ export default function Index() {
               <div className="font-mono text-[9px] text-muted-foreground space-y-1.5">
                 <div className="flex justify-between">
                   <span>Registry</span>
-                  <span className="text-accent/60">{getRegistryAddress().slice(0, 10)}…{getRegistryAddress().slice(-6)}</span>
+                  <span className="text-accent/60 break-all">{getRegistryAddress()}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Network</span>
@@ -431,7 +431,7 @@ export default function Index() {
                 </div>
                 <div className="flex justify-between">
                   <span>Device Hash</span>
-                  <span className="text-primary/60">{chain.deviceHash ? chain.deviceHash.slice(0, 10) + "…" : "—"}</span>
+                  <span className="text-primary/60 break-all">{chain.deviceHash || "—"}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>E-DNA ID</span>

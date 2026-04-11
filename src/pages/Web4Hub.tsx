@@ -337,7 +337,7 @@ export default function Web4Hub() {
                 <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
                 <span>{portfolio?.totalSignatures || 0} sigs</span>
                 <span className="text-border">·</span>
-                <span>{identity.slice(0, 8)}…</span>
+                <span className="break-all">{identity}</span>
               </div>
             )}
             <HamburgerMenu /><ThemeToggle />
@@ -378,7 +378,7 @@ export default function Web4Hub() {
             {card(<>
               <h3 className="text-xs font-semibold text-foreground">Identity</h3>
               <div className="space-y-2 text-[10px]">
-                <div className="flex justify-between"><span className="text-muted-foreground">Identity Hash</span><span className="font-mono text-foreground">{identity.slice(0, 14)}…</span></div>
+                <div className="flex justify-between gap-2"><span className="text-muted-foreground shrink-0">Identity Hash</span><span className="font-mono text-foreground break-all text-right">{identity}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Signatures</span><span className="font-mono text-primary font-bold">{portfolio?.totalSignatures || 0}</span></div>
                 <div className="flex justify-between"><span className="text-muted-foreground">Created</span><span className="font-mono">{portfolio?.wallet.createdAt ? new Date(portfolio.wallet.createdAt).toLocaleDateString() : "—"}</span></div>
               </div>
