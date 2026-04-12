@@ -1,13 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import web4Logo from "@/assets/web4-logo.png";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useNavigate } from "react-router-dom";
-import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, ArrowRight, Key, Copy, Clock } from "lucide-react";
+import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, Key, Copy, Clock, CreditCard } from "lucide-react";
 import HamburgerMenu from "@/components/HamburgerMenu";
 import AppFooter from "@/components/AppFooter";
 import ShieldHero from "@/components/ShieldHero";
 import AnalyticsDashboard from "@/components/AnalyticsDashboard";
 import SandboxEnvironment from "@/components/SandboxEnvironment";
+import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
+import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
+import { useSubscription } from "@/hooks/useSubscription";
+import { supabase } from "@/integrations/supabase/client";
 
 const codeExample = `// OpenOS Identity Verification API
 const response = await fetch(
@@ -80,31 +84,95 @@ const identityBetaFeatures = [
   "Continuous A+ Verification: Highest tier pricing",
 ];
 
-function generateMockKey(): string {
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-  let key = "openos_beta_";
-  for (let i = 0; i < 32; i++) {
-    key += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return key;
+interface PlanCard {
+  id: string;
+  name: string;
+  monthlyPriceId: string;
+  annualPriceId: string | null;
+  priceMonthly: string;
+  priceAnnual: string | null;
+  verifications: string;
+  features: string[];
+  highlight?: boolean;
 }
+
+const paidPlans: PlanCard[] = [
+  {
+    id: "starter_api",
+    name: "Starter",
+    monthlyPriceId: "starter_monthly",
+    annualPriceId: "starter_annual",
+    priceMonthly: "$99",
+    priceAnnual: "$79",
+    verifications: "10,000/mo",
+    features: ["REST & WebSocket API", "Sandbox Environment", "Community Support", "Basic Analytics"],
+  },
+  {
+    id: "business_api",
+    name: "Business",
+    monthlyPriceId: "business_monthly",
+    annualPriceId: "business_annual",
+    priceMonthly: "$799",
+    priceAnnual: "$639",
+    verifications: "100,000/mo",
+    features: ["Everything in Starter", "Behavioral Analytics", "Priority Support", "White-Label"],
+    highlight: true,
+  },
+  {
+    id: "enterprise_growth",
+    name: "Growth",
+    monthlyPriceId: "enterprise_growth_monthly",
+    annualPriceId: "enterprise_growth_annual",
+    priceMonthly: "$3,999",
+    priceAnnual: "$3,199",
+    verifications: "1M/mo",
+    features: ["Everything in Business", "Dedicated Infrastructure", "Custom SLA", "Priority Support"],
+  },
+  {
+    id: "enterprise_scale",
+    name: "Scale",
+    monthlyPriceId: "enterprise_scale_monthly",
+    annualPriceId: null,
+    priceMonthly: "$15,999",
+    priceAnnual: null,
+    verifications: "10M/mo",
+    features: ["Everything in Growth", "Multi-Region", "On-Premise Option", "24/7 Support", "SOC 2"],
+  },
+  {
+    id: "enterprise_unlimited",
+    name: "Unlimited",
+    monthlyPriceId: "enterprise_unlimited_monthly",
+    annualPriceId: null,
+    priceMonthly: "$79,999",
+    priceAnnual: null,
+    verifications: "Unlimited",
+    features: ["Everything in Scale", "Dedicated Cluster", "On-Premise Deploy", "Custom API Limits", "99.99% SLA"],
+  },
+];
 
 export default function Enterprise() {
   const navigate = useNavigate();
   const gv = useGlobalVerification();
   const chain = gv?.chain;
-  const proof = gv?.edna?.proof;
   const isRecognized = chain?.phase === "recognized";
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("monthly");
+  const [user, setUser] = useState<any>(null);
+  const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
+  const { isActive, tier, tierLabel } = useSubscription();
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setUser(data.user));
+  }, []);
 
   const handleGenerateKey = () => {
     setGenerating(true);
-    setTimeout(() => {
-      setApiKey(generateMockKey());
-      setGenerating(false);
-    }, 1500);
+    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+    let key = "openos_beta_";
+    for (let i = 0; i < 32; i++) key += chars[Math.floor(Math.random() * chars.length)];
+    setTimeout(() => { setApiKey(key); setGenerating(false); }, 1500);
   };
 
   const handleCopy = () => {
@@ -115,8 +183,27 @@ export default function Enterprise() {
     }
   };
 
+  const handleSubscribe = (plan: PlanCard) => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    const priceId = billingCycle === "annual" && plan.annualPriceId
+      ? plan.annualPriceId
+      : plan.monthlyPriceId;
+    openCheckout({
+      priceId,
+      quantity: 1,
+      customerEmail: user.email,
+      customData: { userId: user.id },
+      successUrl: `${window.location.origin}/dashboard?checkout=success`,
+    });
+  };
+
   return (
     <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
+      <PaymentTestModeBanner />
+
       {/* Nav */}
       <nav className="border-b sticky top-0 z-50 backdrop-blur-xl" style={{
         borderColor: "hsl(var(--border))",
@@ -138,10 +225,7 @@ export default function Enterprise() {
         <div className="absolute inset-0" style={{
           background: "radial-gradient(ellipse at 30% 20%, hsl(var(--bloom-pink) / 0.08) 0%, transparent 60%), radial-gradient(ellipse at 70% 80%, hsl(var(--bloom-cyan) / 0.05) 0%, transparent 60%)",
         }} />
-
-        {/* Animated Shield */}
         <ShieldHero isHumanRecognized={isRecognized} identityId={chain?.userWalletAddress ? `…${chain.userWalletAddress.slice(-4)}` : ""} />
-
         <div className="relative max-w-7xl mx-auto px-6 pb-24">
           <div className="max-w-3xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border mb-8" style={{
@@ -166,12 +250,12 @@ export default function Enterprise() {
               «Is it a human?» → Human Proof API — free forever, continuous real-time verification. «Which human is it?» → Human Identity API — post-Beta, premium pricing. Requires completed Genesis.
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
-              <a href="#api-key" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
+              <a href="#pricing" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
                 background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.8))",
                 color: "hsl(var(--bloom-dark))",
                 boxShadow: "0 0 30px hsl(var(--bloom-pink) / 0.3)",
               }}>
-                Get Beta API Key <Key className="w-4 h-4" />
+                View Plans <CreditCard className="w-4 h-4" />
               </a>
               <a href="#api" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-semibold border transition-all hover:scale-105" style={{
                 borderColor: "hsl(var(--border))",
@@ -200,9 +284,7 @@ export default function Enterprise() {
       {/* Use Cases */}
       <section className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
-          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-            Use Cases
-          </h2>
+          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>Use Cases</h2>
           <p className="font-mono text-sm text-muted-foreground max-w-2xl mx-auto">
             From financial institutions to global platforms — OpenOS verifies digital identities at any scale.
           </p>
@@ -221,7 +303,7 @@ export default function Enterprise() {
         </div>
       </section>
 
-      {/* Free API Key Section */}
+      {/* Free Tier Cards */}
       <section id="api-key" className="py-20" style={{
         background: "linear-gradient(180deg, transparent, hsl(var(--bloom-pink) / 0.03), transparent)",
       }}>
@@ -235,9 +317,8 @@ export default function Enterprise() {
             </p>
           </div>
 
-          {/* Two Tier Cards */}
           <div className="grid md:grid-cols-2 gap-6">
-            {/* Tier 1: Human Proof — Free Forever */}
+            {/* Tier 1: Human Proof */}
             <div className="rounded-2xl border p-6" style={{
               background: "hsl(var(--card))",
               borderColor: "hsl(var(--bloom-cyan) / 0.4)",
@@ -245,23 +326,14 @@ export default function Enterprise() {
             }}>
               <div className="flex items-center gap-2 mb-4">
                 <div className="px-2.5 py-0.5 rounded-full font-mono text-[9px] font-bold tracking-widest uppercase" style={{
-                  background: "hsl(var(--bloom-cyan))",
-                  color: "hsl(var(--bloom-dark))",
-                }}>
-                  Free Forever
-                </div>
+                  background: "hsl(var(--bloom-cyan))", color: "hsl(var(--bloom-dark))",
+                }}>Free Forever</div>
               </div>
-
-              <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>
-                Human Proof Verification
-              </h3>
-              <p className="font-mono text-[11px] text-muted-foreground mb-1">
-                Standard OpenOS Protocol
-              </p>
+              <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>Human Proof Verification</h3>
+              <p className="font-mono text-[11px] text-muted-foreground mb-1">Standard OpenOS Protocol</p>
               <p className="font-mono text-[10px] mb-4" style={{ color: "hsl(var(--bloom-cyan))" }}>
                 «Is it a human?» — Free forever. Continuous real-time verification + passive identity data collection.
               </p>
-
               <ul className="space-y-2 mb-6">
                 {humanProofFeatures.map((f) => (
                   <li key={f} className="flex items-start gap-2">
@@ -270,7 +342,6 @@ export default function Enterprise() {
                   </li>
                 ))}
               </ul>
-
               <div className="flex items-baseline gap-2 mb-4">
                 <span className="font-orbitron text-3xl font-black" style={{ color: "hsl(var(--bloom-cyan))" }}>$0</span>
                 <span className="font-mono text-sm text-muted-foreground">/forever</span>
@@ -285,7 +356,7 @@ export default function Enterprise() {
               </div>
             </div>
 
-            {/* Tier 2: Identity Verification — Beta (free now, paid later) */}
+            {/* Tier 2: Identity — Beta */}
             <div className="rounded-2xl border p-6" style={{
               background: "hsl(var(--card))",
               borderColor: "hsl(var(--bloom-pink) / 0.3)",
@@ -295,22 +366,14 @@ export default function Enterprise() {
                 <div className="px-2.5 py-0.5 rounded-full font-mono text-[9px] font-bold tracking-widest uppercase" style={{
                   background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.7))",
                   color: "hsl(var(--bloom-dark))",
-                }}>
-                  Not Available in Beta
-                </div>
+                }}>Not Available in Beta</div>
                 <span className="font-mono text-[10px] text-muted-foreground">Requires Genesis</span>
               </div>
-
-              <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>
-                Identity Verification
-              </h3>
-              <p className="font-mono text-[11px] text-muted-foreground mb-1">
-                E-DNA Behavioral Biometrics
-              </p>
+              <h3 className="font-orbitron text-lg font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>Identity Verification</h3>
+              <p className="font-mono text-[11px] text-muted-foreground mb-1">E-DNA Behavioral Biometrics</p>
               <p className="font-mono text-[10px] mb-4" style={{ color: "hsl(var(--bloom-pink))" }}>
                 «Which human is it?» — A+ Gold Standard. Available when Genesis identities exist. Premium pricing.
               </p>
-
               <ul className="space-y-2 mb-6">
                 {identityBetaFeatures.map((f) => (
                   <li key={f} className="flex items-start gap-2">
@@ -319,7 +382,6 @@ export default function Enterprise() {
                   </li>
                 ))}
               </ul>
-
               <div className="flex items-baseline gap-2 mb-4">
                 <span className="font-orbitron text-3xl font-black" style={{ color: "hsl(var(--bloom-pink))" }}>—</span>
                 <span className="font-mono text-sm text-muted-foreground">Coming soon</span>
@@ -335,11 +397,9 @@ export default function Enterprise() {
             </div>
           </div>
 
-            {/* API Key Generation */}
-          {/* API Key Generation below both cards */}
+          {/* API Key Generation */}
           <div className="mt-8 rounded-2xl border p-6" style={{
-            background: "hsl(var(--card))",
-            borderColor: "hsl(var(--border))",
+            background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
           }}>
             <h3 className="font-orbitron text-base font-bold mb-4 text-center" style={{ color: "hsl(var(--foreground))" }}>
               Get Your Beta API Key
@@ -356,59 +416,37 @@ export default function Enterprise() {
                 }}
               >
                 {generating ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <span className="animate-spin">◈</span> Generating API Key…
-                  </span>
+                  <span className="flex items-center justify-center gap-2"><span className="animate-spin">◈</span> Generating API Key…</span>
                 ) : (
-                  <span className="flex items-center justify-center gap-2">
-                    <Key className="w-4 h-4" /> Generate Beta API Key
-                  </span>
+                  <span className="flex items-center justify-center gap-2"><Key className="w-4 h-4" /> Generate Beta API Key</span>
                 )}
               </button>
             ) : (
               <div className="space-y-3">
                 <div className="rounded-xl border p-4" style={{
-                  background: "hsl(var(--background))",
-                  borderColor: "hsl(var(--bloom-cyan) / 0.3)",
+                  background: "hsl(var(--background))", borderColor: "hsl(var(--bloom-cyan) / 0.3)",
                 }}>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-[9px] font-bold tracking-widest uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                      Your API Key
-                    </span>
+                    <span className="font-mono text-[9px] font-bold tracking-widest uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>Your API Key</span>
                     <div className="flex items-center gap-1 font-mono text-[9px]" style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>
-                      <Clock className="w-3 h-3" />
-                      Valid for Human Proof Beta
+                      <Clock className="w-3 h-3" /> Valid for Human Proof Beta
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <code className="flex-1 font-mono text-xs break-all p-2 rounded-lg" style={{
-                      background: "hsl(var(--secondary) / 0.5)",
-                      color: "hsl(var(--bloom-pink))",
-                    }}>
-                      {apiKey}
-                    </code>
-                    <button
-                      onClick={handleCopy}
-                      className="p-2 rounded-lg transition-all hover:scale-105"
-                      style={{
-                        background: copied ? "hsl(var(--bloom-cyan) / 0.15)" : "hsl(var(--secondary))",
-                        color: copied ? "hsl(var(--bloom-cyan))" : "hsl(var(--foreground))",
-                      }}
-                    >
-                      <Copy className="w-4 h-4" />
-                    </button>
+                      background: "hsl(var(--secondary) / 0.5)", color: "hsl(var(--bloom-pink))",
+                    }}>{apiKey}</code>
+                    <button onClick={handleCopy} className="p-2 rounded-lg transition-all hover:scale-105" style={{
+                      background: copied ? "hsl(var(--bloom-cyan) / 0.15)" : "hsl(var(--secondary))",
+                      color: copied ? "hsl(var(--bloom-cyan))" : "hsl(var(--foreground))",
+                    }}><Copy className="w-4 h-4" /></button>
                   </div>
-                  {copied && (
-                    <p className="font-mono text-[10px] mt-2 animate-fade-in" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                      ✓ Copied to clipboard
-                    </p>
-                  )}
+                  {copied && <p className="font-mono text-[10px] mt-2 animate-fade-in" style={{ color: "hsl(var(--bloom-cyan))" }}>✓ Copied to clipboard</p>}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Pricing note */}
           <p className="text-center font-mono text-[10px] text-muted-foreground mt-6">
             Human Proof API — free forever. Identity API — available post-Beta with premium pricing.
             <br />
@@ -417,56 +455,154 @@ export default function Enterprise() {
         </div>
       </section>
 
+      {/* ═══════ PAID PLANS ═══════ */}
+      <section id="pricing" className="py-20" style={{
+        background: "linear-gradient(180deg, transparent, hsl(var(--bloom-cyan) / 0.03), transparent)",
+      }}>
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-10">
+            <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
+              Paid API Plans
+            </h2>
+            <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto mb-6">
+              Scale your verification volume with dedicated infrastructure and priority support.
+            </p>
+
+            {/* Active plan badge */}
+            {isActive && (
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-6" style={{
+                background: "hsl(var(--bloom-cyan) / 0.1)",
+                border: "1px solid hsl(var(--bloom-cyan) / 0.3)",
+              }}>
+                <div className="w-2 h-2 rounded-full bg-accent animate-pulse" />
+                <span className="font-mono text-xs font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                  Active: {tierLabel}
+                </span>
+              </div>
+            )}
+
+            {/* Billing toggle */}
+            <div className="flex items-center justify-center gap-3">
+              <button
+                onClick={() => setBillingCycle("monthly")}
+                className="px-4 py-1.5 rounded-lg font-mono text-xs font-semibold transition-all"
+                style={{
+                  background: billingCycle === "monthly" ? "hsl(var(--primary))" : "transparent",
+                  color: billingCycle === "monthly" ? "hsl(var(--primary-foreground))" : "hsl(var(--muted-foreground))",
+                }}
+              >Monthly</button>
+              <button
+                onClick={() => setBillingCycle("annual")}
+                className="px-4 py-1.5 rounded-lg font-mono text-xs font-semibold transition-all"
+                style={{
+                  background: billingCycle === "annual" ? "hsl(var(--primary))" : "transparent",
+                  color: billingCycle === "annual" ? "hsl(var(--primary-foreground))" : "hsl(var(--muted-foreground))",
+                }}
+              >Annual <span className="text-[9px] ml-1 opacity-70">Save 20%</span></button>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+            {paidPlans.map((plan) => {
+              const isCurrentPlan = isActive && tier === (plan.id === "starter_api" ? "starter" : plan.id === "business_api" ? "business" : plan.id);
+              const price = billingCycle === "annual" && plan.priceAnnual ? plan.priceAnnual : plan.priceMonthly;
+              const hasAnnual = !!plan.annualPriceId;
+
+              return (
+                <div
+                  key={plan.id}
+                  className="rounded-2xl border p-5 flex flex-col transition-all hover:scale-[1.01]"
+                  style={{
+                    background: "hsl(var(--card))",
+                    borderColor: plan.highlight ? "hsl(var(--bloom-pink) / 0.5)" : isCurrentPlan ? "hsl(var(--bloom-cyan) / 0.5)" : "hsl(var(--border))",
+                    boxShadow: plan.highlight ? "0 0 30px hsl(var(--bloom-pink) / 0.1)" : "none",
+                  }}
+                >
+                  {plan.highlight && (
+                    <div className="px-2.5 py-0.5 rounded-full font-mono text-[8px] font-bold tracking-widest uppercase self-start mb-3" style={{
+                      background: "hsl(var(--bloom-pink))", color: "hsl(var(--bloom-dark))",
+                    }}>Most Popular</div>
+                  )}
+                  {isCurrentPlan && (
+                    <div className="px-2.5 py-0.5 rounded-full font-mono text-[8px] font-bold tracking-widest uppercase self-start mb-3" style={{
+                      background: "hsl(var(--bloom-cyan))", color: "hsl(var(--bloom-dark))",
+                    }}>Current Plan</div>
+                  )}
+
+                  <h3 className="font-orbitron text-base font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>{plan.name}</h3>
+                  <div className="font-mono text-[10px] text-muted-foreground mb-3">{plan.verifications} verifications</div>
+
+                  <div className="flex items-baseline gap-1 mb-4">
+                    <span className="font-orbitron text-2xl font-black" style={{ color: "hsl(var(--bloom-pink))" }}>{price}</span>
+                    <span className="font-mono text-xs text-muted-foreground">/{billingCycle === "annual" && hasAnnual ? "mo" : "mo"}</span>
+                  </div>
+
+                  <ul className="space-y-1.5 mb-5 flex-1">
+                    {plan.features.map((f) => (
+                      <li key={f} className="flex items-start gap-1.5">
+                        <Check className="w-3 h-3 mt-0.5 shrink-0" style={{ color: "hsl(var(--bloom-cyan))" }} />
+                        <span className="font-mono text-[10px] text-muted-foreground">{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <button
+                    onClick={() => handleSubscribe(plan)}
+                    disabled={checkoutLoading || isCurrentPlan}
+                    className="w-full py-2.5 rounded-xl font-mono text-xs font-bold transition-all hover:scale-[1.02] disabled:opacity-50"
+                    style={{
+                      background: isCurrentPlan
+                        ? "hsl(var(--secondary))"
+                        : plan.highlight
+                          ? "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.8))"
+                          : "hsl(var(--primary))",
+                      color: isCurrentPlan ? "hsl(var(--muted-foreground))" : "hsl(var(--primary-foreground))",
+                    }}
+                  >
+                    {isCurrentPlan ? "Current Plan" : checkoutLoading ? "Loading…" : "Subscribe"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* Analytics Dashboard */}
       <section className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-10">
-          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-            Basic Analytics Dashboard
-          </h2>
+          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>Basic Analytics Dashboard</h2>
           <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
             Real-time overview of your Human Proof API usage and identity formation progress.
           </p>
         </div>
-        <div className="max-w-4xl mx-auto">
-          <AnalyticsDashboard />
-        </div>
+        <div className="max-w-4xl mx-auto"><AnalyticsDashboard /></div>
       </section>
 
-      {/* Sandbox Environment */}
+      {/* Sandbox */}
       <section className="py-20" style={{
         background: "linear-gradient(180deg, transparent, hsl(var(--bloom-cyan) / 0.02), transparent)",
       }}>
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-10">
-            <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-              Sandbox Environment
-            </h2>
+            <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>Sandbox Environment</h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
               Test Human Proof verification live — no API key needed. Uses your real behavioral data.
             </p>
           </div>
-          <div className="max-w-2xl mx-auto">
-            <SandboxEnvironment />
-          </div>
+          <div className="max-w-2xl mx-auto"><SandboxEnvironment /></div>
         </div>
       </section>
 
       {/* API Code Example */}
       <section id="api" className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
-          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-            Simple Integration
-          </h2>
-          <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-            One API call — 24 rounds of verification.
-          </p>
+          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>Simple Integration</h2>
+          <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">One API call — 24 rounds of verification.</p>
         </div>
-        <div className="max-w-3xl mx-auto rounded-2xl border overflow-hidden" style={{
-          borderColor: "hsl(var(--border))",
-        }}>
+        <div className="max-w-3xl mx-auto rounded-2xl border overflow-hidden" style={{ borderColor: "hsl(var(--border))" }}>
           <div className="flex items-center gap-2 px-5 py-3 border-b" style={{
-            background: "hsl(var(--card))",
-            borderColor: "hsl(var(--border))",
+            background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
           }}>
             <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--destructive) / 0.6)" }} />
             <div className="w-2.5 h-2.5 rounded-full" style={{ background: "hsl(var(--bloom-pink) / 0.5)" }} />
@@ -474,12 +610,9 @@ export default function Enterprise() {
             <span className="ml-3 font-mono text-[10px] text-muted-foreground">verify.ts</span>
           </div>
           <pre className="p-6 overflow-x-auto" style={{ background: "hsl(var(--background))" }}>
-            <code className="font-mono text-xs leading-relaxed" style={{ color: "hsl(var(--bloom-cyan) / 0.9)" }}>
-              {codeExample}
-            </code>
+            <code className="font-mono text-xs leading-relaxed" style={{ color: "hsl(var(--bloom-cyan) / 0.9)" }}>{codeExample}</code>
           </pre>
         </div>
-
         <div className="mt-10 grid md:grid-cols-3 gap-5 max-w-3xl mx-auto">
           {[
             { icon: Zap, title: "SDK Support", desc: "JavaScript, Python, Go, Rust, Java" },
@@ -487,8 +620,7 @@ export default function Enterprise() {
             { icon: Globe, title: "Global CDN", desc: "Edge nodes worldwide" },
           ].map((item) => (
             <div key={item.title} className="text-center p-5 rounded-xl border" style={{
-              background: "hsl(var(--card))",
-              borderColor: "hsl(var(--border))",
+              background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
             }}>
               <item.icon className="w-6 h-6 mx-auto mb-3" style={{ color: "hsl(var(--bloom-pink))" }} />
               <h4 className="font-mono text-xs font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>{item.title}</h4>

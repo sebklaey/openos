@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, Plus, Trash2, Eye, EyeOff, LogOut } from "lucide-react";
+import { Copy, Plus, Trash2, Eye, EyeOff, LogOut, CreditCard, ArrowUpRight } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
+import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
+import { useSubscription } from "@/hooks/useSubscription";
+import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
 
 interface ApiKey {
   id: string;
@@ -32,6 +35,7 @@ interface VerificationLog {
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const [user, setUser] = useState<any>(null);
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
@@ -41,7 +45,17 @@ export default function Dashboard() {
   const [newKeyName, setNewKeyName] = useState("");
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [showKey, setShowKey] = useState(false);
-  const [tab, setTab] = useState<"keys" | "usage" | "credits">("keys");
+  const [tab, setTab] = useState<"keys" | "usage" | "credits" | "subscription">("keys");
+  const { isActive, tier, tierLabel, verificationLimit, status, periodEnd, cancelAtPeriodEnd, loading: subLoading } = useSubscription();
+  const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
+
+  // Show subscription tab on checkout success
+  useEffect(() => {
+    if (searchParams.get("checkout") === "success") {
+      setTab("subscription");
+      toast({ title: "Checkout complete!", description: "Your subscription is being activated." });
+    }
+  }, [searchParams, toast]);
 
   const loadData = useCallback(async () => {
     const { data: keys } = await supabase.from("api_keys").select("*").order("created_at", { ascending: false });
@@ -60,17 +74,11 @@ export default function Dashboard() {
   useEffect(() => {
     supabase.auth.onAuthStateChange((_, session) => {
       if (!session) navigate("/auth");
-      else {
-        setUser(session.user);
-        loadData();
-      }
+      else { setUser(session.user); loadData(); }
     });
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!session) navigate("/auth");
-      else {
-        setUser(session.user);
-        loadData();
-      }
+      else { setUser(session.user); loadData(); }
     });
   }, [navigate, loadData]);
 
@@ -115,110 +123,247 @@ export default function Dashboard() {
     navigate("/auth");
   };
 
+  const handleUpgrade = (priceId: string) => {
+    if (!user) return;
+    openCheckout({
+      priceId,
+      quantity: 1,
+      customerEmail: user.email,
+      customData: { userId: user.id },
+      successUrl: `${window.location.origin}/dashboard?checkout=success`,
+    });
+  };
+
   const tabStyle = (t: string) =>
     `px-4 py-2 text-xs font-mono font-semibold rounded-lg transition-all ${tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"}`;
 
   return (
-    <PageLayout title="Developer Dashboard" maxWidth="max-w-4xl">
-      <div className="flex items-center justify-between mb-4">
-        <div className="font-mono text-[10px] px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
-          {balance} Credits
-        </div>
-        <button onClick={signOut} className="text-muted-foreground hover:text-foreground transition-colors">
-          <LogOut size={14} />
-        </button>
-      </div>
-
-      <div>
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6">
-          <button className={tabStyle("keys")} onClick={() => setTab("keys")}>API Keys</button>
-          <button className={tabStyle("usage")} onClick={() => setTab("usage")}>Usage Logs</button>
-          <button className={tabStyle("credits")} onClick={() => setTab("credits")}>Credits</button>
-        </div>
-
-        {/* API Keys Tab */}
-        {tab === "keys" && (
-          <div className="space-y-4">
-            {/* Created key banner */}
-            {createdKey && (
-              <div className="rounded-xl border border-accent/30 p-4" style={{ background: "hsl(var(--accent) / 0.1)" }}>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[10px] font-bold text-accent uppercase tracking-wider">New API Key — Copy Now</span>
-                  <button onClick={() => setCreatedKey(null)} className="text-muted-foreground hover:text-foreground text-xs">✕</button>
-                </div>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 font-mono text-xs bg-background rounded px-3 py-2 border border-border/40 break-all">
-                    {showKey ? createdKey : createdKey.slice(0, 12) + "•".repeat(40)}
-                  </code>
-                  <button onClick={() => setShowKey(!showKey)} className="text-muted-foreground hover:text-foreground">
-                    {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
-                  </button>
-                  <button
-                    onClick={() => { navigator.clipboard.writeText(createdKey); toast({ title: "Copied!" }); }}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <Copy size={14} />
-                  </button>
-                </div>
+    <>
+      <PaymentTestModeBanner />
+      <PageLayout title="Developer Dashboard" maxWidth="max-w-4xl">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <div className="font-mono text-[10px] px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
+              {balance} Credits
+            </div>
+            {isActive && (
+              <div className="font-mono text-[10px] px-2 py-1 rounded-lg flex items-center gap-1.5" style={{
+                background: "hsl(var(--bloom-cyan) / 0.1)",
+                color: "hsl(var(--bloom-cyan))",
+                border: "1px solid hsl(var(--bloom-cyan) / 0.3)",
+              }}>
+                <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+                {tierLabel}
               </div>
             )}
+          </div>
+          <button onClick={signOut} className="text-muted-foreground hover:text-foreground transition-colors">
+            <LogOut size={14} />
+          </button>
+        </div>
 
-            {/* Create key */}
-            <div className="rounded-xl border border-border/60 p-4" style={{ background: "hsl(var(--card))" }}>
-              <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-3">Create New Key</h3>
-              <div className="flex gap-2">
-                <input
-                  value={newKeyName}
-                  onChange={e => setNewKeyName(e.target.value)}
-                  placeholder="Key name (e.g. Production)"
-                  className="flex-1 rounded-lg border border-border/60 bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-                <button
-                  onClick={createApiKey}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-mono text-xs font-semibold hover:opacity-90 transition-all"
-                >
-                  <Plus size={12} /> Create
-                </button>
-              </div>
-            </div>
+        <div>
+          {/* Tabs */}
+          <div className="flex gap-2 mb-6 flex-wrap">
+            <button className={tabStyle("keys")} onClick={() => setTab("keys")}>API Keys</button>
+            <button className={tabStyle("usage")} onClick={() => setTab("usage")}>Usage Logs</button>
+            <button className={tabStyle("credits")} onClick={() => setTab("credits")}>Credits</button>
+            <button className={tabStyle("subscription")} onClick={() => setTab("subscription")}>
+              <span className="flex items-center gap-1.5">
+                <CreditCard size={12} /> Subscription
+              </span>
+            </button>
+          </div>
 
-            {/* Key list */}
-            <div className="rounded-xl border border-border/60 overflow-hidden" style={{ background: "hsl(var(--card))" }}>
-              <div className="px-4 py-3 border-b border-border/40">
-                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Your API Keys</h3>
-              </div>
-              {apiKeys.length === 0 ? (
-                <div className="px-4 py-8 text-center text-sm text-muted-foreground">No API keys yet</div>
-              ) : (
-                <div className="divide-y divide-border/30">
-                  {apiKeys.map(key => (
-                    <div key={key.id} className="px-4 py-3 flex items-center justify-between">
-                      <div>
-                        <div className="text-sm font-medium text-foreground">{key.name}</div>
-                        <div className="font-mono text-[10px] text-muted-foreground">{key.key_prefix}</div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full ${key.is_active ? "bg-accent/20 text-accent" : "bg-destructive/20 text-destructive"}`}>
-                          {key.is_active ? "Active" : "Disabled"}
-                        </span>
-                        <button onClick={() => toggleKey(key.id, key.is_active)} className="text-muted-foreground hover:text-foreground text-xs">
-                          {key.is_active ? "Disable" : "Enable"}
-                        </button>
-                        <button onClick={() => deleteKey(key.id)} className="text-destructive/70 hover:text-destructive">
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
+          {/* ═══ SUBSCRIPTION TAB ═══ */}
+          {tab === "subscription" && (
+            <div className="space-y-4">
+              {/* Current Plan */}
+              <div className="rounded-xl border p-6" style={{
+                background: "hsl(var(--card))",
+                borderColor: isActive ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
+              }}>
+                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Current Plan</h3>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-orbitron text-2xl font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                      {tierLabel}
                     </div>
-                  ))}
+                    <div className="font-mono text-[11px] text-muted-foreground mt-1">
+                      {verificationLimit === Infinity ? "Unlimited" : verificationLimit.toLocaleString()} verifications/month
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    {status && (
+                      <span className={`font-mono text-[9px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider ${
+                        ["active", "trialing"].includes(status)
+                          ? "bg-accent/20 text-accent"
+                          : status === "past_due"
+                            ? "bg-orange-500/20 text-orange-400"
+                            : "bg-destructive/20 text-destructive"
+                      }`}>{status}</span>
+                    )}
+                    {!isActive && !subLoading && (
+                      <span className="font-mono text-[9px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider bg-secondary text-muted-foreground">
+                        No active plan
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {periodEnd && isActive && (
+                  <div className="mt-4 pt-4 border-t" style={{ borderColor: "hsl(var(--border))" }}>
+                    <div className="font-mono text-[10px] text-muted-foreground">
+                      {cancelAtPeriodEnd ? (
+                        <span className="text-orange-400">Cancels on {new Date(periodEnd).toLocaleDateString()}</span>
+                      ) : (
+                        <span>Renews on {new Date(periodEnd).toLocaleDateString()}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Upgrade options */}
+              {!isActive && (
+                <div className="rounded-xl border p-5" style={{
+                  background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
+                }}>
+                  <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Upgrade</h3>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { label: "Starter", price: "$99/mo", priceId: "starter_monthly", verifications: "10K" },
+                      { label: "Business", price: "$799/mo", priceId: "business_monthly", verifications: "100K" },
+                    ].map((p) => (
+                      <button
+                        key={p.priceId}
+                        onClick={() => handleUpgrade(p.priceId)}
+                        disabled={checkoutLoading}
+                        className="rounded-xl border p-4 text-left transition-all hover:scale-[1.02] disabled:opacity-50"
+                        style={{
+                          background: "hsl(var(--background))",
+                          borderColor: "hsl(var(--border))",
+                        }}
+                      >
+                        <div className="font-orbitron text-sm font-bold" style={{ color: "hsl(var(--foreground))" }}>{p.label}</div>
+                        <div className="font-mono text-[10px] text-muted-foreground">{p.verifications} verifications/mo</div>
+                        <div className="font-orbitron text-lg font-black mt-2" style={{ color: "hsl(var(--bloom-pink))" }}>{p.price}</div>
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => navigate("/enterprise#pricing")}
+                    className="mt-3 w-full py-2 rounded-lg font-mono text-[10px] text-muted-foreground hover:text-foreground transition-all flex items-center justify-center gap-1"
+                  >
+                    View all plans <ArrowUpRight size={10} />
+                  </button>
+                </div>
+              )}
+
+              {/* Active plan management */}
+              {isActive && (
+                <div className="rounded-xl border p-5" style={{
+                  background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
+                }}>
+                  <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-3">Manage</h3>
+                  <div className="space-y-2">
+                    <button
+                      onClick={() => navigate("/enterprise#pricing")}
+                      className="w-full py-2.5 rounded-lg font-mono text-xs font-semibold transition-all hover:opacity-80"
+                      style={{
+                        background: "hsl(var(--primary))",
+                        color: "hsl(var(--primary-foreground))",
+                      }}
+                    >
+                      Change Plan
+                    </button>
+                    <p className="font-mono text-[9px] text-center text-muted-foreground">
+                      To cancel or update payment method, contact support.
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
+          )}
 
-            {/* Quick integration */}
-            <div className="rounded-xl border border-border/60 p-4" style={{ background: "hsl(var(--card))" }}>
-              <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-3">Quick Integration</h3>
-              <pre className="font-mono text-[10px] text-muted-foreground bg-background rounded-lg p-4 overflow-x-auto border border-border/30">
+          {/* API Keys Tab */}
+          {tab === "keys" && (
+            <div className="space-y-4">
+              {createdKey && (
+                <div className="rounded-xl border border-accent/30 p-4" style={{ background: "hsl(var(--accent) / 0.1)" }}>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-mono text-[10px] font-bold text-accent uppercase tracking-wider">New API Key — Copy Now</span>
+                    <button onClick={() => setCreatedKey(null)} className="text-muted-foreground hover:text-foreground text-xs">✕</button>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 font-mono text-xs bg-background rounded px-3 py-2 border border-border/40 break-all">
+                      {showKey ? createdKey : createdKey.slice(0, 12) + "•".repeat(40)}
+                    </code>
+                    <button onClick={() => setShowKey(!showKey)} className="text-muted-foreground hover:text-foreground">
+                      {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
+                    </button>
+                    <button
+                      onClick={() => { navigator.clipboard.writeText(createdKey); toast({ title: "Copied!" }); }}
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <Copy size={14} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-xl border border-border/60 p-4" style={{ background: "hsl(var(--card))" }}>
+                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-3">Create New Key</h3>
+                <div className="flex gap-2">
+                  <input
+                    value={newKeyName}
+                    onChange={e => setNewKeyName(e.target.value)}
+                    placeholder="Key name (e.g. Production)"
+                    className="flex-1 rounded-lg border border-border/60 bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                  <button
+                    onClick={createApiKey}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-mono text-xs font-semibold hover:opacity-90 transition-all"
+                  >
+                    <Plus size={12} /> Create
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/60 overflow-hidden" style={{ background: "hsl(var(--card))" }}>
+                <div className="px-4 py-3 border-b border-border/40">
+                  <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Your API Keys</h3>
+                </div>
+                {apiKeys.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-sm text-muted-foreground">No API keys yet</div>
+                ) : (
+                  <div className="divide-y divide-border/30">
+                    {apiKeys.map(key => (
+                      <div key={key.id} className="px-4 py-3 flex items-center justify-between">
+                        <div>
+                          <div className="text-sm font-medium text-foreground">{key.name}</div>
+                          <div className="font-mono text-[10px] text-muted-foreground">{key.key_prefix}</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full ${key.is_active ? "bg-accent/20 text-accent" : "bg-destructive/20 text-destructive"}`}>
+                            {key.is_active ? "Active" : "Disabled"}
+                          </span>
+                          <button onClick={() => toggleKey(key.id, key.is_active)} className="text-muted-foreground hover:text-foreground text-xs">
+                            {key.is_active ? "Disable" : "Enable"}
+                          </button>
+                          <button onClick={() => deleteKey(key.id)} className="text-destructive/70 hover:text-destructive">
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-border/60 p-4" style={{ background: "hsl(var(--card))" }}>
+                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-3">Quick Integration</h3>
+                <pre className="font-mono text-[10px] text-muted-foreground bg-background rounded-lg p-4 overflow-x-auto border border-border/30">
 {`<!-- Add to your website -->
 <script src="https://openos.lovable.app/edna.js"></script>
 <script>
@@ -233,110 +378,113 @@ export default function Dashboard() {
     onError: (err) => console.error(err)
   });
 </script>`}
-              </pre>
-            </div>
-          </div>
-        )}
-
-        {/* Usage Logs Tab */}
-        {tab === "usage" && (
-          <div className="rounded-xl border border-border/60 overflow-hidden" style={{ background: "hsl(var(--card))" }}>
-            <div className="px-4 py-3 border-b border-border/40">
-              <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Verification Logs</h3>
-            </div>
-            {logs.length === 0 ? (
-              <div className="px-4 py-8 text-center text-sm text-muted-foreground">No verifications yet</div>
-            ) : (
-              <div className="divide-y divide-border/30">
-                {logs.map(log => (
-                  <div key={log.id} className="px-4 py-3 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full ${log.result === "verified" ? "bg-accent/20 text-accent" : "bg-destructive/20 text-destructive"}`}>
-                        {log.result}
-                      </span>
-                      <span className="font-mono text-[10px] text-muted-foreground">
-                        {log.rounds_matched}/{log.rounds_total} rounds
-                      </span>
-                    </div>
-                    <span className="font-mono text-[9px] text-muted-foreground">
-                      {new Date(log.created_at).toLocaleString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Credits Tab */}
-        {tab === "credits" && (
-          <div className="space-y-4">
-            <div className="rounded-xl border border-border/60 p-6 text-center" style={{ background: "hsl(var(--card))" }}>
-              <div className="font-orbitron text-4xl font-bold text-foreground mb-2">{balance}</div>
-              <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Verification Credits</div>
-              <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full" style={{ background: "hsl(var(--accent) / 0.15)" }}>
-                <div className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-                <span className="font-mono text-[9px] font-bold text-accent uppercase tracking-wider">Beta — All API Calls Free</span>
+                </pre>
               </div>
             </div>
+          )}
 
-            <div className="rounded-xl border border-border/60 p-5" style={{ background: "hsl(var(--card))" }}>
-              <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Post-Beta Pricing</h3>
-              <div className="grid gap-3">
-                <div className="rounded-lg border border-border/40 p-4" style={{ background: "hsl(var(--background))" }}>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">🛡️</span>
-                      <span className="font-mono text-xs font-bold text-foreground">Human Proof API</span>
-                    </div>
-                    <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-accent/20 text-accent">Free Forever</span>
-                  </div>
-                  <p className="text-[10px] text-muted-foreground mb-2">Continuous real-time bot detection via ongoing API calls. Replaces CAPTCHAs. Also collects identity data locally on the user's device — building toward Genesis.</p>
-                  <div className="font-mono text-[10px] text-muted-foreground">Price: <span className="text-accent font-semibold">Free — always. No limits.</span></div>
-                </div>
-
-                <div className="rounded-lg border border-border/40 p-4 relative overflow-hidden" style={{ background: "hsl(var(--background))" }}>
-                  <div className="absolute top-0 right-0 px-2 py-0.5 rounded-bl-lg text-[8px] font-mono font-bold bg-primary text-primary-foreground">PREMIUM</div>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">◈</span>
-                      <span className="font-mono text-xs font-bold text-foreground">Human Identity API</span>
-                    </div>
-                    <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Post-Beta</span>
-                  </div>
-                  <p className="text-[10px] text-muted-foreground mb-2">Cryptographic identity verification — not just "is this a human?" but "is this the same human?". Requires completed Genesis (min. Certificate C).</p>
-                  <div className="font-mono text-[10px] text-muted-foreground">Post-Beta: <span className="text-foreground font-semibold">Premium pricing · Prepaid credits per API call</span></div>
-                </div>
-              </div>
-            </div>
-
+          {/* Usage Logs Tab */}
+          {tab === "usage" && (
             <div className="rounded-xl border border-border/60 overflow-hidden" style={{ background: "hsl(var(--card))" }}>
               <div className="px-4 py-3 border-b border-border/40">
-                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Transaction History</h3>
+                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Verification Logs</h3>
               </div>
-              {transactions.length === 0 ? (
-                <div className="px-4 py-8 text-center text-sm text-muted-foreground">No transactions yet — Beta: all calls free</div>
+              {logs.length === 0 ? (
+                <div className="px-4 py-8 text-center text-sm text-muted-foreground">No verifications yet</div>
               ) : (
                 <div className="divide-y divide-border/30">
-                  {transactions.map(tx => (
-                    <div key={tx.id} className="px-4 py-3 flex items-center justify-between">
-                      <div>
-                        <span className={`font-mono text-sm font-semibold ${tx.amount > 0 ? "text-accent" : "text-destructive"}`}>
-                          {tx.amount > 0 ? "+" : ""}{tx.amount}
+                  {logs.map(log => (
+                    <div key={log.id} className="px-4 py-3 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full ${log.result === "verified" ? "bg-accent/20 text-accent" : "bg-destructive/20 text-destructive"}`}>
+                          {log.result}
                         </span>
-                        <span className="text-xs text-muted-foreground ml-2">{tx.description || tx.type}</span>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {log.rounds_matched}/{log.rounds_total} rounds
+                        </span>
                       </div>
                       <span className="font-mono text-[9px] text-muted-foreground">
-                        {new Date(tx.created_at).toLocaleString()}
+                        {new Date(log.created_at).toLocaleString()}
                       </span>
                     </div>
                   ))}
                 </div>
               )}
             </div>
-          </div>
-        )}
-      </div>
-    </PageLayout>
+          )}
+
+          {/* Credits Tab */}
+          {tab === "credits" && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-border/60 p-6 text-center" style={{ background: "hsl(var(--card))" }}>
+                <div className="font-orbitron text-4xl font-bold text-foreground mb-2">{balance}</div>
+                <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Verification Credits</div>
+                <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full" style={{ background: "hsl(var(--accent) / 0.15)" }}>
+                  <div className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
+                  <span className="font-mono text-[9px] font-bold text-accent uppercase tracking-wider">
+                    {isActive ? `${tierLabel} — ${verificationLimit === Infinity ? "Unlimited" : verificationLimit.toLocaleString()}/mo` : "Beta — All API Calls Free"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/60 p-5" style={{ background: "hsl(var(--card))" }}>
+                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Post-Beta Pricing</h3>
+                <div className="grid gap-3">
+                  <div className="rounded-lg border border-border/40 p-4" style={{ background: "hsl(var(--background))" }}>
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm">🛡️</span>
+                        <span className="font-mono text-xs font-bold text-foreground">Human Proof API</span>
+                      </div>
+                      <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-accent/20 text-accent">Free Forever</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mb-2">Continuous real-time bot detection via ongoing API calls. Replaces CAPTCHAs.</p>
+                    <div className="font-mono text-[10px] text-muted-foreground">Price: <span className="text-accent font-semibold">Free — always. No limits.</span></div>
+                  </div>
+
+                  <div className="rounded-lg border border-border/40 p-4 relative overflow-hidden" style={{ background: "hsl(var(--background))" }}>
+                    <div className="absolute top-0 right-0 px-2 py-0.5 rounded-bl-lg text-[8px] font-mono font-bold bg-primary text-primary-foreground">PREMIUM</div>
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm">◈</span>
+                        <span className="font-mono text-xs font-bold text-foreground">Human Identity API</span>
+                      </div>
+                      <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Post-Beta</span>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground mb-2">Cryptographic identity verification — not just "is this a human?" but "is this the same human?".</p>
+                    <div className="font-mono text-[10px] text-muted-foreground">Post-Beta: <span className="text-foreground font-semibold">Premium pricing · Prepaid credits per API call</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-border/60 overflow-hidden" style={{ background: "hsl(var(--card))" }}>
+                <div className="px-4 py-3 border-b border-border/40">
+                  <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Transaction History</h3>
+                </div>
+                {transactions.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-sm text-muted-foreground">No transactions yet — Beta: all calls free</div>
+                ) : (
+                  <div className="divide-y divide-border/30">
+                    {transactions.map(tx => (
+                      <div key={tx.id} className="px-4 py-3 flex items-center justify-between">
+                        <div>
+                          <span className={`font-mono text-sm font-semibold ${tx.amount > 0 ? "text-accent" : "text-destructive"}`}>
+                            {tx.amount > 0 ? "+" : ""}{tx.amount}
+                          </span>
+                          <span className="text-xs text-muted-foreground ml-2">{tx.description || tx.type}</span>
+                        </div>
+                        <span className="font-mono text-[9px] text-muted-foreground">
+                          {new Date(tx.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </PageLayout>
+    </>
   );
 }
