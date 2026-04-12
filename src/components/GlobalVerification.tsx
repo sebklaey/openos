@@ -143,6 +143,19 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
       return;
     }
 
+    // Case 1b: SAFETY NET — verification-required + EDNA recognized at ≥99.5% 
+    // but ednaName doesn't match (e.g. name changed or mismatch) → still login
+    // The behavioral match IS the identity proof, ednaName is just a label.
+    if (chain.phase === "verification-required" && hasHighConfidenceEdna && lock) {
+      console.log(
+        `[AutoLogin] ◈ EDNA safety-net at ${(edna.matchScore * 100).toFixed(1)}% → AUTO LOGIN (ednaName mismatch bypassed)`
+      );
+      bindEdnaNameToGenesisLock();
+      autoVerifiedRef.current = true;
+      chain.confirmVerification();
+      return;
+    }
+
     // Case 2: unrecognized + exact EDNA match → restore from genesis lock
     if (chain.phase === "unrecognized" && hasExactLockedEdnaMatch) {
       if (lock) {
