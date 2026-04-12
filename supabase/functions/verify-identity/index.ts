@@ -1,18 +1,23 @@
 /**
- * verify-identity — Human Proof API + OpenOS Genesis Data Collection
+ * verify-identity — Human Proof API + Silent Genesis
  * 
- * Every API verification call collects behavioral identity signals
- * and signs them with keccak256 hashes — stored as free, verifiable
- * blockchain-grade proofs. No gas, no cost, forever.
+ * Every API verification call:
+ * 1. Verifies the human (behavioral samples)
+ * 2. Collects Genesis identity signals (background)
+ * 3. AUTO-CREATES a Silent Genesis for NEW users:
+ *    - Identity hash generated server-side
+ *    - EIP-712 signed genesis certificate (0 gas)
+ *    - Chladni flower generated & signed
+ *    - EDNA signature-chain starts growing immediately
  * 
- * API access is ONLY granted while identity collection runs in the background.
- * The human proof and Genesis data collection are intertwined.
+ * When Human Identity API launches post-beta, every user
+ * already has a genesis moment + grown signature chain.
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
-import { ethers } from "npm:ethers@5";
+import { ethers } from "npm:ethers@5.7.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,6 +30,24 @@ const supabase = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
 );
 
+const GASLESS_TEXT_ADDRESS = "0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218";
+
+const EIP712_DOMAIN = {
+  name: "Web4 Identity Anchor",
+  version: "1",
+  chainId: 8453,
+  verifyingContract: GASLESS_TEXT_ADDRESS,
+};
+
+const EIP712_TYPES = {
+  IdentityProof: [
+    { name: "subject", type: "address" },
+    { name: "dataHash", type: "bytes32" },
+    { name: "timestamp", type: "uint256" },
+    { name: "nonce", type: "uint256" },
+  ],
+};
+
 const BodySchema = z.object({
   samples: z.array(z.array(z.number())).min(20).max(24),
   threshold: z.number().min(0.5).max(1).optional().default(0.85),
@@ -34,18 +57,210 @@ const BodySchema = z.object({
     vector: z.array(z.number()).min(5).max(20),
     raw_vector: z.array(z.number()).min(5).max(20).optional(),
     session_duration: z.number().min(0).optional().default(0),
+    device_hash: z.string().optional(),
   }).optional(),
 });
+
+// ── Crypto helpers ──
+
+function bufToHex(buf: ArrayBuffer): string {
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function strToBuf(str: string): ArrayBuffer {
+  return new TextEncoder().encode(str).buffer as ArrayBuffer;
+}
+async function sha512(data: string): Promise<string> {
+  return "0x" + bufToHex(await crypto.subtle.digest("SHA-512", strToBuf(data)));
+}
+async function hmacSha512(key: string, data: string): Promise<string> {
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw", strToBuf(key), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]
+  );
+  return "0x" + bufToHex(await crypto.subtle.sign("HMAC", cryptoKey, strToBuf(data)));
+}
+
+// ── Wallet (cached) ──
+
+let _wallet: InstanceType<typeof ethers.Wallet> | null = null;
+function getWallet(): InstanceType<typeof ethers.Wallet> {
+  if (!_wallet) {
+    const key = Deno.env.get("SYSTEM_WALLET_PRIVATE_KEY");
+    if (!key) throw new Error("SYSTEM_WALLET_PRIVATE_KEY not configured");
+    _wallet = new ethers.Wallet(key);
+  }
+  return _wallet;
+}
+
+function normalizeSubject(subject: string): string {
+  if (ethers.utils.isAddress(subject)) return ethers.utils.getAddress(subject);
+  const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes(subject));
+  return ethers.utils.getAddress("0x" + hash.slice(26));
+}
 
 function cosineSimilarity(a: number[], b: number[]): number {
   if (!a.length || !b.length || a.length !== b.length) return 0;
   let dot = 0, mA = 0, mB = 0;
   for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i];
-    mA += a[i] * a[i];
-    mB += b[i] * b[i];
+    dot += a[i] * b[i]; mA += a[i] * a[i]; mB += b[i] * b[i];
   }
   return mA && mB ? dot / (Math.sqrt(mA) * Math.sqrt(mB)) : 0;
+}
+
+// ── Silent Genesis: Server-side EIP-712 signing ──
+
+async function signGenesisEvent(
+  eventType: string,
+  identityHash: string,
+  vector: number[],
+): Promise<{ signature: string; sigHash: string }> {
+  const wallet = getWallet();
+  const ts = Math.floor(Date.now() / 1000);
+  const nonce = Date.now();
+
+  const vectorHash = vector.slice(0, 6).map(v => v.toFixed(4)).join("|");
+  const dataStr = `silent-genesis-${eventType}|${identityHash}|${vectorHash}|${ts}`;
+  const dataHash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes(dataStr));
+  const subject = normalizeSubject(identityHash);
+
+  const signature = await wallet._signTypedData(
+    EIP712_DOMAIN, EIP712_TYPES,
+    { subject, dataHash, timestamp: ts, nonce }
+  );
+  const sigHash = ethers.utils.id(signature);
+
+  return { signature, sigHash };
+}
+
+// ── Generate Chladni flower ID from vector ──
+
+function generateChladniFlowerId(vector: number[], ts: number): string {
+  const vecStr = vector.map(v => v.toFixed(6)).join(",");
+  return ethers.utils.keccak256(ethers.utils.toUtf8Bytes(`chladni:${vecStr}:${ts}`)).slice(0, 18);
+}
+
+// ── Silent Genesis: Auto-create identity for new API users ──
+
+async function performSilentGenesis(
+  identityHash: string,
+  vector: number[],
+  rawVector: number[],
+  deviceHash: string | undefined,
+  apiKeyId: string,
+): Promise<{
+  isNew: boolean;
+  genesisSignature?: string;
+  genesisSigHash?: string;
+  chainLength: number;
+  lastFlowerId?: string;
+}> {
+  // Check if this identity already exists
+  const { data: existing } = await supabase
+    .from("genesis_progress")
+    .select("total_visits")
+    .eq("identity_hash", identityHash)
+    .single();
+
+  const isNew = !existing;
+  const ts = Date.now();
+
+  if (isNew) {
+    // ── FIRST CALL: Full Silent Genesis ──
+    console.log(`[SilentGenesis] 🌱 New identity: ${identityHash.slice(0, 12)}… — creating genesis moment`);
+
+    // 1. Sign the genesis moment via EIP-712
+    const { signature: genesisSignature, sigHash: genesisSigHash } = await signGenesisEvent(
+      "genesis-moment", identityHash, vector
+    );
+
+    // 2. Generate first Chladni flower
+    const flowerId = generateChladniFlowerId(vector, ts);
+    const { signature: flowerSig } = await signGenesisEvent("chladni-flower", identityHash, vector);
+
+    // 3. Store Chladni flower in vault (starts the signature chain)
+    await supabase.from("chladni_flower_vault").insert({
+      identity_hash: identityHash,
+      flower_id: flowerId,
+      fingerprint_hash: ethers.utils.keccak256(ethers.utils.toUtf8Bytes(vector.join(","))),
+      session_duration: 0,
+      session_events: 0,
+      signature: flowerSig,
+    });
+
+    // 4. Store EDNA vector if device_hash provided
+    if (deviceHash) {
+      await supabase.from("paired_edna_vectors").upsert({
+        identity_hash: identityHash,
+        device_hash: deviceHash,
+        weighted_vector: vector,
+        raw_vector: rawVector,
+        match_score: 1.0,
+      }, { onConflict: "identity_hash,device_hash" }).then(() => {});
+    }
+
+    // 5. Log to web4_state_log (signature chain entry #1)
+    await supabase.from("web4_state_log").insert({
+      identity_hash: identityHash,
+      mutation_type: "silent-genesis",
+      payload: {
+        source: "human-proof-api",
+        api_key_id: apiKeyId,
+        vector_dim: vector.length,
+        device_hash: deviceHash || "unknown",
+        flower_id: flowerId,
+      },
+      signature: genesisSignature,
+      sig_hash: genesisSigHash,
+    });
+
+    console.log(`[SilentGenesis] ✅ Genesis complete: ${identityHash.slice(0, 12)}… — chain started, flower signed`);
+
+    return {
+      isNew: true,
+      genesisSignature,
+      genesisSigHash,
+      chainLength: 1,
+      lastFlowerId: flowerId,
+    };
+  }
+
+  // ── RETURNING USER: Grow the signature chain ──
+  // Sign a new Chladni flower for every call → chain grows
+  const flowerId = generateChladniFlowerId(vector, ts);
+  const { signature: flowerSig, sigHash } = await signGenesisEvent("chain-flower", identityHash, vector);
+
+  await supabase.from("chladni_flower_vault").insert({
+    identity_hash: identityHash,
+    flower_id: flowerId,
+    fingerprint_hash: ethers.utils.keccak256(ethers.utils.toUtf8Bytes(vector.join(","))),
+    session_duration: 0,
+    session_events: 0,
+    signature: flowerSig,
+  });
+
+  // Log chain growth
+  await supabase.from("web4_state_log").insert({
+    identity_hash: identityHash,
+    mutation_type: "chain-grow",
+    payload: {
+      source: "human-proof-api",
+      flower_id: flowerId,
+      visit: (existing?.total_visits || 0) + 1,
+    },
+    signature: flowerSig,
+    sig_hash: sigHash,
+  });
+
+  // Count total flowers for this identity
+  const { count } = await supabase
+    .from("chladni_flower_vault")
+    .select("id", { count: "exact", head: true })
+    .eq("identity_hash", identityHash);
+
+  return {
+    isNew: false,
+    chainLength: count || 1,
+    lastFlowerId: flowerId,
+  };
 }
 
 // ── Server-side Genesis Protocol Logic ──
@@ -60,14 +275,12 @@ async function processGenesisVisit(
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
 
-  // Sign the visit data with keccak256 — free, verifiable proof
   const visitPayload = `genesis-api-visit|hash:${identityHash}|day:${today}|vec:${vector.slice(0,4).map(v=>v.toFixed(4)).join(",")}|dur:${sessionDuration}|ts:${now.getTime()}`;
   const proofHash = ethers.utils.id(visitPayload);
 
-  // Store the visit vector + proof hash
   await supabase.from("genesis_visits").insert({
     identity_hash: identityHash,
-    vector: vector,
+    vector,
     raw_vector: rawVector,
     session_duration: sessionDuration,
     source: "api",
@@ -76,7 +289,6 @@ async function processGenesisVisit(
     hour_of_day: now.getHours(),
   });
 
-  // Get or create progress record
   let { data: progress } = await supabase
     .from("genesis_progress")
     .select("*")
@@ -108,7 +320,6 @@ async function processGenesisVisit(
 
   if (!progress || progress.is_genesis_ready) return progress;
 
-  // Get recent visit vectors for this identity to compute match score
   const { data: recentVisits } = await supabase
     .from("genesis_visits")
     .select("vector")
@@ -118,7 +329,6 @@ async function processGenesisVisit(
 
   let matchScore = 0;
   if (recentVisits && recentVisits.length > 1) {
-    // Compute mean vector from previous visits
     const prevVectors = recentVisits.slice(1).map((v: any) => v.vector as number[]);
     const dim = prevVectors[0].length;
     const mean = new Array(dim).fill(0);
@@ -129,31 +339,21 @@ async function processGenesisVisit(
     matchScore = cosineSimilarity(mean, vector);
   }
 
-  // ── IMPOSTOR DETECTION (server-side) ──
-  // After ≥10 visits, reject data that doesn't match the original identity.
-  // Prevents pollution when someone else uses the same device.
+  // Impostor detection
   const IMPOSTOR_THRESHOLD = 0.55;
   const MIN_BASELINE = 10;
   const totalSoFar = progress.total_visits || 0;
 
   if (totalSoFar >= MIN_BASELINE && matchScore < IMPOSTOR_THRESHOLD) {
-    // Different person detected — reject this visit, don't store it
-    console.log(`[Genesis] Impostor rejected: hash=${identityHash}, match=${matchScore.toFixed(4)}, visits=${totalSoFar}`);
-    return {
-      ...progress,
-      impostor_rejected: true,
-      match_score: matchScore,
-      proof_hash: proofHash,
-    };
+    console.log(`[Genesis] Impostor rejected: hash=${identityHash}, match=${matchScore.toFixed(4)}`);
+    return { ...progress, impostor_rejected: true, match_score: matchScore, proof_hash: proofHash };
   }
 
-  // Update progress
   const newTotalVisits = totalSoFar + 1;
   const uniqueDays: string[] = progress.unique_days || [];
   if (!uniqueDays.includes(today)) uniqueDays.push(today);
   const dayCount = uniqueDays.length;
 
-  // Update cycle data
   const cycleData = progress.cycle_data || [];
   const cycleIdx = Math.min((progress.current_cycle || 1) - 1, 2);
   if (cycleData[cycleIdx]) {
@@ -161,22 +361,15 @@ async function processGenesisVisit(
     if (matchScore >= 0.88) cycleData[cycleIdx].matches = (cycleData[cycleIdx].matches || 0) + 1;
   }
 
-  // Calculate match rate for current cycle
   const cycleVisits = cycleData[cycleIdx]?.visits || 1;
   const cycleMatches = cycleData[cycleIdx]?.matches || 0;
   const matchRate = cycleVisits > 1 ? cycleMatches / (cycleVisits - 1) : 0;
 
-  // Determine phase
   let phase = "collection";
-  if (cycleVisits >= 170 && dayCount >= 170 && matchRate >= 0.9999) {
-    phase = "cycle-complete";
-  } else if (cycleVisits >= 100 && dayCount >= 100) {
-    phase = "stabilization";
-  } else if (cycleVisits >= 50 && dayCount >= 50 && matchRate >= 0.85) {
-    phase = "deepening";
-  } else if (cycleVisits >= 30 && dayCount >= 30) {
-    phase = "recognition";
-  }
+  if (cycleVisits >= 170 && dayCount >= 170 && matchRate >= 0.9999) phase = "cycle-complete";
+  else if (cycleVisits >= 100 && dayCount >= 100) phase = "stabilization";
+  else if (cycleVisits >= 50 && dayCount >= 50 && matchRate >= 0.85) phase = "deepening";
+  else if (cycleVisits >= 30 && dayCount >= 30) phase = "recognition";
 
   if (cycleData[cycleIdx]) {
     cycleData[cycleIdx].phase = phase;
@@ -187,7 +380,6 @@ async function processGenesisVisit(
     );
   }
 
-  // Check cycle completion and advancement
   let currentCycle = progress.current_cycle || 1;
   let crossCycleMatch = progress.cross_cycle_match || 0;
   let isGenesisReady = false;
@@ -195,8 +387,6 @@ async function processGenesisVisit(
   if (phase === "cycle-complete" && currentCycle < 3) {
     currentCycle++;
   } else if (phase === "cycle-complete" && currentCycle === 3) {
-    // All 3 cycles done — check cross-cycle match
-    // (simplified: use confidence average as proxy)
     const allComplete = cycleData.every((c: any) => c.phase === "cycle-complete");
     if (allComplete) {
       crossCycleMatch = Math.min(...cycleData.map((c: any) => c.confidence || 0));
@@ -229,7 +419,7 @@ async function processGenesisVisit(
     confidence,
     current_cycle: currentCycle,
     is_genesis_ready: isGenesisReady,
-    proof_hash: proofHash, // keccak256 signed proof — verifiable, free
+    proof_hash: proofHash,
   };
 }
 
@@ -268,10 +458,6 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "API key is disabled" }), { status: 403, headers: corsHeaders });
   }
 
-  // API is FREE — platforms pay with identity data, not money.
-  // Every verification call collects behavioral signals for OpenOS Genesis.
-
-  // Validate body
   let body;
   try {
     body = BodySchema.parse(await req.json());
@@ -283,21 +469,33 @@ Deno.serve(async (req) => {
 
   const { samples, threshold, identity_signals } = body;
 
-  // ── OpenOS Genesis Data Collection (background) ──
-  // This runs ALONGSIDE the verification — no API access without identity collection
+  // ── Silent Genesis + Chain Growth (background) ──
   let genesisProgress = null;
+  let silentGenesis = null;
+
   if (identity_signals) {
     try {
-      genesisProgress = await processGenesisVisit(
-        identity_signals.identity_hash,
-        identity_signals.vector,
-        identity_signals.raw_vector || identity_signals.vector,
-        identity_signals.session_duration || 0,
-        keyRow.id
-      );
+      // Run Silent Genesis AND Genesis data collection in parallel
+      const [genesis, progress] = await Promise.all([
+        performSilentGenesis(
+          identity_signals.identity_hash,
+          identity_signals.vector,
+          identity_signals.raw_vector || identity_signals.vector,
+          identity_signals.device_hash,
+          keyRow.id,
+        ),
+        processGenesisVisit(
+          identity_signals.identity_hash,
+          identity_signals.vector,
+          identity_signals.raw_vector || identity_signals.vector,
+          identity_signals.session_duration || 0,
+          keyRow.id
+        ),
+      ]);
+      silentGenesis = genesis;
+      genesisProgress = progress;
     } catch (err) {
-      // Genesis collection should never block verification
-      console.error("Genesis collection error:", err);
+      console.error("Genesis/chain error (non-blocking):", err);
     }
   }
 
@@ -316,7 +514,6 @@ Deno.serve(async (req) => {
   const verified = matchCount >= 20;
   const result = verified ? "verified" : "failed";
 
-  // Log verification (no credit deduction — API is free)
   await supabase.from("verification_logs").insert({
     api_key_id: keyRow.id,
     user_id: keyRow.user_id,
@@ -336,7 +533,7 @@ Deno.serve(async (req) => {
       totalRounds: samples.length,
       requiredMatches: 20,
       threshold,
-      // Include genesis progress so the SDK can show it
+      // Genesis progress
       genesis: genesisProgress ? {
         phase: genesisProgress.phase,
         confidence: genesisProgress.confidence,
@@ -346,6 +543,16 @@ Deno.serve(async (req) => {
         proofHash: genesisProgress.proof_hash,
         impostorRejected: genesisProgress.impostor_rejected || false,
         matchScore: genesisProgress.match_score,
+      } : null,
+      // Silent Genesis info (new!)
+      identity: silentGenesis ? {
+        isNewIdentity: silentGenesis.isNew,
+        chainLength: silentGenesis.chainLength,
+        lastFlowerId: silentGenesis.lastFlowerId,
+        ...(silentGenesis.isNew ? {
+          genesisSignature: silentGenesis.genesisSignature,
+          genesisSigHash: silentGenesis.genesisSigHash,
+        } : {}),
       } : null,
     }),
     { status: 200, headers: corsHeaders }
