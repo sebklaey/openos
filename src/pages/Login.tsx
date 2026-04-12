@@ -82,6 +82,28 @@ export default function Login() {
     }
   }, [ctx?.isRecognized, navigate]);
 
+  // ── FALLBACK AUTO-LOGIN: If GlobalVerification's auto-login doesn't fire ──
+  // This catches race conditions in Farcaster mini app WebView
+  const fallbackFiredRef = useRef(false);
+  useEffect(() => {
+    if (fallbackFiredRef.current) return;
+    if (ctx?.isRecognized) return;
+    const chain = ctx?.chain;
+    const edna = ctx?.edna;
+    if (!chain || !edna) return;
+    if (chain.phase !== "verification-required") return;
+
+    const hasHighConfidence = edna.identityState === "recognized" && edna.matchScore >= 0.995;
+    if (!hasHighConfidence) return;
+
+    // All conditions met but GlobalVerification didn't auto-login → force it
+    console.log(
+      `[Login/Fallback] ◈ EDNA ${(edna.matchScore * 100).toFixed(1)}% + phase=verification-required → forcing confirmVerification`
+    );
+    fallbackFiredRef.current = true;
+    chain.confirmVerification();
+  }, [ctx?.isRecognized, ctx?.chain?.phase, ctx?.edna?.identityState, ctx?.edna?.matchScore]);
+
   const edna = ctx?.edna;
   const chain = ctx?.chain;
   const presenceChain = ctx?.presenceChain;
