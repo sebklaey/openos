@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import sdk from "@farcaster/frame-sdk";
+import { setHardwareDNAUserSalt } from "@/lib/hardware-dna";
 import splashVideo from "../../public/splash-video.mp4.asset.json";
 
 interface Props {
@@ -10,6 +11,18 @@ export default function FarcasterSplash({ onComplete }: Props) {
   const [fadeOut, setFadeOut] = useState(false);
 
   useEffect(() => {
+    // Set user-specific hardware DNA salt from Farcaster FID BEFORE ready()
+    (async () => {
+      try {
+        const context = await sdk.context;
+        const fid = (context as any)?.user?.fid;
+        if (fid) {
+          setHardwareDNAUserSalt(`farcaster-${fid}`);
+          console.log(`[FarcasterSplash] FID ${fid} → hardware DNA salt set`);
+        }
+      } catch {}
+    })();
+
     // Signal Farcaster SDK that we're ready — this dismisses the native splash
     sdk.actions.ready().catch(() => {});
 
