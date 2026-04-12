@@ -124,12 +124,12 @@ export default function Login() {
             <div className="text-4xl">◈</div>
             <h1 className="font-orbitron text-xl font-bold text-foreground">
               {!deviceDetected
-                ? "Hardware wird erkannt…"
+                ? "Detecting Hardware…"
                 : !hasUser
-                  ? "Kein User auf diesem Gerät"
+                  ? "No User on this Device"
                   : chainPhase === "recognized"
-                    ? "Eingeloggt"
-                    : "User wird gesucht…"}
+                    ? "Logged In"
+                    : "Searching for User…"}
             </h1>
           </div>
 
@@ -154,7 +154,7 @@ export default function Login() {
                     background: "linear-gradient(90deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
                   }} />
                 </div>
-                <p className="text-[9px] text-muted-foreground font-mono">Weiterleitung in 3s…</p>
+                <p className="text-[9px] text-muted-foreground font-mono">Redirecting in 3s…</p>
               </div>
             </div>
           )}
@@ -174,14 +174,14 @@ export default function Login() {
                 {deviceDetected ? "✓" : "1"}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-mono font-semibold text-foreground">Hardware-Erkennung</p>
+                <p className="text-xs font-mono font-semibold text-foreground">Hardware Detection</p>
                 {deviceDetected && deviceHash ? (
                   <p className="text-[10px] font-mono text-primary break-all">
-                    Gerät: {deviceHash}
+                    Device: {deviceHash}
                   </p>
                 ) : (
                   <p className="text-[10px] font-mono text-muted-foreground animate-pulse">
-                    Nur konstante Hardwarewerte werden gelesen…
+                    Reading constant hardware values…
                   </p>
                 )}
               </div>
@@ -197,27 +197,27 @@ export default function Login() {
                 {currentStep >= 2 ? "✓" : "2"}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-mono font-semibold text-foreground">User-Suche auf Gerät</p>
+                <p className="text-xs font-mono font-semibold text-foreground">User Lookup on Device</p>
                 {hasUser && targetId ? (
                   <p className="text-[10px] font-mono text-primary animate-pulse">
-                    Identität gefunden: <span className="font-bold">{targetId}</span>
+                    Identity found: <span className="font-bold">{targetId}</span>
                   </p>
                 ) : deviceDetected && !hasUser && recoveryStatus === "searching" ? (
                   <p className="text-[10px] font-mono text-muted-foreground animate-pulse">
-                    🔍 Server wird nach bekannter Identität für dieses Gerät gefragt…
+                    🔍 Querying server for known identity on this device…
                   </p>
                 ) : deviceDetected && !hasUser && recoveryStatus === "found" ? (
                   <p className="text-[10px] font-mono text-green-400">
-                    ✓ Identität wiederhergestellt! Seite wird neu geladen…
+                    ✓ Identity restored! Reloading page…
                   </p>
                 ) : deviceDetected && !hasUser ? (
                   <p className="text-[10px] font-mono text-muted-foreground">
-                    Kein registrierter User — <Link to="/verify" className="text-primary underline">Account erstellen</Link>
-                    {" oder "}
-                    <Link to="/recovery" className="text-primary underline">Recovery starten</Link>
+                    No registered user — <Link to="/verify" className="text-primary underline">Create account</Link>
+                    {" or "}
+                    <Link to="/recovery" className="text-primary underline">Start recovery</Link>
                   </p>
                 ) : (
-                  <p className="text-[10px] font-mono text-muted-foreground">Warte auf Hardware…</p>
+                  <p className="text-[10px] font-mono text-muted-foreground">Waiting for hardware…</p>
                 )}
               </div>
             </div>
@@ -232,15 +232,15 @@ export default function Login() {
                 {chainPhase === "recognized" ? "✓" : "3"}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-mono font-semibold text-foreground">Verhaltens-Verifizierung</p>
+                <p className="text-xs font-mono font-semibold text-foreground">Behavioral Verification</p>
                 {chainPhase === "recognized" ? (
                   <p className="text-[10px] font-mono text-green-400">
-                    ◈ EDNA erkannt — {(matchScore * 100).toFixed(0)}% Match → Eingeloggt als {displayId}
+                    ◈ EDNA recognized — {(matchScore * 100).toFixed(0)}% Match → Logged in as {displayId}
                   </p>
                 ) : searchingUser ? (
                   <div className="space-y-1">
                     <p className="text-[10px] font-mono text-muted-foreground animate-pulse">
-                      Suche User {targetId} via Verhalten + Chladni-Blumen…
+                      Searching user {targetId} via behavior + Chladni flowers…
                     </p>
                     <div className="flex gap-3 text-[9px] font-mono text-muted-foreground">
                       <span className={waldoCertainty > 0.5 ? "text-green-400" : ""}>
@@ -257,12 +257,12 @@ export default function Login() {
                     </div>
                     {identityState === "recognized" && (
                       <p className="text-[10px] font-mono text-green-400 animate-pulse">
-                        ◈ Match: {(matchScore * 100).toFixed(0)}% — Login wird ausgeführt…
+                        ◈ Match: {(matchScore * 100).toFixed(0)}% — Logging in…
                       </p>
                     )}
                   </div>
                 ) : (
-                  <p className="text-[10px] font-mono text-muted-foreground">Warte auf User-Erkennung…</p>
+                  <p className="text-[10px] font-mono text-muted-foreground">Waiting for user recognition…</p>
                 )}
               </div>
             </div>
@@ -271,7 +271,7 @@ export default function Login() {
             {searchingUser && (
               <div className="space-y-1">
                 <div className="flex justify-between text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
-                  <span>Erkennung</span>
+                  <span>Recognition</span>
                   <span>{progress}%</span>
                 </div>
                 <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
@@ -303,15 +303,15 @@ export default function Login() {
                 to="/verify"
                 className="inline-block px-6 py-2.5 rounded-lg font-mono text-xs font-semibold transition-all border border-border/60 text-foreground hover:bg-primary hover:text-primary-foreground"
               >
-                Developer Account erstellen →
+                Create Developer Account →
               </Link>
             </div>
           )}
 
           <p className="text-[9px] text-center text-muted-foreground font-mono leading-relaxed">
             {hasUser
-              ? "Spiele mit dem Ball — das System verifiziert Dein Verhalten gegen Deine gespeicherte Identität."
-              : "Kein Account gefunden. Erstelle einen über /verify."}
+              ? "Play with the ball — the system verifies your behavior against your stored identity."
+              : "No account found. Create one at /verify."}
           </p>
         </div>
       </div>

@@ -153,7 +153,7 @@ export default function Index() {
                   <span
                     className="font-mono text-[9px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                     onClick={() => navigator.clipboard.writeText(chain.txHash!)}
-                    title="Klicke zum Kopieren des Signatur-Hashs"
+                    title="Click to copy signature hash"
                   >
                     ✦ SIG: {chain.txHash.slice(0, 16)}…{chain.txHash.slice(-4)}
                   </span>
@@ -413,7 +413,7 @@ export default function Index() {
             identityHash={chain.identityHash || ""}
           />
 
-          {/* Track 6 — Community Guardian: Hüter der Allgemeinheit */}
+          {/* Track 6 — Community Guardian */}
           <CommunityGuardian
             identityHash={chain.identityHash || ""}
             currentVector={proof?.signals ? Object.values(proof.signals).map(v => typeof v === 'number' ? v : 0) : []}
