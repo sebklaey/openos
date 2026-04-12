@@ -152,8 +152,35 @@ async function performSilentGenesis(
   genesisSigHash?: string;
   chainLength: number;
   lastFlowerId?: string;
+  deduplicatedTo?: string;
 }> {
-  // Check if this identity already exists
+  // ── CRITICAL: Check for behavioral duplicate BEFORE creating new identity ──
+  // Query ALL known EDNA vectors and check if this person already exists
+  const { data: allVectors } = await supabase
+    .from("paired_edna_vectors")
+    .select("identity_hash, weighted_vector")
+    .order("updated_at", { ascending: false })
+    .limit(500);
+
+  if (allVectors && allVectors.length > 0) {
+    let bestMatch: string | null = null;
+    let bestScore = 0;
+    for (const row of allVectors) {
+      const stored = row.weighted_vector as number[];
+      if (!stored || stored.length === 0) continue;
+      const sim = cosineSimilarity(vector, stored);
+      if (sim > bestScore) { bestScore = sim; bestMatch = row.identity_hash; }
+    }
+
+    // If behavioral match found AND it's a DIFFERENT identity hash,
+    // redirect to existing identity (prevent duplicate)
+    if (bestScore >= 0.88 && bestMatch && bestMatch !== identityHash) {
+      console.log(`[SilentGenesis] ⚠ Duplicate prevented: ${identityHash.slice(0,12)}… → existing ${bestMatch.slice(0,12)}… (score=${bestScore.toFixed(4)})`);
+      identityHash = bestMatch; // Use existing identity
+    }
+  }
+
+  // Check if this identity already exists in genesis_progress
   const { data: existing } = await supabase
     .from("genesis_progress")
     .select("total_visits")

@@ -235,5 +235,6 @@ Deno.serve(async (req) => {
     fused_vector: fusedVector,
     is_multi_browser: activeSiblings.length > 0,
     known_identity: knownIdentity,
+    recovery_method: recoveryMethod,
   }), { status: 200, headers: corsHeaders });
 });
