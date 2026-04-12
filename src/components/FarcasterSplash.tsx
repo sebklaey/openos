@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import sdk from "@farcaster/frame-sdk";
 import splashVideo from "../../public/splash-video.mp4.asset.json";
 
 interface Props {
@@ -9,6 +10,9 @@ export default function FarcasterSplash({ onComplete }: Props) {
   const [fadeOut, setFadeOut] = useState(false);
 
   useEffect(() => {
+    // Signal Farcaster SDK that we're ready — this dismisses the native splash
+    sdk.actions.ready().catch(() => {});
+
     const timer = setTimeout(() => setFadeOut(true), 3500);
     const end = setTimeout(onComplete, 4200);
     return () => { clearTimeout(timer); clearTimeout(end); };

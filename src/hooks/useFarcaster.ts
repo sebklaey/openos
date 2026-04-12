@@ -11,7 +11,7 @@ export function useFarcaster() {
         const context = await sdk.context;
         if (context) {
           setIsInMiniApp(true);
-          await sdk.actions.ready();
+          // sdk.actions.ready() is called by FarcasterSplash component
         }
       } catch {
         // Not in a Farcaster client
