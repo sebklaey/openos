@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
