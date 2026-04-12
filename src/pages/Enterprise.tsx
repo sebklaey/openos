@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import web4Logo from "@/assets/web4-logo.png";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useNavigate } from "react-router-dom";
-import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, Key, Copy, Clock, CreditCard } from "lucide-react";
+import { Check, Shield, Zap, Globe, Lock, BarChart3, Code, Key, Copy, Clock, CreditCard, Link2, Fingerprint, Sparkles } from "lucide-react";
 import HamburgerMenu from "@/components/HamburgerMenu";
 import AppFooter from "@/components/AppFooter";
 import ShieldHero from "@/components/ShieldHero";
