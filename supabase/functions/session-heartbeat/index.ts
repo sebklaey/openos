@@ -34,6 +34,9 @@ const BodySchema = z.object({
   recovery_mode: z.boolean().optional().default(false),
 });
 
+// Match threshold for behavioral vector deduplication
+const VECTOR_MATCH_THRESHOLD = 0.88;
+
 function uniqueKeys(values: string[]): string[] {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }
@@ -162,22 +165,60 @@ Deno.serve(async (req) => {
     crossBrowserSimilarity = count > 0 ? totalSim / count : 0;
   }
 
-  // Recovery mode: find known identity ONLY by device fingerprint (never IP alone).
-  // IP-based recovery was removed because shared networks / proxies (Farcaster WebView,
-  // corporate NAT, mobile carriers) would leak identities between unrelated users.
+  // Recovery mode: find known identity by device fingerprint OR behavioral vector.
+  // CRITICAL: Behavioral vector matching prevents duplicate identities —
+  // if the same human uses a new device/browser, we find their existing identity
+  // instead of creating a new one.
   let knownIdentity: string | null = null;
-  if (body.recovery_mode && !body.identity_hash && lookupKeys.length > 0) {
-    const { data: knownSessions } = await supabase
-      .from("active_sessions")
-      .select("identity_hash")
-      .in("browser_fingerprint", lookupKeys)
-      .neq("identity_hash", "")
-      .gte("created_at", thirtyDaysAgo)
-      .order("last_heartbeat", { ascending: false })
-      .limit(1);
+  let recoveryMethod: string | null = null;
 
-    if (knownSessions && knownSessions.length > 0) {
-      knownIdentity = knownSessions[0].identity_hash;
+  if (body.recovery_mode && !body.identity_hash) {
+    // Step 1: Try fingerprint match (fast, exact)
+    if (lookupKeys.length > 0) {
+      const { data: knownSessions } = await supabase
+        .from("active_sessions")
+        .select("identity_hash")
+        .in("browser_fingerprint", lookupKeys)
+        .neq("identity_hash", "")
+        .gte("created_at", thirtyDaysAgo)
+        .order("last_heartbeat", { ascending: false })
+        .limit(1);
+
+      if (knownSessions && knownSessions.length > 0) {
+        knownIdentity = knownSessions[0].identity_hash;
+        recoveryMethod = "fingerprint";
+      }
+    }
+
+    // Step 2: If no fingerprint match AND we have a behavioral vector,
+    // check ALL known EDNA vectors for similarity (prevents duplicates)
+    if (!knownIdentity && body.behavioral_vector.length >= 5) {
+      const { data: allVectors } = await supabase
+        .from("paired_edna_vectors")
+        .select("identity_hash, weighted_vector")
+        .order("updated_at", { ascending: false })
+        .limit(500);
+
+      if (allVectors && allVectors.length > 0) {
+        let bestMatch: string | null = null;
+        let bestScore = 0;
+
+        for (const row of allVectors) {
+          const stored = row.weighted_vector as number[];
+          if (!stored || stored.length === 0) continue;
+          const sim = cosSim(body.behavioral_vector, stored);
+          if (sim > bestScore) {
+            bestScore = sim;
+            bestMatch = row.identity_hash;
+          }
+        }
+
+        if (bestScore >= VECTOR_MATCH_THRESHOLD && bestMatch) {
+          knownIdentity = bestMatch;
+          recoveryMethod = "behavioral-vector";
+          console.log(`[Recovery] Behavioral match: ${bestMatch.slice(0, 12)}… score=${bestScore.toFixed(4)}`);
+        }
+      }
     }
   }
 
@@ -194,5 +235,6 @@ Deno.serve(async (req) => {
     fused_vector: fusedVector,
     is_multi_browser: activeSiblings.length > 0,
     known_identity: knownIdentity,
+    recovery_method: recoveryMethod,
   }), { status: 200, headers: corsHeaders });
 });

@@ -39,9 +39,15 @@ export default function Login() {
       }
 
       // Recovery 2: If still no lock, ask server for known sessions from this device
+      // Sends behavioral vector so server can match against ALL known identities
       if (!lock) {
         setRecoveryStatus("searching");
         try {
+          // Get current behavioral vector from local vault
+          const { loadVault } = await import("@/lib/identity");
+          const vault = loadVault();
+          const behavioralVector = vault.length > 0 ? (vault[vault.length - 1].weightedVector || []) : [];
+
           const { data } = await supabase.functions.invoke("session-heartbeat", {
             body: {
               session_id: `recovery-${Date.now().toString(36)}`,
@@ -49,7 +55,7 @@ export default function Login() {
               browser_fingerprint: profile.canonicalHash,
               device_key: profile.canonicalHash,
               fallback_keys: fallbackKeys,
-              behavioral_vector: [],
+              behavioral_vector: behavioralVector,
               recovery_mode: true,
             },
           });
