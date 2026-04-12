@@ -335,7 +335,7 @@ export default function HumanProof() {
               onClick={() => navigate("/")}
               className="font-mono text-[10px] font-medium px-4 py-1.5 rounded-lg border border-border/60 transition-all hover:bg-secondary/50 active:scale-95"
             >
-              ← Zurück zur Startseite
+              ← Back to Home
             </button>
             <p className="text-[9px] text-muted-foreground font-mono opacity-50">
               No passwords · No CAPTCHAs · Behavioral proof only
