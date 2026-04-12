@@ -238,7 +238,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
               Bereits verifiziert
             </h2>
             <p className="text-[10px] text-muted-foreground font-mono mb-4">
-              Du bist bereits als <span className="text-primary">{chain?.displayId || "HUMAN"}</span> erkannt.<br/>
+              Du bist bereits als <span className="text-primary">HUMAN ·{chain?.identityHash?.slice(-3).toUpperCase() || "—"}</span> erkannt.<br/>
               Ein weiterer Account kann nicht erstellt werden.
             </p>
             <button onClick={() => navigate("/")} className="px-4 py-2 rounded-lg text-xs font-mono font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
@@ -350,7 +350,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
               </h2>
               <p className="text-[10px] text-muted-foreground font-mono">
                 {isRecognized
-                  ? `Erkannt als HUMAN · ${chain?.displayId || "—"}`
+                  ? `Erkannt als HUMAN ·${chain?.identityHash?.slice(-3).toUpperCase() || "—"}`
                   : "Verhaltensanalyse aktiv — Genesis Protocol"}
               </p>
             </div>

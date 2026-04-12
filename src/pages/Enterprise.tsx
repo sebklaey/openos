@@ -225,7 +225,7 @@ export default function Enterprise() {
         <div className="absolute inset-0" style={{
           background: "radial-gradient(ellipse at 30% 20%, hsl(var(--bloom-pink) / 0.08) 0%, transparent 60%), radial-gradient(ellipse at 70% 80%, hsl(var(--bloom-cyan) / 0.05) 0%, transparent 60%)",
         }} />
-        <ShieldHero isHumanRecognized={isRecognized} identityId={chain?.userWalletAddress ? `…${chain.userWalletAddress.slice(-4)}` : ""} />
+        <ShieldHero isHumanRecognized={isRecognized} identityId={chain?.identityHash || ""} />
         <div className="relative max-w-7xl mx-auto px-6 pb-24">
           <div className="max-w-3xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border mb-8" style={{
