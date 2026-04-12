@@ -397,6 +397,75 @@ export default function Enterprise() {
             </div>
           </div>
 
+          {/* Silent Genesis — Selling Point */}
+          <div className="mt-8 rounded-2xl border p-6 relative overflow-hidden" style={{
+            background: "linear-gradient(135deg, hsl(var(--bloom-cyan) / 0.04), hsl(var(--bloom-pink) / 0.04))",
+            borderColor: "hsl(var(--bloom-cyan) / 0.25)",
+          }}>
+            <div className="absolute top-0 right-0 w-64 h-64 rounded-full opacity-10" style={{
+              background: "radial-gradient(circle, hsl(var(--bloom-pink)), transparent 70%)",
+              transform: "translate(30%, -30%)",
+            }} />
+            <div className="relative">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 rounded-lg" style={{ background: "hsl(var(--bloom-cyan) / 0.1)" }}>
+                  <Link2 className="w-5 h-5" style={{ color: "hsl(var(--bloom-cyan))" }} />
+                </div>
+                <div>
+                  <h3 className="font-orbitron text-base font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                    Silent Genesis — Identity Built-In
+                  </h3>
+                  <p className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                    Every Human Proof call auto-builds a cryptographic identity
+                  </p>
+                </div>
+              </div>
+              <p className="font-mono text-[11px] text-muted-foreground leading-relaxed mb-5">
+                Every API call to Human Proof doesn't just verify — it silently creates a <strong style={{ color: "hsl(var(--foreground))" }}>Genesis Moment</strong> for new users and grows their <strong style={{ color: "hsl(var(--foreground))" }}>EDNA Signature Chain</strong> with every subsequent call. When the Human Identity API launches post-beta, your users already have a fully formed identity — zero cold start, instant activation.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="rounded-xl p-4 text-center" style={{
+                  background: "hsl(var(--bloom-dark) / 0.5)",
+                  border: "1px solid hsl(var(--bloom-cyan) / 0.15)",
+                }}>
+                  <Fingerprint className="w-6 h-6 mx-auto mb-2" style={{ color: "hsl(var(--bloom-cyan))" }} />
+                  <div className="font-orbitron text-sm font-bold mb-1" style={{ color: "hsl(var(--bloom-cyan))" }}>Auto Genesis</div>
+                  <p className="font-mono text-[9px] text-muted-foreground">
+                    First API call creates EIP-712 signed genesis moment — 0 gas, server-side
+                  </p>
+                </div>
+                <div className="rounded-xl p-4 text-center" style={{
+                  background: "hsl(var(--bloom-dark) / 0.5)",
+                  border: "1px solid hsl(var(--bloom-pink) / 0.15)",
+                }}>
+                  <Sparkles className="w-6 h-6 mx-auto mb-2" style={{ color: "hsl(var(--bloom-pink))" }} />
+                  <div className="font-orbitron text-sm font-bold mb-1" style={{ color: "hsl(var(--bloom-pink))" }}>Chain Growth</div>
+                  <p className="font-mono text-[9px] text-muted-foreground">
+                    Every call adds a signed Chladni flower — signature chain grows continuously
+                  </p>
+                </div>
+                <div className="rounded-xl p-4 text-center" style={{
+                  background: "hsl(var(--bloom-dark) / 0.5)",
+                  border: "1px solid hsl(var(--foreground) / 0.1)",
+                }}>
+                  <Zap className="w-6 h-6 mx-auto mb-2" style={{ color: "hsl(var(--foreground) / 0.8)" }} />
+                  <div className="font-orbitron text-sm font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>Zero Cold Start</div>
+                  <p className="font-mono text-[9px] text-muted-foreground">
+                    When Identity API launches, every user is pre-verified — instant upgrade path
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 rounded-lg p-2.5 text-center" style={{
+                background: "hsl(var(--bloom-cyan) / 0.06)",
+                border: "1px solid hsl(var(--bloom-cyan) / 0.15)",
+              }}>
+                <p className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                  🌱 Use Human Proof today → Your users get Human Identity for free when it launches
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* API Key Generation */}
           <div className="mt-8 rounded-2xl border p-6" style={{
             background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
