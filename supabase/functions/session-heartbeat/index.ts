@@ -162,38 +162,22 @@ Deno.serve(async (req) => {
     crossBrowserSimilarity = count > 0 ? totalSim / count : 0;
   }
 
-  // Recovery mode: find known identity for this device IP
+  // Recovery mode: find known identity ONLY by device fingerprint (never IP alone).
+  // IP-based recovery was removed because shared networks / proxies (Farcaster WebView,
+  // corporate NAT, mobile carriers) would leak identities between unrelated users.
   let knownIdentity: string | null = null;
-  if (body.recovery_mode && !body.identity_hash) {
-    if (lookupKeys.length > 0) {
-      const { data: knownSessions } = await supabase
-        .from("active_sessions")
-        .select("identity_hash")
-        .in("browser_fingerprint", lookupKeys)
-        .neq("identity_hash", "")
-        .gte("created_at", thirtyDaysAgo)
-        .order("last_heartbeat", { ascending: false })
-        .limit(1);
+  if (body.recovery_mode && !body.identity_hash && lookupKeys.length > 0) {
+    const { data: knownSessions } = await supabase
+      .from("active_sessions")
+      .select("identity_hash")
+      .in("browser_fingerprint", lookupKeys)
+      .neq("identity_hash", "")
+      .gte("created_at", thirtyDaysAgo)
+      .order("last_heartbeat", { ascending: false })
+      .limit(1);
 
-      if (knownSessions && knownSessions.length > 0) {
-        knownIdentity = knownSessions[0].identity_hash;
-      }
-    }
-
-    // Legacy fallback: use IP for older clients that did not send the canonical key.
-    if (!knownIdentity) {
-      const { data: historicalSessions } = await supabase
-        .from("active_sessions")
-        .select("identity_hash")
-        .eq("device_ip", deviceIp)
-        .neq("identity_hash", "")
-        .gte("created_at", thirtyDaysAgo)
-        .order("last_heartbeat", { ascending: false })
-        .limit(1);
-
-      if (historicalSessions && historicalSessions.length > 0) {
-        knownIdentity = historicalSessions[0].identity_hash;
-      }
+    if (knownSessions && knownSessions.length > 0) {
+      knownIdentity = knownSessions[0].identity_hash;
     }
   }
 
