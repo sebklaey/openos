@@ -156,7 +156,8 @@ export function useBlockchainIdentity() {
         // Check genesis lock — SINGLE SOURCE OF TRUTH for identity
         const genesisLock = getDeviceGenesisLock();
         // Also check localStorage identity hash as fallback
-        const existingIdentityHash = localStorage.getItem("openos_identity_hash");
+        const { scopedGet } = await import("@/lib/scoped-storage");
+        const existingIdentityHash = scopedGet("openos_identity_hash");
         
         setState(s => ({ ...s, phase: "scanning", deviceHash, userWalletAddress }));
 
@@ -469,7 +470,8 @@ export function useBlockchainIdentity() {
           deviceHashAliasesRef.current,
         );
         clearSessionChladniFlowerCount();
-        localStorage.setItem("openos_identity_hash", genesisHash);
+        const { scopedSet } = await import("@/lib/scoped-storage");
+        scopedSet("openos_identity_hash", genesisHash);
         saveSession(recognized);
         logActivity("identity_genesis", { 
           humanId, 
@@ -616,7 +618,8 @@ export function useBlockchainIdentity() {
     };
     // Ensure identity hash is set for CNSA 2.0 gate
     if (state.identityHash && state.identityHash !== "0x0000000000000000000000000000000000000000000000000000000000000000") {
-      localStorage.setItem("openos_identity_hash", state.identityHash);
+      const { scopedSet } = await import("@/lib/scoped-storage");
+      scopedSet("openos_identity_hash", state.identityHash);
     }
     saveSession(update);
     logActivity("identity_recognize", { humanId: state.humanId, displayId: state.displayId, verified: true });

@@ -159,7 +159,8 @@ export async function generateAndSignFlower(
   const now = Date.now();
 
   // Only sign if identity exists — avoid spamming CNSA lock warnings
-  const hasIdentity = typeof localStorage !== "undefined" && localStorage.getItem("openos_identity_hash");
+  const { scopedGet } = await import("./scoped-storage");
+  const hasIdentity = scopedGet("openos_identity_hash");
   
   let signature: string | undefined;
   if (hasIdentity) {
