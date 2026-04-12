@@ -18,7 +18,7 @@
     "primaryCategory": "developer-tools",
     "tags": ["blockchain", "identity", "verification", "base", "api"],
     "ogTitle": "OpenOS — Play to Log In",
-    "ogDescription": "No password, no 2FA. Play with a ball to log in. Web4 Human Identity Protocol with behavioral biometrics on Base.",
+    "ogDescription": "Play to log in. Web4 behavioral identity protocol on Base blockchain. Zero gas, zero cost.",
     "ogImageUrl": "https://openos.space/splash.png",
     "requiredChains": ["eip155:8453"]
   }
