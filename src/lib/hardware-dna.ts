@@ -11,6 +11,20 @@ import { hashId, fuseHashes } from "./blockchain";
 const GENESIS_LOCK_KEY = "openos-genesis-lock";
 const HARDWARE_PROFILE_KEY = "openos-hardware-profile";
 
+/**
+ * User-specific salt — set from Farcaster FID or other unique user signal.
+ * Without this, all users in the same WebView (e.g. Farcaster) get identical hardware hashes.
+ */
+let userSalt: string | null = null;
+
+export function setHardwareDNAUserSalt(salt: string): void {
+  userSalt = salt;
+  // Invalidate cached profile so next resolve uses the new salt
+  if (typeof localStorage !== "undefined") {
+    try { localStorage.removeItem(HARDWARE_PROFILE_KEY); } catch {}
+  }
+}
+
 interface GenesisLockData {
   humanId: string;
   deviceHash: string;
@@ -77,12 +91,19 @@ function getColorDepth(): number {
 function buildCanonicalSignals(): string[] {
   const nav = typeof navigator !== "undefined" ? navigator : undefined;
 
-  return [
+  const signals = [
     `platform:${normalizePlatform(nav?.platform || "")}`,
     `cores:${nav?.hardwareConcurrency || 0}`,
     `touch:${nav?.maxTouchPoints || 0}`,
     `color:${getColorDepth()}`,
   ];
+
+  // Mix in user-specific salt so shared WebViews (Farcaster) produce unique hashes per user
+  if (userSalt) {
+    signals.push(`user:${userSalt}`);
+  }
+
+  return signals;
 }
 
 function buildLegacySignals(): string[] {
