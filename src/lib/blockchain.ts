@@ -149,11 +149,12 @@ export async function recognizeDevice(deviceDNAHash: string): Promise<{
   
   // Priority 1: Genesis lock — authoritative identity source
   try {
-    const genesisRaw = localStorage.getItem("openos-genesis-lock");
+    const { scopedGet } = await import("./scoped-storage");
+    const genesisRaw = scopedGet("openos-genesis-lock");
     if (genesisRaw) {
       const genesis = JSON.parse(genesisRaw);
       if (genesis?.humanId && typeof genesis.deviceHash === "string") {
-        const identityHash = localStorage.getItem("openos_identity_hash") || ethers.utils.id(`identity-${genesis.deviceHash || deviceDNAHash}`);
+        const identityHash = scopedGet("openos_identity_hash") || ethers.utils.id(`identity-${genesis.deviceHash || deviceDNAHash}`);
         return { humanId: genesis.humanId, identityHash, recognized: true };
       }
     }
@@ -161,7 +162,8 @@ export async function recognizeDevice(deviceDNAHash: string): Promise<{
 
   // Priority 2: Identity hash exists (CNSA 2.0 recognized)
   try {
-    const identityHash = localStorage.getItem("openos_identity_hash");
+    const { scopedGet } = await import("./scoped-storage");
+    const identityHash = scopedGet("openos_identity_hash");
     if (identityHash && identityHash !== "0x0000" && identityHash.length >= 10) {
       const humanId = ethers.utils.id(`human-${deviceDNAHash}`);
       return { humanId, identityHash, recognized: true };

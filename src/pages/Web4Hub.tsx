@@ -21,7 +21,7 @@ export default function Web4Hub() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("wallet");
   const gv = useGlobalVerification();
-  const identity = gv?.chain?.identityHash || localStorage.getItem("openos_identity_hash") || "";
+  const identity = gv?.chain?.identityHash || "";
 
   const w4 = useWeb4Sync(identity || null);
 
