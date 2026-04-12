@@ -227,8 +227,8 @@ export function getCnsaLockStatus(): {
   hasDeveloperSession: boolean;
   accessLevel: "genesis" | "developer" | "none";
 } {
-  const genesisRaw = localStorage.getItem(GENESIS_LOCK_KEY);
-  const identityHash = localStorage.getItem(IDENTITY_HASH_KEY);
+  const genesisRaw = scopedGet("openos-genesis-lock");
+  const identityHash = scopedGet("openos_identity_hash");
   const hasGenesis = !!genesisRaw && (() => {
     try { const g = JSON.parse(genesisRaw); return g.epoch === 2; } catch { return false; }
   })();
