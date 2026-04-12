@@ -116,14 +116,14 @@ export default function Verify() {
               </div>
               <div>
                 <h2 className="font-orbitron text-sm font-bold text-foreground mb-1">
-                  {status === "collecting" && "Genesis-Daten sammeln"}
-                  {status === "issuing" && "Verifikations-Token erstellen"}
-                  {status === "done" && "Verifiziert — Weiterleitung"}
+                  {status === "collecting" && "Collecting Genesis Data"}
+                  {status === "issuing" && "Creating Verification Token"}
+                  {status === "done" && "Verified — Redirecting"}
                 </h2>
                 <p className="text-[10px] text-muted-foreground font-mono">
-                  {status === "collecting" && "Verhaltensanalyse läuft — spiel mit dem Ball"}
-                  {status === "issuing" && "Kryptographischer Beweis wird erstellt"}
-                  {status === "done" && `Zurück zu ${(() => { try { return new URL(redirectUri).hostname; } catch { return redirectUri; } })()}`}
+                  {status === "collecting" && "Behavioral analysis in progress — play with the ball"}
+                  {status === "issuing" && "Cryptographic proof is being generated"}
+                  {status === "done" && `Returning to ${(() => { try { return new URL(redirectUri).hostname; } catch { return redirectUri; } })()}`}
                 </p>
               </div>
               {status === "collecting" && (
@@ -235,11 +235,11 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
           <div className="rounded-2xl border border-border/60 p-6 mb-6 text-center" style={{ background: "hsl(var(--card))" }}>
             <div className="text-3xl mb-3">✦</div>
             <h2 className="font-orbitron text-sm font-bold text-foreground mb-2">
-              Bereits verifiziert
+              Already Verified
             </h2>
             <p className="text-[10px] text-muted-foreground font-mono mb-4">
-              Du bist bereits als <span className="text-primary">HUMAN ·{chain?.identityHash?.slice(-3).toUpperCase() || "—"}</span> erkannt.<br/>
-              Ein weiterer Account kann nicht erstellt werden.
+              You are already recognized as <span className="text-primary">HUMAN ·{chain?.identityHash?.slice(-3).toUpperCase() || "—"}</span>.<br/>
+              Another account cannot be created.
             </p>
             <button onClick={() => navigate("/")} className="px-4 py-2 rounded-lg text-xs font-mono font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
               Zurück zur Plattform →
@@ -350,8 +350,8 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
               </h2>
               <p className="text-[10px] text-muted-foreground font-mono">
                 {isRecognized
-                  ? `Erkannt als HUMAN ·${chain?.identityHash?.slice(-3).toUpperCase() || "—"}`
-                  : "Verhaltensanalyse aktiv — Genesis Protocol"}
+                  ? `Recognized as HUMAN ·${chain?.identityHash?.slice(-3).toUpperCase() || "—"}`
+                  : "Behavioral analysis active — Genesis Protocol"}
               </p>
             </div>
           </div>
@@ -376,7 +376,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
         {/* Chladni Flower Recognition Card */}
         <div className="rounded-2xl border border-border/60 p-6 space-y-4 mb-6" style={{ background: "hsl(var(--card))" }}>
           <div className="flex items-center justify-between">
-            <h3 className="font-orbitron text-xs font-bold text-foreground">Chladni-Blumen Erkennung</h3>
+            <h3 className="font-orbitron text-xs font-bold text-foreground">Chladni Flower Recognition</h3>
             {confLevel && (
               <span className="text-[9px] font-mono px-2 py-0.5 rounded-full border" style={{
                 color: confLevel.color,
@@ -405,7 +405,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
           {chladniMatch && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-[10px] font-mono">
-                <span className="text-muted-foreground">Blumen-Matches</span>
+                <span className="text-muted-foreground">Flower Matches</span>
                 <span className="text-foreground">{chladniMatch.matchedFlowers} / {chladniMatch.totalFlowers}</span>
               </div>
               <div className="h-1.5 w-full rounded-full overflow-hidden" style={{ background: "hsl(var(--muted) / 0.3)" }}>
@@ -418,7 +418,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
               </div>
               <p className="text-[9px] font-mono text-muted-foreground">
                 Confidence: {(chladniMatch.confidence * 100).toFixed(1)}%
-                {chladniMatch.matched && " · ✦ Erkannt"}
+                {chladniMatch.matched && " · ✦ Recognized"}
               </p>
               {/* Individual flower matches */}
               {chladniMatch.matchDetails.length > 0 && (
@@ -439,7 +439,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
 
           {!chladniMatch && (
             <p className="text-[9px] font-mono text-muted-foreground text-center">
-              Chladni-Blumen entstehen alle 2s durch deine Berührungen…
+              Chladni flowers are generated every 2s through your interactions…
             </p>
           )}
         </div>
@@ -448,7 +448,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
         {totalSigs > 0 && (
           <div className="rounded-2xl border border-border/60 p-6 mb-6" style={{ background: "hsl(var(--card))" }}>
             <div className="text-[9px] font-medium tracking-wider uppercase text-muted-foreground mb-3">
-              EIP-712 Signaturen
+              EIP-712 Signatures
             </div>
             <div className="space-y-1.5">
               {Object.entries(signCounts).filter(([, v]) => v > 0).map(([track, count]) => (
@@ -480,7 +480,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
         {/* Navigation */}
         <div className="flex justify-center gap-3">
           <button onClick={() => navigate("/")} className="text-xs text-muted-foreground hover:text-foreground font-mono transition-colors">
-            ← Startseite
+            ← Home
           </button>
           <button onClick={() => navigate("/human")} className="text-xs text-primary hover:text-primary/80 font-mono transition-colors">
             ◈ Human Proof
