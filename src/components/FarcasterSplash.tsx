@@ -17,8 +17,14 @@ export default function FarcasterSplash({ onComplete }: Props) {
         const context = await sdk.context;
         const fid = (context as any)?.user?.fid;
         if (fid) {
-          setHardwareDNAUserSalt(`farcaster-${fid}`);
-          console.log(`[FarcasterSplash] FID ${fid} → hardware DNA salt set`);
+          const scope = `farcaster-${fid}`;
+          setHardwareDNAUserSalt(scope);
+          // Also scope the EDNA engine vault
+          try {
+            const engine = await import("@/edna-engine.js");
+            if (engine.setEdnaScope) engine.setEdnaScope(scope);
+          } catch {}
+          console.log(`[FarcasterSplash] FID ${fid} → hardware DNA + storage scope set`);
         }
       } catch {}
     })();

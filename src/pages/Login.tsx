@@ -5,6 +5,7 @@ import BilliardBall from "@/components/BilliardBall";
 import PageLayout from "@/components/PageLayout";
 import { getDeviceGenesisLock, resolveHardwareDNAProfile, setDeviceGenesisLock, GENESIS_EPOCH } from "@/lib/hardware-dna";
 import { supabase } from "@/integrations/supabase/client";
+import { scopedGet, scopedSet } from "@/lib/scoped-storage";
 
 export default function Login() {
   const ctx = useGlobalVerification();
@@ -28,7 +29,7 @@ export default function Login() {
 
       // Recovery: If no genesis lock, check localStorage for identity hash
       if (!lock) {
-        const storedHash = localStorage.getItem("openos_identity_hash");
+        const storedHash = scopedGet("openos_identity_hash");
         if (storedHash) {
           // Identity exists but genesis lock is missing — restore it
           setDeviceGenesisLock(storedHash, hash, profile.canonicalHash, profile.legacyHashes);
@@ -55,7 +56,7 @@ export default function Login() {
           if (data?.known_identity) {
             // Server found a known identity for this IP — restore genesis lock
             setDeviceGenesisLock(data.known_identity, hash, profile.canonicalHash, profile.legacyHashes);
-            localStorage.setItem("openos_identity_hash", data.known_identity);
+            scopedSet("openos_identity_hash", data.known_identity);
             lock = getDeviceGenesisLock();
             setRecoveryStatus("found");
             console.log("[Login] Recovered identity from server:", data.known_identity.slice(0, 16));
@@ -126,7 +127,7 @@ export default function Login() {
   const hasUser = genesisLock !== null || chainPhase === "verification-required" || chainPhase === "recognized";
   const searchingUser = hasUser && chainPhase !== "recognized";
   // Consistent identity tag: always use identityHash last 3 chars (same as ShieldHero everywhere)
-  const stableIdentityHash = chain?.identityHash || localStorage.getItem("openos_identity_hash") || genesisLock?.humanId || "";
+  const stableIdentityHash = chain?.identityHash || scopedGet("openos_identity_hash") || genesisLock?.humanId || "";
   const identityTag = stableIdentityHash ? stableIdentityHash.slice(-3).toUpperCase() : "";
   const targetId = identityTag ? `HUMAN ·${identityTag}` : displayId || null;
 

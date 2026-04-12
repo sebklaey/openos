@@ -158,8 +158,7 @@ async function flushBatch() {
 // Gate ALL signature operations: if device user is not recognized, block everything.
 // This is the ONLY place signatures can be created — so this gate is absolute.
 
-const GENESIS_LOCK_KEY = "openos-genesis-lock";
-const IDENTITY_HASH_KEY = "openos_identity_hash";
+import { scopedGet } from "./scoped-storage";
 
 const DEVELOPER_SESSION_KEY = "openos-developer-session";
 
@@ -172,11 +171,11 @@ const DEVELOPER_SESSION_KEY = "openos-developer-session";
 export function isIdentityRecognized(): boolean {
   try {
     // Path 1: Genesis Lock (crystallized identity)
-    const genesisRaw = localStorage.getItem(GENESIS_LOCK_KEY);
+    const genesisRaw = scopedGet("openos-genesis-lock");
     if (genesisRaw) {
       const genesis = JSON.parse(genesisRaw);
       if (genesis?.humanId && genesis?.deviceHash) {
-        const identityHash = localStorage.getItem(IDENTITY_HASH_KEY);
+        const identityHash = scopedGet("openos_identity_hash");
         if (identityHash && identityHash !== "0x0000" && identityHash.length >= 10) {
           return true;
         }
@@ -228,8 +227,8 @@ export function getCnsaLockStatus(): {
   hasDeveloperSession: boolean;
   accessLevel: "genesis" | "developer" | "none";
 } {
-  const genesisRaw = localStorage.getItem(GENESIS_LOCK_KEY);
-  const identityHash = localStorage.getItem(IDENTITY_HASH_KEY);
+  const genesisRaw = scopedGet("openos-genesis-lock");
+  const identityHash = scopedGet("openos_identity_hash");
   const hasGenesis = !!genesisRaw && (() => {
     try { const g = JSON.parse(genesisRaw); return g.epoch === 2; } catch { return false; }
   })();

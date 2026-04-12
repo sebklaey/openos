@@ -153,7 +153,8 @@ export default function Recovery() {
         const profile = profileRef.current;
         if (profile) {
           setDeviceGenesisLock(data.identity_hash, profile.effectiveHash, profile.canonicalHash, profile.legacyHashes);
-          localStorage.setItem("openos_identity_hash", data.identity_hash);
+          const { scopedSet } = await import("@/lib/scoped-storage");
+          scopedSet("openos_identity_hash", data.identity_hash);
         }
 
         // Try browser notification for background users

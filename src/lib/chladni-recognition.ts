@@ -10,6 +10,7 @@
 import { storeHashCnsa } from "./gasless-text";
 import { autoSign } from "./auto-sign";
 import { supabase } from "@/integrations/supabase/client";
+import { scopedGet, scopedSet } from "./scoped-storage";
 
 const STORAGE_KEY = "chladni-flower-vault";
 const MIN_MATCHES_FOR_RECOGNITION = 5;   // Need 5+ flowers to recognize (was 3)
@@ -136,12 +137,12 @@ function flowerId(fingerprint: number[]): string {
 
 export function loadChladniVault(): ChladniVault[] {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    return JSON.parse(scopedGet(STORAGE_KEY) || "[]");
   } catch { return []; }
 }
 
 function saveChladniVault(vaults: ChladniVault[]) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(vaults)); } catch { }
+  try { scopedSet(STORAGE_KEY, JSON.stringify(vaults)); } catch { }
 }
 
 /**
@@ -159,7 +160,8 @@ export async function generateAndSignFlower(
   const now = Date.now();
 
   // Only sign if identity exists — avoid spamming CNSA lock warnings
-  const hasIdentity = typeof localStorage !== "undefined" && localStorage.getItem("openos_identity_hash");
+  const { scopedGet } = await import("./scoped-storage");
+  const hasIdentity = scopedGet("openos_identity_hash");
   
   let signature: string | undefined;
   if (hasIdentity) {

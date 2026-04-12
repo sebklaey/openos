@@ -8,6 +8,7 @@
 // cryptographic signatures, completely free, Web4 sovereign.
 //
 // Phases: collecting → forming → stabilizing → crystallized
+import { scopedGet, scopedSet } from "./scoped-storage";
 
 import { storeHashCnsa } from "./gasless-text";
 import { autoSign } from "./auto-sign";
@@ -136,13 +137,13 @@ export function detectDevice(): string {
 
 export function loadVault(): StoredIdentity[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = scopedGet(STORAGE_KEY);
     return raw ? JSON.parse(raw) : [];
   } catch { return []; }
 }
 
 export function saveVault(vault: StoredIdentity[]) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(vault)); } catch {}
+  try { scopedSet(STORAGE_KEY, JSON.stringify(vault)); } catch {}
 }
 
 /**

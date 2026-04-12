@@ -7,6 +7,7 @@
  * Second genesis on same device = BLOCKED.
  */
 import { hashId, fuseHashes } from "./blockchain";
+import { scopedKey, scopedGetJSON, scopedSetJSON, scopedRemove, setStorageScope } from "./scoped-storage";
 
 const GENESIS_LOCK_KEY = "openos-genesis-lock";
 const HARDWARE_PROFILE_KEY = "openos-hardware-profile";
@@ -19,10 +20,10 @@ let userSalt: string | null = null;
 
 export function setHardwareDNAUserSalt(salt: string): void {
   userSalt = salt;
+  // Set storage scope so ALL identity keys are isolated per user
+  setStorageScope(salt);
   // Invalidate cached profile so next resolve uses the new salt
-  if (typeof localStorage !== "undefined") {
-    try { localStorage.removeItem(HARDWARE_PROFILE_KEY); } catch {}
-  }
+  scopedRemove(HARDWARE_PROFILE_KEY);
 }
 
 interface GenesisLockData {
@@ -53,22 +54,11 @@ function uniqueHashes(values: Array<string | null | undefined>): string[] {
 }
 
 function readLocalJson<T>(key: string): T | null {
-  if (typeof localStorage === "undefined") return null;
-
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
+  return scopedGetJSON<T>(key);
 }
 
 function writeLocalJson(key: string, value: unknown): void {
-  if (typeof localStorage === "undefined") return;
-
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
+  scopedSetJSON(key, value);
 }
 
 function normalizePlatform(platform: string): string {
@@ -219,9 +209,7 @@ export function getDeviceGenesisLock(): GenesisLockData | null {
   if (!data) return null;
 
   if (!data.epoch || data.epoch !== GENESIS_EPOCH) {
-    try {
-      localStorage.removeItem(GENESIS_LOCK_KEY);
-    } catch {}
+    scopedRemove(GENESIS_LOCK_KEY);
     return null;
   }
 

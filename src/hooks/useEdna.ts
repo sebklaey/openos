@@ -473,7 +473,8 @@ export function useEdna() {
     setSessionChladniFlowerCount(nextCount);
 
     // Store flower if identity exists
-    const idHash = localStorage.getItem("openos_identity_hash");
+    const { scopedGet } = await import("@/lib/scoped-storage");
+    const idHash = scopedGet("openos_identity_hash");
     if (idHash) {
       storeFlower(idHash, flower);
     }
@@ -494,7 +495,8 @@ export function useEdna() {
 
   const vectorSyncCallback = useCallback(async () => {
     if (!identityLockedRef.current) return;
-    const idHash = localStorage.getItem("openos_identity_hash");
+    const { scopedGet } = await import("@/lib/scoped-storage");
+    const idHash = scopedGet("openos_identity_hash");
     const dnaHash = deviceDnaRef.current;
     if (!idHash || !dnaHash) return;
 
