@@ -34,6 +34,9 @@ const BodySchema = z.object({
   recovery_mode: z.boolean().optional().default(false),
 });
 
+// Match threshold for behavioral vector deduplication
+const VECTOR_MATCH_THRESHOLD = 0.88;
+
 function uniqueKeys(values: string[]): string[] {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }
