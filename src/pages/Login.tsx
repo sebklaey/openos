@@ -103,9 +103,10 @@ export default function Login() {
 
   const hasUser = genesisLock !== null || chainPhase === "verification-required" || chainPhase === "recognized";
   const searchingUser = hasUser && chainPhase !== "recognized";
-  const targetId = genesisLock?.humanId
-    ? `0x${genesisLock.humanId.slice(2, 10)}`
-    : displayId || null;
+  // Consistent identity tag: always use identityHash last 3 chars (same as ShieldHero everywhere)
+  const stableIdentityHash = chain?.identityHash || localStorage.getItem("openos_identity_hash") || genesisLock?.humanId || "";
+  const identityTag = stableIdentityHash ? stableIdentityHash.slice(-3).toUpperCase() : "";
+  const targetId = identityTag ? `HUMAN ·${identityTag}` : displayId || null;
 
   // Current step for visual feedback
   const currentStep = useMemo(() => {
