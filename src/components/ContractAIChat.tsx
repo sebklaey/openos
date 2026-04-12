@@ -301,7 +301,7 @@ export default function ContractAIChat({
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-            placeholder="Beschreibe deinen Contract…"
+            placeholder="Describe your contract…"
             rows={1}
             className="flex-1 resize-none rounded-lg border px-3 py-2 font-mono text-[11px] focus:outline-none"
             style={{
