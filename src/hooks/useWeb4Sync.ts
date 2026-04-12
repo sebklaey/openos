@@ -1,13 +1,13 @@
 /**
- * useWeb4Sync — Realtime Web4 State Synchronization
+ * useWeb4Sync — Universal Realtime Web4 State
  * 
  * Architecture:
- * 1. DB is the canonical source of truth (not localStorage)
- * 2. All mutations go through the web4-sync Edge Function
- * 3. Supabase Realtime broadcasts changes to all clients
- * 4. localStorage is just a fast local cache
+ * 1. DB is the SOLE source of truth
+ * 2. All mutations → web4-sync Edge Function → DB write → Realtime broadcast
+ * 3. Supabase Realtime pushes changes to ALL connected clients instantly (<50ms)
+ * 4. No localStorage dependency — pure DB-driven state
  * 
- * This ensures all 5M+ users see the exact same state in real-time.
+ * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,8 +24,12 @@ export interface Web4Token {
   max_supply: number | null;
   creator: string;
   mintable: boolean;
+  burnable: boolean;
   sealed: boolean;
+  paused: boolean;
+  metadata: Record<string, unknown>;
   created_at: string;
+  creation_signature: string;
 }
 
 export interface Web4Balance {
@@ -43,6 +47,7 @@ export interface Web4Order {
   price: number;
   filled: number;
   status: string;
+  signature: string;
   created_at: string;
 }
 
@@ -52,6 +57,7 @@ export interface Web4Transfer {
   from_identity: string;
   to_identity: string;
   amount: number;
+  signature: string;
   sig_hash: string | null;
   created_at: string;
 }
@@ -63,6 +69,19 @@ export interface Web4StakePosition {
   amount: number;
   staked_at: string;
   rewards_accrued: number;
+  rewards_claimed: number;
+  price_at_stake: number;
+  stake_signature: string;
+}
+
+export interface Web4StateLog {
+  id: string;
+  mutation_type: string;
+  identity_hash: string;
+  payload: Record<string, unknown>;
+  signature: string;
+  sig_hash: string | null;
+  created_at: string;
 }
 
 const SYNC_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/web4-sync`;
@@ -73,10 +92,7 @@ const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 async function mutate(mutation: string, identity_hash: string, payload: Record<string, unknown>) {
   const resp = await fetch(SYNC_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "apikey": ANON_KEY,
-    },
+    headers: { "Content-Type": "application/json", "apikey": ANON_KEY },
     body: JSON.stringify({ mutation, identity_hash, payload }),
   });
   const data = await resp.json();
@@ -92,113 +108,72 @@ export function useWeb4Sync(identityHash: string | null) {
   const [orders, setOrders] = useState<Web4Order[]>([]);
   const [recentTransfers, setRecentTransfers] = useState<Web4Transfer[]>([]);
   const [stakes, setStakes] = useState<Web4StakePosition[]>([]);
+  const [stateLog, setStateLog] = useState<Web4StateLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [synced, setSynced] = useState(false);
-  const migrationDone = useRef(false);
 
-  // ── Initial Load ──
-  useEffect(() => {
-    loadAll();
+  // ── Loaders — each table has its own fetcher for granular Realtime refresh ──
+
+  const loadTokens = useCallback(async () => {
+    const { data } = await supabase.from("web4_tokens").select("*").order("created_at", { ascending: false });
+    if (data) setTokens(data as unknown as Web4Token[]);
   }, []);
 
-  async function loadAll() {
+  const loadBalances = useCallback(async () => {
+    const { data } = await supabase.from("web4_balances").select("*");
+    if (data) setBalances(data as unknown as Web4Balance[]);
+  }, []);
+
+  const loadOrders = useCallback(async () => {
+    const { data } = await supabase.from("web4_orders").select("*").in("status", ["open", "partial"]).order("created_at", { ascending: false });
+    if (data) setOrders(data as unknown as Web4Order[]);
+  }, []);
+
+  const loadTransfers = useCallback(async () => {
+    const { data } = await supabase.from("web4_transfers").select("*").order("created_at", { ascending: false }).limit(100);
+    if (data) setRecentTransfers(data as unknown as Web4Transfer[]);
+  }, []);
+
+  const loadStakes = useCallback(async () => {
+    const { data } = await supabase.from("web4_staking").select("*");
+    if (data) setStakes(data as unknown as Web4StakePosition[]);
+  }, []);
+
+  const loadStateLog = useCallback(async () => {
+    const { data } = await supabase.from("web4_state_log").select("*").order("created_at", { ascending: false }).limit(50);
+    if (data) setStateLog(data as unknown as Web4StateLog[]);
+  }, []);
+
+  const loadAll = useCallback(async () => {
     setLoading(true);
-    try {
-      const [tokRes, balRes, ordRes, txRes, stRes] = await Promise.all([
-        supabase.from("web4_tokens").select("*").order("created_at", { ascending: false }),
-        supabase.from("web4_balances").select("*"),
-        supabase.from("web4_orders").select("*").eq("status", "open").order("created_at", { ascending: false }),
-        supabase.from("web4_transfers").select("*").order("created_at", { ascending: false }).limit(50),
-        supabase.from("web4_staking").select("*"),
-      ]);
-
-      if (tokRes.data) setTokens(tokRes.data as unknown as Web4Token[]);
-      if (balRes.data) setBalances(balRes.data as unknown as Web4Balance[]);
-      if (ordRes.data) setOrders(ordRes.data as unknown as Web4Order[]);
-      if (txRes.data) setRecentTransfers(txRes.data as unknown as Web4Transfer[]);
-      if (stRes.data) setStakes(stRes.data as unknown as Web4StakePosition[]);
-      setSynced(true);
-    } catch (err) {
-      console.warn("[Web4Sync] Initial load failed:", err);
-    }
+    await Promise.all([loadTokens(), loadBalances(), loadOrders(), loadTransfers(), loadStakes(), loadStateLog()]);
+    setSynced(true);
     setLoading(false);
-  }
+  }, [loadTokens, loadBalances, loadOrders, loadTransfers, loadStakes, loadStateLog]);
 
-  // ── Realtime Subscriptions ──
+  // ── Initial Load ──
+  useEffect(() => { loadAll(); }, [loadAll]);
+
+  // ── Realtime Subscriptions — granular per-table refresh ──
   useEffect(() => {
-    const channel = supabase.channel("web4-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "web4_tokens" }, () => {
-        supabase.from("web4_tokens").select("*").order("created_at", { ascending: false })
-          .then(({ data }) => { if (data) setTokens(data as unknown as Web4Token[]); });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "web4_balances" }, () => {
-        supabase.from("web4_balances").select("*")
-          .then(({ data }) => { if (data) setBalances(data as unknown as Web4Balance[]); });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "web4_orders" }, () => {
-        supabase.from("web4_orders").select("*").eq("status", "open").order("created_at", { ascending: false })
-          .then(({ data }) => { if (data) setOrders(data as unknown as Web4Order[]); });
-      })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "web4_transfers" }, (payload) => {
-        setRecentTransfers(prev => [payload.new as unknown as Web4Transfer, ...prev].slice(0, 50));
-      })
+    const channel = supabase.channel("web4-universal-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "web4_tokens" }, () => loadTokens())
+      .on("postgres_changes", { event: "*", schema: "public", table: "web4_balances" }, () => loadBalances())
+      .on("postgres_changes", { event: "*", schema: "public", table: "web4_orders" }, () => loadOrders())
+      .on("postgres_changes", { event: "*", schema: "public", table: "web4_transfers" }, () => loadTransfers())
+      .on("postgres_changes", { event: "*", schema: "public", table: "web4_staking" }, () => loadStakes())
+      .on("postgres_changes", { event: "*", schema: "public", table: "web4_state_log" }, () => loadStateLog())
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, []);
-
-  // ── One-time migration from localStorage → DB ──
-  useEffect(() => {
-    if (!identityHash || migrationDone.current || !synced) return;
-    migrationDone.current = true;
-
-    // Check if DB already has tokens
-    if (tokens.length > 0) return;
-
-    // Read localStorage tokens and push to DB
-    try {
-      const rawTokens = localStorage.getItem("web4_tokens");
-      if (!rawTokens) return;
-      
-      const localTokens = JSON.parse(rawTokens);
-      if (!Array.isArray(localTokens) || localTokens.length === 0) return;
-
-      const tokenPayload = localTokens.map((t: any) => ({
-        tokenId: t.tokenId,
-        standard: t.standard,
-        name: t.name,
-        symbol: t.symbol,
-        decimals: t.decimals,
-        totalSupply: t.totalSupply,
-        maxSupply: t.maxSupply,
-        creator: t.creator,
-        creationSignature: t.creationSignature,
-        mintable: t.mintable,
-        burnable: t.burnable,
-      }));
-
-      // Build balances from tokens
-      const balancesPayload: Record<string, Record<string, number>> = {};
-      for (const t of localTokens) {
-        if (t.balances && typeof t.balances === "object") {
-          balancesPayload[t.symbol] = t.balances;
-        }
-      }
-
-      mutate("sync-local", identityHash, { tokens: tokenPayload, balances: balancesPayload })
-        .then(() => {
-          console.log("[Web4Sync] ✓ localStorage → DB migration complete");
-          loadAll();
-        })
-        .catch((err) => console.warn("[Web4Sync] Migration failed:", err));
-    } catch {}
-  }, [identityHash, synced, tokens.length]);
+  }, [loadTokens, loadBalances, loadOrders, loadTransfers, loadStakes, loadStateLog]);
 
   // ── Public mutation methods ──
 
   const createToken = useCallback(async (payload: {
     symbol: string; name: string; standard?: string;
-    total_supply?: number; max_supply?: number; mintable?: boolean;
+    total_supply?: number; max_supply?: number; decimals?: number;
+    mintable?: boolean; burnable?: boolean;
   }) => {
     if (!identityHash) throw new Error("No identity");
     return mutate("create-token", identityHash, payload);
@@ -239,7 +214,8 @@ export function useWeb4Sync(identityHash: string | null) {
     return mutate("unstake", identityHash, { stakeId });
   }, [identityHash]);
 
-  // ── Helper: get balance for current identity ──
+  // ── Helpers ──
+
   const getBalance = useCallback((symbol: string): number => {
     if (!identityHash) return 0;
     const b = balances.find(b => b.identity_hash === identityHash && b.symbol === symbol);
@@ -251,6 +227,10 @@ export function useWeb4Sync(identityHash: string | null) {
     return balances.filter(b => b.identity_hash === identityHash && Number(b.balance) > 0);
   }, [identityHash, balances]);
 
+  const getAllBalancesForSymbol = useCallback((symbol: string): Web4Balance[] => {
+    return balances.filter(b => b.symbol === symbol && Number(b.balance) > 0);
+  }, [balances]);
+
   const getMyOrders = useCallback((): Web4Order[] => {
     if (!identityHash) return [];
     return orders.filter(o => o.identity_hash === identityHash);
@@ -261,17 +241,26 @@ export function useWeb4Sync(identityHash: string | null) {
     return stakes.filter(s => s.identity_hash === identityHash);
   }, [identityHash, stakes]);
 
+  const getTokenBySymbol = useCallback((symbol: string): Web4Token | undefined => {
+    return tokens.find(t => t.symbol === symbol);
+  }, [tokens]);
+
+  const getTotalHolders = useCallback((symbol: string): number => {
+    return balances.filter(b => b.symbol === symbol && Number(b.balance) > 0).length;
+  }, [balances]);
+
   return {
-    // State (live-synced across all users)
+    // State (live-synced across ALL users via Realtime)
     tokens,
     balances,
     orders,
     recentTransfers,
     stakes,
+    stateLog,
     loading,
     synced,
 
-    // Mutations (go through Edge Function → DB → Realtime → all clients)
+    // Mutations (Edge Function → DB → Realtime → all clients)
     createToken,
     transfer,
     mint,
@@ -284,8 +273,11 @@ export function useWeb4Sync(identityHash: string | null) {
     // Helpers
     getBalance,
     getMyBalances,
+    getAllBalancesForSymbol,
     getMyOrders,
     getMyStakes,
+    getTokenBySymbol,
+    getTotalHolders,
     reload: loadAll,
   };
 }
