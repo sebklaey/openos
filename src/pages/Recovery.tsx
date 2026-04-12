@@ -167,8 +167,8 @@ export default function Recovery() {
         } catch {}
       } else {
         setErrorMsg(
-          `${data?.best_match || 0} von ${RECOVERY_MIN_FLOWERS} Blumen matched (${((data?.best_confidence || 0) * 100).toFixed(1)}% Konfidenz). ` +
-          `Versuche es erneut — spiele länger und natürlicher.`
+          `${data?.best_match || 0} of ${RECOVERY_MIN_FLOWERS} flowers matched (${((data?.best_confidence || 0) * 100).toFixed(1)}% confidence). ` +
+          `Try again — play longer and more naturally.`
         );
         setPhase("failed");
       }
@@ -198,22 +198,22 @@ export default function Recovery() {
           <div className="text-center space-y-2">
             <div className="text-4xl">🔑</div>
             <h1 className="font-orbitron text-xl font-bold text-foreground">
-              {phase === "checking" ? "Prüfe Gerät…" :
-               phase === "blocked" ? "Recovery gesperrt" :
+              {phase === "checking" ? "Checking Device…" :
+               phase === "blocked" ? "Recovery Blocked" :
                phase === "ready" ? "EDNA Recovery" :
-               phase === "collecting" ? "Verhaltens-Scan läuft…" :
-               phase === "searching" ? "Suche Identität…" :
-               phase === "found" ? "Identität gefunden!" :
-               "Recovery fehlgeschlagen"}
+               phase === "collecting" ? "Behavioral Scan Running…" :
+               phase === "searching" ? "Searching Identity…" :
+               phase === "found" ? "Identity Found!" :
+               "Recovery Failed"}
             </h1>
             <p className="text-xs text-muted-foreground font-mono">
-              {phase === "ready" && "Stelle deine EDNA-Identität auf einem neuen Gerät wieder her — ohne das alte Gerät."}
-              {phase === "blocked" && "Max. 3 Versuche pro 24h erreicht. Versuche es morgen erneut."}
+              {phase === "ready" && "Restore your EDNA identity on a new device — without the old device."}
+              {phase === "blocked" && "Max. 3 attempts per 24h reached. Try again tomorrow."}
               {phase === "collecting" && (isBackground 
-                ? "Recovery läuft im Hintergrund weiter…"
-                : "Spiele mit dem Ball — du kannst die App auch minimieren.")}
-              {phase === "searching" && "Deine Blumen werden gegen alle gespeicherten Identitäten abgeglichen…"}
-              {phase === "found" && "Deine Identität wurde erfolgreich wiederhergestellt!"}
+                ? "Recovery continues in background…"
+                : "Play with the ball — you can also minimize the app.")}
+              {phase === "searching" && "Your flowers are being matched against all stored identities…"}
+              {phase === "found" && "Your identity has been successfully restored!"}
             </p>
           </div>
 
@@ -226,17 +226,17 @@ export default function Recovery() {
           {phase === "ready" && (
             <div className="rounded-2xl border border-border/60 p-5 space-y-4" style={{ background: "hsl(var(--card))" }}>
               <div className="space-y-2 text-xs font-mono text-muted-foreground">
-                <p>⏱ Mindestens <strong className="text-foreground">15 Minuten</strong> Beobachtungszeit</p>
-                <p>🌸 Mindestens <strong className="text-foreground">50 Chladni-Blumen</strong> müssen übereinstimmen</p>
-                <p>🔒 <strong className="text-foreground">98%</strong> Konfidenz erforderlich</p>
-                <p>📊 <strong className="text-foreground">{attemptsRemaining}</strong> Versuche heute verbleibend</p>
-                <p className="text-primary">📱 <strong>Funktioniert im Hintergrund</strong> — App minimieren ist OK</p>
+                <p>⏱ Minimum <strong className="text-foreground">15 minutes</strong> observation time</p>
+                <p>🌸 At least <strong className="text-foreground">50 Chladni flowers</strong> must match</p>
+                <p>🔒 <strong className="text-foreground">98%</strong> confidence required</p>
+                <p>📊 <strong className="text-foreground">{attemptsRemaining}</strong> attempts remaining today</p>
+                <p className="text-primary">📱 <strong>Works in background</strong> — minimizing app is OK</p>
               </div>
               <button
                 onClick={startRecovery}
                 className="w-full py-3 rounded-lg font-mono text-sm font-bold transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground"
               >
-                Recovery starten →
+                Start Recovery →
               </button>
             </div>
           )}
@@ -248,15 +248,15 @@ export default function Recovery() {
               {isBackground && (
                 <div className="flex items-center gap-2 text-[10px] font-mono text-primary animate-pulse">
                   <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-                  Recovery läuft im Hintergrund weiter
+                  Recovery continues in background
                 </div>
               )}
 
               {/* Time progress */}
               <div className="space-y-1">
                 <div className="flex justify-between text-[9px] font-mono text-muted-foreground uppercase">
-                  <span>⏱ Zeit: {Math.floor(elapsedSec / 60)}:{String(elapsedSec % 60).padStart(2, "0")} / 15:00</span>
-                  <span>{minutesLeft > 0 ? `noch ${minutesLeft} Min` : "✓"}</span>
+                   <span>⏱ Time: {Math.floor(elapsedSec / 60)}:{String(elapsedSec % 60).padStart(2, "0")} / 15:00</span>
+                  <span>{minutesLeft > 0 ? `${minutesLeft} min left` : "✓"}</span>
                 </div>
                 <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
                   <div className="h-full rounded-full transition-all duration-500" style={{
@@ -269,7 +269,7 @@ export default function Recovery() {
               {/* Flower progress */}
               <div className="space-y-1">
                 <div className="flex justify-between text-[9px] font-mono text-muted-foreground uppercase">
-                  <span>🌸 Blumen: {flowerCount} / {RECOVERY_MIN_FLOWERS}</span>
+                  <span>🌸 Flowers: {flowerCount} / {RECOVERY_MIN_FLOWERS}</span>
                   <span>{progressFlowers >= 100 ? "✓" : `${Math.round(progressFlowers)}%`}</span>
                 </div>
                 <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
@@ -284,14 +284,14 @@ export default function Recovery() {
               <div className="grid grid-cols-3 gap-2 text-[9px] font-mono text-muted-foreground">
                 <span>EDNA {((edna.waldoCertainty || 0) * 100).toFixed(0)}%</span>
                 <span>Events {edna.proof?.events || 0}</span>
-                <span>Signale {edna.requirements?.activeCount || 0}/7</span>
+                <span>Signals {edna.requirements?.activeCount || 0}/7</span>
               </div>
 
               {/* Auto-submit info */}
               <div className="text-[9px] font-mono text-center" style={{ color: canSubmit ? "hsl(140, 70%, 45%)" : "hsl(var(--muted-foreground))" }}>
                 {canSubmit 
-                  ? "✓ Schwellenwerte erreicht — Recovery wird automatisch gestartet…"
-                  : `⏳ Auto-Recovery bei ${RECOVERY_MIN_FLOWERS} Blumen + 15 Min (du kannst die App minimieren)`}
+                  ? "✓ Thresholds reached — auto-recovery starting…"
+                  : `⏳ Auto-recovery at ${RECOVERY_MIN_FLOWERS} flowers + 15 min (you can minimize the app)`}
               </div>
 
               {/* Manual submit fallback */}
@@ -300,7 +300,7 @@ export default function Recovery() {
                   onClick={submitRecovery}
                   className="w-full py-3 rounded-lg font-mono text-sm font-bold transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground"
                 >
-                  🔍 Jetzt manuell starten
+                  🔍 Start manually now
                 </button>
               )}
             </div>
@@ -311,7 +311,7 @@ export default function Recovery() {
             <div className="rounded-2xl border border-border/60 p-5 text-center space-y-3" style={{ background: "hsl(var(--card))" }}>
               <div className="text-3xl animate-spin">🌸</div>
               <p className="text-xs font-mono text-muted-foreground animate-pulse">
-                {flowerCount} Blumen werden gegen alle Identitäten abgeglichen…
+                {flowerCount} flowers being matched against all identities…
               </p>
             </div>
           )}
@@ -321,10 +321,10 @@ export default function Recovery() {
             <div className="rounded-2xl border border-border/60 p-5 text-center space-y-3" style={{ background: "hsl(var(--card))", borderColor: "hsl(140, 70%, 45% / 0.3)" }}>
               <div className="text-4xl">✦</div>
               <p className="text-sm font-mono font-bold" style={{ color: "hsl(140, 70%, 45%)" }}>
-                Identität wiederhergestellt!
+                Identity Restored!
               </p>
               <p className="text-xs font-mono text-muted-foreground">
-                {result.matched_flowers} Blumen matched • {(result.confidence * 100).toFixed(1)}% Konfidenz
+                {result.matched_flowers} flowers matched • {(result.confidence * 100).toFixed(1)}% confidence
               </p>
               <p className="text-[10px] font-mono text-primary break-all">
                 {result.identity_hash}
@@ -333,7 +333,7 @@ export default function Recovery() {
                 onClick={() => { window.location.href = "/login"; }}
                 className="w-full py-3 rounded-lg font-mono text-sm font-bold border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground transition-all"
               >
-                Zum Login →
+                Go to Login →
               </button>
             </div>
           )}
@@ -347,16 +347,16 @@ export default function Recovery() {
                 onClick={() => { submittedRef.current = false; setPhase("ready"); }}
                 className="px-6 py-2 rounded-lg font-mono text-xs border border-border/60 text-foreground hover:bg-primary hover:text-primary-foreground transition-all"
               >
-                Erneut versuchen
+                Try again
               </button>
             </div>
           )}
 
           {/* Info */}
           <p className="text-[9px] text-center text-muted-foreground font-mono leading-relaxed">
-            Recovery funktioniert im Hintergrund — App minimieren ist OK.<br />
-            Web Worker halten die Blumen-Generierung auch bei inaktivem Tab am Laufen.<br />
-            Dein Verhalten IST dein Schlüssel — kein Passwort, kein Seed, kein altes Gerät.
+            Recovery works in background — minimizing the app is OK.<br />
+            Web Workers keep flower generation running even in inactive tabs.<br />
+            Your behavior IS your key — no password, no seed, no old device.
           </p>
         </div>
       </div>

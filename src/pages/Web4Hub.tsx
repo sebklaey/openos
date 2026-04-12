@@ -13,13 +13,15 @@ import { toast } from "sonner";
 import ThemeToggle from "@/components/ThemeToggle";
 import HamburgerMenu from "@/components/HamburgerMenu";
 import { useWeb4Sync } from "@/hooks/useWeb4Sync";
+import { useGlobalVerification } from "@/components/GlobalVerification";
 
 type Tab = "wallet" | "tokens" | "exchange" | "staking" | "domains" | "contracts";
 
 export default function Web4Hub() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>("wallet");
-  const identity = localStorage.getItem("openos_identity_hash") || "";
+  const gv = useGlobalVerification();
+  const identity = gv?.chain?.identityHash || localStorage.getItem("openos_identity_hash") || "";
 
   const w4 = useWeb4Sync(identity || null);
 

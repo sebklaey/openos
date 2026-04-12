@@ -49,7 +49,7 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
   const isPending = phase === "genesis-pending" || phase === "genesis-verified" || phase === "anchoring";
   const isLocked = !genesisAllowed;
   const statusText = isLocked
-    ? `Gerät gesperrt · ${shortHash(genesisLock?.humanId || "")}`
+    ? `Device locked · ${shortHash(genesisLock?.humanId || "")}`
     : phase === "genesis-pending" 
       ? "Scanning Life..." 
       : phase === "genesis-verified" 
@@ -135,7 +135,7 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
         </p>
         <p className="font-mono text-[9px] text-muted-foreground mt-1">
           {isLocked
-            ? "Ein Genesis-Moment pro Gerät · Identität bereits verankert"
+            ? "One genesis moment per device · Identity already anchored"
             : "3-second hold · Hardware DNA · One genesis per device"}
         </p>
       </div>
