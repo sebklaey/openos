@@ -257,12 +257,12 @@ export default function ContractAIChat({
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               {[
-                "DAO mit Abstimmung und Treasury",
-                "Escrow für Freelancer-Zahlungen",
-                "Reputation-System für Communities",
-                "Token Vesting mit Cliff",
-                "Versicherungs-Contract",
-                "Auktion mit Mindestgebot",
+                "DAO with Voting and Treasury",
+                "Escrow for Freelancer Payments",
+                "Reputation System for Communities",
+                "Token Vesting with Cliff",
+                "Insurance Contract",
+                "Auction with Minimum Bid",
               ].map(s => (
                 <button
                   key={s}
