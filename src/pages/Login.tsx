@@ -142,9 +142,9 @@ export default function Login() {
                 <h2 className="font-orbitron text-lg font-bold text-foreground">You are Logged in</h2>
                 <p className="text-sm text-muted-foreground font-mono">
                   Welcome <span className="text-primary font-bold">HUMAN</span>
-                  {chain?.identityHash && (
+                  {identityTag && (
                     <span className="ml-1" style={{ color: "hsla(40, 70%, 65%, 0.9)" }}>
-                      ·{chain.identityHash.slice(-3).toUpperCase()}
+                      ·{identityTag}
                     </span>
                   )}
                 </p>
