@@ -103,9 +103,10 @@ export default function Login() {
 
   const hasUser = genesisLock !== null || chainPhase === "verification-required" || chainPhase === "recognized";
   const searchingUser = hasUser && chainPhase !== "recognized";
-  const targetId = genesisLock?.humanId
-    ? `0x${genesisLock.humanId.slice(2, 10)}`
-    : displayId || null;
+  // Consistent identity tag: always use identityHash last 3 chars (same as ShieldHero everywhere)
+  const stableIdentityHash = chain?.identityHash || localStorage.getItem("openos_identity_hash") || genesisLock?.humanId || "";
+  const identityTag = stableIdentityHash ? stableIdentityHash.slice(-3).toUpperCase() : "";
+  const targetId = identityTag ? `HUMAN ·${identityTag}` : displayId || null;
 
   // Current step for visual feedback
   const currentStep = useMemo(() => {
@@ -141,9 +142,9 @@ export default function Login() {
                 <h2 className="font-orbitron text-lg font-bold text-foreground">You are Logged in</h2>
                 <p className="text-sm text-muted-foreground font-mono">
                   Welcome <span className="text-primary font-bold">HUMAN</span>
-                  {chain?.identityHash && (
+                  {identityTag && (
                     <span className="ml-1" style={{ color: "hsla(40, 70%, 65%, 0.9)" }}>
-                      ·{chain.identityHash.slice(-3).toUpperCase()}
+                      ·{identityTag}
                     </span>
                   )}
                 </p>
@@ -235,7 +236,7 @@ export default function Login() {
                 <p className="text-xs font-mono font-semibold text-foreground">Behavioral Verification</p>
                 {chainPhase === "recognized" ? (
                   <p className="text-[10px] font-mono text-green-400">
-                    ◈ EDNA recognized — {(matchScore * 100).toFixed(0)}% Match → Logged in as {displayId}
+                    ◈ EDNA recognized — {(matchScore * 100).toFixed(0)}% Match → Logged in as HUMAN ·{identityTag}
                   </p>
                 ) : searchingUser ? (
                   <div className="space-y-1">
