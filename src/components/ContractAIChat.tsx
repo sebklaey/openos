@@ -238,7 +238,7 @@ export default function ContractAIChat({
             web4contract AI
           </div>
           <div className="font-mono text-[8px] text-muted-foreground">
-            sebklaey Architect · CNSA 2.0 geschützt
+            sebklaey Architect · CNSA 2.0 secured
           </div>
         </div>
         <div className="h-2 w-2 rounded-full" style={{
@@ -253,16 +253,16 @@ export default function ContractAIChat({
         {messages.length === 0 && (
           <div className="text-center py-8 space-y-3">
             <div className="font-mono text-[10px] text-muted-foreground">
-              Beschreibe deine Idee — die AI diskutiert sie mit dir und schreibt dann den web4contract in <span style={{ color: "hsl(var(--bloom-cyan))" }}>sebklaey</span>.
+              Describe your idea — the AI will discuss it with you and then write the web4contract in <span style={{ color: "hsl(var(--bloom-cyan))" }}>sebklaey</span>.
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               {[
-                "DAO mit Abstimmung und Treasury",
-                "Escrow für Freelancer-Zahlungen",
-                "Reputation-System für Communities",
-                "Token Vesting mit Cliff",
-                "Versicherungs-Contract",
-                "Auktion mit Mindestgebot",
+                "DAO with Voting and Treasury",
+                "Escrow for Freelancer Payments",
+                "Reputation System for Communities",
+                "Token Vesting with Cliff",
+                "Insurance Contract",
+                "Auction with Minimum Bid",
               ].map(s => (
                 <button
                   key={s}
@@ -301,7 +301,7 @@ export default function ContractAIChat({
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-            placeholder="Beschreibe deinen Contract…"
+            placeholder="Describe your contract…"
             rows={1}
             className="flex-1 resize-none rounded-lg border px-3 py-2 font-mono text-[11px] focus:outline-none"
             style={{
