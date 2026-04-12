@@ -7,19 +7,19 @@
   "miniapp": {
     "version": "1",
     "name": "OpenOS",
-    "subtitle": "Human Identity Verification by SEBKLAEY mint hash Agency",
+    "subtitle": "Human Identity on Base",
     "description": "OpenOS by Sebastian Kläy — SEBKLAEY mint hash Agency, Bern, Switzerland. Human identity verification API powered by E-DNA behavioral biometrics.",
-    "homeUrl": "https://openos.lovable.app",
-    "iconUrl": "https://openos.lovable.app/app-icon.png",
-    "splashImageUrl": "https://openos.lovable.app/splash.png",
+    "homeUrl": "https://openos.space",
+    "iconUrl": "https://openos.space/app-icon.png",
+    "splashImageUrl": "https://openos.space/splash.png",
     "splashBackgroundColor": "#0b0d11",
-    "heroImageUrl": "https://openos.lovable.app/og-image.jpg",
+    "heroImageUrl": "https://openos.space/splash.png",
     "tagline": "Verify. Identify. Be Human.",
     "primaryCategory": "developer-tools",
-    "tags": ["blockchain", "identity", "verification", "base", "api", "e-dna"],
-    "ogTitle": "OpenOS — Human Identity Verification API",
-    "ogDescription": "OpenOS by Sebastian Kläy — SEBKLAEY mint hash Agency. Human identity verification via E-DNA behavioral biometrics.",
-    "ogImageUrl": "https://openos.lovable.app/og-image.jpg",
+    "tags": ["blockchain", "identity", "verification", "base", "api"],
+    "ogTitle": "OpenOS — Play to Log In",
+    "ogDescription": "No password, no 2FA. Play with a ball to log in. Web4 Human Identity Protocol with behavioral biometrics on Base.",
+    "ogImageUrl": "https://openos.space/splash.png",
     "requiredChains": ["eip155:8453"]
   }
 }
