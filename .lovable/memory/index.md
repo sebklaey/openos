@@ -10,4 +10,4 @@ Registry contract: 0xd915C9… on Base. Forwarder: 0xA539… (gas-free).
 - [Blockchain contracts](mem://features/blockchain) — Contract addresses, ABI, system wallet, Base chain config
 - [Identity flow](mem://features/identity-flow) — Genesis moment, hardware DNA, cross-device recognition, session mining rules
 - [Paired devices](mem://features/paired-devices) — Paired devices share one EDNA identity but keep separate wallets
-- [Chladni Recovery](mem://features/chladni-recovery) — Recover identity on new device without old device: 50+ flowers, 98% confidence, 15min, 3/24h rate limit
+- [Silent Genesis](mem://features/silent-genesis) — Human Proof API auto-creates genesis + EDNA chain for every new user
