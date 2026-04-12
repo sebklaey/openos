@@ -238,7 +238,7 @@ export default function ContractAIChat({
             web4contract AI
           </div>
           <div className="font-mono text-[8px] text-muted-foreground">
-            sebklaey Architect · CNSA 2.0 geschützt
+            sebklaey Architect · CNSA 2.0 secured
           </div>
         </div>
         <div className="h-2 w-2 rounded-full" style={{
