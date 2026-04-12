@@ -236,7 +236,7 @@ export default function Login() {
                 <p className="text-xs font-mono font-semibold text-foreground">Behavioral Verification</p>
                 {chainPhase === "recognized" ? (
                   <p className="text-[10px] font-mono text-green-400">
-                    ◈ EDNA recognized — {(matchScore * 100).toFixed(0)}% Match → Logged in as {displayId}
+                    ◈ EDNA recognized — {(matchScore * 100).toFixed(0)}% Match → Logged in as HUMAN ·{identityTag}
                   </p>
                 ) : searchingUser ? (
                   <div className="space-y-1">
