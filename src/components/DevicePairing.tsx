@@ -71,7 +71,7 @@ export default function DevicePairing({ identityHash }: DevicePairingProps) {
       });
       if (err || !data?.pairing_code) {
         setState("error");
-        setError("Pairing-Code konnte nicht erstellt werden");
+        setError("Pairing code could not be created");
         return;
       }
       setPairingCode(data.pairing_code);
@@ -235,16 +235,16 @@ export default function DevicePairing({ identityHash }: DevicePairingProps) {
       <div className="flex items-center gap-2">
         <Link2 className="h-4 w-4 text-accent" />
         <span className="text-[11px] font-semibold tracking-wider uppercase text-foreground">
-          Geräte verbinden
+          Connect Devices
         </span>
         <span className="ml-auto text-[9px] font-mono px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">
-          {devices.length} Gerät{devices.length !== 1 ? "e" : ""}
+          {devices.length} Device{devices.length !== 1 ? "s" : ""}
         </span>
       </div>
 
       <p className="text-[10px] text-muted-foreground leading-relaxed">
-        Verbinde mehrere Geräte, um biometrische Daten derselben Person zu sammeln.
-        Jedes Gerät durchläuft einen eigenen Genesis-Moment pro Zyklus (C/B/A).
+        Connect multiple devices to collect biometric data from the same person.
+        Each device goes through its own genesis moment per cycle (C/B/A).
       </p>
 
       {/* Paired Devices List */}
@@ -297,7 +297,7 @@ export default function DevicePairing({ identityHash }: DevicePairingProps) {
               QR anzeigen
             </span>
             <span className="text-[8px] text-muted-foreground">
-              Auf diesem Gerät
+              This Device
             </span>
           </button>
           <button
@@ -309,7 +309,7 @@ export default function DevicePairing({ identityHash }: DevicePairingProps) {
               QR scannen
             </span>
             <span className="text-[8px] text-muted-foreground">
-              Neues Gerät koppeln
+              Pair New Device
             </span>
           </button>
         </div>
@@ -326,7 +326,7 @@ export default function DevicePairing({ identityHash }: DevicePairingProps) {
               {pairingCode}
             </div>
             <div className="text-[9px] text-muted-foreground mt-1">
-              Scanne diesen Code mit deinem anderen Gerät
+              Scan this code with your other device
             </div>
             <div className="flex items-center justify-center gap-1 mt-2">
               <Loader2 className="h-3 w-3 animate-spin text-accent" />
@@ -403,9 +403,9 @@ export default function DevicePairing({ identityHash }: DevicePairingProps) {
           <div className="h-10 w-10 rounded-full bg-accent/20 flex items-center justify-center">
             <Check className="h-5 w-5 text-accent" />
           </div>
-          <span className="text-[11px] font-semibold text-accent">Gerät erfolgreich gekoppelt!</span>
+          <span className="text-[11px] font-semibold text-accent">Device successfully paired!</span>
           <span className="text-[9px] text-muted-foreground text-center">
-            Beide Geräte sammeln nun biometrische Daten für dieselbe Identität.
+            Both devices now collect biometric data for the same identity.
           </span>
           <button
             onClick={() => { setState("idle"); loadDevices(); }}
@@ -427,7 +427,7 @@ export default function DevicePairing({ identityHash }: DevicePairingProps) {
             onClick={() => setState("idle")}
             className="text-[9px] text-muted-foreground hover:text-foreground"
           >
-            Erneut versuchen
+            Try again
           </button>
         </div>
       )}

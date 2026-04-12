@@ -200,7 +200,7 @@ export default function AdversarialWaldo({ identityHash, ednaInstance, modes }: 
       {/* Certainty bar */}
       <div className="mb-3">
         <div className="flex items-center justify-between mb-1">
-          <span className="text-[9px] font-mono text-muted-foreground">Identitäts-Gewissheit</span>
+          <span className="text-[9px] font-mono text-muted-foreground">Identity Certainty</span>
           <span className="text-[10px] font-mono font-semibold" style={{ color: session.cumulativeCertainty > 0.99 ? "hsl(var(--accent))" : "hsl(var(--bloom-pink))" }}>
             {certaintyPct}%
           </span>

@@ -238,7 +238,7 @@ export default function EPsychogram({ identityHash, vectors, chladniModes }: Pro
       ) : (
         <div className="text-center py-4 space-y-2">
           <p className="text-[10px] text-muted-foreground">
-            Noch keine wöchentliche Analyse verfügbar.
+            No weekly analysis available yet.
           </p>
           <p className="text-[9px] text-muted-foreground/60">
             MT-Analysis starts automatically after at least 2 visits per week.
@@ -249,7 +249,7 @@ export default function EPsychogram({ identityHash, vectors, chladniModes }: Pro
               disabled={analyzing}
               className="text-[10px] px-3 py-1.5 rounded-lg border border-primary/30 text-primary hover:bg-primary/10 transition-all disabled:opacity-50"
             >
-              {analyzing ? "Analysiere…" : "MT-Analyse starten"}
+              {analyzing ? "Analyzing…" : "Start MT Analysis"}
             </button>
           )}
         </div>
@@ -261,7 +261,7 @@ export default function EPsychogram({ identityHash, vectors, chladniModes }: Pro
           <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">EDNA</span>
           <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">ePsycho</span>
         </div>
-        <span className="text-[8px] text-muted-foreground">Doppelspur-Identität</span>
+        <span className="text-[8px] text-muted-foreground">Dual-Track Identity</span>
       </div>
     </div>
   );
