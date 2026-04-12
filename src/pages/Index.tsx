@@ -51,8 +51,9 @@ export default function Index() {
   const isGenesisPending = chain?.phase === "genesis-pending" || chain?.phase === "genesis-verified" || chain?.phase === "anchoring";
   const isVerificationRequired = chain?.phase === "verification-required";
   const bgVerified = gv?.verified;
-  // Wallet short tag: last 4 chars of wallet address
-  const walletTag = chain?.userWalletAddress ? `…${chain.userWalletAddress.slice(-4)}` : chain?.displayId;
+  // Device identity short tag: last 3 chars of identity hash (consistent everywhere)
+  const identityTag = chain?.identityHash ? chain.identityHash.slice(-3).toUpperCase() : "";
+  const walletTag = identityTag ? `·${identityTag}` : chain?.displayId;
   const crossBrowser = useSessionHeartbeat(chain?.identityHash || "", !!chain?.deviceHash);
 
   useEffect(() => {
@@ -114,7 +115,7 @@ export default function Index() {
       </div>
 
       {/* Shield Hero Animation */}
-      <ShieldHero isHumanRecognized={isRecognized} identityId={walletTag || ""} />
+      <ShieldHero isHumanRecognized={isRecognized} identityId={chain?.identityHash || ""} />
 
       <div className="mx-auto max-w-7xl px-4 py-3 pb-24">
 

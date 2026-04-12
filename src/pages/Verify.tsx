@@ -350,7 +350,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
               </h2>
               <p className="text-[10px] text-muted-foreground font-mono">
                 {isRecognized
-                  ? `Erkannt als HUMAN · ${chain?.displayId || "—"}`
+                  ? `Erkannt als HUMAN ·${chain?.identityHash?.slice(-3).toUpperCase() || "—"}`
                   : "Verhaltensanalyse aktiv — Genesis Protocol"}
               </p>
             </div>
