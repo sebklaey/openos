@@ -110,11 +110,11 @@ export default function Docs() {
             </p>
           </div>
           <button
-            onClick={() => navigate("/login")}
+            onClick={() => navigate(isRecognized ? "/dashboard" : "/login")}
             className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/40 bg-primary/10 text-sm font-medium text-primary hover:bg-primary/20 transition-colors"
           >
-            <LogIn className="w-4 h-4" />
-            Login with EDNA ID
+            {isRecognized ? <LayoutDashboard className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+            {isRecognized ? "Dashboard" : "Login with EDNA ID"}
           </button>
         </div>
 
