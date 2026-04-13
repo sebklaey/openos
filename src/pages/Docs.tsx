@@ -3,7 +3,8 @@
  * Integration guide for third-party developers.
  */
 import { useState } from "react";
-import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard } from "lucide-react";
+import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard, LayoutDashboard } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import PageLayout from "@/components/PageLayout";
 
 const CODE_SCRIPT_TAG = `<!-- Add to your HTML -->
@@ -91,16 +92,26 @@ function CodeBlock({ code, lang = "html" }: { code: string; lang?: string }) {
 
 export default function Docs() {
   const [activeTab, setActiveTab] = useState<"quickstart" | "api" | "pricing">("quickstart");
+  const navigate = useNavigate();
 
   return (
     <PageLayout title="Developer Docs" subtitle="OpenOS EDNA Infrastructure Integration Guide">
       <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
         {/* Header */}
-        <div className="space-y-3">
-          <h1 className="text-3xl font-bold tracking-tight">OpenOS Developer Docs</h1>
-          <p className="text-muted-foreground text-lg">
-            Human Identity Infrastructure — one script tag, zero dependencies.
-          </p>
+        <div className="space-y-3 flex items-start justify-between">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">OpenOS Developer Docs</h1>
+            <p className="text-muted-foreground text-lg">
+              Human Identity Infrastructure — one script tag, zero dependencies.
+            </p>
+          </div>
+          <button
+            onClick={() => navigate("/dashboard")}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border/60 bg-card/50 text-sm font-medium hover:bg-secondary/60 transition-colors"
+          >
+            <LayoutDashboard className="w-4 h-4" />
+            Dashboard
+          </button>
         </div>
 
         {/* Tabs */}
