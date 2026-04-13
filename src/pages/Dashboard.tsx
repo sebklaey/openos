@@ -7,6 +7,7 @@ import PageLayout from "@/components/PageLayout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { useSubscription } from "@/hooks/useSubscription";
 import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
+import { getPaddleEnvironment } from "@/lib/paddle";
 import { clearDeveloperSession } from "@/lib/gasless-text";
 
 interface ApiKey {
@@ -152,8 +153,11 @@ export default function Dashboard() {
     navigate("/developer");
   };
 
-  const handleUpgrade = (priceId: string) => {
+  const handleUpgrade = async (priceId: string) => {
     if (!user) return;
+
+    // If user already has an active subscription, we need to update it via Paddle
+    // For now, open checkout for new subscriptions or upgrades
     openCheckout({
       priceId,
       quantity: 1,
@@ -161,6 +165,21 @@ export default function Dashboard() {
       customData: { userId: user.id },
       successUrl: `${window.location.origin}/dashboard?checkout=success`,
     });
+  };
+
+  const handleManageSubscription = async () => {
+    if (!user) return;
+    try {
+      const { data, error } = await supabase.functions.invoke("customer-portal", {
+        body: { environment: getPaddleEnvironment() },
+      });
+      if (error) throw error;
+      if (data?.url) {
+        window.open(data.url, "_blank");
+      }
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message || "Could not open portal", variant: "destructive" });
+    }
   };
 
   const tabStyle = (t: string) =>
