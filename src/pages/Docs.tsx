@@ -2,11 +2,13 @@
  * Developer Documentation — OpenOS EDNA Infrastructure
  * Integration guide for third-party developers.
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard, LayoutDashboard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PageLayout from "@/components/PageLayout";
 import { useGlobalVerification } from "@/components/GlobalVerification";
+import { supabase } from "@/integrations/supabase/client";
+import DeveloperAuth from "@/components/DeveloperAuth";
 
 
 const CODE_SCRIPT_TAG = `<!-- Add to your HTML -->
@@ -97,6 +99,15 @@ export default function Docs() {
   const navigate = useNavigate();
   const gv = useGlobalVerification();
   const isRecognized = gv?.isRecognized;
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => setUser(user));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   return (
     <PageLayout title="Developer Docs" subtitle="OpenOS EDNA Infrastructure Integration Guide">
