@@ -848,7 +848,7 @@ Variance of fusion score: Var(F) ∝ 1/n`}</pre>
           {/* ─── 14. GASLESSTEXT ─── */}
           <Section num="14" title="Web4 GaslessText — EIP-712 Signatures">
             <P>
-              The <strong>GaslessText</strong> system enables <strong>100% gasless, offline-capable</strong> identity anchoring via EIP-712 Typed Data Signatures — no on-chain transactions, no fees.
+              The <strong>GaslessText</strong> system enables <strong>100% gasless, offline-capable</strong> human proof anchoring via EIP-712 Typed Data Signatures — no on-chain transactions, no fees.
             </P>
 
             <SubSection title="How It Works">
@@ -869,14 +869,14 @@ Variance of fusion score: Var(F) ∝ 1/n`}</pre>
               </P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground overflow-x-auto">
                 <pre className="whitespace-pre-wrap">{`Domain: {
-  name: "Web4 Identity Anchor",
+  name: "Web4 Human Proof",
   version: "1",
   chainId: 8453,
   verifyingContract: "0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218"
 }
 
 Types: {
-  IdentityProof: [
+  HumanProof: [
     { name: "subject",   type: "address" },
     { name: "dataHash",  type: "bytes32" },
     { name: "timestamp", type: "uint256" },
@@ -916,7 +916,7 @@ Types: {
             </SubSection>
 
             <SubSection title="Verification Process">
-              <P>Every Web4 identity certificate can be verified by anyone — without a blockchain connection:</P>
+              <P>Every Web4 human proof certificate can be verified by anyone — without a blockchain connection:</P>
               <ol className="list-decimal list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
                 <li>Take the certificate JSON (subject, dataHash, timestamp, nonce, signature)</li>
                 <li>Recover the signer address from the EIP-712 signature (ecrecover)</li>
@@ -939,8 +939,8 @@ Types: {
               <ul className="list-disc list-inside text-xs text-muted-foreground space-y-1 ml-2">
                 <li>Zero gas, zero cost — pure mathematics</li>
                 <li>Offline verification by anyone (recover signer from EIP-712 signature)</li>
-                <li>Certificates stored locally, exportable as portable JSON</li>
-                <li>Domain: "Web4 Identity Anchor", chainId: 8453 (Base)</li>
+                 <li>Certificates stored locally, exportable as portable JSON</li>
+                <li>Domain: "Web4 Human Proof", chainId: 8453 (Base)</li>
               </ul>
             </SubSection>
 
@@ -953,7 +953,7 @@ Types: {
                 <li>Every transition signed via server-side Edge Function</li>
                 <li>State roots anchored to L1 every 10 transitions</li>
                 <li>Client-side validation — no miners, no validators needed</li>
-                <li>Built-in templates: Identity Verification, Signature Escrow, Supply Chain Proof</li>
+                <li>Built-in templates: Human Verification, Signature Escrow, Supply Chain Proof</li>
               </ul>
               <P className="mt-2">
                 <strong>Ethereum analogy:</strong> ETH L2 executes off-chain → posts proof on-chain. Web4 L2 executes contract logic client-side → anchors state root to the signature chain.
@@ -992,7 +992,7 @@ Types: {
             <SubSection title="What This Makes Possible">
               <ul className="list-disc list-inside text-xs text-muted-foreground space-y-1 ml-2">
                 <li><strong>Proof of Origin:</strong> Products get a genesis signature; each supply-chain station adds a linked signature</li>
-                <li><strong>Decentralized Identity:</strong> No account, no wallet, no password — behavioral biometrics ARE the credential</li>
+                <li><strong>Decentralized Human Proof:</strong> No account, no wallet, no password — behavioral biometrics prove you're human</li>
                 <li><strong>Gasless DeFi:</strong> Swap, pool, trade — zero cost, zero gas, zero intermediaries</li>
                 <li><strong>Verifiable Credentials:</strong> Certificates, diplomas, licenses — all signature-chain verified</li>
                 <li><strong>OSHASH Token:</strong> Claimable from the user's EDNA signature-chain — proof of consistent human interaction</li>
