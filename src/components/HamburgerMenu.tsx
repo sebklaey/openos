@@ -9,7 +9,7 @@ const menuItems = [
   { label: "Docs", path: "/docs", icon: "📄" },
   { label: "Stats", path: "/stats", icon: "📊" },
   { label: "Human Proof", path: "/human", icon: "✦" },
-  { label: "Verify", path: "/verify", icon: "🔍" },
+  
   { label: "Patent", path: "/patent", icon: "📜" },
   { label: "Login", path: "/login", icon: "🔑" },
 ];
