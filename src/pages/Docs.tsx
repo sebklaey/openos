@@ -120,14 +120,21 @@ export default function Docs() {
               Human Identity Infrastructure — one script tag, zero dependencies.
             </p>
           </div>
-          <button
-            onClick={() => navigate("/dashboard")}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/40 bg-primary/10 text-sm font-medium text-primary hover:bg-primary/20 transition-colors"
-          >
-            <LayoutDashboard className="w-4 h-4" />
-            {isRecognized ? "Dashboard" : "Open Dashboard"}
-          </button>
+          {user ? (
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/40 bg-primary/10 text-sm font-medium text-primary hover:bg-primary/20 transition-colors"
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              Dashboard
+            </button>
+          ) : null}
         </div>
+
+        {/* Auth — show when not logged in */}
+        {!user && (
+          <DeveloperAuth />
+        )}
 
         {/* Tabs */}
         <div className="flex gap-1 bg-muted/30 rounded-lg p-1 w-fit">
