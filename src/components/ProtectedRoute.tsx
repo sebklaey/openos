@@ -25,6 +25,6 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     return null;
   }
 
-  // Truly unrecognized, no genesis lock → redirect to login
-  return <Navigate to="/login" replace />;
+  // Truly unrecognized, no genesis lock → send back to public developer page
+  return <Navigate to="/developer" replace />;
 }

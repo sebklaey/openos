@@ -11,7 +11,6 @@ const menuItems = [
   { label: "Human Proof", path: "/human", icon: "✦" },
   
   { label: "Patent", path: "/patent", icon: "📜" },
-  { label: "Login", path: "/login", icon: "🔑" },
 ];
 
 export default function HamburgerMenu() {

@@ -3,7 +3,7 @@
  * Integration guide for third-party developers.
  */
 import { useState } from "react";
-import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard, LayoutDashboard, LogIn } from "lucide-react";
+import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard, LayoutDashboard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PageLayout from "@/components/PageLayout";
 import { useGlobalVerification } from "@/components/GlobalVerification";
@@ -110,11 +110,11 @@ export default function Docs() {
             </p>
           </div>
           <button
-            onClick={() => navigate(isRecognized ? "/dashboard" : "/login")}
+            onClick={() => navigate("/dashboard")}
             className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/40 bg-primary/10 text-sm font-medium text-primary hover:bg-primary/20 transition-colors"
           >
-            {isRecognized ? <LayoutDashboard className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
-            {isRecognized ? "Dashboard" : "Login with EDNA ID"}
+            <LayoutDashboard className="w-4 h-4" />
+            {isRecognized ? "Dashboard" : "Open Dashboard"}
           </button>
         </div>
 
