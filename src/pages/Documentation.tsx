@@ -1116,18 +1116,18 @@ Types: {
               The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Kläy</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
             <SubSection title="Protected Technologies">
-              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
                 <li>The 6-track behavioral analysis system and signal weighting</li>
-                <li>The identity crystallization algorithm and phase transition logic</li>
+                <li>The human proof crystallization algorithm and phase transition logic</li>
                 <li>The 3-cycle Genesis protocol and C/B/A/A+ certification chain</li>
-                <li>The cymatics-based identity visualization (Chladni patterns)</li>
+                <li>The cymatics-based behavioral visualization (Chladni patterns)</li>
                 <li>The Bayesian falsification instrument (Adversarial Waldo)</li>
-                <li>The device-independent behavioral matching</li>
+                <li>The device-independent behavioral verification</li>
               </ul>
             </SubSection>
             <SubSection title="Patent Notice">
               <P>
-                The behavioral identity crystallization process, the 6-track analysis system, and the cross-device matching algorithm may be subject to pending patent applications. Commercial use without a license may constitute infringement.
+                The behavioral human proof crystallization process, the 6-track analysis system, and the cross-device verification algorithm may be subject to pending patent applications. Commercial use without a license may constitute infringement.
               </P>
             </SubSection>
             <SubSection title="Licensing">
