@@ -13,8 +13,19 @@ import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
 import { getDeviceGenesisLock, setDeviceGenesisLock } from "@/lib/hardware-dna";
 
-/** Minimum seconds of continuous observation before auto-login is allowed */
-const MIN_OBSERVATION_SECONDS = 45;
+/** Tiered observation seconds based on trust level */
+const OBSERVATION_TIER = {
+  RETURNING_USER: 5,    // Known device + stored EDNA name + match ≥99.5%
+  KNOWN_DEVICE: 15,     // Known device (genesis lock) but no EDNA name yet
+  NEW_DEVICE: 45,       // No genesis lock — full observation required
+} as const;
+
+function getObservationTier(): { seconds: number; tier: string } {
+  const lock = getDeviceGenesisLock();
+  if (!lock) return { seconds: OBSERVATION_TIER.NEW_DEVICE, tier: "new-device" };
+  if (lock.ednaName) return { seconds: OBSERVATION_TIER.RETURNING_USER, tier: "returning-user" };
+  return { seconds: OBSERVATION_TIER.KNOWN_DEVICE, tier: "known-device" };
+}
 
 
 interface VerificationState {
