@@ -269,26 +269,52 @@ export default function Dashboard() {
                 </div>
 
                 <div className="space-y-2">
-                  {[
-                    { range: "0 – 100", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true },
-                    { range: "Up to 10,000", unit: "Calls/Month", price: "$99/mo", label: "Starter API", highlight: false },
-                    { range: "Up to 100,000", unit: "Calls/Month", price: "$799/mo", label: "Business API", highlight: false },
-                    { range: "Up to 1,000,000", unit: "Calls/Month", price: "$3,999/mo", label: "Enterprise Growth", highlight: false },
-                    { range: "Up to 10,000,000", unit: "Calls/Month", price: "$15,999/mo", label: "Enterprise Scale", highlight: false },
-                    { range: "Unlimited", unit: "Calls/Month", price: "$79,999/mo", label: "Enterprise Unlimited · Dedicated cluster", highlight: false },
-                  ].map((t, i) => (
+                {[
+                    { range: "0 – 100", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true, priceId: null, productId: null },
+                    { range: "Up to 10,000", unit: "Calls/Month", price: "$99/mo", label: "Starter API", highlight: false, priceId: "starter_monthly", productId: "starter_api" },
+                    { range: "Up to 100,000", unit: "Calls/Month", price: "$799/mo", label: "Business API", highlight: false, priceId: "business_monthly", productId: "business_api" },
+                    { range: "Up to 1,000,000", unit: "Calls/Month", price: "$3,999/mo", label: "Enterprise Growth", highlight: false, priceId: "enterprise_growth_monthly", productId: "enterprise_growth" },
+                    { range: "Up to 10,000,000", unit: "Calls/Month", price: "$15,999/mo", label: "Enterprise Scale", highlight: false, priceId: "enterprise_scale_monthly", productId: "enterprise_scale" },
+                    { range: "Unlimited", unit: "Calls/Month", price: "$79,999/mo", label: "Enterprise Unlimited · Dedicated cluster", highlight: false, priceId: "enterprise_unlimited_monthly", productId: "enterprise_unlimited" },
+                  ].map((t, i) => {
+                    const isCurrentTier = isActive && t.productId && (
+                      (t.productId === "starter_api" && tier === "starter") ||
+                      (t.productId === "business_api" && tier === "business") ||
+                      (t.productId === "enterprise_growth" && tier === "enterprise_growth") ||
+                      (t.productId === "enterprise_scale" && tier === "enterprise_scale") ||
+                      (t.productId === "enterprise_unlimited" && tier === "enterprise_unlimited")
+                    );
+                    const isFreeActive = !isActive && t.highlight;
+                    return (
                     <div key={i} className="flex items-center justify-between p-3 rounded-lg border" style={{
-                      borderColor: t.highlight ? "hsl(var(--bloom-pink) / 0.4)" : "hsl(var(--border))",
-                      background: t.highlight ? "hsl(var(--bloom-pink) / 0.05)" : "transparent",
+                      borderColor: isCurrentTier ? "hsl(var(--bloom-cyan) / 0.5)" : t.highlight ? "hsl(var(--bloom-pink) / 0.4)" : "hsl(var(--border))",
+                      background: isCurrentTier ? "hsl(var(--bloom-cyan) / 0.08)" : t.highlight ? "hsl(var(--bloom-pink) / 0.05)" : "transparent",
                     }}>
                       <div>
                         <span className="font-orbitron text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>{t.range}</span>
                         <span className="font-mono text-[9px] text-muted-foreground ml-1.5">{t.unit}</span>
                         <div className="font-mono text-[9px] text-muted-foreground">{t.label}</div>
                       </div>
-                      <span className={`font-orbitron text-sm font-black ${t.highlight ? "" : ""}`} style={{ color: t.highlight ? "hsl(var(--bloom-pink))" : "hsl(var(--foreground))" }}>{t.price}</span>
+                      <div className="flex items-center gap-3">
+                        <span className="font-orbitron text-sm font-black" style={{ color: t.highlight ? "hsl(var(--bloom-pink))" : "hsl(var(--foreground))" }}>{t.price}</span>
+                        {isCurrentTier ? (
+                          <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Current</span>
+                        ) : isFreeActive ? (
+                          <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Active</span>
+                        ) : t.priceId ? (
+                          <button
+                            onClick={() => handleUpgrade(t.priceId!)}
+                            disabled={checkoutLoading}
+                            className="font-mono text-[9px] font-bold px-3 py-1.5 rounded-lg transition-all hover:opacity-90 disabled:opacity-50"
+                            style={{ background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }}
+                          >
+                            {checkoutLoading ? "..." : "Subscribe"}
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <div className="mt-5 pt-4 border-t" style={{ borderColor: "hsl(var(--border))" }}>
