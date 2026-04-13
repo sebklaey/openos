@@ -1,18 +1,15 @@
 ---
-name: API Pricing Model
-description: Two-tier API — Human Proof (free forever, continuous bot detection + passive identity collection) and Human Identity (premium, post-beta only, requires Genesis)
+name: API Pricing
+description: Single pay-as-you-grow plan — Free up to 100 calls, $99/10K, $799/100K, $3999/1M, $15999/10M, $79999/unlimited
 type: feature
 ---
-## Two APIs
+One Plan. Scales With You. No tiers, no tricks. 1,000 free verifications/month.
 
-1. **Human Proof API** — Free forever (during and after beta). Continuous real-time verification via ongoing API calls. Also passively collects behavioral identity data locally on user device, hashed and signed. Builds toward Genesis.
+- 0–100 calls/mo: Free
+- Up to 10,000: $99/mo (Starter API)
+- Up to 100,000: $799/mo (Business API)
+- Up to 1,000,000: $3,999/mo (Enterprise Growth)
+- Up to 10,000,000: $15,999/mo (Enterprise Scale)
+- Unlimited: $79,999/mo (Enterprise Unlimited, dedicated cluster)
 
-2. **Human Identity API** — Post-beta only. Premium pricing, prepaid credits per call. Requires completed Genesis (min Certificate C). Verifies specific identity, not just humanity.
-
-## Genesis Cycle Active Moments
-- Each cycle completion requires the user to ACTIVELY perform a Genesis Moment (claim certificate)
-- Cycle 1 complete → user claims Certificate C → Cycle 2 begins
-- Cycle 2 complete → user claims Certificate B → Cycle 3 begins  
-- Cycle 3 complete → user claims Certificate A → post-Genesis convergence
-- A+ conditions met → user claims Certificate A+ Gold
-- If user never performs Genesis Moment, next cycle never begins
+All features included at every tier: EDNA SDK, Verify-Chain API, Human Proof Seal, On-Chain Anchoring, Analytics Dashboard, Sandbox, Unlimited Domains, REST API, Webhooks (coming).
