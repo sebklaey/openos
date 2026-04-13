@@ -93,7 +93,7 @@ export default function Docs() {
   const [activeTab, setActiveTab] = useState<"quickstart" | "api" | "pricing">("quickstart");
 
   return (
-    <PageLayout>
+    <PageLayout title="Developer Docs" subtitle="OpenOS EDNA Infrastructure Integration Guide">
       <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
         {/* Header */}
         <div className="space-y-3">
