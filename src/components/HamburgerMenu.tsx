@@ -9,6 +9,7 @@ const menuItems = [
   { label: "Stats", path: "/stats", icon: "📊" },
   { label: "Human Proof", path: "/human", icon: "✦" },
   { label: "Verify", path: "/verify", icon: "🔍" },
+  { label: "Login", path: "/login", icon: "🔑" },
 ];
 
 export default function HamburgerMenu() {

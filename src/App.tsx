@@ -55,27 +55,26 @@ const App = () => {
                 <Route path="/verify" element={<Verify />} />
                 <Route path="/recovery" element={<Recovery />} />
 
-                {/* All other routes require EDNA recognition */}
-                <Route path="/" element={<P><Enterprise /></P>} />
-                <Route path="/identity" element={<P><Index /></P>} />
-                <Route path="/embed" element={<P><Embed /></P>} />
-                <Route path="/chain" element={<P><HashChainExplorer /></P>} />
-                <Route path="/easter-eggs" element={<P><EasterEggs /></P>} />
-                <Route path="/docs" element={<P><Documentation /></P>} />
+                {/* All pages public — no forced login */}
+                <Route path="/" element={<Enterprise />} />
+                <Route path="/identity" element={<Index />} />
+                <Route path="/embed" element={<Embed />} />
+                <Route path="/chain" element={<HashChainExplorer />} />
+                <Route path="/easter-eggs" element={<EasterEggs />} />
+                <Route path="/docs" element={<Documentation />} />
                 <Route path="/developer" element={<Docs />} />
-                <Route path="/enterprise" element={<P><Enterprise /></P>} />
-                <Route path="/privacy" element={<P><Privacy /></P>} />
-                <Route path="/terms" element={<P><Terms /></P>} />
-                <Route path="/refund" element={<P><Refund /></P>} />
-                <Route path="/stats" element={<P><Stats /></P>} />
-                <Route path="/auth" element={<P><Auth /></P>} />
+                <Route path="/enterprise" element={<Enterprise />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/terms" element={<Terms />} />
+                <Route path="/refund" element={<Refund />} />
+                <Route path="/stats" element={<Stats />} />
+                <Route path="/auth" element={<Auth />} />
                 <Route path="/dashboard" element={<P><Dashboard /></P>} />
-                {/* /verify is public — see above */}
                 <Route path="/admin" element={<P><Admin /></P>} />
-                <Route path="/human" element={<P><HumanProof /></P>} />
-                <Route path="/contracts" element={<P><ContractDeployer /></P>} />
-                <Route path="/exchange" element={<P><Web4Hub /></P>} />
-                <Route path="/hub" element={<P><Web4Hub /></P>} />
+                <Route path="/human" element={<HumanProof />} />
+                <Route path="/contracts" element={<ContractDeployer />} />
+                <Route path="/exchange" element={<Web4Hub />} />
+                <Route path="/hub" element={<Web4Hub />} />
 
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
