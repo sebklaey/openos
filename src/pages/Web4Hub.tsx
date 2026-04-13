@@ -108,7 +108,7 @@ export default function Web4Hub() {
         {/* Recent Transfers — universal live feed */}
         <RecentTransfersFeed transfers={w4.recentTransfers} />
       </main>
-    </div>
+    </PageLayout>
   );
 }
 
