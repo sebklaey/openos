@@ -130,8 +130,8 @@ export default function Verify() {
               {status === "collecting" && (
                 <div>
                   <BilliardBall active={true} />
-                  <p className="text-[8px] text-muted-foreground font-mono mt-2 opacity-60">
-                    ◈ Identity signals being collected · Genesis Protocol
+                 <p className="text-[8px] text-muted-foreground font-mono mt-2 opacity-60">
+                    ◈ Behavioral signals being collected · Human Proof
                   </p>
                 </div>
               )}
@@ -139,7 +139,7 @@ export default function Verify() {
           )}
         </div>
         <p className="text-[8px] text-muted-foreground font-mono mt-4 opacity-60">
-          Powered by OpenOS Human Identity Protocol · Genesis v2
+         Powered by OpenOS Human Proof Protocol
         </p>
       </div>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
@@ -158,7 +158,7 @@ function VerifyHeader() {
         </div>
         <span className="font-orbitron text-lg font-bold text-foreground">OpenOS</span>
       </div>
-      <p className="text-xs text-muted-foreground font-mono">Human Identity Protocol — Verification</p>
+       <p className="text-xs text-muted-foreground font-mono">Human Proof Protocol — Verification</p>
     </div>
   );
 }
@@ -228,7 +228,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
             <div>
               <div className="text-[11px] font-medium tracking-wide text-muted-foreground mb-0.5">OpenOS · Beta</div>
               <div className="text-sm font-semibold tracking-wide text-foreground">
-                Genesis Verification
+                Genesis Verification — Human Proof
               </div>
             </div>
           </div>
@@ -251,12 +251,12 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
         {isRecognized && (
           <div className="rounded-2xl border border-border/60 p-6 mb-6 text-center" style={{ background: "hsl(var(--card))" }}>
             <div className="text-3xl mb-3">✦</div>
-            <h2 className="font-orbitron text-sm font-bold text-foreground mb-2">
-              Already Verified
+             <h2 className="font-orbitron text-sm font-bold text-foreground mb-2">
+              Already Verified as Human
             </h2>
-            <p className="text-[10px] text-muted-foreground font-mono mb-4">
-              You are already recognized as <span className="text-primary">HUMAN ·{chain?.identityHash?.slice(-3).toUpperCase() || "—"}</span>.<br/>
-              Another account cannot be created.
+             <p className="text-[10px] text-muted-foreground font-mono mb-4">
+              You are verified as human: <span className="text-primary">HUMAN ·{chain?.identityHash?.slice(-3).toUpperCase() || "—"}</span>.<br/>
+              Continuous proof is active.
             </p>
             <button onClick={() => navigate("/")} className="px-4 py-2 rounded-lg text-xs font-mono font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
               Back to Platform →
@@ -344,7 +344,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
           </div>
         )}
 
-        {/* Identity Status Card */}
+        {/* Human Proof Status Card */}
         <div className="rounded-2xl border border-border/60 p-6 space-y-5 mb-6" style={{ background: "hsl(var(--card))" }}>
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-full flex items-center justify-center shrink-0" style={{
@@ -361,14 +361,14 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
                 }} />
               )}
             </div>
-            <div>
+             <div>
               <h2 className="font-orbitron text-sm font-bold text-foreground">
-                {isRecognized ? "Identity Verified" : "Identity Forming"}
+                {isRecognized ? "Human Verified" : "Verifying Human…"}
               </h2>
               <p className="text-[10px] text-muted-foreground font-mono">
                 {isRecognized
-                  ? `Recognized as HUMAN ·${chain?.identityHash?.slice(-3).toUpperCase() || "—"}`
-                  : "Behavioral analysis active — Genesis Protocol"}
+                  ? `Verified as HUMAN ·${chain?.identityHash?.slice(-3).toUpperCase() || "—"}`
+                  : "Behavioral analysis active — proving you're human"}
               </p>
             </div>
           </div>
@@ -504,8 +504,8 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
           </button>
         </div>
 
-        <p className="text-[8px] text-muted-foreground font-mono mt-3 opacity-60 text-center">
-          Powered by OpenOS Human Identity Protocol · Genesis v2
+         <p className="text-[8px] text-muted-foreground font-mono mt-3 opacity-60 text-center">
+          Powered by OpenOS Human Proof Protocol
         </p>
       </div>
       </div>
