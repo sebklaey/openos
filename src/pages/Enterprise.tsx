@@ -62,7 +62,7 @@ const stats = [
   { value: "1 Tag", label: "Integration", sub: "script src — done" },
   { value: "0", label: "User Data", sub: "Only hashes & signatures" },
   { value: "3s", label: "Chain Blocks", sub: "Signed every 3 seconds" },
-  { value: "FREE", label: "1,000/month", sub: "Then $0.001 per verification" },
+  { value: "FREE", label: "1,000/month", sub: "Then pay-as-you-grow" },
 ];
 
 const useCases = [

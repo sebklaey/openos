@@ -215,7 +215,7 @@ export default function Dashboard() {
           <div className="flex gap-2 mb-6 flex-wrap">
             <button className={tabStyle("keys")} onClick={() => setTab("keys")}>API Keys</button>
             <button className={tabStyle("usage")} onClick={() => setTab("usage")}>Usage Logs</button>
-            <button className={tabStyle("credits")} onClick={() => setTab("credits")}>Credits</button>
+            <button className={tabStyle("credits")} onClick={() => setTab("credits")}>Usage & Credits</button>
             <button className={tabStyle("subscription")} onClick={() => setTab("subscription")}>
               <span className="flex items-center gap-1.5">
                 <CreditCard size={12} /> Subscription
@@ -491,45 +491,54 @@ export default function Dashboard() {
           {/* Credits Tab */}
           {tab === "credits" && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-border/60 p-6 text-center" style={{ background: "hsl(var(--card))" }}>
-                <div className="font-orbitron text-4xl font-bold text-foreground mb-2">{balance}</div>
-                <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Verification Credits</div>
-                <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full" style={{ background: "hsl(var(--accent) / 0.15)" }}>
-                  <div className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-                  <span className="font-mono text-[9px] font-bold text-accent uppercase tracking-wider">
-                    {isActive ? `${tierLabel} — ${verificationLimit === Infinity ? "Unlimited" : verificationLimit.toLocaleString()}/mo` : "Beta — All API Calls Free"}
-                  </span>
+              {/* Monthly Usage Meter */}
+              <div className="rounded-xl border border-border/60 p-6" style={{ background: "hsl(var(--card))" }}>
+                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Monthly API Usage</h3>
+                <div className="flex items-end justify-between mb-2">
+                  <div className="font-orbitron text-3xl font-bold text-foreground">
+                    {logs.length.toLocaleString()}
+                  </div>
+                  <div className="font-mono text-[10px] text-muted-foreground text-right">
+                    of {verificationLimit === Infinity ? "∞" : verificationLimit.toLocaleString()} calls
+                  </div>
+                </div>
+                <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ background: "hsl(var(--border))" }}>
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${verificationLimit === Infinity ? 5 : Math.min(100, (logs.length / verificationLimit) * 100)}%`,
+                      background: verificationLimit !== Infinity && logs.length / verificationLimit > 0.9
+                        ? "hsl(var(--destructive))"
+                        : "linear-gradient(90deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-pink)))",
+                    }}
+                  />
+                </div>
+                <div className="flex items-center justify-between mt-3">
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full" style={{ background: "hsl(var(--accent) / 0.15)" }}>
+                    <div className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
+                    <span className="font-mono text-[9px] font-bold text-accent uppercase tracking-wider">
+                      {tierLabel} — {verificationLimit === Infinity ? "Unlimited" : verificationLimit.toLocaleString()}/mo
+                    </span>
+                  </div>
+                  {!isActive && (
+                    <button
+                      onClick={() => setTab("subscription")}
+                      className="font-mono text-[9px] font-bold px-3 py-1 rounded-lg transition-all hover:opacity-90"
+                      style={{ background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }}
+                    >
+                      Upgrade
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border/60 p-5" style={{ background: "hsl(var(--card))" }}>
-                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Post-Beta Pricing</h3>
-                <div className="grid gap-3">
-                  <div className="rounded-lg border border-border/40 p-4" style={{ background: "hsl(var(--background))" }}>
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm">🛡️</span>
-                        <span className="font-mono text-xs font-bold text-foreground">Human Proof API</span>
-                      </div>
-                      <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-accent/20 text-accent">Free Forever</span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mb-2">Continuous real-time bot detection via ongoing API calls. Replaces CAPTCHAs.</p>
-                    <div className="font-mono text-[10px] text-muted-foreground">Price: <span className="text-accent font-semibold">Free — always. No limits.</span></div>
-                  </div>
-
-                  <div className="rounded-lg border border-border/40 p-4 relative overflow-hidden" style={{ background: "hsl(var(--background))" }}>
-                    <div className="absolute top-0 right-0 px-2 py-0.5 rounded-bl-lg text-[8px] font-mono font-bold bg-primary text-primary-foreground">PREMIUM</div>
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm">◈</span>
-                        <span className="font-mono text-xs font-bold text-foreground">Human Identity API</span>
-                      </div>
-                      <span className="font-mono text-[9px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">Post-Beta</span>
-                    </div>
-                    <p className="text-[10px] text-muted-foreground mb-2">Cryptographic identity verification — not just "is this a human?" but "is this the same human?".</p>
-                    <div className="font-mono text-[10px] text-muted-foreground">Post-Beta: <span className="text-foreground font-semibold">Premium pricing · Prepaid credits per API call</span></div>
-                  </div>
-                </div>
+              {/* Bonus Credits */}
+              <div className="rounded-xl border border-border/60 p-6 text-center" style={{ background: "hsl(var(--card))" }}>
+                <div className="font-orbitron text-4xl font-bold text-foreground mb-2">{balance}</div>
+                <div className="font-mono text-[10px] text-muted-foreground uppercase tracking-wider">Bonus Credits</div>
+                <p className="font-mono text-[9px] text-muted-foreground mt-2">
+                  Bonus credits from account creation. Used as fallback when monthly plan limit is reached.
+                </p>
               </div>
 
               <div className="rounded-xl border border-border/60 overflow-hidden" style={{ background: "hsl(var(--card))" }}>
@@ -537,7 +546,7 @@ export default function Dashboard() {
                   <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Transaction History</h3>
                 </div>
                 {transactions.length === 0 ? (
-                  <div className="px-4 py-8 text-center text-sm text-muted-foreground">No transactions yet — Beta: all calls free</div>
+                  <div className="px-4 py-8 text-center text-sm text-muted-foreground">No transactions yet</div>
                 ) : (
                   <div className="divide-y divide-border/30">
                     {transactions.map(tx => (
