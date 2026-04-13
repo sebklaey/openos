@@ -115,12 +115,38 @@ const INITIAL: ChainIdentity = {
   sessionStartTime: Date.now(),
 };
 
+function createInitialState(restoredSession: Partial<ChainIdentity> | null): ChainIdentity {
+  if (!restoredSession || restoredSession.phase !== "recognized" || !restoredSession.isHuman) {
+    return INITIAL;
+  }
+
+  return {
+    ...INITIAL,
+    ...restoredSession,
+    phase: "recognized",
+    isHuman: true,
+    sessionActive: true,
+    sessionStartTime:
+      typeof restoredSession.sessionStartTime === "number"
+        ? restoredSession.sessionStartTime
+        : Date.now(),
+  };
+}
+
 export function useBlockchainIdentity() {
-  const [state, setState] = useState<ChainIdentity>(INITIAL);
+  const restoredSessionRef = useRef<Partial<ChainIdentity> | null | undefined>(undefined);
+  if (restoredSessionRef.current === undefined) {
+    restoredSessionRef.current = loadSession();
+  }
+
+  const restoredSession = restoredSessionRef.current ?? null;
+  const [state, setState] = useState<ChainIdentity>(() => createInitialState(restoredSession));
   const miningInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastInteraction = useRef(Date.now());
   const interactionEvents = useRef(0);
-  const sessionStart = useRef(Date.now());
+  const sessionStart = useRef(
+    typeof restoredSession?.sessionStartTime === "number" ? restoredSession.sessionStartTime : Date.now()
+  );
   const canonicalDeviceHashRef = useRef("");
   const deviceHashAliasesRef = useRef<string[]>([]);
 
@@ -144,6 +170,7 @@ export function useBlockchainIdentity() {
     
     (async () => {
       try {
+        const hasRestoredSession = restoredSession?.phase === "recognized" && restoredSession.isHuman;
         const profile = await resolveHardwareDNAProfile();
         const deviceHash = profile.effectiveHash;
         canonicalDeviceHashRef.current = profile.canonicalHash;
@@ -160,13 +187,46 @@ export function useBlockchainIdentity() {
         const { scopedGet } = await import("@/lib/scoped-storage");
         const existingIdentityHash = scopedGet("openos_identity_hash");
         
-        setState(s => ({ ...s, phase: "scanning", deviceHash, userWalletAddress }));
+        if (!hasRestoredSession) {
+          setState(s => ({ ...s, phase: "scanning", deviceHash, userWalletAddress }));
+        }
 
         const [balance, month] = await Promise.all([
           getOnChainBalance(userWalletAddress),
           getSatoshiMonth(),
         ]);
         if (cancelled) return;
+
+        if (hasRestoredSession) {
+          const restoredIdentityHash = restoredSession.identityHash || existingIdentityHash || genesisLock?.humanId || "";
+
+          setState(s => ({
+            ...s,
+            phase: "recognized",
+            isHuman: true,
+            sessionActive: true,
+            humanId: restoredSession.humanId || s.humanId,
+            identityHash: restoredIdentityHash || s.identityHash,
+            displayId: restoredSession.displayId || s.displayId,
+            deviceHash,
+            userWalletAddress,
+            txHash: restoredSession.txHash ?? s.txHash,
+            onChainBalance: balance,
+            satoshiMonth: month?.name || "",
+            satoshiMonthIndex: month?.index || 0,
+            sessionStartTime:
+              typeof restoredSession.sessionStartTime === "number"
+                ? restoredSession.sessionStartTime
+                : s.sessionStartTime,
+            error: null,
+          }));
+
+          if (restoredIdentityHash) {
+            getOrCreateWallet(restoredIdentityHash).catch(() => {});
+          }
+
+          return;
+        }
 
         // PRIORITY 1: Genesis lock exists → this device has a locked identity
         if (genesisLock) {
