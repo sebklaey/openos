@@ -73,11 +73,12 @@ const useCases = [
 ];
 
 const pricingTiers = [
-  { calls: "0 – 1,000", price: "Free", note: "Perfect for testing & getting started" },
-  { calls: "1,001 – 50,000", price: "$0.001", note: "Per verification" },
-  { calls: "50,001 – 500,000", price: "$0.0008", note: "Volume discount" },
-  { calls: "500,001 – 5M", price: "$0.0005", note: "Growth" },
-  { calls: "5M+", price: "Custom", note: "Enterprise SLA · Contact us" },
+  { calls: "0 – 100", price: "Free", note: "Perfect for testing & getting started" },
+  { calls: "Up to 10,000", price: "$99/mo", note: "Starter API" },
+  { calls: "Up to 100,000", price: "$799/mo", note: "Business API" },
+  { calls: "Up to 1,000,000", price: "$3,999/mo", note: "Enterprise Growth" },
+  { calls: "Up to 10,000,000", price: "$15,999/mo", note: "Enterprise Scale" },
+  { calls: "Unlimited", price: "$79,999/mo", note: "Enterprise Unlimited · Dedicated cluster" },
 ];
 
 export default function Enterprise() {
