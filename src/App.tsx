@@ -19,6 +19,7 @@ import Enterprise from "./pages/Enterprise.tsx";
 import Privacy from "./pages/Privacy.tsx";
 import Terms from "./pages/Terms.tsx";
 import Refund from "./pages/Refund.tsx";
+import Patent from "./pages/Patent.tsx";
 import Stats from "./pages/Stats.tsx";
 import Auth from "./pages/Auth.tsx";
 import Dashboard from "./pages/Dashboard.tsx";
@@ -67,6 +68,7 @@ const App = () => {
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/terms" element={<Terms />} />
                 <Route path="/refund" element={<Refund />} />
+                <Route path="/patent" element={<Patent />} />
                 <Route path="/stats" element={<Stats />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/dashboard" element={<P><Dashboard /></P>} />
