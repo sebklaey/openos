@@ -125,7 +125,7 @@ export default function Index() {
           </div>
         )}
 
-        {/* E-Identity */}
+        {/* E-Human Proof */}
         <div className="pt-3 space-y-4">
           {/* Genesis Protocol Calendar — always visible */}
           <GenesisCalendar protocol={gv!.edna.genesisProtocol} />
@@ -190,11 +190,11 @@ export default function Index() {
                         error={chain.error}
                       />
                       <div className="mt-2 text-center">
-                        <button
+                         <button
                           onClick={() => setLinkMode(true)}
                           className="text-[10px] underline text-accent/70 transition-colors hover:text-accent"
                         >
-                          Already have an identity? Link new device →
+                          Already verified on another device? Link it →
                         </button>
                       </div>
                     </>
