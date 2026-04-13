@@ -215,7 +215,7 @@ export default function Dashboard() {
           <div className="flex gap-2 mb-6 flex-wrap">
             <button className={tabStyle("keys")} onClick={() => setTab("keys")}>API Keys</button>
             <button className={tabStyle("usage")} onClick={() => setTab("usage")}>Usage Logs</button>
-            <button className={tabStyle("credits")} onClick={() => setTab("credits")}>Credits</button>
+            <button className={tabStyle("credits")} onClick={() => setTab("credits")}>Usage & Credits</button>
             <button className={tabStyle("subscription")} onClick={() => setTab("subscription")}>
               <span className="flex items-center gap-1.5">
                 <CreditCard size={12} /> Subscription
