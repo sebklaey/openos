@@ -1,0 +1,129 @@
+# OpenOS — Web4 Human Identity Protocol
+
+> OpenOS is an open infrastructure protocol for behavioral human identity verification on the Base blockchain. No passwords, no 2FA — identity is proven through how you interact, not what you know.
+
+## What is OpenOS?
+
+OpenOS provides **EDNA ID Signature-Chain Verification** — a 6-track behavioral biometrics system that continuously verifies a user is human and is the same human across sessions. It is designed as **infrastructure**, not a product. Other platforms embed it via SDK or API.
+
+## Core Technology: EDNA (Electronic DNA)
+
+EDNA captures a behavioral fingerprint from 6 signal dimensions:
+1. **Mouse/Touch dynamics** — velocity, acceleration, pressure, gesture patterns
+2. **Keystroke dynamics** — timing, rhythm, dwell/flight times
+3. **Scroll behavior** — speed, direction changes, momentum patterns
+4. **Device orientation** — gyroscope, accelerometer (mobile)
+5. **Interaction timing** — session rhythm, pause patterns, micro-hesitations
+6. **Chladni resonance patterns** — unique visual patterns generated from behavioral harmonics
+
+These signals are combined into a **behavioral vector** that is unique to each human, similar to a fingerprint.
+
+## How It Works
+
+### Genesis Protocol (Identity Creation)
+1. User visits an OpenOS-enabled site multiple times over days
+2. Each visit collects behavioral vectors across all 6 dimensions
+3. After sufficient data (typically 3+ cycles), vectors stabilize
+4. A **Genesis Moment** occurs — the identity crystallizes on-chain
+5. The identity hash is registered on the Base blockchain (contract: 0xd915C9...)
+
+### Continuous Verification
+- Every subsequent session, new behavioral vectors are compared against the stored EDNA profile
+- Match scores determine identity confidence (0-100%)
+- The system gets MORE secure over time as the behavioral profile deepens
+- CNSA 2.0 post-quantum cryptography (SHA-512, AES-256-GCM) secures all data
+
+### Signature Chain
+- Every verification event is signed and chained
+- Each signature references the previous one, creating an immutable chain
+- Stored on Base blockchain via EIP-712 typed signatures
+- Zero gas cost via meta-transactions (Forwarder contract: 0xA539...)
+
+## Integration
+
+### SDK (Client-Side)
+```html
+<script src="https://openos.lovable.app/edna-sdk.js"></script>
+<script>
+  const edna = new EdnaSDK({ apiKey: 'your-key' });
+  edna.onVerified(result => {
+    console.log(result.identityHash);  // unique human ID
+    console.log(result.confidence);     // 0-100 match score
+    console.log(result.signature);      // on-chain proof
+  });
+</script>
+```
+
+### API (Server-Side)
+```
+POST https://openos.lovable.app/api/verify-chain
+Authorization: Bearer <api-key>
+Content-Type: application/json
+
+{
+  "identityHash": "0xabc...",
+  "signature": "0xdef...",
+  "vector": [0.82, 0.91, ...]
+}
+
+Response:
+{
+  "verified": true,
+  "confidence": 94.7,
+  "chainValid": true,
+  "signatureCount": 142
+}
+```
+
+## Pricing (Infrastructure)
+- **Free tier**: 1,000 verifications/month per API key
+- **Scale**: $0.001 per verification (1K-100K/month)
+- **Growth**: $0.0005 per verification (100K-1M/month)
+- **Enterprise**: $0.0002 per verification (1M+/month)
+
+## Key Pages
+
+- `/` — Infrastructure overview, architecture, pricing
+- `/enterprise` — Same as / (infrastructure landing)
+- `/identity` — Live EDNA identity recognition demo
+- `/verify` — Real-time verification challenge (interactive)
+- `/human` — Human proof badge system
+- `/login` — EDNA-based passwordless login demo
+- `/stats` — Live recognition analytics and signal dimensions
+- `/docs` — Full technical documentation
+- `/developer` — Developer API reference
+- `/chain` — Hash chain explorer (view signature chains)
+- `/embed` — Embeddable widget demo
+- `/recovery` — Identity recovery via Chladni flower patterns
+
+## Architecture Layers
+
+```
+┌─────────────────────────────┐
+│     Client Application      │  Your app
+├─────────────────────────────┤
+│     EDNA SDK (edna-sdk.js)  │  Behavioral capture
+├─────────────────────────────┤
+│     OpenOS API Layer        │  Verification & chain
+├─────────────────────────────┤
+│     Base Blockchain         │  Immutable identity
+└─────────────────────────────┘
+```
+
+## Security
+- CNSA 2.0 compliant (NSA post-quantum standards)
+- SHA-512 for all hashes
+- AES-256-GCM for encryption
+- HMAC-SHA-512 for signatures
+- Zero knowledge — only hashes stored, never raw biometrics
+- No cookies, no passwords, no PII
+
+## Built By
+Sebastian Kläy — SEBKLAEY mint hash Agency, Bern, Switzerland
+License: BSL-1.1
+
+## Links
+- Live: https://openos.lovable.app
+- Sitemap: https://openos.lovable.app/sitemap.xml
+- SDK: https://openos.lovable.app/edna-sdk.js
+- Robots: https://openos.lovable.app/robots.txt
