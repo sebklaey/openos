@@ -1,6 +1,6 @@
 ---
 name: OpenOS Infrastructure SDK + API
-description: EDNA SDK (public/edna-sdk.js), verify-chain Edge Function, Developer Docs (/developer), Freemium pricing 1000 free/mo
+description: EDNA SDK (public/edna-sdk.js), verify-chain Edge Function, Developer Docs (/developer), 6-tier Paddle pricing from Free to Enterprise Unlimited
 type: feature
 ---
 ## Infrastructure Components
@@ -19,7 +19,10 @@ type: feature
    - Quick Start, API Reference, Pricing tabs
    - Code examples for script tag, verify, seal
 
-## Pricing Model
-- Free: 1,000 verifications/month
-- Growth: $29/mo + 50,000 included + $0.001 overage
-- Enterprise: Custom volume pricing
+## Pricing (Paddle, live)
+- Free: $0, 100 verifications/month
+- Starter: $99/mo ($950.40/yr), 10,000 verifications/month
+- Business: $799/mo ($7,670.40/yr), 100,000 verifications/month
+- Enterprise Growth: $3,999/mo ($38,390.40/yr), 1M verifications/month
+- Enterprise Scale: $15,999/mo, 10M verifications/month
+- Enterprise Unlimited: $79,999/mo, unlimited verifications
