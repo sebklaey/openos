@@ -12,22 +12,22 @@ export default function Documentation() {
       if (!el) { el = document.createElement("meta"); el.setAttribute(name.startsWith("og:") ? "property" : "name", name); document.head.appendChild(el); }
       el.content = content;
     };
-     setMeta("description", "OpenOS: Web4 passwordless login — play with a ball to authenticate. 6-track behavioral biometrics get more secure with every session. Identity recovery without old device — only SHA-256 hashes stored server-side, zero raw data leaves your device. L1 gasless EIP-712 signatures, L2 SmartContract.hash, L3 liquidity pools. CNSA 2.0 post-quantum security on Base blockchain by Sebastian Kläy.");
-     setMeta("keywords", "Web4, OpenOS, passwordless login, behavioral biometrics, play to authenticate, ball login, identity recovery, SHA-256 hash, privacy-first, zero knowledge, no seed phrase, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, EDNA, Chladni, CNSA 2.0, post-quantum, Base blockchain, EIP-712, Sebastian Kläy, decentralized identity");
-     setMeta("og:title", "OpenOS — Play With a Ball to Log In | Privacy-First Identity Recovery");
-     setMeta("og:description", "No password, no seed phrase, no old device needed. OpenOS recovers your identity through behavior — only SHA-256 hashes stored server-side, raw data never leaves your device. CNSA 2.0 post-quantum security.");
+     setMeta("description", "OpenOS: Web4 human proof — play with a ball to verify you're human. 6-track behavioral biometrics get more secure with every session. Recovery without old device — only SHA-256 hashes stored server-side, zero raw data leaves your device. L1 gasless EIP-712 signatures, L2 SmartContract.hash, L3 liquidity pools. CNSA 2.0 post-quantum security on Base blockchain by Sebastian Kläy.");
+     setMeta("keywords", "Web4, OpenOS, human proof, behavioral biometrics, play to verify, ball verification, human verification, SHA-256 hash, privacy-first, zero knowledge, no seed phrase, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, EDNA, Chladni, CNSA 2.0, post-quantum, Base blockchain, EIP-712, Sebastian Kläy, bot detection");
+     setMeta("og:title", "OpenOS — Play With a Ball to Prove You're Human | Real-Time Bot Detection");
+     setMeta("og:description", "No password, no CAPTCHA, no friction. OpenOS verifies you're human through behavior — only SHA-256 hashes stored server-side, raw data never leaves your device. CNSA 2.0 post-quantum security.");
     setMeta("og:type", "article");
 
     const ld = document.createElement("script");
     ld.type = "application/ld+json";
      ld.text = JSON.stringify({
        "@context": "https://schema.org", "@type": "TechArticle",
-       "headline": "OpenOS — Web4 Signature-Chain L1/L2/L3 Protocol",
+       "headline": "OpenOS — Web4 Human Proof Protocol L1/L2/L3",
        "description": "3-layer Web4 architecture: L1 gasless EIP-712 signatures, L2 SmartContract.hash state machines, L3 liquidity pools + hash.domain ENS + recursive state snapshots. Zero gas, zero cost, zero user-flow interruption.",
        "author": { "@type": "Person", "name": "Sebastian Kläy" },
        "datePublished": "2024-01-01", "dateModified": "2026-04-10",
        "publisher": { "@type": "Organization", "name": "OpenOS Protocol by Sebastian Kläy · SEBKLAEY mint hash Agency" },
-       "keywords": "Web4, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, AMM, OSHASH, EDNA, CNSA 2.0, Base chain, EIP-712, decentralized identity, DeFi"
+       "keywords": "Web4, human proof, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, AMM, OSHASH, EDNA, CNSA 2.0, Base chain, EIP-712, bot detection, DeFi"
      });
     document.head.appendChild(ld);
     return () => { ld.remove(); };
