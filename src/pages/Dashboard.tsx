@@ -260,7 +260,7 @@ export default function Dashboard() {
                 </div>
 
                 {periodEnd && isActive && (
-                  <div className="mt-4 pt-4 border-t" style={{ borderColor: "hsl(var(--border))" }}>
+                  <div className="mt-4 pt-4 border-t flex items-center justify-between" style={{ borderColor: "hsl(var(--border))" }}>
                     <div className="font-mono text-[10px] text-muted-foreground">
                       {cancelAtPeriodEnd ? (
                         <span className="text-orange-400">Cancels on {new Date(periodEnd).toLocaleDateString()}</span>
@@ -268,9 +268,15 @@ export default function Dashboard() {
                         <span>Renews on {new Date(periodEnd).toLocaleDateString()}</span>
                       )}
                     </div>
+                    <button
+                      onClick={handleManageSubscription}
+                      className="font-mono text-[9px] font-bold px-3 py-1.5 rounded-lg border transition-all hover:bg-secondary/50"
+                      style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }}
+                    >
+                      Manage Subscription
+                    </button>
                   </div>
                 )}
-              </div>
 
               {/* Pay-as-you-grow pricing */}
               <div className="rounded-xl border p-6" style={{
