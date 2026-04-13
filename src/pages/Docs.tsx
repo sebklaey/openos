@@ -98,11 +98,6 @@ export default function Docs() {
   const gv = useGlobalVerification();
   const isRecognized = gv?.isRecognized;
 
-  // EDNA ID recognized → show Dashboard directly
-  if (isRecognized) {
-    return <Dashboard />;
-  }
-
   return (
     <PageLayout title="Developer Docs" subtitle="OpenOS EDNA Infrastructure Integration Guide">
       <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
