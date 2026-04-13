@@ -306,10 +306,6 @@ export default function Dashboard() {
                   </p>
                 </div>
               </div>
-                    </p>
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
