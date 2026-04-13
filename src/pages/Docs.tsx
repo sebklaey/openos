@@ -7,7 +7,7 @@ import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard, LayoutDashbo
 import { useNavigate } from "react-router-dom";
 import PageLayout from "@/components/PageLayout";
 import { useGlobalVerification } from "@/components/GlobalVerification";
-import Dashboard from "@/pages/Dashboard";
+
 
 const CODE_SCRIPT_TAG = `<!-- Add to your HTML -->
 <script src="https://openos.space/edna-sdk.js"><\/script>
