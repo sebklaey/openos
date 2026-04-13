@@ -61,14 +61,14 @@ export default function Login() {
           {/* Header */}
           <div className="text-center space-y-2">
             <div className="text-4xl">◈</div>
-            <h1 className="font-orbitron text-xl font-bold text-foreground">
+             <h1 className="font-orbitron text-xl font-bold text-foreground">
               {!deviceDetected
                 ? "Detecting Hardware…"
                 : !hasUser
-                  ? "No User on this Device"
+                  ? "No Proof on this Device"
                   : chainPhase === "recognized"
-                    ? "Logged In"
-                    : "Searching for User…"}
+                    ? "Human Verified"
+                    : "Verifying Human…"}
             </h1>
           </div>
 
@@ -77,7 +77,7 @@ export default function Login() {
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
               <div className="rounded-2xl border border-border/60 p-8 max-w-sm w-full text-center space-y-4" style={{ background: "hsl(var(--card))" }}>
                 <div className="text-5xl">✦</div>
-                <h2 className="font-orbitron text-lg font-bold text-foreground">You are Logged in</h2>
+                <h2 className="font-orbitron text-lg font-bold text-foreground">Human Verified</h2>
                 <p className="text-sm text-muted-foreground font-mono">
                   Welcome <span className="text-primary font-bold">HUMAN</span>
                   {identityTag && (
@@ -86,7 +86,7 @@ export default function Login() {
                     </span>
                   )}
                 </p>
-                <p className="text-xs text-muted-foreground">You can now use the entire platform.</p>
+                <p className="text-xs text-muted-foreground">You are verified as human. Full access granted.</p>
                 <div className="h-1 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
                   <div className="h-full rounded-full animate-pulse" style={{
                     width: "100%",
@@ -136,22 +136,22 @@ export default function Login() {
                 {currentStep >= 2 ? "✓" : "2"}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-mono font-semibold text-foreground">User Lookup on Device</p>
+                <p className="text-xs font-mono font-semibold text-foreground">Device Lookup</p>
                 {hasUser && targetId ? (
-                  <p className="text-[10px] font-mono text-primary animate-pulse">
-                    Identity found: <span className="font-bold">{targetId}</span>
+                   <p className="text-[10px] font-mono text-primary animate-pulse">
+                    Proof found: <span className="font-bold">{targetId}</span>
                   </p>
                 ) : deviceDetected && !hasUser && recoveryStatus === "searching" ? (
-                  <p className="text-[10px] font-mono text-muted-foreground animate-pulse">
-                    🔍 Querying server for known identity on this device…
+                   <p className="text-[10px] font-mono text-muted-foreground animate-pulse">
+                     🔍 Querying server for known device…
                   </p>
                 ) : deviceDetected && !hasUser && recoveryStatus === "found" ? (
-                  <p className="text-[10px] font-mono text-green-400">
-                    ✓ Identity restored! Reloading page…
+                   <p className="text-[10px] font-mono text-green-400">
+                    ✓ Device restored! Reloading…
                   </p>
                 ) : deviceDetected && !hasUser ? (
-                  <p className="text-[10px] font-mono text-muted-foreground">
-                    No registered user — <Link to="/verify" className="text-primary underline">Create account</Link>
+                   <p className="text-[10px] font-mono text-muted-foreground">
+                    No proof found — <Link to="/verify" className="text-primary underline">Get verified</Link>
                     {" or "}
                     <Link to="/recovery" className="text-primary underline">Start recovery</Link>
                   </p>
@@ -171,19 +171,19 @@ export default function Login() {
                 {chainPhase === "recognized" ? "✓" : "3"}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-mono font-semibold text-foreground">Behavioral Verification</p>
+                <p className="text-xs font-mono font-semibold text-foreground">Human Verification</p>
                 {chainPhase === "recognized" ? (
-                  <p className="text-[10px] font-mono text-green-400">
-                    ◈ EDNA recognized — {(matchScore * 100).toFixed(0)}% Match → Logged in as HUMAN ·{identityTag}
-                  </p>
+                   <p className="text-[10px] font-mono text-green-400">
+                     ◈ Human verified — {(matchScore * 100).toFixed(0)}% confidence · HUMAN ·{identityTag}
+                   </p>
                 ) : searchingUser ? (
                   <div className="space-y-1">
-                    <p className="text-[10px] font-mono text-muted-foreground animate-pulse">
-                      Searching user {targetId} via behavior + Chladni flowers…
-                    </p>
+                     <p className="text-[10px] font-mono text-muted-foreground animate-pulse">
+                       Verifying human behavior…
+                     </p>
                     <div className="flex gap-3 text-[9px] font-mono text-muted-foreground">
-                      <span className={waldoCertainty > 0.5 ? "text-green-400" : ""}>
-                        EDNA {(waldoCertainty * 100).toFixed(0)}%
+                       <span className={waldoCertainty > 0.5 ? "text-green-400" : ""}>
+                         Human {(waldoCertainty * 100).toFixed(0)}%
                       </span>
                       <span className={chladniCount >= 3 ? "text-green-400" : ""}>
                         Chladni {chladniCount}/3
@@ -194,14 +194,14 @@ export default function Login() {
                         </span>
                       )}
                     </div>
-                    {identityState === "recognized" && (
-                      <p className="text-[10px] font-mono text-green-400 animate-pulse">
-                        ◈ Match: {(matchScore * 100).toFixed(0)}% — Logging in…
-                      </p>
+                     {identityState === "recognized" && (
+                       <p className="text-[10px] font-mono text-green-400 animate-pulse">
+                         ◈ Human: {(matchScore * 100).toFixed(0)}% — Verifying…
+                       </p>
                     )}
                   </div>
                 ) : (
-                  <p className="text-[10px] font-mono text-muted-foreground">Waiting for user recognition…</p>
+                  <p className="text-[10px] font-mono text-muted-foreground">Waiting for human verification…</p>
                 )}
               </div>
             </div>
@@ -210,7 +210,7 @@ export default function Login() {
             {searchingUser && (
               <div className="space-y-1">
                 <div className="flex justify-between text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
-                  <span>Recognition</span>
+                  <span>Verification</span>
                   <span>{progress}%</span>
                 </div>
                 <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}>
@@ -242,15 +242,15 @@ export default function Login() {
                 to="/verify"
                 className="inline-block px-6 py-2.5 rounded-lg font-mono text-xs font-semibold transition-all border border-border/60 text-foreground hover:bg-primary hover:text-primary-foreground"
               >
-                Create Developer Account →
+                Verify as Human →
               </Link>
             </div>
           )}
 
-          <p className="text-[9px] text-center text-muted-foreground font-mono leading-relaxed">
+           <p className="text-[9px] text-center text-muted-foreground font-mono leading-relaxed">
             {hasUser
-              ? "Play with the ball — the system verifies your behavior against your stored identity."
-              : "No account found. Create one at /verify."}
+              ? "Interact naturally — the system verifies you're human through your behavior."
+              : "No proof found. Get verified at /verify."}
           </p>
         </div>
       </div>
