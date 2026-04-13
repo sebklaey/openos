@@ -3,7 +3,7 @@ import web4Logo from "@/assets/web4-logo.png";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Check, Shield, Zap, Globe, Code, Key, Copy, Clock, ArrowRight, Layers, Server, BarChart3 } from "lucide-react";
+import { Check, Shield, Zap, Globe, Code, Key, ArrowRight, Layers, Server, BarChart3 } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
 import ShieldHero from "@/components/ShieldHero";
 import SandboxEnvironment from "@/components/SandboxEnvironment";
