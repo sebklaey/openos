@@ -709,7 +709,7 @@ Individual traits: below threshold ██ %            ← proprietary ©
           {/* ─── 12. GENESIS PROTOCOL ─── */}
           <Section num="12" title="3-Cycle Genesis Protocol — Certification C / B / A / A+">
             <P>
-              Identity establishment occurs over <strong>3 independent cycles</strong>, each comprising ~170 visits on ~170 distinct days. The entire process takes <strong>approximately 3 years</strong> and, in the best case, concludes with an A+ Gold certificate.
+              Human proof establishment occurs over <strong>3 independent cycles</strong>, each comprising ~170 visits on ~170 distinct days. The entire process takes <strong>approximately 3 years</strong> and, in the best case, concludes with an A+ Gold certificate.
             </P>
 
             <SubSection title="Certificate Levels">
@@ -724,9 +724,9 @@ Individual traits: below threshold ██ %            ← proprietary ©
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard C</td><td>Basic Identity</td><td>Cycle 1 completed + active Genesis Moment</td><td>~6 months</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard B</td><td>Verified Identity</td><td>Cycle 2 completed + active Genesis Moment</td><td>~12 months</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2 text-accent font-medium">Standard A</td><td>Absolute Identity</td><td>Cycle 3 completed + active Genesis Moment</td><td>~18 months</td></tr>
+                     <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard C</td><td>Basic Proof</td><td>Cycle 1 completed + active Genesis Moment</td><td>~6 months</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard B</td><td>Verified Proof</td><td>Cycle 2 completed + active Genesis Moment</td><td>~12 months</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-accent font-medium">Standard A</td><td>Absolute Proof</td><td>Cycle 3 completed + active Genesis Moment</td><td>~18 months</td></tr>
                     <tr><td className="py-2 text-accent font-medium">Standard A+</td><td>Gold — Central Bank Security</td><td>Post-Genesis convergence + active Genesis Moment</td><td>~3+ years</td></tr>
                   </tbody>
                 </table>
@@ -735,7 +735,7 @@ Individual traits: below threshold ██ %            ← proprietary ©
 
             <SubSection title="Active Genesis Moments — User-Initiated Certification">
               <P>
-                A critical design principle of the OpenOS protocol: <strong>no certificate is ever issued automatically</strong>. After each cycle completes, the user must <strong>actively and consciously perform a Genesis Moment</strong> — a deliberate act of claiming their certificate. This ensures informed consent and conscious identity ownership.
+                A critical design principle of the OpenOS protocol: <strong>no certificate is ever issued automatically</strong>. After each cycle completes, the user must <strong>actively and consciously perform a Genesis Moment</strong> — a deliberate act of claiming their certificate. This ensures informed consent and conscious proof ownership.
               </P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
                 <pre className="whitespace-pre-wrap">{`Cycle Flow:
@@ -763,7 +763,7 @@ the next cycle NEVER begins. The data accumulates,
 but certification requires conscious user action.`}</pre>
               </div>
               <P>
-                This active participation model ensures that identity is never imposed — it is always <strong>claimed</strong>. The user retains full sovereignty over their identity at every stage.
+                This active participation model ensures that proof is never imposed — it is always <strong>claimed</strong>. The user retains full sovereignty over their human proof at every stage.
               </P>
             </SubSection>
 
@@ -804,9 +804,9 @@ Variance of fusion score: Var(F) ∝ 1/n`}</pre>
               </div>
             </SubSection>
 
-            <SubSection title="All Tracks Continue After A+">
+             <SubSection title="All Tracks Continue After A+">
               <P>
-                After achieving the A+ Gold certificate, all 6 analysis tracks continue running indefinitely. The identity is continuously refined and monitored. There is no "final state" — the identity is alive.
+                After achieving the A+ Gold certificate, all 6 analysis tracks continue running indefinitely. The human proof is continuously refined and monitored. There is no "final state" — the proof is alive.
               </P>
             </SubSection>
           </Section>
