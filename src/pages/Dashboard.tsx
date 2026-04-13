@@ -73,11 +73,11 @@ export default function Dashboard() {
 
   useEffect(() => {
     supabase.auth.onAuthStateChange((_, session) => {
-      if (!session) navigate("/auth");
+      if (!session) navigate("/login");
       else { setUser(session.user); loadData(); }
     });
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) navigate("/auth");
+      if (!session) navigate("/login");
       else { setUser(session.user); loadData(); }
     });
   }, [navigate, loadData]);
@@ -120,7 +120,7 @@ export default function Dashboard() {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    navigate("/auth");
+    navigate("/login");
   };
 
   const handleUpgrade = (priceId: string) => {

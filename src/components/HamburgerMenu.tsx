@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import ThemeToggle from "@/components/ThemeToggle";
+
 
 const menuItems = [
   { label: "Identity", path: "/identity", icon: "◈" },
@@ -35,10 +35,6 @@ export default function HamburgerMenu() {
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute right-0 top-full mt-2 z-50 min-w-[180px] rounded-xl border border-border/60 bg-card shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
             <div className="p-1">
-              <div className="px-3 py-1.5">
-                <ThemeToggle />
-              </div>
-              <div className="h-px bg-border/40 my-1" />
               {menuItems.map((item) => (
                 <button
                   key={item.path}
