@@ -4,9 +4,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 
 const menuItems = [
   { label: "Identity", path: "/identity", icon: "◈" },
-  { label: "Wallet", path: "/hub", icon: "💎" },
-  { label: "Contracts", path: "/contracts", icon: "📜" },
-  { label: "API", path: "/enterprise", icon: "🏢" },
+  { label: "Infrastructure", path: "/enterprise", icon: "🔧" },
   { label: "Docs", path: "/docs", icon: "📄" },
   { label: "Stats", path: "/stats", icon: "📊" },
   { label: "Human Proof", path: "/human", icon: "✦" },
