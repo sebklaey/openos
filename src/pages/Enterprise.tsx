@@ -9,7 +9,7 @@ import ShieldHero from "@/components/ShieldHero";
 import SandboxEnvironment from "@/components/SandboxEnvironment";
 
 const sdkExample = `<!-- 1. Add the SDK -->
-<script src="https://openos.lovable.app/edna-sdk.js"></script>
+<script src="https://openos.space/edna-sdk.js"></script>
 
 <script>
   // 2. Initialize
@@ -30,7 +30,7 @@ const sdkExample = `<!-- 1. Add the SDK -->
 
 const verifyExample = `// Server-side: Verify a user's chain
 const res = await fetch(
-  "https://openos.lovable.app/functions/v1/verify-chain",
+  "https://openos.space/functions/v1/verify-chain",
   {
     method: "POST",
     headers: {
@@ -445,7 +445,7 @@ export default function Enterprise() {
                   border: "1px solid hsl(var(--bloom-cyan) / 0.15)",
                 }}>
                   <p className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                    Next step: Add <code className="px-1 py-0.5 rounded" style={{ background: "hsl(var(--bloom-dark) / 0.3)" }}>&lt;script src="https://openos.lovable.app/edna-sdk.js"&gt;</code> to your page.
+                    Next step: Add <code className="px-1 py-0.5 rounded" style={{ background: "hsl(var(--bloom-dark) / 0.3)" }}>&lt;script src="https://openos.space/edna-sdk.js"&gt;</code> to your page.
                   </p>
                 </div>
               </div>
