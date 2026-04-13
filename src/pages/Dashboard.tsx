@@ -270,7 +270,7 @@ export default function Dashboard() {
 
                 <div className="space-y-2">
                 {[
-                    { range: "0 – 100", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true, priceId: null, productId: null },
+                    { range: "0 – 1,000", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true, priceId: null, productId: null },
                     { range: "Up to 10,000", unit: "Calls/Month", price: "$99/mo", label: "Starter API", highlight: false, priceId: "starter_monthly", productId: "starter_api" },
                     { range: "Up to 100,000", unit: "Calls/Month", price: "$799/mo", label: "Business API", highlight: false, priceId: "business_monthly", productId: "business_api" },
                     { range: "Up to 1,000,000", unit: "Calls/Month", price: "$3,999/mo", label: "Enterprise Growth", highlight: false, priceId: "enterprise_growth_monthly", productId: "enterprise_growth" },

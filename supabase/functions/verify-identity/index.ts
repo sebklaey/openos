@@ -493,7 +493,7 @@ Deno.serve(async (req) => {
     enterprise_scale: 10_000_000,
     enterprise_unlimited: Infinity,
   };
-  const FREE_LIMIT = 100;
+  const FREE_LIMIT = 1_000;
 
   // Get user's active subscription
   const { data: subscription } = await supabase

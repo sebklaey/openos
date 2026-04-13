@@ -72,7 +72,7 @@ const useCases = [
 ];
 
 const pricingTiers = [
-  { calls: "0 – 100", price: "Free", note: "Perfect for testing & getting started" },
+  { calls: "0 – 1,000", price: "Free", note: "Perfect for testing & getting started" },
   { calls: "Up to 10,000", price: "$99/mo", note: "Starter API" },
   { calls: "Up to 100,000", price: "$799/mo", note: "Business API" },
   { calls: "Up to 1,000,000", price: "$3,999/mo", note: "Enterprise Growth" },
