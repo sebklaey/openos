@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import PageLayout from "@/components/PageLayout";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 /* ── helpers ── */
 async function sha512(data: string): Promise<string> {
@@ -32,7 +33,6 @@ function daysSince(iso: string) {
 async function buildChain(count: number): Promise<ChainLink[]> {
   const chain: ChainLink[] = [];
   const filingDate = new Date(PATENT_SEED.filing);
-
   for (let i = 0; i < count; i++) {
     const ts = new Date(filingDate.getTime() + i * 86_400_000);
     if (ts.getTime() > Date.now()) break;
@@ -47,6 +47,10 @@ async function buildChain(count: number): Promise<ChainLink[]> {
 export default function Patent() {
   const [chain, setChain] = useState<ChainLink[]>([]);
   const [loading, setLoading] = useState(true);
+  const [patentText, setPatentText] = useState("");
+  const [certText, setCertText] = useState("");
+  const [showPatent, setShowPatent] = useState(false);
+  const [showCert, setShowCert] = useState(false);
   const totalDays = daysSince(PATENT_SEED.filing);
 
   const load = useCallback(async () => {
@@ -56,6 +60,11 @@ export default function Patent() {
   }, [totalDays]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    fetch("/OpenOS_Patent_Application.txt").then(r => r.text()).then(setPatentText).catch(() => {});
+    fetch("/OpenOS_Patent_Signed_Certificate.txt").then(r => r.text()).then(setCertText).catch(() => {});
+  }, []);
 
   const latest = chain[chain.length - 1];
 
@@ -104,6 +113,54 @@ export default function Patent() {
           </div>
         </section>
 
+        {/* Patent Application Document */}
+        <section className="rounded-2xl border border-border/60 bg-card p-6 space-y-3">
+          <button
+            onClick={() => setShowPatent(!showPatent)}
+            className="w-full flex items-center justify-between text-left"
+          >
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <span className="text-base">📄</span>
+              Patent Application — Full Document
+            </h3>
+            <span className="text-xs text-muted-foreground">{showPatent ? "▲ Collapse" : "▼ Expand"}</span>
+          </button>
+          {showPatent && patentText && (
+            <ScrollArea className="h-[500px] rounded-xl bg-muted/20 border border-border/40">
+              <pre className="text-[10px] font-mono text-muted-foreground whitespace-pre-wrap p-4 leading-relaxed">
+                {patentText}
+              </pre>
+            </ScrollArea>
+          )}
+          {showPatent && !patentText && (
+            <div className="text-xs text-muted-foreground animate-pulse py-4 text-center">Loading document…</div>
+          )}
+        </section>
+
+        {/* Signed Certificate */}
+        <section className="rounded-2xl border border-border/60 bg-card p-6 space-y-3">
+          <button
+            onClick={() => setShowCert(!showCert)}
+            className="w-full flex items-center justify-between text-left"
+          >
+            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <span className="text-base">🔏</span>
+              Blockchain-Verified Signature Certificate
+            </h3>
+            <span className="text-xs text-muted-foreground">{showCert ? "▲ Collapse" : "▼ Expand"}</span>
+          </button>
+          {showCert && certText && (
+            <ScrollArea className="h-[500px] rounded-xl bg-muted/20 border border-border/40">
+              <pre className="text-[10px] font-mono text-muted-foreground whitespace-pre-wrap p-4 leading-relaxed">
+                {certText}
+              </pre>
+            </ScrollArea>
+          )}
+          {showCert && !certText && (
+            <div className="text-xs text-muted-foreground animate-pulse py-4 text-center">Loading certificate…</div>
+          )}
+        </section>
+
         {/* Latest block */}
         {latest && (
           <section className="rounded-2xl border border-border/60 bg-card p-6 space-y-3">
@@ -125,7 +182,6 @@ export default function Patent() {
         <section className="rounded-2xl border border-border/60 bg-card p-6 space-y-3">
           <h3 className="text-sm font-bold text-foreground">Signature Chain Explorer</h3>
           <p className="text-[10px] text-muted-foreground">Showing most recent blocks — each block's hash is derived from the previous block + patent data + timestamp</p>
-
           {loading ? (
             <div className="text-xs text-muted-foreground animate-pulse py-4 text-center">Building chain…</div>
           ) : (
