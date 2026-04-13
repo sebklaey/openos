@@ -28,6 +28,7 @@ import HumanProof from "./pages/HumanProof.tsx";
 import ContractDeployer from "./pages/ContractDeployer.tsx";
 import Web4Hub from "./pages/Web4Hub.tsx";
 import Recovery from "./pages/Recovery.tsx";
+import Docs from "./pages/Docs.tsx";
 
 const queryClient = new QueryClient();
 
@@ -61,6 +62,7 @@ const App = () => {
                 <Route path="/chain" element={<P><HashChainExplorer /></P>} />
                 <Route path="/easter-eggs" element={<P><EasterEggs /></P>} />
                 <Route path="/docs" element={<P><Documentation /></P>} />
+                <Route path="/developer" element={<Docs />} />
                 <Route path="/enterprise" element={<P><Enterprise /></P>} />
                 <Route path="/privacy" element={<P><Privacy /></P>} />
                 <Route path="/terms" element={<P><Terms /></P>} />
