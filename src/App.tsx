@@ -68,6 +68,7 @@ const App = () => {
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/terms" element={<Terms />} />
                 <Route path="/refund" element={<Refund />} />
+                <Route path="/patent" element={<Patent />} />
                 <Route path="/stats" element={<Stats />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/dashboard" element={<P><Dashboard /></P>} />
