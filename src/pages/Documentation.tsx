@@ -6,7 +6,7 @@ export default function Documentation() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = "OpenOS Documentation — Web4 Signature-Chain L1/L2/L3 Protocol on Base Blockchain";
+    document.title = "OpenOS Documentation — Web4 Human Proof Protocol on Base Blockchain";
     const setMeta = (name: string, content: string) => {
       let el = document.querySelector(`meta[name="${name}"], meta[property="${name}"]`) as HTMLMetaElement | null;
       if (!el) { el = document.createElement("meta"); el.setAttribute(name.startsWith("og:") ? "property" : "name", name); document.head.appendChild(el); }
@@ -40,11 +40,11 @@ export default function Documentation() {
           {/* Hero */}
           <header className="text-center space-y-3 pb-6 border-b border-border/50">
             <div className="text-[10px] font-medium tracking-[4px] uppercase text-primary">Protocol Overview · v0.1 Beta</div>
-            <h1 className="font-display text-4xl font-bold tracking-tight text-foreground">
-              OpenOS — Web4 Human Identity Protocol
+             <h1 className="font-display text-4xl font-bold tracking-tight text-foreground">
+              OpenOS — Web4 Human Proof Protocol
             </h1>
             <p className="text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
-              A passwordless identity protocol based on <strong className="text-primary">6 independent analysis tracks</strong>, mathematically grounded behavioral biometrics, and cryptographically verifiable signatures on the Base blockchain.
+              A real-time human verification protocol based on <strong className="text-primary">6 independent analysis tracks</strong>, mathematically grounded behavioral biometrics, and cryptographically verifiable signatures on the Base blockchain. Not identity — just proof you're human.
             </p>
             <div className="flex justify-center gap-3 text-[9px] font-mono text-muted-foreground flex-wrap">
               <span>Chain: Base (EVM L2)</span>
