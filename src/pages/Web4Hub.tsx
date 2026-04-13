@@ -10,8 +10,7 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import ThemeToggle from "@/components/ThemeToggle";
-import HamburgerMenu from "@/components/HamburgerMenu";
+import PageLayout from "@/components/PageLayout";
 import { useWeb4Sync } from "@/hooks/useWeb4Sync";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 
@@ -48,33 +47,19 @@ export default function Web4Hub() {
 
   if (!identity) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <p className="text-sm text-muted-foreground">Identity required to access Hub</p>
-          <button onClick={() => navigate("/")} className={btnPrimary + " !w-auto px-6"}>Go to Identity</button>
+      <PageLayout title="Web4 Hub" subtitle="Universal Realtime · Zero Gas" maxWidth="max-w-6xl">
+        <div className="flex items-center justify-center py-24">
+          <div className="text-center space-y-4">
+            <p className="text-sm text-muted-foreground">Identity required to access Hub</p>
+            <button onClick={() => navigate("/")} className={btnPrimary + " !w-auto px-6"}>Go to Identity</button>
+          </div>
         </div>
-      </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button onClick={() => navigate("/")} className="text-xs font-medium px-2.5 py-1.5 rounded-xl border border-border/60 hover:bg-muted/50 active:scale-95 transition-all">← Home</button>
-            <div>
-              <h1 className="text-sm font-bold tracking-wide text-foreground">Web4 Hub</h1>
-              <p className="text-[9px] font-mono text-muted-foreground tracking-widest uppercase">Universal Realtime · Zero Gas</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <RealtimeIndicator synced={w4.synced} tokenCount={w4.tokens.length} />
-            <HamburgerMenu /><ThemeToggle />
-          </div>
-        </div>
-      </header>
+    <PageLayout title="Web4 Hub" subtitle="Universal Realtime · Zero Gas" maxWidth="max-w-6xl">
 
       <main className="mx-auto max-w-6xl px-4 py-6 space-y-5">
         {/* Live Activity Feed */}
