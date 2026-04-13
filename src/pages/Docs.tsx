@@ -270,86 +270,63 @@ export default function Docs() {
         {/* Pricing */}
         {activeTab === "pricing" && (
           <div className="space-y-8">
-            <div className="space-y-3">
-              <h2 className="text-xl font-semibold">Infrastruktur-Pricing</h2>
-              <p className="text-muted-foreground">
-                Start free. Scale when you grow. Always cheaper than the alternative.
+            <div className="space-y-3 text-center">
+              <h2 className="text-2xl font-bold">One Plan. Scales With You.</h2>
+              <p className="text-muted-foreground text-lg">
+                Start free. Pay only what you need. No tiers, no tricks.
               </p>
+              <p className="text-sm text-primary font-medium">🌱 1,000 Verifications/Month FREE</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Free */}
-              <div className="rounded-xl border border-border/30 bg-card/50 p-6 space-y-4">
-                <div className="space-y-1">
-                  <h3 className="text-lg font-semibold">Free</h3>
-                  <p className="text-3xl font-bold">$0</p>
-                  <p className="text-sm text-muted-foreground">100 verifications/month</p>
-                </div>
-                <ul className="space-y-2 text-sm">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> Human Proof API</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> SDK + Seal Badge</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> Sandbox Environment</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> Community Support</li>
-                </ul>
-              </div>
-
-              {/* Starter */}
-              <div className="rounded-xl border-2 border-primary bg-card/50 p-6 space-y-4 relative">
-                <div className="absolute -top-3 left-4 bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full">
-                  POPULAR
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-lg font-semibold">Starter</h3>
-                  <p className="text-3xl font-bold">$99<span className="text-base font-normal text-muted-foreground">/mo</span></p>
-                  <p className="text-sm text-muted-foreground">10,000 verifications/month</p>
-                </div>
-                <ul className="space-y-2 text-sm">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> Human Proof + Identity API</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> REST & WebSocket</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> Identity Levels (A+ to C)</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> Usage Dashboard</li>
-                </ul>
-              </div>
-
-              {/* Business */}
-              <div className="rounded-xl border border-border/30 bg-card/50 p-6 space-y-4">
-                <div className="space-y-1">
-                  <h3 className="text-lg font-semibold">Business</h3>
-                  <p className="text-3xl font-bold">$799<span className="text-base font-normal text-muted-foreground">/mo</span></p>
-                  <p className="text-sm text-muted-foreground">100,000 verifications/month</p>
-                </div>
-                <ul className="space-y-2 text-sm">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> Behavioral Analytics</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> Priority Support</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> White-Label Option</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-400" /> Webhook Integrations</li>
-                </ul>
-              </div>
+            <div className="text-center space-y-1">
+              <p className="text-sm font-medium text-muted-foreground">OpenOS Human Proof API</p>
+              <p className="text-xs text-muted-foreground">Pay-as-you-grow · No minimum term · Cancel anytime</p>
             </div>
 
-            {/* Enterprise Tiers */}
+            {/* Volume tiers */}
+            <div className="space-y-3">
+              {[
+                { range: "0 – 100", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started" },
+                { range: "Up to 10,000", unit: "Calls/Month", price: "$99/mo", label: "Starter API" },
+                { range: "Up to 100,000", unit: "Calls/Month", price: "$799/mo", label: "Business API" },
+                { range: "Up to 1,000,000", unit: "Calls/Month", price: "$3,999/mo", label: "Enterprise Growth" },
+                { range: "Up to 10,000,000", unit: "Calls/Month", price: "$15,999/mo", label: "Enterprise Scale" },
+                { range: "Unlimited", unit: "Calls/Month", price: "$79,999/mo", label: "Enterprise Unlimited · Dedicated cluster" },
+              ].map((tier, i) => (
+                <div key={i} className={`flex items-center justify-between p-4 rounded-xl border ${i === 0 ? "border-primary/40 bg-primary/5" : "border-border/30 bg-card/50"}`}>
+                  <div>
+                    <p className="font-semibold">{tier.range} <span className="text-xs text-muted-foreground font-normal">{tier.unit}</span></p>
+                    <p className="text-sm text-muted-foreground">{tier.label}</p>
+                  </div>
+                  <p className={`text-lg font-bold ${i === 0 ? "text-primary" : ""}`}>{tier.price}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Features included */}
             <div className="rounded-xl border border-border/30 bg-card/50 p-6 space-y-4">
-              <h3 className="font-semibold">Enterprise Plans</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                <div className="rounded-lg border border-border/40 p-4 space-y-2" style={{ background: "hsl(var(--background))" }}>
-                  <p className="font-semibold">Growth</p>
-                  <p className="text-xl font-bold">$3,999<span className="text-xs font-normal text-muted-foreground">/mo</span></p>
-                  <p className="text-muted-foreground">1M verifications · Dedicated infra · Custom SLA</p>
-                </div>
-                <div className="rounded-lg border border-border/40 p-4 space-y-2" style={{ background: "hsl(var(--background))" }}>
-                  <p className="font-semibold">Scale</p>
-                  <p className="text-xl font-bold">$15,999<span className="text-xs font-normal text-muted-foreground">/mo</span></p>
-                  <p className="text-muted-foreground">10M verifications · Multi-region · On-premise</p>
-                </div>
-                <div className="rounded-lg border border-border/40 p-4 space-y-2" style={{ background: "hsl(var(--background))" }}>
-                  <p className="font-semibold">Unlimited</p>
-                  <p className="text-xl font-bold">$79,999<span className="text-xs font-normal text-muted-foreground">/mo</span></p>
-                  <p className="text-muted-foreground">Unlimited · Dedicated cluster · 99.99% SLA</p>
-                </div>
+              <h3 className="font-semibold text-center">All features included in every tier</h3>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+                {[
+                  "EDNA SDK included",
+                  "Verify-Chain API",
+                  "Human Proof Seal",
+                  "On-Chain Anchoring",
+                  "Analytics Dashboard",
+                  "Sandbox Environment",
+                  "Unlimited Domains",
+                  "REST API",
+                  "Webhooks (coming)",
+                ].map((f) => (
+                  <div key={f} className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-green-400 shrink-0" />
+                    <span className="text-muted-foreground">{f}</span>
+                  </div>
+                ))}
               </div>
-              <a href="mailto:hello@openos.space" className="block text-center text-sm font-medium text-primary hover:underline">
-                Contact Sales →
-              </a>
+              <p className="text-center text-xs text-muted-foreground pt-2">
+                You only pay for volume — not for functionality.
+              </p>
             </div>
           </div>
         )}
