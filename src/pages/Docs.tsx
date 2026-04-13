@@ -7,7 +7,7 @@ import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard, LayoutDashbo
 import { useNavigate } from "react-router-dom";
 import PageLayout from "@/components/PageLayout";
 import { useGlobalVerification } from "@/components/GlobalVerification";
-import Dashboard from "@/pages/Dashboard";
+
 
 const CODE_SCRIPT_TAG = `<!-- Add to your HTML -->
 <script src="https://openos.space/edna-sdk.js"><\/script>
@@ -98,11 +98,6 @@ export default function Docs() {
   const gv = useGlobalVerification();
   const isRecognized = gv?.isRecognized;
 
-  // EDNA ID recognized → show Dashboard directly
-  if (isRecognized) {
-    return <Dashboard />;
-  }
-
   return (
     <PageLayout title="Developer Docs" subtitle="OpenOS EDNA Infrastructure Integration Guide">
       <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
@@ -115,11 +110,11 @@ export default function Docs() {
             </p>
           </div>
           <button
-            onClick={() => navigate("/login")}
+            onClick={() => navigate(isRecognized ? "/dashboard" : "/login")}
             className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/40 bg-primary/10 text-sm font-medium text-primary hover:bg-primary/20 transition-colors"
           >
-            <LogIn className="w-4 h-4" />
-            Login with EDNA ID
+            {isRecognized ? <LayoutDashboard className="w-4 h-4" /> : <LogIn className="w-4 h-4" />}
+            {isRecognized ? "Dashboard" : "Login with EDNA ID"}
           </button>
         </div>
 
