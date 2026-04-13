@@ -9,9 +9,9 @@
   },
   "api": {
     "type": "openapi",
-    "url": "https://openos.lovable.app/openapi.json"
+    "url": "https://openos.space/openapi.json"
   },
-  "logo_url": "https://openos.lovable.app/icon-180x180.png",
+  "logo_url": "https://openos.space/icon-180x180.png",
   "contact_email": "hello@sebklaey.ch",
-  "legal_info_url": "https://openos.lovable.app/terms"
+  "legal_info_url": "https://openos.space/terms"
 }

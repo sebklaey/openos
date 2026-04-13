@@ -6,12 +6,12 @@
     "version": "1.0.0",
     "contact": {
       "name": "Sebastian Kläy",
-      "url": "https://openos.lovable.app",
+      "url": "https://openos.space",
       "email": "hello@sebklaey.ch"
     },
     "license": {
       "name": "BSL-1.1",
-      "url": "https://openos.lovable.app/terms"
+      "url": "https://openos.space/terms"
     }
   },
   "servers": [

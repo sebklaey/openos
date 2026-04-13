@@ -7,7 +7,7 @@ import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard } from "lucid
 import PageLayout from "@/components/PageLayout";
 
 const CODE_SCRIPT_TAG = `<!-- Add to your HTML -->
-<script src="https://openos.lovable.app/edna-sdk.js"><\/script>
+<script src="https://openos.space/edna-sdk.js"><\/script>
 <script>
   const edna = new EdnaSDK({ apiKey: 'YOUR_API_KEY' });
   edna.observe(document);
