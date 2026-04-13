@@ -3,9 +3,11 @@
  * Integration guide for third-party developers.
  */
 import { useState } from "react";
-import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard, LayoutDashboard } from "lucide-react";
+import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard, LayoutDashboard, LogIn } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PageLayout from "@/components/PageLayout";
+import { useGlobalVerification } from "@/components/GlobalVerification";
+import Dashboard from "@/pages/Dashboard";
 
 const CODE_SCRIPT_TAG = `<!-- Add to your HTML -->
 <script src="https://openos.space/edna-sdk.js"><\/script>
@@ -93,6 +95,13 @@ function CodeBlock({ code, lang = "html" }: { code: string; lang?: string }) {
 export default function Docs() {
   const [activeTab, setActiveTab] = useState<"quickstart" | "api" | "pricing">("quickstart");
   const navigate = useNavigate();
+  const gv = useGlobalVerification();
+  const isRecognized = gv?.isRecognized;
+
+  // EDNA ID recognized → show Dashboard directly
+  if (isRecognized) {
+    return <Dashboard />;
+  }
 
   return (
     <PageLayout title="Developer Docs" subtitle="OpenOS EDNA Infrastructure Integration Guide">
@@ -106,11 +115,11 @@ export default function Docs() {
             </p>
           </div>
           <button
-            onClick={() => navigate("/dashboard")}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border/60 bg-card/50 text-sm font-medium hover:bg-secondary/60 transition-colors"
+            onClick={() => navigate("/login")}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/40 bg-primary/10 text-sm font-medium text-primary hover:bg-primary/20 transition-colors"
           >
-            <LayoutDashboard className="w-4 h-4" />
-            Dashboard
+            <LogIn className="w-4 h-4" />
+            Login with EDNA ID
           </button>
         </div>
 
