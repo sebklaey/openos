@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import web4Logo from "@/assets/web4-logo.png";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { Check, Shield, Zap, Globe, Code, Key, Copy, Clock, ArrowRight, Layers, Server, BarChart3 } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
 import ShieldHero from "@/components/ShieldHero";
@@ -85,26 +86,16 @@ export default function Enterprise() {
   const gv = useGlobalVerification();
   const chain = gv?.chain;
   const isRecognized = chain?.phase === "recognized";
-  const [apiKey, setApiKey] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [activeTab, setActiveTab] = useState<"sdk" | "api">("sdk");
+  const [user, setUser] = useState<any>(null);
 
-  const handleGenerateKey = () => {
-    setGenerating(true);
-    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-    let key = "openos_";
-    for (let i = 0; i < 32; i++) key += chars[Math.floor(Math.random() * chars.length)];
-    setTimeout(() => { setApiKey(key); setGenerating(false); }, 1500);
-  };
-
-  const handleCopy = () => {
-    if (apiKey) {
-      navigator.clipboard.writeText(apiKey);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  };
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => setUser(user));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   return (
     <PageLayout title="OpenOS" subtitle="Human Identity Infrastructure" hideBack maxWidth="max-w-7xl">
@@ -369,7 +360,7 @@ export default function Enterprise() {
         </div>
       </section>
 
-      {/* Get Started — API Key */}
+      {/* Get Started — Link to Dashboard */}
       <section id="get-started" className="py-20" style={{
         background: "linear-gradient(180deg, transparent, hsl(var(--bloom-pink) / 0.03), transparent)",
       }}>
@@ -379,62 +370,34 @@ export default function Enterprise() {
               Get Started
             </h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              Generate API Key. Embed SDK. Done.
+              {user ? "Go to your Dashboard to create API keys and manage your subscription." : "Create a free developer account to get your API key."}
             </p>
           </div>
 
-          <div className="rounded-2xl border p-6" style={{
+          <div className="rounded-2xl border p-6 text-center space-y-4" style={{
             background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
           }}>
-            {!apiKey ? (
-              <button
-                onClick={handleGenerateKey}
-                disabled={generating}
-                className="w-full py-3.5 rounded-xl font-mono text-sm font-bold tracking-wider transition-all hover:scale-[1.02] disabled:opacity-60"
-                style={{
-                  background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                  color: "hsl(var(--bloom-dark))",
-                  boxShadow: "0 0 25px hsl(var(--bloom-pink) / 0.25)",
-                }}
-              >
-                {generating ? (
-                  <span className="flex items-center justify-center gap-2"><span className="animate-spin">◈</span> Generating…</span>
-                ) : (
-                  <span className="flex items-center justify-center gap-2"><Key className="w-4 h-4" /> Generate API Key — Free</span>
-                )}
-              </button>
-            ) : (
-              <div className="space-y-3">
-                <div className="rounded-xl border p-4" style={{
-                  background: "hsl(var(--background))", borderColor: "hsl(var(--bloom-cyan) / 0.3)",
-                }}>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-[9px] font-bold tracking-widest uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>Your API Key</span>
-                    <div className="flex items-center gap-1 font-mono text-[9px]" style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>
-                      <Clock className="w-3 h-3" /> 1,000 Calls/Month free
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <code className="flex-1 font-mono text-xs break-all p-2 rounded-lg" style={{
-                      background: "hsl(var(--secondary) / 0.5)", color: "hsl(var(--bloom-pink))",
-                    }}>{apiKey}</code>
-                    <button onClick={handleCopy} className="p-2 rounded-lg transition-all hover:scale-105" style={{
-                      background: copied ? "hsl(var(--bloom-cyan) / 0.15)" : "hsl(var(--secondary))",
-                      color: copied ? "hsl(var(--bloom-cyan))" : "hsl(var(--foreground))",
-                    }}><Copy className="w-4 h-4" /></button>
-                  </div>
-                  {copied && <p className="font-mono text-[10px] mt-2 animate-fade-in" style={{ color: "hsl(var(--bloom-cyan))" }}>✓ Copied</p>}
-                </div>
-                <div className="rounded-lg p-3" style={{
-                  background: "hsl(var(--bloom-cyan) / 0.05)",
-                  border: "1px solid hsl(var(--bloom-cyan) / 0.15)",
-                }}>
-                  <p className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                    Next step: Add <code className="px-1 py-0.5 rounded" style={{ background: "hsl(var(--bloom-dark) / 0.3)" }}>&lt;script src="https://openos.space/edna-sdk.js"&gt;</code> to your page.
-                  </p>
-                </div>
-              </div>
-            )}
+            <button
+              onClick={() => navigate(user ? "/dashboard" : "/developer")}
+              className="w-full py-3.5 rounded-xl font-mono text-sm font-bold tracking-wider transition-all hover:scale-[1.02]"
+              style={{
+                background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                color: "hsl(var(--bloom-dark))",
+                boxShadow: "0 0 25px hsl(var(--bloom-pink) / 0.25)",
+              }}
+            >
+              <span className="flex items-center justify-center gap-2">
+                <Key className="w-4 h-4" /> {user ? "Open Dashboard" : "Create Free Account →"}
+              </span>
+            </button>
+            <div className="rounded-lg p-3" style={{
+              background: "hsl(var(--bloom-cyan) / 0.05)",
+              border: "1px solid hsl(var(--bloom-cyan) / 0.15)",
+            }}>
+              <p className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                1,000 API calls/month free · No credit card required · Start in under 2 minutes
+              </p>
+            </div>
           </div>
 
           <p className="text-center font-mono text-[10px] text-muted-foreground mt-6">
