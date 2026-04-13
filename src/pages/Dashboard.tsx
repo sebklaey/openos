@@ -253,61 +253,59 @@ export default function Dashboard() {
                 )}
               </div>
 
-              {/* Upgrade options */}
-              {!isActive && (
-                <div className="rounded-xl border p-5" style={{
-                  background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
-                }}>
-                  <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Upgrade</h3>
-                  <div className="grid grid-cols-2 gap-3">
-                    {[
-                      { label: "Starter", price: "$99/mo", priceId: "starter_monthly", verifications: "10K" },
-                      { label: "Business", price: "$799/mo", priceId: "business_monthly", verifications: "100K" },
-                    ].map((p) => (
-                      <button
-                        key={p.priceId}
-                        onClick={() => handleUpgrade(p.priceId)}
-                        disabled={checkoutLoading}
-                        className="rounded-xl border p-4 text-left transition-all hover:scale-[1.02] disabled:opacity-50"
-                        style={{
-                          background: "hsl(var(--background))",
-                          borderColor: "hsl(var(--border))",
-                        }}
-                      >
-                        <div className="font-orbitron text-sm font-bold" style={{ color: "hsl(var(--foreground))" }}>{p.label}</div>
-                        <div className="font-mono text-[10px] text-muted-foreground">{p.verifications} verifications/mo</div>
-                        <div className="font-orbitron text-lg font-black mt-2" style={{ color: "hsl(var(--bloom-pink))" }}>{p.price}</div>
-                      </button>
+              {/* Pay-as-you-grow pricing */}
+              <div className="rounded-xl border p-6" style={{
+                background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
+              }}>
+                <div className="text-center space-y-2 mb-6">
+                  <h3 className="font-orbitron text-lg font-bold" style={{ color: "hsl(var(--foreground))" }}>One Plan. Scales With You.</h3>
+                  <p className="font-mono text-[11px] text-muted-foreground">
+                    Start free. Pay only what you need. No tiers, no tricks.
+                  </p>
+                  <p className="font-mono text-[11px] font-semibold" style={{ color: "hsl(var(--bloom-pink))" }}>🌱 1,000 Verifications/Month FREE</p>
+                  <p className="font-mono text-[9px] text-muted-foreground">
+                    OpenOS Human Proof API · Pay-as-you-grow · No minimum term · Cancel anytime
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  {[
+                    { range: "0 – 100", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true },
+                    { range: "Up to 10,000", unit: "Calls/Month", price: "$99/mo", label: "Starter API", highlight: false },
+                    { range: "Up to 100,000", unit: "Calls/Month", price: "$799/mo", label: "Business API", highlight: false },
+                    { range: "Up to 1,000,000", unit: "Calls/Month", price: "$3,999/mo", label: "Enterprise Growth", highlight: false },
+                    { range: "Up to 10,000,000", unit: "Calls/Month", price: "$15,999/mo", label: "Enterprise Scale", highlight: false },
+                    { range: "Unlimited", unit: "Calls/Month", price: "$79,999/mo", label: "Enterprise Unlimited · Dedicated cluster", highlight: false },
+                  ].map((t, i) => (
+                    <div key={i} className="flex items-center justify-between p-3 rounded-lg border" style={{
+                      borderColor: t.highlight ? "hsl(var(--bloom-pink) / 0.4)" : "hsl(var(--border))",
+                      background: t.highlight ? "hsl(var(--bloom-pink) / 0.05)" : "transparent",
+                    }}>
+                      <div>
+                        <span className="font-orbitron text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>{t.range}</span>
+                        <span className="font-mono text-[9px] text-muted-foreground ml-1.5">{t.unit}</span>
+                        <div className="font-mono text-[9px] text-muted-foreground">{t.label}</div>
+                      </div>
+                      <span className={`font-orbitron text-sm font-black ${t.highlight ? "" : ""}`} style={{ color: t.highlight ? "hsl(var(--bloom-pink))" : "hsl(var(--foreground))" }}>{t.price}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-5 pt-4 border-t" style={{ borderColor: "hsl(var(--border))" }}>
+                  <p className="font-mono text-[9px] font-semibold text-center text-muted-foreground mb-3">All features included in every tier</p>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {["EDNA SDK included", "Verify-Chain API", "Human Proof Seal", "On-Chain Anchoring", "Analytics Dashboard", "Sandbox Environment", "Unlimited Domains", "REST API", "Webhooks (coming)"].map((f) => (
+                      <div key={f} className="flex items-center gap-1">
+                        <Check size={10} className="text-accent shrink-0" />
+                        <span className="font-mono text-[8px] text-muted-foreground">{f}</span>
+                      </div>
                     ))}
                   </div>
-                  <button
-                    onClick={() => navigate("/enterprise#pricing")}
-                    className="mt-3 w-full py-2 rounded-lg font-mono text-[10px] text-muted-foreground hover:text-foreground transition-all flex items-center justify-center gap-1"
-                  >
-                    View all plans <ArrowUpRight size={10} />
-                  </button>
+                  <p className="font-mono text-[8px] text-center text-muted-foreground mt-3">
+                    You only pay for volume — not for functionality.
+                  </p>
                 </div>
-              )}
-
-              {/* Active plan management */}
-              {isActive && (
-                <div className="rounded-xl border p-5" style={{
-                  background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
-                }}>
-                  <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-3">Manage</h3>
-                  <div className="space-y-2">
-                    <button
-                      onClick={() => navigate("/enterprise#pricing")}
-                      className="w-full py-2.5 rounded-lg font-mono text-xs font-semibold transition-all hover:opacity-80"
-                      style={{
-                        background: "hsl(var(--primary))",
-                        color: "hsl(var(--primary-foreground))",
-                      }}
-                    >
-                      Change Plan
-                    </button>
-                    <p className="font-mono text-[9px] text-center text-muted-foreground">
-                      To cancel or update payment method, contact support.
+              </div>
                     </p>
                   </div>
                 </div>
