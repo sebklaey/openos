@@ -13,8 +13,19 @@ import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
 import { getDeviceGenesisLock, setDeviceGenesisLock } from "@/lib/hardware-dna";
 
-/** Minimum seconds of continuous observation before auto-login is allowed */
-const MIN_OBSERVATION_SECONDS = 45;
+/** Tiered observation seconds based on trust level */
+const OBSERVATION_TIER = {
+  RETURNING_USER: 5,    // Known device + stored EDNA name + match ≥99.5%
+  KNOWN_DEVICE: 15,     // Known device (genesis lock) but no EDNA name yet
+  NEW_DEVICE: 45,       // No genesis lock — full observation required
+} as const;
+
+function getObservationTier(): { seconds: number; tier: string } {
+  const lock = getDeviceGenesisLock();
+  if (!lock) return { seconds: OBSERVATION_TIER.NEW_DEVICE, tier: "new-device" };
+  if (lock.ednaName) return { seconds: OBSERVATION_TIER.RETURNING_USER, tier: "returning-user" };
+  return { seconds: OBSERVATION_TIER.KNOWN_DEVICE, tier: "known-device" };
+}
 
 
 interface VerificationState {
@@ -61,12 +72,14 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     );
   };
 
-  // ── OBSERVATION TIMER: Must watch user for MIN_OBSERVATION_SECONDS before auto-login ──
+  // ── OBSERVATION TIMER: Tiered based on trust level ──
   useEffect(() => {
+    const { seconds, tier } = getObservationTier();
+    console.log(`[AutoLogin] ⏱ Observation tier: ${tier} → ${seconds}s required`);
     const timer = setTimeout(() => {
       setObservationReady(true);
-      console.log(`[AutoLogin] ⏱ ${MIN_OBSERVATION_SECONDS}s observation period complete — auto-login now eligible`);
-    }, MIN_OBSERVATION_SECONDS * 1000);
+      console.log(`[AutoLogin] ⏱ ${seconds}s observation complete (${tier}) — auto-login now eligible`);
+    }, seconds * 1000);
     return () => clearTimeout(timer);
   }, []);
 
