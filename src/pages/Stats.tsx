@@ -604,8 +604,7 @@ export default function Stats() {
           </CardContent>
         </Card>
       </main>
-      <AppFooter />
-    </div>
+    </PageLayout>
   );
 }
 
