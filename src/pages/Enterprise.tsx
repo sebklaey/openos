@@ -461,4 +461,5 @@ export default function Enterprise() {
       </section>
 
     </PageLayout>
+  );
 }
