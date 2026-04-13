@@ -1,15 +1,14 @@
 import { useState, useCallback } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { GlobalVerificationProvider } from "@/components/GlobalVerification";
+import { GlobalVerificationProvider, useGlobalVerification } from "@/components/GlobalVerification";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import FarcasterSplash from "@/components/FarcasterSplash";
 import ScrollToTop from "@/components/ScrollToTop";
 
-import Login from "./pages/Login.tsx";
 import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Embed from "./pages/Embed.tsx";
@@ -38,6 +37,12 @@ const P = ({ children }: { children: React.ReactNode }) => (
   <ProtectedRoute>{children}</ProtectedRoute>
 );
 
+const LoginRedirect = () => {
+  const verification = useGlobalVerification();
+
+  return <Navigate to={verification?.isRecognized ? "/dashboard" : "/developer"} replace />;
+};
+
 const App = () => {
   const [showSplash, setShowSplash] = useState(true);
   const hideSplash = useCallback(() => setShowSplash(false), []);
@@ -54,7 +59,7 @@ const App = () => {
             <GlobalVerificationProvider>
               <Routes>
                 {/* Public pages */}
-                <Route path="/login" element={<Login />} />
+                <Route path="/login" element={<LoginRedirect />} />
                 <Route path="/verify" element={<Verify />} />
                 <Route path="/recovery" element={<Recovery />} />
 

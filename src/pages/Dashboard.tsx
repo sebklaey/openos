@@ -7,6 +7,7 @@ import PageLayout from "@/components/PageLayout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { useSubscription } from "@/hooks/useSubscription";
 import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
+import { clearDeveloperSession } from "@/lib/gasless-text";
 
 interface ApiKey {
   id: string;
@@ -49,6 +50,13 @@ export default function Dashboard() {
   const { isActive, tier, tierLabel, verificationLimit, status, periodEnd, cancelAtPeriodEnd, loading: subLoading } = useSubscription();
   const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
 
+  const resetDeveloperData = useCallback(() => {
+    setApiKeys([]);
+    setBalance(0);
+    setTransactions([]);
+    setLogs([]);
+  }, []);
+
   // Show subscription tab on checkout success
   useEffect(() => {
     if (searchParams.get("checkout") === "success") {
@@ -72,15 +80,34 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    supabase.auth.onAuthStateChange((_, session) => {
-      if (!session) navigate("/login");
-      else { setUser(session.user); loadData(); }
+    let isMounted = true;
+
+    const applyUser = (nextUser: any | null) => {
+      if (!isMounted) return;
+
+      setUser(nextUser);
+
+      if (nextUser) {
+        void loadData();
+        return;
+      }
+
+      resetDeveloperData();
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+      applyUser(session?.user ?? null);
     });
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) navigate("/login");
-      else { setUser(session.user); loadData(); }
+
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      applyUser(user ?? null);
     });
-  }, [navigate, loadData]);
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, [loadData, resetDeveloperData]);
 
   const createApiKey = async () => {
     if (!user) return;
@@ -119,8 +146,10 @@ export default function Dashboard() {
   };
 
   const signOut = async () => {
+    clearDeveloperSession();
     await supabase.auth.signOut();
-    navigate("/login");
+    resetDeveloperData();
+    navigate("/developer");
   };
 
   const handleUpgrade = (priceId: string) => {

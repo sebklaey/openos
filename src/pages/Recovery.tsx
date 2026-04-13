@@ -331,10 +331,10 @@ export default function Recovery() {
                 {result.identity_hash}
               </p>
               <button
-                onClick={() => { window.location.href = "/login"; }}
+                onClick={() => { window.location.href = "/dashboard"; }}
                 className="w-full py-3 rounded-lg font-mono text-sm font-bold border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground transition-all"
               >
-                Go to Login →
+                Go to Dashboard →
               </button>
             </div>
           )}
