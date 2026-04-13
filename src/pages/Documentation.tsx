@@ -103,15 +103,15 @@ export default function Documentation() {
             <P>
               <strong>Web4</strong> is the next evolutionary stage of the internet. While Web3 introduced decentralized ownership through wallets and tokens, it still requires managing private keys, gas fees, and blockchain knowledge. Web4 eliminates this friction entirely.
             </P>
-            <P>
-              In Web4, <em>identity is the credential</em>. No account, no wallet, no transaction. The system recognizes the user by their behavior — unique human interaction patterns that are mathematically distinctive and non-replicable by bots or AI.
+             <P>
+              In Web4, <em>humanity is the credential</em>. No account, no wallet, no transaction. The system verifies the user is human by their behavior — unique human interaction patterns that are mathematically distinctive and non-replicable by bots or AI.
             </P>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-border">
                     <th className="text-left py-2 font-medium text-foreground">Era</th>
-                    <th className="text-left py-2 font-medium text-foreground">Identity</th>
+                     <th className="text-left py-2 font-medium text-foreground">Verification</th>
                     <th className="text-left py-2 font-medium text-foreground">Data</th>
                     <th className="text-left py-2 font-medium text-foreground">Trust</th>
                   </tr>
@@ -120,7 +120,7 @@ export default function Documentation() {
                   <tr className="border-b border-border/30"><td className="py-2">Web1</td><td>None</td><td>Read-only</td><td>Server</td></tr>
                   <tr className="border-b border-border/30"><td className="py-2">Web2</td><td>Username + Password</td><td>Platform-owned</td><td>Corporation</td></tr>
                   <tr className="border-b border-border/30"><td className="py-2">Web3</td><td>Wallet + Private Key</td><td>On-Chain</td><td>Smart Contract</td></tr>
-                  <tr><td className="py-2 text-primary font-medium">Web4</td><td className="text-primary">Behavior</td><td className="text-primary">Local + On-Chain</td><td className="text-primary">Cryptographic Proof</td></tr>
+                  <tr><td className="py-2 text-primary font-medium">Web4</td><td className="text-primary">Behavior (Human Proof)</td><td className="text-primary">Local + On-Chain</td><td className="text-primary">Cryptographic Proof</td></tr>
                 </tbody>
               </table>
             </div>
@@ -128,11 +128,11 @@ export default function Documentation() {
 
           {/* ─── 2. WHAT OPENOS DOES ─── */}
           <Section num="2" title="What OpenOS Does">
-            <P>OpenOS combines six independent analysis tracks into a decentralized identity protocol:</P>
+            <P>OpenOS combines six independent analysis tracks into a real-time human proof protocol:</P>
             <ul className="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
               <li><strong>6-Track Behavioral Analysis</strong> — Six independent instruments analyze parallel aspects of user behavior</li>
               <li><strong>3-Cycle Genesis Protocol</strong> — ~510 visits over ~3 years until full certification</li>
-              <li><strong>On-Chain Identity Anchoring</strong> — Permanent registration on the Base blockchain</li>
+              <li><strong>On-Chain Human Proof Anchoring</strong> — Permanent verification on the Base blockchain</li>
               <li><strong>Post-Quantum Security</strong> — All data protected by NSA CNSA 2.0 cryptography</li>
               <li><strong>One Plan API</strong> — 1,000 free verifications/month, then pay-as-you-grow from $99/mo to Enterprise Unlimited</li>
             </ul>
