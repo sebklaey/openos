@@ -425,8 +425,7 @@ export default function Index() {
         </div>
       </div>
 
-      <AppFooter />
-    </div>
+    </PageLayout>
   );
 }
 
