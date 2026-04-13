@@ -1,24 +1,24 @@
 /**
- * PageLayout — Unified full-width header (HamburgerMenu + ThemeToggle) and AppFooter for all pages.
+ * PageLayout — Unified full-width header (HamburgerMenu + ThemeToggle + login status) and AppFooter for all pages.
  */
 import { useNavigate } from "react-router-dom";
 import HamburgerMenu from "@/components/HamburgerMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
+import { useGlobalVerification } from "@/components/GlobalVerification";
 
 interface PageLayoutProps {
   title: string;
   children: React.ReactNode;
-  /** Hide back button (e.g. on landing page) */
   hideBack?: boolean;
-  /** Custom subtitle shown under the title */
   subtitle?: string;
-  /** Max width class for content area, default "max-w-5xl" */
   maxWidth?: string;
 }
 
 export default function PageLayout({ title, children, hideBack, subtitle, maxWidth = "max-w-5xl" }: PageLayoutProps) {
   const navigate = useNavigate();
+  const gv = useGlobalVerification();
+  const isRecognized = gv?.isRecognized;
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -37,6 +37,22 @@ export default function PageLayout({ title, children, hideBack, subtitle, maxWid
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {/* Login status indicator */}
+            {isRecognized && (
+              <button
+                onClick={() => navigate("/dashboard")}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-muted/50 transition-colors"
+                title="Logged in — go to Dashboard"
+              >
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style={{ backgroundColor: "hsl(140, 70%, 45%)" }} />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5" style={{ backgroundColor: "hsl(140, 70%, 45%)" }} />
+                </span>
+                <span className="text-[10px] font-mono font-semibold hidden sm:inline" style={{ color: "hsl(140, 70%, 45%)" }}>
+                  ◈ Logged In
+                </span>
+              </button>
+            )}
             <HamburgerMenu />
             <ThemeToggle />
           </div>
