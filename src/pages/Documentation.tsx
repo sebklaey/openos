@@ -539,7 +539,7 @@ linear combinations of frequency bands and resonance patterns.`}</pre>
 
             <SubSection title="Stress Tests (Cold-Start Precision)">
               <P>
-                Weekly, 20 cold-start tests are performed: The system starts from zero and must re-recognize the identity within &lt;2 seconds. All three vectors are tested:
+                 Weekly, 20 cold-start tests are performed: The system starts from zero and must re-verify the human within &lt;2 seconds. All three vectors are tested:
               </P>
               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
                 <li><strong>EDNA Vector</strong> — Threshold ≥ ██ % cosine similarity <span className="text-destructive/50 text-[9px]">©</span></li>
@@ -551,8 +551,8 @@ linear combinations of frequency bands and resonance patterns.`}</pre>
 
           {/* ─── 9. WALDO ─── */}
           <Section num="9" title='Track 4: Adversarial Waldo — Bayesian Falsification'>
-            <P>
-              The Adversarial Waldo is an <strong>active falsification instrument</strong>, inspired by Karl Popper's falsificationism: An identity is not "proven" — instead, the system systematically attempts to <em>disprove</em> it. Only when all disproval attempts fail does confidence increase.
+             <P>
+              The Adversarial Waldo is an <strong>active falsification instrument</strong>, inspired by Karl Popper's falsificationism: A human proof is not "proven" — instead, the system systematically attempts to <em>disprove</em> it. Only when all disproval attempts fail does confidence increase.
             </P>
 
             <SubSection title="5 Attack Strategies">
@@ -588,7 +588,7 @@ P(H|D) = ────────────────
                P(D)
 
 Where:
-  H = Hypothesis: "It is the same person"
+  H = Hypothesis: "It is a real human"
   D = Observed data (test result)
   P(H|D) = Posterior probability (updated confidence)
   P(D|H) = Likelihood (how probable is the data if H is true)
@@ -600,7 +600,7 @@ Every failed attack decreases P(H|D).
 Goal: P(H|D) ≥ ██████  ← proprietary threshold ©`}</pre>
               </div>
               <P>
-                The Bayesian approach to identity verification is scientifically established. The iterative updating of posterior probability over multiple daily rounds enables continuous confidence increase. Convergence to the proprietary threshold typically requires several hundred successful tests.
+                The Bayesian approach to human verification is scientifically established. The iterative updating of posterior probability over multiple daily rounds enables continuous confidence increase. Convergence to the proprietary threshold typically requires several hundred successful tests.
               </P>
               <Ref url="https://ieeexplore.ieee.org/document/8909201" title="It is Probably Me: A Bayesian Approach to Weighting Digital Identity Sources" journal="IEEE ARES 2019" />
               <Ref url="https://www.tandfonline.com/doi/full/10.1080/09515089.2023.2224379" title="Guess who? Identity attribution as Bayesian inference" journal="Philosophical Psychology, 2023" />
@@ -655,7 +655,7 @@ Computation: Weighted combination of interaction frequency,
 typing speed, pause distribution, and circadian phase.`}</pre>
               </div>
               <P>
-                The circadian rhythm — the ~24-hour oscillation of human physiology — demonstrably influences cognitive performance and interaction patterns. The Temporal Context analysis leverages these natural fluctuations as an additional identity feature.
+                The circadian rhythm — the ~24-hour oscillation of human physiology — demonstrably influences cognitive performance and interaction patterns. The Temporal Context analysis leverages these natural fluctuations as an additional human proof feature.
               </P>
             </SubSection>
 
@@ -690,13 +690,13 @@ Where:
   xⱼ = Behavioral vector j
 
 Universal patterns: traits above threshold ██ %   ← proprietary ©
-  → are FILTERED OUT of the identity
+  → are FILTERED OUT of the human proof
 
 Individual traits: below threshold ██ %            ← proprietary ©
-  → are BOOSTED IN the identity`}</pre>
+  → are BOOSTED IN the human proof`}</pre>
               </div>
               <P>
-                This approach follows the principle of <strong>discriminant analysis</strong>: traits with high inter-cluster variance and low intra-cluster variance contribute most to identity differentiation. The k-Means algorithm is a well-established unsupervised learning method.
+                This approach follows the principle of <strong>discriminant analysis</strong>: traits with high inter-cluster variance and low intra-cluster variance contribute most to human-vs-bot differentiation. The k-Means algorithm is a well-established unsupervised learning method.
               </P>
               <Ref url="https://www.publichealth.columbia.edu/research/population-health-methods/k-means-cluster-analysis" title="Columbia University: K-Means Cluster Analysis — Methods Overview" journal="Columbia Population Health Methods" />
             </SubSection>
