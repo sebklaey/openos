@@ -3,8 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import ThemeToggle from "@/components/ThemeToggle";
-import AppFooter from "@/components/AppFooter";
+import PageLayout from "@/components/PageLayout";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { getActivityLog, getChainHead, getChainLength, isLoggerActive } from "@/lib/activity-logger";
 import {
@@ -168,27 +167,7 @@ export default function Stats() {
   }, [liveSignals, refreshKey]);
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border/50 glass">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button onClick={() => navigate("/")} className="text-muted-foreground hover:text-foreground transition-colors">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div>
-              <div className="text-[11px] font-medium tracking-wide text-muted-foreground">OpenOS</div>
-              <div className="text-sm font-semibold tracking-wide text-foreground">Identity Analytics</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-[10px] font-mono">
-              Live · {vault.length} identities
-            </Badge>
-            <ThemeToggle />
-          </div>
-        </div>
-      </header>
+    <PageLayout title="Identity Analytics" maxWidth="max-w-6xl">
 
       <main className="mx-auto max-w-6xl px-4 py-6 space-y-6">
 
