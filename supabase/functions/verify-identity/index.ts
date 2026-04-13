@@ -606,6 +606,12 @@ Deno.serve(async (req) => {
       totalRounds: samples.length,
       requiredMatches: 20,
       threshold,
+      // Usage info
+      usage: {
+        used: (monthlyUsage || 0) + 1,
+        limit: monthlyLimit === Infinity ? "unlimited" : monthlyLimit,
+        remaining: monthlyLimit === Infinity ? "unlimited" : Math.max(0, monthlyLimit - (monthlyUsage || 0) - 1),
+      },
       // Genesis progress
       genesis: genesisProgress ? {
         phase: genesisProgress.phase,
@@ -617,7 +623,7 @@ Deno.serve(async (req) => {
         impostorRejected: genesisProgress.impostor_rejected || false,
         matchScore: genesisProgress.match_score,
       } : null,
-      // Silent Genesis info (new!)
+      // Silent Genesis info
       identity: silentGenesis ? {
         isNewIdentity: silentGenesis.isNew,
         chainLength: silentGenesis.chainLength,
