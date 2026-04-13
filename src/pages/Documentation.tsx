@@ -72,7 +72,7 @@ export default function Documentation() {
               ["11", "Post-Quantum Cryptography (CNSA 2.0)"],
               ["12", "Web4 GaslessText — EIP-712 Signatures"],
               ["13", "Web4 Signature-Chain Architecture: L1 / L2 / L3"],
-              ["14", "Enterprise API — Two-Tier Model (Human Proof + Human Identity)"],
+              ["14", "One Plan — Pay-As-You-Grow API Pricing"],
               ["15", "Mathematical Foundations & References"],
               ["16", "Login System — Play to Authenticate"],
               ["17", "Identity Recovery — Privacy-First Behavioral Matching"],
@@ -121,7 +121,7 @@ export default function Documentation() {
               <li><strong>3-Cycle Genesis Protocol</strong> — ~510 visits over ~3 years until full certification</li>
               <li><strong>On-Chain Identity Anchoring</strong> — Permanent registration on the Base blockchain</li>
               <li><strong>Post-Quantum Security</strong> — All data protected by NSA CNSA 2.0 cryptography</li>
-              <li><strong>Two APIs</strong> — Human Proof (free forever, continuous bot detection) + Human Identity (premium, post-Beta)</li>
+              <li><strong>One Plan API</strong> — 1,000 free verifications/month, then pay-as-you-grow from $99/mo to Enterprise Unlimited</li>
             </ul>
             <P>
               All computations run locally in the browser. <strong>No behavioral data leaves the device</strong> — except for the cryptographically signed hashes used for blockchain anchoring.
@@ -803,63 +803,58 @@ Types: {
             </SubSection>
           </Section>
 
-          {/* ─── 14. ENTERPRISE ─── */}
-          <Section num="14" title="Enterprise API — Two-Tier Model">
+          {/* ─── 14. ONE PLAN ─── */}
+          <Section num="14" title="One Plan — Pay-As-You-Grow API Pricing">
             <P>
-              OpenOS provides <strong>two distinct APIs</strong> serving fundamentally different purposes. Both APIs are currently in Beta.
+              OpenOS follows a <strong>single-plan model</strong>. Every feature is included at every volume level — you only pay for the number of API calls you make. Start free, scale as you grow. No tiers, no tricks.
             </P>
 
-            <SubSection title="API 1: Human Proof — Free Forever">
-              <P>
-                The <strong>Human Proof API</strong> is a <strong>continuous, real-time verification</strong> service that determines whether a human is actively operating the device and platform. Unlike traditional CAPTCHAs (one-time checks), Human Proof runs <strong>persistently</strong> through ongoing API calls throughout the entire user session.
-              </P>
-              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li><strong>Always free</strong> — during Beta and after Beta. No credits, no fees, no limits.</li>
-                <li><strong>Continuous verification</strong> — ongoing API calls confirm human presence in real-time, not just once.</li>
-                <li><strong>Dual purpose</strong> — While verifying human presence, the Human Proof API simultaneously collects behavioral identity data. This data is stored <strong>exclusively on the user's device</strong> (client-side), cryptographically hashed and signed locally. No behavioral data is transmitted to any server.</li>
-                <li><strong>Identity pre-building</strong> — Through continuous use of Human Proof, the system passively builds the user's behavioral identity profile. When the first Genesis cycle completes, the user can <strong>actively claim their identity</strong> — the data is already there, locally accumulated and cryptographically secured.</li>
-              </ul>
-            </SubSection>
-
-            <SubSection title="API 2: Human Identity — Post-Beta Only">
-              <P>
-                The <strong>Human Identity API</strong> provides cryptographically verified identity confirmation — not just "is this a human?" but "is this <em>the same</em> human?". This API is <strong>not yet available</strong> and will launch after the Beta phase.
-              </P>
-              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
-                <li><strong>Requires completed Genesis</strong> — Only users who have actively claimed at least a Certificate C can be identified.</li>
-                <li><strong>Premium pricing</strong> — Post-Beta, billed per API call via prepaid credits. Above market rate, reflecting the ~3-year trust establishment process.</li>
-                <li><strong>A+ Gold tier</strong> — Continuous real-time identity verification (not just proof of humanity, but proof of <em>specific</em> identity) at the highest pricing tier.</li>
-              </ul>
-            </SubSection>
-
-            <SubSection title="API Comparison">
+            <SubSection title="Volume Pricing">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-2 font-medium text-foreground">Feature</th>
-                      <th className="text-left py-2 font-medium text-foreground">Human Proof</th>
-                      <th className="text-left py-2 font-medium text-foreground">Human Identity</th>
+                      <th className="text-left py-2 font-medium text-foreground">Volume</th>
+                      <th className="text-left py-2 font-medium text-foreground">Price</th>
+                      <th className="text-left py-2 font-medium text-foreground">Label</th>
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                    <tr className="border-b border-border/30"><td className="py-1.5">Purpose</td><td>Is a human using this device?</td><td>Is this <em>the same</em> human?</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">Method</td><td>Continuous real-time API calls</td><td>Cryptographic identity verification</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">Price</td><td className="text-accent font-medium">Free — forever</td><td>Premium (post-Beta)</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">Availability</td><td className="text-accent">Now (Beta)</td><td className="text-muted-foreground">Post-Beta only</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-1.5">Genesis required?</td><td>No</td><td>Yes (min. Certificate C)</td></tr>
-                    <tr><td className="py-1.5">Identity data</td><td>Collected locally as side-effect</td><td>Verified against stored identity</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">0 – 1,000 calls/mo</td><td className="text-accent font-medium">Free</td><td>Perfect for testing &amp; getting started</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Up to 10,000</td><td>$99/mo</td><td>Starter API</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Up to 100,000</td><td>$799/mo</td><td>Business API</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Up to 1,000,000</td><td>$3,999/mo</td><td>Enterprise Growth</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-1.5">Up to 10,000,000</td><td>$15,999/mo</td><td>Enterprise Scale</td></tr>
+                    <tr><td className="py-1.5">Unlimited</td><td>$79,999/mo</td><td>Enterprise Unlimited · Dedicated cluster</td></tr>
                   </tbody>
                 </table>
               </div>
+              <P className="mt-2">
+                <strong>Pay-as-you-grow</strong> — no minimum term, cancel anytime. Annual billing available at ~20% discount.
+              </P>
             </SubSection>
 
-            <SubSection title="How They Work Together">
+            <SubSection title="All Features Included">
+              <P>Every volume level includes the full feature set:</P>
+              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+                <li><strong>EDNA SDK</strong> — One script tag, zero dependencies</li>
+                <li><strong>Verify-Chain API</strong> — Chain integrity + identity level verification</li>
+                <li><strong>Human Proof Seal</strong> — Real-time badge for your site</li>
+                <li><strong>On-Chain Anchoring</strong> — Permanent registration on Base blockchain</li>
+                <li><strong>Analytics Dashboard</strong> — Usage metrics and verification logs</li>
+                <li><strong>Sandbox Environment</strong> — Test before going live</li>
+                <li><strong>Unlimited Domains</strong> — Use across all your properties</li>
+                <li><strong>REST API</strong> — Server-side integration</li>
+                <li><strong>Webhooks</strong> — Coming soon</li>
+              </ul>
+            </SubSection>
+
+            <SubSection title="How It Works">
               <P>
-                The Human Proof API serves as the <strong>entry point</strong> for the entire OpenOS ecosystem. While websites use it to verify human presence (replacing CAPTCHAs), users simultaneously and passively build their behavioral identity on their own device. When enough data has been collected (Cycle 1 complete), the user can perform their <strong>Genesis Moment</strong> — actively claiming their Certificate C. From that point, their identity exists and can be verified via the Human Identity API.
+                Sign up at <strong>/developer</strong>, generate an API key, and start verifying. The first 1,000 calls each month are free — no credit card required. When you need more volume, subscribe to the next level directly from your Dashboard. Your API key's usage is tracked automatically against your active plan's monthly limit.
               </P>
               <P>
-                This creates a natural funnel: <strong>free bot protection → passive identity accumulation → active identity claiming → premium identity verification</strong>.
+                This creates a natural growth path: <strong>free experimentation → production integration → enterprise scale</strong> — with zero friction at every step.
               </P>
             </SubSection>
           </Section>
