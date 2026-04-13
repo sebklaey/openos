@@ -59,25 +59,25 @@ const architectureLayers = [
 ];
 
 const stats = [
-  { value: "1 Tag", label: "Integration", sub: "script src — fertig" },
-  { value: "0", label: "User-Daten", sub: "Nur Hashes & Signaturen" },
-  { value: "3s", label: "Chain Blocks", sub: "Alle 3 Sekunden signiert" },
-  { value: "FREE", label: "1'000/Monat", sub: "Dann $0.001 pro Verifikation" },
+  { value: "1 Tag", label: "Integration", sub: "script src — done" },
+  { value: "0", label: "User Data", sub: "Only hashes & signatures" },
+  { value: "3s", label: "Chain Blocks", sub: "Signed every 3 seconds" },
+  { value: "FREE", label: "1,000/month", sub: "Then $0.001 per verification" },
 ];
 
 const useCases = [
-  { icon: Shield, title: "Login-Schutz", desc: "Ersetze CAPTCHAs durch kontinuierliche, unsichtbare Human-Proof-Verifikation." },
-  { icon: Globe, title: "KYC ohne Dokumente", desc: "Verhaltensbasierte Identität — funktioniert weltweit, auf jedem Gerät." },
-  { icon: Layers, title: "Fraud Prevention", desc: "Echtzeit-Erkennung von Bots, Fake-Accounts und synthetischen Identitäten." },
-  { icon: BarChart3, title: "Continuous Auth", desc: "Nicht nur beim Login — jede Sekunde der Session wird verifiziert." },
+  { icon: Shield, title: "Login Protection", desc: "Replace CAPTCHAs with continuous, invisible human proof verification." },
+  { icon: Globe, title: "KYC Without Documents", desc: "Behavior-based identity — works globally, on any device." },
+  { icon: Layers, title: "Fraud Prevention", desc: "Real-time detection of bots, fake accounts, and synthetic identities." },
+  { icon: BarChart3, title: "Continuous Auth", desc: "Not just at login — every second of the session is verified." },
 ];
 
 const pricingTiers = [
-  { calls: "0 – 1'000", price: "Gratis", note: "Perfekt zum Testen & Starten" },
-  { calls: "1'001 – 50'000", price: "$0.001", note: "Pro Verifikation" },
-  { calls: "50'001 – 500'000", price: "$0.0008", note: "Volumenrabatt" },
-  { calls: "500'001 – 5M", price: "$0.0005", note: "Wachstum" },
-  { calls: "5M+", price: "Custom", note: "Enterprise SLA · Kontakt" },
+  { calls: "0 – 1,000", price: "Free", note: "Perfect for testing & getting started" },
+  { calls: "1,001 – 50,000", price: "$0.001", note: "Per verification" },
+  { calls: "50,001 – 500,000", price: "$0.0008", note: "Volume discount" },
+  { calls: "500,001 – 5M", price: "$0.0005", note: "Growth" },
+  { calls: "5M+", price: "Custom", note: "Enterprise SLA · Contact us" },
 ];
 
 export default function Enterprise() {
@@ -147,10 +147,10 @@ export default function Enterprise() {
               <span style={{ color: "hsl(var(--bloom-pink))" }}>Infrastructure</span>
             </h1>
             <p className="text-lg lg:text-xl mb-4 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
-              Ein Script-Tag. Keine Abhängigkeiten. Beweist Menschlichkeit und baut kryptographische Identität — auf jedem Gerät, auf jeder Plattform.
+              One script tag. Zero dependencies. Proves humanity and builds cryptographic identity — on any device, on any platform.
             </p>
             <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
-              Du baust nicht Facebook. Du baust TCP/IP für Identität.
+              You're not building Facebook. You're building TCP/IP for identity.
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
               <a href="#get-started" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
@@ -158,13 +158,13 @@ export default function Enterprise() {
                 color: "hsl(var(--bloom-dark))",
                 boxShadow: "0 0 30px hsl(var(--bloom-pink) / 0.3)",
               }}>
-                Jetzt starten — Gratis <ArrowRight className="w-4 h-4" />
+                Get Started — Free <ArrowRight className="w-4 h-4" />
               </a>
               <a href="#integration" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-semibold border transition-all hover:scale-105" style={{
                 borderColor: "hsl(var(--border))",
                 color: "hsl(var(--foreground))",
               }}>
-                <Code className="w-4 h-4" /> Integration ansehen
+                <Code className="w-4 h-4" /> View Integration
               </a>
             </div>
           </div>
@@ -187,9 +187,9 @@ export default function Enterprise() {
       {/* Architecture */}
       <section className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
-          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>Protokoll-Architektur</h2>
+          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>Protocol Architecture</h2>
           <p className="font-mono text-sm text-muted-foreground max-w-2xl mx-auto">
-            OpenOS ist eine Schicht — nicht eine App. Du berührst niemals User-Daten. Nur Hashes und Signaturen.
+            OpenOS is a layer — not an app. You never touch user data. Only hashes and signatures.
           </p>
         </div>
         <div className="max-w-lg mx-auto space-y-3">
@@ -218,7 +218,7 @@ export default function Enterprise() {
           <div className="text-center mb-14">
             <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>Use Cases</h2>
             <p className="font-mono text-sm text-muted-foreground max-w-2xl mx-auto">
-              Von Banken bis Startups — OpenOS verifiziert digitale Identitäten als unsichtbare Infrastruktur.
+              From banks to startups — OpenOS verifies digital identities as invisible infrastructure.
             </p>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -239,8 +239,8 @@ export default function Enterprise() {
       {/* Integration Code */}
       <section id="integration" className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-14">
-          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>3 Minuten Integration</h2>
-          <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">Ein Script-Tag. Eine Zeile Code. Fertig.</p>
+          <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>3-Minute Integration</h2>
+          <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">One script tag. One line of code. Done.</p>
         </div>
 
         {/* Tab Toggle */}
@@ -285,9 +285,9 @@ export default function Enterprise() {
 
         <div className="mt-10 grid md:grid-cols-3 gap-5 max-w-3xl mx-auto">
           {[
-            { icon: Zap, title: "Zero Dependencies", desc: "Kein npm install. Ein Script-Tag — fertig." },
-            { icon: Shield, title: "Privacy by Design", desc: "Keine User-Daten. Nur Hashes & Signaturen." },
-            { icon: Server, title: "Regulatorisch sauber", desc: "Kein Datenprozessor. DSGVO-kompatibel." },
+            { icon: Zap, title: "Zero Dependencies", desc: "No npm install. One script tag — done." },
+            { icon: Shield, title: "Privacy by Design", desc: "No user data. Only hashes & signatures." },
+            { icon: Server, title: "Regulatory Clean", desc: "Not a data processor. GDPR compliant." },
           ].map((item) => (
             <div key={item.title} className="text-center p-5 rounded-xl border" style={{
               background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
@@ -307,10 +307,10 @@ export default function Enterprise() {
         <div className="max-w-4xl mx-auto px-6">
           <div className="text-center mb-10">
             <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-              Ein Plan. Skaliert mit dir.
+              One Plan. Scales With You.
             </h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              Starte gratis. Zahle nur was du brauchst. Keine Stufen, keine Tricks.
+              Start free. Pay only what you need. No tiers, no tricks.
             </p>
           </div>
 
@@ -326,14 +326,14 @@ export default function Enterprise() {
                 border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
               }}>
                 <span className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                  🌱 1'000 Verifikationen/Monat GRATIS
+                  🌱 1,000 Verifications/Month FREE
                 </span>
               </div>
               <h3 className="font-orbitron text-xl font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>
                 OpenOS Human Proof API
               </h3>
               <p className="font-mono text-[11px] text-muted-foreground">
-                Pay-as-you-grow · Keine Mindestlaufzeit · Jederzeit kündbar
+                Pay-as-you-grow · No minimum term · Cancel anytime
               </p>
             </div>
 
@@ -343,7 +343,7 @@ export default function Enterprise() {
                 <div key={tier.calls} className="flex items-center justify-between px-6 py-4 transition-all hover:bg-secondary/20">
                   <div>
                     <span className="font-mono text-sm font-bold" style={{ color: "hsl(var(--foreground))" }}>{tier.calls}</span>
-                    <span className="font-mono text-[10px] text-muted-foreground ml-2">Calls/Monat</span>
+                    <span className="font-mono text-[10px] text-muted-foreground ml-2">Calls/Month</span>
                   </div>
                   <div className="text-right">
                     <span className="font-orbitron text-lg font-black" style={{
@@ -359,13 +359,13 @@ export default function Enterprise() {
             <div className="p-6 border-t" style={{ borderColor: "hsl(var(--border))" }}>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                 {[
-                  "EDNA SDK inklusive",
+                  "EDNA SDK included",
                   "Verify-Chain API",
                   "Human Proof Seal",
                   "On-Chain Anchoring",
                   "Analytics Dashboard",
                   "Sandbox Environment",
-                  "Unbegrenzte Domains",
+                  "Unlimited Domains",
                   "REST API",
                   "Webhooks (coming)",
                 ].map((f) => (
@@ -379,7 +379,7 @@ export default function Enterprise() {
           </div>
 
           <p className="text-center font-mono text-[10px] text-muted-foreground mt-6">
-            Alle Features in jedem Tier. Du zahlst nur für Volumen — nicht für Funktionen.
+            All features in every tier. You only pay for volume — not for functionality.
           </p>
         </div>
       </section>
@@ -391,10 +391,10 @@ export default function Enterprise() {
         <div className="max-w-2xl mx-auto px-6">
           <div className="text-center mb-10">
             <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-              Jetzt starten
+              Get Started
             </h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              API Key generieren. SDK einbinden. Fertig.
+              Generate API Key. Embed SDK. Done.
             </p>
           </div>
 
@@ -415,7 +415,7 @@ export default function Enterprise() {
                 {generating ? (
                   <span className="flex items-center justify-center gap-2"><span className="animate-spin">◈</span> Generating…</span>
                 ) : (
-                  <span className="flex items-center justify-center gap-2"><Key className="w-4 h-4" /> API Key generieren — Gratis</span>
+                  <span className="flex items-center justify-center gap-2"><Key className="w-4 h-4" /> Generate API Key — Free</span>
                 )}
               </button>
             ) : (
@@ -424,9 +424,9 @@ export default function Enterprise() {
                   background: "hsl(var(--background))", borderColor: "hsl(var(--bloom-cyan) / 0.3)",
                 }}>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-[9px] font-bold tracking-widest uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>Dein API Key</span>
+                    <span className="font-mono text-[9px] font-bold tracking-widest uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>Your API Key</span>
                     <div className="flex items-center gap-1 font-mono text-[9px]" style={{ color: "hsl(var(--bloom-cyan) / 0.6)" }}>
-                      <Clock className="w-3 h-3" /> 1'000 Calls/Monat gratis
+                      <Clock className="w-3 h-3" /> 1,000 Calls/Month free
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -445,7 +445,7 @@ export default function Enterprise() {
                   border: "1px solid hsl(var(--bloom-cyan) / 0.15)",
                 }}>
                   <p className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                    Nächster Schritt: Füge <code className="px-1 py-0.5 rounded" style={{ background: "hsl(var(--bloom-dark) / 0.3)" }}>&lt;script src="https://openos.lovable.app/edna-sdk.js"&gt;</code> in deine Seite ein.
+                    Next step: Add <code className="px-1 py-0.5 rounded" style={{ background: "hsl(var(--bloom-dark) / 0.3)" }}>&lt;script src="https://openos.lovable.app/edna-sdk.js"&gt;</code> to your page.
                   </p>
                 </div>
               </div>
@@ -468,7 +468,7 @@ export default function Enterprise() {
           <div className="text-center mb-10">
             <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>Live Sandbox</h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              Teste Human Proof Verifikation live — kein API Key nötig.
+              Test Human Proof verification live — no API key required.
             </p>
           </div>
           <div className="max-w-2xl mx-auto"><SandboxEnvironment /></div>

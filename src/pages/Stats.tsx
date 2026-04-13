@@ -24,7 +24,7 @@ const COLORS = ["hsl(var(--primary))", "hsl(var(--accent))", "#FF2E63", "#08D9D6
 
 function formatTime(ms: number) {
   const d = new Date(ms);
-  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString("en-US", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function stdDev(arr: number[]) {
@@ -58,15 +58,11 @@ export default function Stats() {
     return () => clearInterval(iv);
   }, []);
 
-  // Live data from GlobalVerification context
   const chain = gv?.chain;
   const edna = gv?.edna;
 
-  // ── Derived analytics ──
   const analytics = useMemo(() => {
     const total = vault.length;
-
-    // Recognition analysis: pairwise similarity matrix
     const similarities: number[] = [];
     for (let i = 0; i < vault.length; i++) {
       for (let j = i + 1; j < vault.length; j++) {
@@ -76,34 +72,28 @@ export default function Stats() {
       }
     }
 
-    // Visit statistics
     const visits = vault.map(v => v.visits || 1);
     const totalVisits = visits.reduce((a, b) => a + b, 0);
     const avgVisits = total > 0 ? totalVisits / total : 0;
     const returningUsers = vault.filter(v => (v.visits || 1) > 1).length;
     const recognitionRate = total > 0 ? (returningUsers / total) * 100 : 0;
 
-    // Device distribution
     const deviceMap: Record<string, number> = {};
     vault.forEach(v => (v.devices || ["unknown"]).forEach(d => { deviceMap[d] = (deviceMap[d] || 0) + 1; }));
     const deviceData = Object.entries(deviceMap).map(([name, value]) => ({ name, value }));
-
     const multiDeviceUsers = vault.filter(v => (v.devices || []).length > 1).length;
 
-    // Signal weight distribution for radar
     const signalRadar = IDENTITY_KEYS.map(k => ({
       signal: k.replace(/([A-Z])/g, " $1").trim(),
       weight: SIGNAL_WEIGHTS[k] || 0,
       isCore: CORE_KEYS.includes(k as any),
     }));
 
-    // Temporal analysis
     const creationTimes = vault.map(v => v.createdAt).filter(Boolean).sort();
     const hourDistribution = new Array(24).fill(0);
     creationTimes.forEach(t => { hourDistribution[new Date(t).getHours()]++; });
     const hourData = hourDistribution.map((count, hour) => ({ hour: `${hour}:00`, count }));
 
-    // Identity vector analysis
     const vectorLengths = vault.map(v => {
       if (!v.weightedVector) return 0;
       return Math.sqrt(v.weightedVector.reduce((s, x) => s + x * x, 0));
@@ -111,7 +101,6 @@ export default function Stats() {
     const avgVectorLength = vectorLengths.length > 0 ? vectorLengths.reduce((a, b) => a + b, 0) / vectorLengths.length : 0;
     const vectorLengthStd = stdDev(vectorLengths);
 
-    // Signal dimension analysis
     const dimensionStats = IDENTITY_KEYS.map((key, idx) => {
       const values = vault.map(v => v.weightedVector?.[idx] || 0);
       const mean = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
@@ -121,7 +110,6 @@ export default function Stats() {
       return { signal: key, mean, stdDev: sd, min, max, range: max - min, entropy: entropy(values) };
     });
 
-    // Similarity distribution histogram
     const simBuckets = new Array(10).fill(0);
     similarities.forEach(s => { simBuckets[Math.min(9, Math.floor(s * 10))]++; });
     const simHistogram = simBuckets.map((count, i) => ({
@@ -152,7 +140,6 @@ export default function Stats() {
       devices: (v.devices || []).length,
     }));
 
-    // Activity log stats
     const activityTypes: Record<string, number> = {};
     activityLog.forEach(a => { activityTypes[a.type] = (activityTypes[a.type] || 0) + 1; });
     const activityTypeData = Object.entries(activityTypes)
@@ -168,7 +155,6 @@ export default function Stats() {
     };
   }, [vault, refreshKey, activityLog]);
 
-  // Live signal data from E-DNA
   const liveSignals = edna?.proof?.signals;
   const liveSignalData = useMemo(() => {
     if (!liveSignals) return [];
@@ -213,68 +199,56 @@ export default function Stats() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-              {/* Chain phase */}
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Chain-Phase</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Chain Phase</div>
                 <div className="text-sm font-mono font-medium text-foreground">{chain?.phase || "—"}</div>
               </div>
-              {/* E-DNA Phase */}
               <div className="bg-muted/30 rounded-md p-2">
                 <div className="text-[9px] text-muted-foreground uppercase">E-DNA Phase</div>
                 <div className="text-sm font-mono font-medium text-foreground">{edna?.phase || "—"}</div>
               </div>
-              {/* Verification */}
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Verifikation</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Verification</div>
                 <div className="text-sm font-mono font-medium text-foreground">
-                  {gv?.verified ? "✓ Genesis Bestätigt" : "Genesis-Daten sammeln…"}
+                  {gv?.verified ? "✓ Genesis Confirmed" : "Collecting Genesis data…"}
                 </div>
               </div>
-              {/* Session tokens */}
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Session-Tokens</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Session Tokens</div>
                 <div className="text-sm font-mono font-medium text-foreground">{chain?.sessionTokens?.toFixed(4) || "0"}</div>
               </div>
 
-              {/* Display ID */}
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Display-ID</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Display ID</div>
                 <div className="text-sm font-mono font-medium text-primary">{chain?.displayId || "—"}</div>
               </div>
-              {/* Interaction score */}
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Interaktions-Score</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Interaction Score</div>
                 <div className="text-sm font-mono font-medium text-foreground">{chain?.interactionScore || 0}%</div>
               </div>
-              {/* Signed balance */}
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Signatur-Balance</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Signature Balance</div>
                 <div className="text-sm font-mono font-medium text-foreground">{chain?.onChainBalance || "0.0"}</div>
               </div>
-              {/* Satoshi Month */}
               <div className="bg-muted/30 rounded-md p-2">
                 <div className="text-[9px] text-muted-foreground uppercase">Satoshi Month</div>
                 <div className="text-sm font-mono font-medium text-foreground">{chain?.satoshiMonth || "—"}</div>
               </div>
 
-              {/* E-DNA events */}
               <div className="bg-muted/30 rounded-md p-2">
                 <div className="text-[9px] text-muted-foreground uppercase">E-DNA Events</div>
                 <div className="text-sm font-mono font-medium text-foreground">{edna?.proof?.events || 0}</div>
               </div>
-              {/* E-DNA elapsed */}
               <div className="bg-muted/30 rounded-md p-2">
                 <div className="text-[9px] text-muted-foreground uppercase">Elapsed</div>
                 <div className="text-sm font-mono font-medium text-foreground">{edna?.proof ? Math.floor(edna.proof.elapsed) + "s" : "—"}</div>
               </div>
-              {/* Match score */}
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Match-Score</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Match Score</div>
                 <div className="text-sm font-mono font-medium text-foreground">{edna?.matchScore ? (edna.matchScore * 100).toFixed(1) + "%" : "—"}</div>
               </div>
-              {/* Classification */}
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Klassifikation</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Classification</div>
                 <div className="text-sm font-mono font-medium text-foreground">{edna?.proof?.classification || "—"}</div>
               </div>
             </div>
@@ -285,7 +259,7 @@ export default function Stats() {
         {liveSignalData.length > 0 && (
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-2"><Brain className="w-4 h-4" /> Live E-DNA Signale (13 Dimensionen)</CardTitle>
+              <CardTitle className="text-sm flex items-center gap-2"><Brain className="w-4 h-4" /> Live E-DNA Signals (13 Dimensions)</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 gap-1.5">
@@ -308,7 +282,7 @@ export default function Stats() {
                 ))}
               </div>
               <div className="flex justify-end gap-4 mt-2 text-[8px] text-muted-foreground">
-                <span>Roh ↑ | Gewichtet ↑↑</span>
+                <span>Raw ↑ | Weighted ↑↑</span>
                 <span>C = Core | A = Auxiliary</span>
               </div>
             </CardContent>
@@ -319,16 +293,16 @@ export default function Stats() {
         {edna && (
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-2"><Shield className="w-4 h-4" /> Kristallisations-Anforderungen</CardTitle>
+              <CardTitle className="text-sm flex items-center gap-2"><Shield className="w-4 h-4" /> Crystallization Requirements</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-2 text-xs">
-                <ReqItem label={`Zeit ≥ ${MIN_TIME_SEC}s`} current={`${edna.requirements.timeSec}s`} met={edna.requirements.time} />
+                <ReqItem label={`Time ≥ ${MIN_TIME_SEC}s`} current={`${edna.requirements.timeSec}s`} met={edna.requirements.time} />
                 <ReqItem label={`Events ≥ ${MIN_EVENTS}`} current={`${edna.requirements.eventCount}`} met={edna.requirements.events} />
-                <ReqItem label={`Aktive Signale ≥ ${MIN_ACTIVE_SIGNALS}`} current={`${edna.requirements.activeCount}`} met={edna.requirements.activeSignals} />
-                <ReqItem label={`Core-Signale ≥ ${MIN_CORE_SIGNALS}`} current={`${edna.requirements.coreCount}`} met={edna.requirements.coreSignals} />
-                <ReqItem label={`Konfidenz ≥ ${MIN_MEAN_CONFIDENCE * 100}%`} current={`${edna.requirements.meanConfValue}%`} met={edna.requirements.meanConf} />
-                <ReqItem label={`Stabilität ≥ ${STABILITY_SNAPSHOTS}`} current={`${edna.stableCount}`} met={edna.requirements.stable} />
+                <ReqItem label={`Active Signals ≥ ${MIN_ACTIVE_SIGNALS}`} current={`${edna.requirements.activeCount}`} met={edna.requirements.activeSignals} />
+                <ReqItem label={`Core Signals ≥ ${MIN_CORE_SIGNALS}`} current={`${edna.requirements.coreCount}`} met={edna.requirements.coreSignals} />
+                <ReqItem label={`Confidence ≥ ${MIN_MEAN_CONFIDENCE * 100}%`} current={`${edna.requirements.meanConfValue}%`} met={edna.requirements.meanConf} />
+                <ReqItem label={`Stability ≥ ${STABILITY_SNAPSHOTS}`} current={`${edna.stableCount}`} met={edna.requirements.stable} />
               </div>
             </CardContent>
           </Card>
@@ -343,19 +317,19 @@ export default function Stats() {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                 <div className="bg-muted/30 rounded-md p-2">
-                  <div className="text-[9px] text-muted-foreground uppercase">Wallet-Adresse</div>
+                  <div className="text-[9px] text-muted-foreground uppercase">Wallet Address</div>
                   <div className="text-[10px] font-mono text-foreground break-all">{chain.userWalletAddress}</div>
                 </div>
                 <div className="bg-muted/30 rounded-md p-2">
-                  <div className="text-[9px] text-muted-foreground uppercase">Identity-Hash</div>
+                  <div className="text-[9px] text-muted-foreground uppercase">Identity Hash</div>
                   <div className="text-[10px] font-mono text-foreground break-all">{chain.identityHash}</div>
                 </div>
                 <div className="bg-muted/30 rounded-md p-2">
-                  <div className="text-[9px] text-muted-foreground uppercase">Human-ID</div>
+                  <div className="text-[9px] text-muted-foreground uppercase">Human ID</div>
                   <div className="text-[10px] font-mono text-foreground break-all">{chain.humanId}</div>
                 </div>
                 <div className="bg-muted/30 rounded-md p-2">
-                  <div className="text-[9px] text-muted-foreground uppercase">Signatur-Hash</div>
+                  <div className="text-[9px] text-muted-foreground uppercase">Signature Hash</div>
                   <div className="text-[10px] font-mono text-foreground break-all">{chain.txHash || "—"}</div>
                 </div>
               </div>
@@ -371,24 +345,23 @@ export default function Stats() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Chain-Länge</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Chain Length</div>
                 <div className="text-sm font-mono font-medium text-foreground">{getChainLength()}</div>
               </div>
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Chain-Head</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Chain Head</div>
                 <div className="text-[10px] font-mono text-foreground truncate">{getChainHead().slice(0, 18)}…</div>
               </div>
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Logger aktiv</div>
-                <div className="text-sm font-mono font-medium text-foreground">{isLoggerActive() ? "✓ Ja" : "✗ Nein"}</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Logger Active</div>
+                <div className="text-sm font-mono font-medium text-foreground">{isLoggerActive() ? "✓ Yes" : "✗ No"}</div>
               </div>
               <div className="bg-muted/30 rounded-md p-2">
-                <div className="text-[9px] text-muted-foreground uppercase">Log-Einträge</div>
+                <div className="text-[9px] text-muted-foreground uppercase">Log Entries</div>
                 <div className="text-sm font-mono font-medium text-foreground">{activityLog.length}</div>
               </div>
             </div>
 
-            {/* Activity type breakdown */}
             {analytics.activityTypeData.length > 0 && (
               <div className="h-[180px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -403,15 +376,14 @@ export default function Stats() {
               </div>
             )}
 
-            {/* Recent activity entries */}
             {activityLog.length > 0 && (
               <div className="mt-3 max-h-48 overflow-y-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-[10px]">#</TableHead>
-                      <TableHead className="text-[10px]">Typ</TableHead>
-                      <TableHead className="text-[10px]">Zeit</TableHead>
+                      <TableHead className="text-[10px]">Type</TableHead>
+                      <TableHead className="text-[10px]">Time</TableHead>
                       <TableHead className="text-[10px]">Hash</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -422,7 +394,7 @@ export default function Stats() {
                         <TableCell className="text-[10px]">
                           <Badge variant="secondary" className="text-[8px]">{entry.type}</Badge>
                         </TableCell>
-                        <TableCell className="text-[10px] font-mono">{new Date(entry.timestamp).toLocaleTimeString("de-DE")}</TableCell>
+                        <TableCell className="text-[10px] font-mono">{new Date(entry.timestamp).toLocaleTimeString("en-US")}</TableCell>
                         <TableCell className="text-[10px] font-mono text-muted-foreground">{entry.hash.slice(0, 14)}…</TableCell>
                       </TableRow>
                     ))}
@@ -444,18 +416,18 @@ export default function Stats() {
         {/* System Parameters */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2"><Cpu className="w-4 h-4" /> Systemparameter</CardTitle>
+            <CardTitle className="text-sm flex items-center gap-2"><Cpu className="w-4 h-4" /> System Parameters</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-              <ParamItem label="Min. Zeit" value={`${MIN_TIME_SEC}s`} />
+              <ParamItem label="Min. Time" value={`${MIN_TIME_SEC}s`} />
               <ParamItem label="Min. Events" value={`${MIN_EVENTS}`} />
-              <ParamItem label="Min. Signale" value={`${MIN_ACTIVE_SIGNALS} / ${IDENTITY_KEYS.length}`} />
-              <ParamItem label="Min. Core-Signale" value={`${MIN_CORE_SIGNALS} / ${CORE_KEYS.length}`} />
-              <ParamItem label="Min. Konfidenz" value={`${MIN_MEAN_CONFIDENCE * 100}%`} />
-              <ParamItem label="Stabilitäts-Snapshots" value={`${STABILITY_SNAPSHOTS}`} />
-              <ParamItem label="Stabilitäts-Schwelle" value={`${STABILITY_THRESHOLD * 100}%`} />
-              <ParamItem label="Match-Schwelle" value={`${MATCH_THRESHOLD * 100}%`} />
+              <ParamItem label="Min. Signals" value={`${MIN_ACTIVE_SIGNALS} / ${IDENTITY_KEYS.length}`} />
+              <ParamItem label="Min. Core Signals" value={`${MIN_CORE_SIGNALS} / ${CORE_KEYS.length}`} />
+              <ParamItem label="Min. Confidence" value={`${MIN_MEAN_CONFIDENCE * 100}%`} />
+              <ParamItem label="Stability Snapshots" value={`${STABILITY_SNAPSHOTS}`} />
+              <ParamItem label="Stability Threshold" value={`${STABILITY_THRESHOLD * 100}%`} />
+              <ParamItem label="Match Threshold" value={`${MATCH_THRESHOLD * 100}%`} />
             </div>
           </CardContent>
         </Card>
@@ -466,7 +438,7 @@ export default function Stats() {
             <div className="grid md:grid-cols-2 gap-4">
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm">Geräteverteilung</CardTitle>
+                  <CardTitle className="text-sm">Device Distribution</CardTitle>
                 </CardHeader>
                 <CardContent className="h-[220px]">
                   <ResponsiveContainer width="100%" height="100%">
@@ -482,7 +454,7 @@ export default function Stats() {
 
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2"><Clock className="w-4 h-4" /> Erstellungszeit (24h)</CardTitle>
+                  <CardTitle className="text-sm flex items-center gap-2"><Clock className="w-4 h-4" /> Creation Time (24h)</CardTitle>
                 </CardHeader>
                 <CardContent className="h-[220px]">
                   <ResponsiveContainer width="100%" height="100%">
@@ -502,7 +474,7 @@ export default function Stats() {
             <div className="grid md:grid-cols-2 gap-4">
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2"><Brain className="w-4 h-4" /> Signalgewichtung (Radar)</CardTitle>
+                  <CardTitle className="text-sm flex items-center gap-2"><Brain className="w-4 h-4" /> Signal Weights (Radar)</CardTitle>
                 </CardHeader>
                 <CardContent className="h-[280px]">
                   <ResponsiveContainer width="100%" height="100%">
@@ -510,7 +482,7 @@ export default function Stats() {
                       <PolarGrid stroke="hsl(var(--border))" />
                       <PolarAngleAxis dataKey="signal" tick={{ fontSize: 7 }} />
                       <PolarRadiusAxis tick={{ fontSize: 8 }} />
-                      <Radar name="Gewicht" dataKey="weight" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.3} />
+                      <Radar name="Weight" dataKey="weight" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.3} />
                     </RadarChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -518,7 +490,7 @@ export default function Stats() {
 
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2"><TrendingUp className="w-4 h-4" /> Ähnlichkeitsverteilung</CardTitle>
+                  <CardTitle className="text-sm flex items-center gap-2"><TrendingUp className="w-4 h-4" /> Similarity Distribution</CardTitle>
                 </CardHeader>
                 <CardContent className="h-[280px]">
                   <ResponsiveContainer width="100%" height="100%">
@@ -537,7 +509,7 @@ export default function Stats() {
             {/* Visit Frequency Scatter */}
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Besuchshäufigkeit vs. Alter (Tage)</CardTitle>
+                <CardTitle className="text-sm">Visit Frequency vs. Age (Days)</CardTitle>
               </CardHeader>
               <CardContent className="h-[220px]">
                 <ResponsiveContainer width="100%" height="100%">
@@ -547,7 +519,7 @@ export default function Stats() {
                     <YAxis dataKey="visits" name="Visits" tick={{ fontSize: 9 }} />
                     <Tooltip cursor={{ strokeDasharray: "3 3" }} />
                     <Legend />
-                    <Scatter name="Identitäten" data={analytics.visitScatter} fill="#FF2E63" />
+                    <Scatter name="Identities" data={analytics.visitScatter} fill="#FF2E63" />
                   </ScatterChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -555,28 +527,28 @@ export default function Stats() {
 
             {/* Vector Statistics */}
             <div className="grid md:grid-cols-3 gap-3">
-              <StatCard label="Ø Vektorlänge" value={analytics.avgVectorLength.toFixed(3)} sub={`σ = ${analytics.vectorLengthStd.toFixed(3)}`} />
-              <StatCard label="Ø Uniqueness" value={(analytics.avgUniqueness * 100).toFixed(1) + "%"} sub="Abstand vom Zentroid" />
-              <StatCard label="Ø Alter" value={analytics.avgAge.toFixed(1) + " Tage"} sub={`Multi-Device: ${analytics.multiDeviceUsers}`} />
+              <StatCard label="Ø Vector Length" value={analytics.avgVectorLength.toFixed(3)} sub={`σ = ${analytics.vectorLengthStd.toFixed(3)}`} />
+              <StatCard label="Ø Uniqueness" value={(analytics.avgUniqueness * 100).toFixed(1) + "%"} sub="Distance from centroid" />
+              <StatCard label="Ø Age" value={analytics.avgAge.toFixed(1) + " days"} sub={`Multi-Device: ${analytics.multiDeviceUsers}`} />
             </div>
 
             {/* Signal Dimension Table */}
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex items-center gap-2"><Activity className="w-4 h-4" /> Signaldimensionsanalyse</CardTitle>
+                <CardTitle className="text-sm flex items-center gap-2"><Activity className="w-4 h-4" /> Signal Dimension Analysis</CardTitle>
               </CardHeader>
               <CardContent className="overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-xs">Signal</TableHead>
-                      <TableHead className="text-xs">Typ</TableHead>
-                      <TableHead className="text-xs">Gewicht</TableHead>
-                      <TableHead className="text-xs">Ø Wert</TableHead>
+                      <TableHead className="text-xs">Type</TableHead>
+                      <TableHead className="text-xs">Weight</TableHead>
+                      <TableHead className="text-xs">Ø Value</TableHead>
                       <TableHead className="text-xs">σ</TableHead>
                       <TableHead className="text-xs">Min</TableHead>
                       <TableHead className="text-xs">Max</TableHead>
-                      <TableHead className="text-xs">Entropie</TableHead>
+                      <TableHead className="text-xs">Entropy</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -604,7 +576,7 @@ export default function Stats() {
             {/* Identity Vault Table */}
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex items-center gap-2"><Users className="w-4 h-4" /> Identitäts-Vault ({vault.length})</CardTitle>
+                <CardTitle className="text-sm flex items-center gap-2"><Users className="w-4 h-4" /> Identity Vault ({vault.length})</CardTitle>
               </CardHeader>
               <CardContent className="overflow-x-auto">
                 <Table>
@@ -686,19 +658,19 @@ function ParamItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="bg-muted/30 rounded-md p-2">
       <div className="text-[9px] text-muted-foreground uppercase">{label}</div>
-      <div className="text-sm font-mono font-medium">{value}</div>
+      <div className="text-sm font-mono font-medium text-foreground">{value}</div>
     </div>
   );
 }
 
 function ReqItem({ label, current, met }: { label: string; current: string; met: boolean }) {
   return (
-    <div className={`rounded-md p-2 border ${met ? "border-primary/30 bg-primary/5" : "border-border bg-muted/30"}`}>
-      <div className="text-[9px] text-muted-foreground uppercase">{label}</div>
-      <div className="flex items-center gap-1.5">
-        <span className={`text-sm font-mono font-medium ${met ? "text-primary" : "text-foreground"}`}>{current}</span>
-        <span className="text-[10px]">{met ? "✓" : "…"}</span>
+    <div className={`rounded-md p-2 border ${met ? "border-green-500/30 bg-green-500/5" : "border-border bg-muted/20"}`}>
+      <div className="flex items-center gap-1">
+        <span className={`text-[10px] ${met ? "text-green-400" : "text-muted-foreground"}`}>{met ? "✓" : "○"}</span>
+        <span className="text-[10px] text-muted-foreground">{label}</span>
       </div>
+      <div className={`text-sm font-mono font-medium ${met ? "text-green-400" : "text-foreground"}`}>{current}</div>
     </div>
   );
 }
