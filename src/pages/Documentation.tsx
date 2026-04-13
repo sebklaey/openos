@@ -240,20 +240,20 @@ export default function Documentation() {
               </P>
               <div className="bank-card p-4 space-y-1 text-xs text-muted-foreground font-mono">
                 <div>1. Open the app</div>
-                <div>2. Use your device as usual — after ~45 seconds you're recognized in the background</div>
+                <div>2. Use your device as usual — after ~45 seconds you're verified as human in the background</div>
                 <div>3. You're logged in</div>
               </div>
-              <P>
-                No username. No password. No 2FA. No wallet connection. No seed phrase.
-                Just be yourself — the system recognizes you.
+               <P>
+                No CAPTCHA. No friction. No waiting.
+                Just be yourself — the system proves you're human.
               </P>
             </SubSection>
           </Section>
 
           {/* ─── 4. RECOVERY ─── */}
-          <Section num="4" title="Identity Recovery — Privacy-First Behavioral Matching">
+           <Section num="4" title="Recovery — Privacy-First Behavioral Matching">
             <P>
-              If a user loses their only device, OpenOS provides a <strong>behavioral recovery mode</strong> — no password, no seed phrase, no old device required. The user simply opens <code>/recovery</code> on any new device and plays with the billiard ball for 15+ minutes while the system generates Chladni flowers in the background.
+              If a user loses their device, OpenOS provides a <strong>behavioral recovery mode</strong> — no password, no seed phrase, no old device required. The user simply opens <code>/recovery</code> on any new device and plays with the billiard ball for 15+ minutes while the system generates Chladni flowers in the background.
             </P>
 
             <SubSection title="Privacy Architecture: Only Hashes Leave the Device">
