@@ -14,6 +14,7 @@ import HamburgerMenu from "@/components/HamburgerMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import PageLayout from "@/components/PageLayout";
+import web4Logo from "@/assets/web4-logo.png";
 import { getCertificateCount, exportCertificate, SYSTEM_ADDRESS } from "@/lib/gasless-text";
 import { getSignCount } from "@/lib/auto-sign";
 import { getConfidenceLevel, loadChladniVault, MIN_FLOWERS_FOR_GENESIS } from "@/lib/chladni-recognition";
@@ -96,7 +97,7 @@ export default function Verify() {
                 <span className="text-lg">✗</span>
               </div>
               <p className="text-sm font-mono" style={{ color: "hsl(var(--bloom-pink))" }}>{error}</p>
-              <button onClick={() => window.history.back()} className="text-xs text-muted-foreground hover:text-foreground font-mono transition-colors">← Zurück</button>
+              <button onClick={() => window.history.back()} className="text-xs text-muted-foreground hover:text-foreground font-mono transition-colors">← Back</button>
             </div>
           ) : (
             <div className="space-y-5">
@@ -130,7 +131,7 @@ export default function Verify() {
                 <div>
                   <BilliardBall active={true} />
                   <p className="text-[8px] text-muted-foreground font-mono mt-2 opacity-60">
-                    ◈ Identity-Signale werden gesammelt · Genesis Protocol
+                    ◈ Identity signals being collected · Genesis Protocol
                   </p>
                 </div>
               )}
@@ -186,7 +187,6 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
       const progress = Math.min(1, elapsed / 3000);
       setHoldProgress(progress);
       if (progress >= 1) {
-        // Fire genesis!
         clearInterval(holdInterval.current!);
         holdInterval.current = null;
         setIsHolding(false);
@@ -208,7 +208,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
     return () => { if (holdInterval.current) clearInterval(holdInterval.current); };
   }, []);
 
-  // Chladni data — use live session count (flowers exist before identity/vault)
+  // Chladni data
   const chladniMatch = edna?.chladniMatch;
   const lastFlower = edna?.lastChladniFlower;
   const sessionFlowers = edna?.chladniFlowerCount || 0;
@@ -219,7 +219,26 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
   const genesisReady = totalFlowers >= MIN_FLOWERS_FOR_GENESIS;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-start px-4 py-8">
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* Header */}
+      <header className="sticky top-0 z-50 border-b border-border/50 glass">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <img src={web4Logo} alt="Web4 Logo" width={48} height={48} className="shrink-0" />
+            <div>
+              <div className="text-[11px] font-medium tracking-wide text-muted-foreground mb-0.5">OpenOS · Beta</div>
+              <div className="text-sm font-semibold tracking-wide text-foreground">
+                Genesis Verification
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <HamburgerMenu />
+          </div>
+        </div>
+      </header>
+
+      <div className="flex-1 flex flex-col items-center justify-start px-4 py-8">
       {/* Genesis Ignition animation (inline, not overlay) */}
       {isIgniting && (
         <div className="w-full max-w-md mb-6">
@@ -228,8 +247,6 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
       )}
 
       <div className="w-full max-w-md">
-        <VerifyHeader />
-
         {/* Already recognized — block duplicate creation */}
         {isRecognized && (
           <div className="rounded-2xl border border-border/60 p-6 mb-6 text-center" style={{ background: "hsl(var(--card))" }}>
@@ -242,7 +259,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
               Another account cannot be created.
             </p>
             <button onClick={() => navigate("/")} className="px-4 py-2 rounded-lg text-xs font-mono font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
-              Zurück zur Plattform →
+              Back to Platform →
             </button>
           </div>
         )}
@@ -256,7 +273,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
             {!genesisReady ? (
               <div>
                 <p className="text-[10px] text-muted-foreground font-mono mb-4">
-                  Chladni-Blumen werden gesammelt… {totalFlowers} / {MIN_FLOWERS_FOR_GENESIS} 🌸
+                  Collecting Chladni flowers… {totalFlowers} / {MIN_FLOWERS_FOR_GENESIS} 🌸
                 </p>
                 <div className="h-2 w-full max-w-xs mx-auto rounded-full overflow-hidden mb-3" style={{ background: "hsl(var(--muted) / 0.3)" }}>
                   <div className="h-full rounded-full transition-all duration-500" style={{
@@ -265,14 +282,14 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
                   }} />
                 </div>
                 <p className="text-[9px] text-muted-foreground font-mono">
-                  Berühre die Seite — alle 2s entsteht eine neue Chladni-Blume.
+                  Interact with the page — a new Chladni flower is created every 2s.
                 </p>
               </div>
             ) : (
               <div>
                 <p className="text-[10px] text-muted-foreground font-mono mb-6">
-                  ✦ {totalFlowers} Chladni-Blumen signiert — Genesis bereit!<br/>
-                  Halte den Knopf 3 Sekunden gedrückt.
+                  ✦ {totalFlowers} Chladni flowers signed — Genesis ready!<br/>
+                  Hold the button for 3 seconds.
                 </p>
 
                 {/* Hold button */}
@@ -346,7 +363,7 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
             </div>
             <div>
               <h2 className="font-orbitron text-sm font-bold text-foreground">
-                {isRecognized ? "Identität Verifiziert" : "Identität wird geformt"}
+                {isRecognized ? "Identity Verified" : "Identity Forming"}
               </h2>
               <p className="text-[10px] text-muted-foreground font-mono">
                 {isRecognized
@@ -360,11 +377,11 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
           <div className="grid grid-cols-3 gap-3">
             <div className="rounded-xl border border-border/40 p-3 text-center">
               <div className="font-mono text-lg font-bold text-primary">{certCount}</div>
-              <div className="text-[8px] font-medium tracking-wider uppercase text-muted-foreground mt-0.5">Zertifikate</div>
+              <div className="text-[8px] font-medium tracking-wider uppercase text-muted-foreground mt-0.5">Certificates</div>
             </div>
             <div className="rounded-xl border border-border/40 p-3 text-center">
               <div className="font-mono text-lg font-bold text-accent">{totalSigs}</div>
-              <div className="text-[8px] font-medium tracking-wider uppercase text-muted-foreground mt-0.5">Signaturen</div>
+              <div className="text-[8px] font-medium tracking-wider uppercase text-muted-foreground mt-0.5">Signatures</div>
             </div>
             <div className="rounded-xl border border-border/40 p-3 text-center">
               <div className="font-mono text-lg font-bold text-foreground">{totalFlowers}</div>
@@ -485,14 +502,12 @@ function StandaloneVerify({ navigate, gv }: { navigate: (p: string) => void; gv:
           <button onClick={() => navigate("/human")} className="text-xs text-primary hover:text-primary/80 font-mono transition-colors">
             ◈ Human Proof
           </button>
-          <button onClick={() => navigate("/hub")} className="text-xs text-muted-foreground hover:text-foreground font-mono transition-colors">
-            Hub →
-          </button>
         </div>
 
         <p className="text-[8px] text-muted-foreground font-mono mt-3 opacity-60 text-center">
           Powered by OpenOS Human Identity Protocol · Genesis v2
         </p>
+      </div>
       </div>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
