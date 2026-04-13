@@ -1,32 +1,9 @@
-import { useNavigate } from "react-router-dom";
-import ThemeToggle from "@/components/ThemeToggle";
-import AppFooter from "@/components/AppFooter";
+import PageLayout from "@/components/PageLayout";
 
 export default function Privacy() {
-  const navigate = useNavigate();
-
   return (
-    <div className="min-h-screen bg-background">
-      <nav className="border-b sticky top-0 z-50 backdrop-blur-xl border-border bg-background/85">
-        <div className="max-w-4xl mx-auto px-6 py-4 flex items-center justify-between">
-          <button onClick={() => navigate("/")} className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{
-              background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-            }}>
-              <span className="text-xs font-bold" style={{ color: "hsl(var(--bloom-dark))" }}>◈</span>
-            </div>
-            <span className="font-orbitron text-sm font-bold tracking-wider">
-              OPEN<span style={{ color: "hsl(var(--bloom-pink))" }}>OS</span>
-            </span>
-          </button>
-          <div className="flex items-center gap-2">
-            <button onClick={() => navigate("/stats")} className="font-mono text-xs text-muted-foreground hover:text-foreground transition-colors">Stats</button>
-            <ThemeToggle />
-          </div>
-        </div>
-      </nav>
-
-      <article className="max-w-4xl mx-auto px-6 py-16 prose prose-sm dark:prose-invert font-mono">
+    <PageLayout title="Privacy Notice" maxWidth="max-w-4xl">
+      <article className="py-10 prose prose-sm dark:prose-invert font-mono">
         <h1 className="font-orbitron text-2xl font-bold mb-2 text-foreground">Privacy Notice</h1>
         <p className="text-muted-foreground text-xs mb-8">Last updated: April 8, 2026</p>
 
@@ -123,8 +100,6 @@ export default function Privacy() {
           </p>
         </section>
       </article>
-
-      <AppFooter />
-    </div>
+    </PageLayout>
   );
 }
