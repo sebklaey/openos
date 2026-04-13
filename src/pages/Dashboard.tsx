@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, Plus, Trash2, Eye, EyeOff, LogOut, CreditCard, ArrowUpRight } from "lucide-react";
+import { Copy, Plus, Trash2, Eye, EyeOff, LogOut, CreditCard, ArrowUpRight, Check } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { useSubscription } from "@/hooks/useSubscription";
