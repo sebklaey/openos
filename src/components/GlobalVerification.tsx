@@ -265,11 +265,42 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     chain.confirmVerification();
   }, [chain.phase, edna.identityState, edna.matchScore]);
 
+  // ── RECOVERY AUTO-LOGIN: Server confirmed identity via fingerprint (post cache-clear) ──
+  const recoveryLoginRef = useRef(false);
+  useEffect(() => {
+    if (recoveryLoginRef.current) return;
+    if (!observationReady) return;
+    if (chain.phase === "recognized") return;
+    // Only fire when server recovery found an identity
+    if (recoveryStatus !== "found") return;
+
+    const lock = getDeviceGenesisLock();
+    if (!lock) return;
+
+    // Server confirmed this device's fingerprint → trust it
+    // EDNA vault may be empty after cache clear, so we can't require "recognized"
+    // But we need EDNA to have collected enough data (crystallized or forming)
+    if (chain.phase === "verification-required") {
+      console.log(
+        `[AutoLogin] 🔑 Server-recovery auto-login: device fingerprint confirmed by server → AUTO LOGIN`
+      );
+      recoveryLoginRef.current = true;
+      chain.confirmVerification();
+      return;
+    }
+
+    // If chain hasn't reached verification-required yet but lock exists, reload to retry
+    if (chain.phase === "unrecognized" || chain.phase === "initializing") {
+      console.log(`[AutoLogin] 🔑 Server-recovery: waiting for chain to reach verification-required (current: ${chain.phase})`);
+    }
+  }, [chain.phase, recoveryStatus, observationReady]);
+
   // Reset auto-verify flag when chain phase changes away from recognized
   useEffect(() => {
     if (chain.phase !== "recognized" && chain.phase !== "verification-required") {
       autoVerifiedRef.current = false;
       fallbackFiredRef.current = false;
+      recoveryLoginRef.current = false;
     }
   }, [chain.phase]);
 
