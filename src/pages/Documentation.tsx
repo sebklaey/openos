@@ -34,8 +34,7 @@ export default function Documentation() {
   }, []);
 
   return (
-    <>
-      <PageLayout title="Documentation" maxWidth="max-w-3xl">
+    <PageLayout title="Documentation" maxWidth="max-w-3xl">
 
         <article className="mx-auto max-w-3xl px-4 py-8 space-y-10">
           {/* Hero */}
