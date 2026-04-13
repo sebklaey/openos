@@ -13,7 +13,7 @@ const PRODUCT_TIER_MAP: Record<string, SubscriptionTier> = {
 };
 
 const TIER_LIMITS: Record<SubscriptionTier, number> = {
-  free: 100,
+  free: 1_000,
   starter: 10_000,
   business: 100_000,
   enterprise_growth: 1_000_000,

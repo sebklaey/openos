@@ -7,6 +7,7 @@ import PageLayout from "@/components/PageLayout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { useSubscription } from "@/hooks/useSubscription";
 import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
+import { getPaddleEnvironment } from "@/lib/paddle";
 import { clearDeveloperSession } from "@/lib/gasless-text";
 
 interface ApiKey {
@@ -152,8 +153,11 @@ export default function Dashboard() {
     navigate("/developer");
   };
 
-  const handleUpgrade = (priceId: string) => {
+  const handleUpgrade = async (priceId: string) => {
     if (!user) return;
+
+    // If user already has an active subscription, we need to update it via Paddle
+    // For now, open checkout for new subscriptions or upgrades
     openCheckout({
       priceId,
       quantity: 1,
@@ -161,6 +165,21 @@ export default function Dashboard() {
       customData: { userId: user.id },
       successUrl: `${window.location.origin}/dashboard?checkout=success`,
     });
+  };
+
+  const handleManageSubscription = async () => {
+    if (!user) return;
+    try {
+      const { data, error } = await supabase.functions.invoke("customer-portal", {
+        body: { environment: getPaddleEnvironment() },
+      });
+      if (error) throw error;
+      if (data?.url) {
+        window.open(data.url, "_blank");
+      }
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message || "Could not open portal", variant: "destructive" });
+    }
   };
 
   const tabStyle = (t: string) =>
@@ -241,7 +260,7 @@ export default function Dashboard() {
                 </div>
 
                 {periodEnd && isActive && (
-                  <div className="mt-4 pt-4 border-t" style={{ borderColor: "hsl(var(--border))" }}>
+                  <div className="mt-4 pt-4 border-t flex items-center justify-between" style={{ borderColor: "hsl(var(--border))" }}>
                     <div className="font-mono text-[10px] text-muted-foreground">
                       {cancelAtPeriodEnd ? (
                         <span className="text-orange-400">Cancels on {new Date(periodEnd).toLocaleDateString()}</span>
@@ -249,6 +268,13 @@ export default function Dashboard() {
                         <span>Renews on {new Date(periodEnd).toLocaleDateString()}</span>
                       )}
                     </div>
+                    <button
+                      onClick={handleManageSubscription}
+                      className="font-mono text-[9px] font-bold px-3 py-1.5 rounded-lg border transition-all hover:bg-secondary/50"
+                      style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }}
+                    >
+                      Manage Subscription
+                    </button>
                   </div>
                 )}
               </div>
@@ -270,7 +296,7 @@ export default function Dashboard() {
 
                 <div className="space-y-2">
                 {[
-                    { range: "0 – 100", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true, priceId: null, productId: null },
+                    { range: "0 – 1,000", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true, priceId: null, productId: null },
                     { range: "Up to 10,000", unit: "Calls/Month", price: "$99/mo", label: "Starter API", highlight: false, priceId: "starter_monthly", productId: "starter_api" },
                     { range: "Up to 100,000", unit: "Calls/Month", price: "$799/mo", label: "Business API", highlight: false, priceId: "business_monthly", productId: "business_api" },
                     { range: "Up to 1,000,000", unit: "Calls/Month", price: "$3,999/mo", label: "Enterprise Growth", highlight: false, priceId: "enterprise_growth_monthly", productId: "enterprise_growth" },

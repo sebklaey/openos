@@ -2,11 +2,13 @@
  * Developer Documentation — OpenOS EDNA Infrastructure
  * Integration guide for third-party developers.
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard, LayoutDashboard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PageLayout from "@/components/PageLayout";
 import { useGlobalVerification } from "@/components/GlobalVerification";
+import { supabase } from "@/integrations/supabase/client";
+import DeveloperAuth from "@/components/DeveloperAuth";
 
 
 const CODE_SCRIPT_TAG = `<!-- Add to your HTML -->
@@ -97,6 +99,15 @@ export default function Docs() {
   const navigate = useNavigate();
   const gv = useGlobalVerification();
   const isRecognized = gv?.isRecognized;
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => setUser(user));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   return (
     <PageLayout title="Developer Docs" subtitle="OpenOS EDNA Infrastructure Integration Guide">
@@ -109,14 +120,21 @@ export default function Docs() {
               Human Identity Infrastructure — one script tag, zero dependencies.
             </p>
           </div>
-          <button
-            onClick={() => navigate("/dashboard")}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/40 bg-primary/10 text-sm font-medium text-primary hover:bg-primary/20 transition-colors"
-          >
-            <LayoutDashboard className="w-4 h-4" />
-            {isRecognized ? "Dashboard" : "Open Dashboard"}
-          </button>
+          {user ? (
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/40 bg-primary/10 text-sm font-medium text-primary hover:bg-primary/20 transition-colors"
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              Dashboard
+            </button>
+          ) : null}
         </div>
+
+        {/* Auth — show when not logged in */}
+        {!user && (
+          <DeveloperAuth />
+        )}
 
         {/* Tabs */}
         <div className="flex gap-1 bg-muted/30 rounded-lg p-1 w-fit">
