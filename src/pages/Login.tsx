@@ -3,120 +3,30 @@ import { useNavigate, Link } from "react-router-dom";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import BilliardBall from "@/components/BilliardBall";
 import PageLayout from "@/components/PageLayout";
-import { getDeviceGenesisLock, resolveHardwareDNAProfile, setDeviceGenesisLock, GENESIS_EPOCH } from "@/lib/hardware-dna";
-import { supabase } from "@/integrations/supabase/client";
-import { scopedGet, scopedSet } from "@/lib/scoped-storage";
+import { getDeviceGenesisLock } from "@/lib/hardware-dna";
+import { scopedGet } from "@/lib/scoped-storage";
 
 export default function Login() {
   const ctx = useGlobalVerification();
   const navigate = useNavigate();
   const [showWelcome, setShowWelcome] = useState(false);
-  const [deviceHash, setDeviceHash] = useState<string | null>(null);
-  const [genesisLock, setGenesisLock] = useState<{ humanId: string; deviceHash: string } | null>(null);
-  const [deviceDetected, setDeviceDetected] = useState(false);
-  const [recoveryStatus, setRecoveryStatus] = useState<"idle" | "searching" | "found" | "failed">("idle");
-
-  // Step 1: Detect device hardware + recover lost genesis lock
-  useEffect(() => {
-    (async () => {
-      const profile = await resolveHardwareDNAProfile();
-      const hash = profile.effectiveHash;
-      const fallbackKeys = [...new Set([profile.effectiveHash, ...profile.legacyHashes].filter(Boolean))];
-
-      setDeviceHash(hash);
-      setDeviceDetected(true);
-      let lock = getDeviceGenesisLock();
-
-      // Recovery: If no genesis lock, check localStorage for identity hash
-      if (!lock) {
-        const storedHash = scopedGet("openos_identity_hash");
-        if (storedHash) {
-          // Identity exists but genesis lock is missing — restore it
-          setDeviceGenesisLock(storedHash, hash, profile.canonicalHash, profile.legacyHashes);
-          lock = getDeviceGenesisLock();
-          console.log("[Login] Recovered genesis lock from stored identity:", storedHash.slice(0, 16));
-        }
-      }
-
-      // Recovery 2: If still no lock, ask server for known sessions from this device
-      // Sends behavioral vector so server can match against ALL known identities
-      if (!lock) {
-        setRecoveryStatus("searching");
-        try {
-          // Get current behavioral vector from local vault
-          const { loadVault } = await import("@/lib/identity");
-          const vault = loadVault();
-          const behavioralVector = vault.length > 0 ? (vault[vault.length - 1].weightedVector || []) : [];
-
-          const { data } = await supabase.functions.invoke("session-heartbeat", {
-            body: {
-              session_id: `recovery-${Date.now().toString(36)}`,
-              identity_hash: "",
-              browser_fingerprint: profile.canonicalHash,
-              device_key: profile.canonicalHash,
-              fallback_keys: fallbackKeys,
-              behavioral_vector: behavioralVector,
-              recovery_mode: true,
-            },
-          });
-          if (data?.known_identity) {
-            // Server found a known identity for this IP — restore genesis lock
-            setDeviceGenesisLock(data.known_identity, hash, profile.canonicalHash, profile.legacyHashes);
-            scopedSet("openos_identity_hash", data.known_identity);
-            lock = getDeviceGenesisLock();
-            setRecoveryStatus("found");
-            console.log("[Login] Recovered identity from server:", data.known_identity.slice(0, 16));
-            // Reload after short delay so the system picks up the restored lock
-            setTimeout(() => window.location.reload(), 1500);
-          } else {
-            setRecoveryStatus("failed");
-          }
-        } catch {
-          setRecoveryStatus("failed");
-        }
-      }
-
-      setGenesisLock(lock);
-    })();
-  }, []);
 
   // Auto-redirect when recognized
   useEffect(() => {
     if (ctx?.isRecognized) {
       setShowWelcome(true);
-      const timer = setTimeout(() => navigate("/", { replace: true }), 3000);
+      const timer = setTimeout(() => navigate("/dashboard", { replace: true }), 3000);
       return () => clearTimeout(timer);
     }
   }, [ctx?.isRecognized, navigate]);
 
-  // ── FALLBACK AUTO-LOGIN: If GlobalVerification's auto-login doesn't fire ──
-  // This catches race conditions in Farcaster mini app WebView
-  const fallbackFiredRef = useRef(false);
-  useEffect(() => {
-    if (fallbackFiredRef.current) return;
-    if (ctx?.isRecognized) return;
-    const chain = ctx?.chain;
-    const edna = ctx?.edna;
-    if (!chain || !edna) return;
-    if (chain.phase !== "verification-required") return;
-
-    const hasHighConfidence = edna.identityState === "recognized" && edna.matchScore >= 0.995;
-    if (!hasHighConfidence) return;
-
-    // All conditions met but GlobalVerification didn't auto-login → force it
-    console.log(
-      `[Login/Fallback] ◈ EDNA ${(edna.matchScore * 100).toFixed(1)}% + phase=verification-required → forcing confirmVerification`
-    );
-    fallbackFiredRef.current = true;
-    chain.confirmVerification();
-  }, [ctx?.isRecognized, ctx?.chain?.phase, ctx?.edna?.identityState, ctx?.edna?.matchScore]);
-
   const edna = ctx?.edna;
   const chain = ctx?.chain;
-  const presenceChain = ctx?.presenceChain;
+  const deviceDetected = ctx?.deviceDetected ?? false;
+  const deviceHash = ctx?.deviceHash ?? null;
+  const recoveryStatus = ctx?.recoveryStatus ?? "idle";
 
   const chainPhase = chain?.phase || "initializing";
-  const displayId = chain?.displayId || "";
   const identityState = edna?.identityState || "scanning";
   const matchScore = edna?.matchScore ?? 0;
   const waldoCertainty = edna?.waldoCertainty ?? 0;
@@ -130,19 +40,18 @@ export default function Login() {
   ].filter(Boolean).length;
   const progress = Math.round((checks / 6) * 100);
 
+  const genesisLock = getDeviceGenesisLock();
   const hasUser = genesisLock !== null || chainPhase === "verification-required" || chainPhase === "recognized";
   const searchingUser = hasUser && chainPhase !== "recognized";
-  // Consistent identity tag: always use identityHash last 3 chars (same as ShieldHero everywhere)
   const stableIdentityHash = chain?.identityHash || scopedGet("openos_identity_hash") || genesisLock?.humanId || "";
   const identityTag = stableIdentityHash ? stableIdentityHash.slice(-3).toUpperCase() : "";
-  const targetId = identityTag ? `HUMAN ·${identityTag}` : displayId || null;
+  const targetId = identityTag ? `HUMAN ·${identityTag}` : chain?.displayId || null;
 
-  // Current step for visual feedback
   const currentStep = useMemo(() => {
     if (!deviceDetected) return 0;
     if (!hasUser) return 1;
     if (chainPhase === "recognized") return 3;
-    return 2; // searching/matching
+    return 2;
   }, [deviceDetected, hasUser, chainPhase]);
 
   return (

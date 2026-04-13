@@ -6,12 +6,19 @@
  * - System 2 signs & chains those proofs cryptographically
  * - Master Login requires BOTH systems at Genesis Moment C
  * - Auto-login: Chladni flower matching verifies device-bound identity
+ * 
+ * Background device recovery runs on EVERY page:
+ * - Detects hardware DNA
+ * - Recovers lost genesis locks from localStorage or server
+ * - Continuously re-verifies the logged-in user
  */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useEdna } from "@/hooks/useEdna";
 import { useBlockchainIdentity } from "@/hooks/useBlockchainIdentity";
 import { usePresenceChain, type PresenceChainStatus, type MasterLoginResult } from "@/hooks/usePresenceChain";
-import { getDeviceGenesisLock, setDeviceGenesisLock } from "@/lib/hardware-dna";
+import { getDeviceGenesisLock, setDeviceGenesisLock, resolveHardwareDNAProfile } from "@/lib/hardware-dna";
+import { supabase } from "@/integrations/supabase/client";
+import { scopedGet, scopedSet } from "@/lib/scoped-storage";
 
 /** Tiered observation seconds based on trust level */
 const OBSERVATION_TIER = {
@@ -41,6 +48,10 @@ interface VerificationState {
     verifyForLogin: () => Promise<MasterLoginResult>;
     forceBreak: (reason: string) => void;
   };
+  /** Background device detection status */
+  deviceDetected: boolean;
+  deviceHash: string | null;
+  recoveryStatus: "idle" | "searching" | "found" | "failed";
 }
 
 const VerificationContext = createContext<VerificationState | null>(null);
@@ -56,6 +67,70 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
   const autoVerifiedRef = useRef(false);
   const mountTimeRef = useRef(Date.now());
   const [observationReady, setObservationReady] = useState(false);
+
+  // ── BACKGROUND DEVICE DETECTION & RECOVERY (runs on every page) ──
+  const [deviceDetected, setDeviceDetected] = useState(false);
+  const [deviceHash, setDeviceHash] = useState<string | null>(null);
+  const [recoveryStatus, setRecoveryStatus] = useState<"idle" | "searching" | "found" | "failed">("idle");
+  const recoveryRanRef = useRef(false);
+
+  useEffect(() => {
+    if (recoveryRanRef.current) return;
+    recoveryRanRef.current = true;
+
+    (async () => {
+      const profile = await resolveHardwareDNAProfile();
+      const hash = profile.effectiveHash;
+      const fallbackKeys = [...new Set([profile.effectiveHash, ...profile.legacyHashes].filter(Boolean))];
+
+      setDeviceHash(hash);
+      setDeviceDetected(true);
+      let lock = getDeviceGenesisLock();
+
+      // Recovery 1: localStorage identity hash → restore genesis lock
+      if (!lock) {
+        const storedHash = scopedGet("openos_identity_hash");
+        if (storedHash) {
+          setDeviceGenesisLock(storedHash, hash, profile.canonicalHash, profile.legacyHashes);
+          lock = getDeviceGenesisLock();
+          console.log("[GlobalVerification] Recovered genesis lock from stored identity:", storedHash.slice(0, 16));
+        }
+      }
+
+      // Recovery 2: Ask server for known sessions from this device
+      if (!lock) {
+        setRecoveryStatus("searching");
+        try {
+          const { loadVault } = await import("@/lib/identity");
+          const vault = loadVault();
+          const behavioralVector = vault.length > 0 ? (vault[vault.length - 1].weightedVector || []) : [];
+
+          const { data } = await supabase.functions.invoke("session-heartbeat", {
+            body: {
+              session_id: `recovery-${Date.now().toString(36)}`,
+              identity_hash: "",
+              browser_fingerprint: profile.canonicalHash,
+              device_key: profile.canonicalHash,
+              fallback_keys: fallbackKeys,
+              behavioral_vector: behavioralVector,
+              recovery_mode: true,
+            },
+          });
+          if (data?.known_identity) {
+            setDeviceGenesisLock(data.known_identity, hash, profile.canonicalHash, profile.legacyHashes);
+            scopedSet("openos_identity_hash", data.known_identity);
+            setRecoveryStatus("found");
+            console.log("[GlobalVerification] Recovered identity from server:", data.known_identity.slice(0, 16));
+            setTimeout(() => window.location.reload(), 1500);
+          } else {
+            setRecoveryStatus("failed");
+          }
+        } catch {
+          setRecoveryStatus("failed");
+        }
+      }
+    })();
+  }, []);
 
   const bindEdnaNameToGenesisLock = () => {
     const lock = getDeviceGenesisLock();
@@ -106,8 +181,6 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
   }, [presenceChain.status.isBroken, edna.searchMode]);
 
   // ── AUTO-LOGIN via Chladni Flower Matching ──
-  // When device has identity (verification-required) and Chladni flowers match,
-  // auto-confirm verification → user is logged in without manual action.
   useEffect(() => {
     if (autoVerifiedRef.current) return;
     if (chain.phase !== "verification-required") return;
@@ -122,7 +195,6 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     if (!chain.identityHash || match.identityHash !== chain.identityHash) return;
     if (!hasExactLockedEdnaMatch && !canBindInitialEdna) return;
 
-    // Need ≥5 matched flowers with ≥92% confidence AND observation time passed
     if (!observationReady) return;
     if (match.matched && match.matchedFlowers >= 5 && match.confidence >= 0.92) {
       console.log(
@@ -145,7 +217,6 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     const hasExactLockedEdnaMatch = !!lock?.ednaName && hasHighConfidenceEdna && edna.userName === lock.ednaName;
     const canBindInitialEdna = !!lock && !lock.ednaName && hasHighConfidenceEdna;
 
-    // Case 1: verification-required + EDNA recognized → confirm directly (no Chladni needed)
     if (chain.phase === "verification-required" && (hasExactLockedEdnaMatch || canBindInitialEdna)) {
       console.log(
         `[AutoLogin] ◈ EDNA fast-verify at ${(edna.matchScore * 100).toFixed(1)}% → AUTO LOGIN (skip Chladni)`
@@ -156,9 +227,6 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
       return;
     }
 
-    // Case 1b: SAFETY NET — verification-required + EDNA recognized at ≥99.5% 
-    // but ednaName doesn't match (e.g. name changed or mismatch) → still login
-    // The behavioral match IS the identity proof, ednaName is just a label.
     if (chain.phase === "verification-required" && hasHighConfidenceEdna && lock) {
       console.log(
         `[AutoLogin] ◈ EDNA safety-net at ${(edna.matchScore * 100).toFixed(1)}% → AUTO LOGIN (ednaName mismatch bypassed)`
@@ -169,7 +237,6 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
       return;
     }
 
-    // Case 2: unrecognized + exact EDNA match → restore from genesis lock
     if (chain.phase === "unrecognized" && hasExactLockedEdnaMatch) {
       if (lock) {
         console.log(
@@ -181,10 +248,28 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     }
   }, [chain.phase, edna.identityState, edna.matchScore, edna.userName, observationReady]);
 
+  // ── FALLBACK AUTO-LOGIN: Catches race conditions (was previously only in Login.tsx) ──
+  const fallbackFiredRef = useRef(false);
+  useEffect(() => {
+    if (fallbackFiredRef.current) return;
+    if (chain.phase === "recognized") return;
+    if (chain.phase !== "verification-required") return;
+
+    const hasHighConfidence = edna.identityState === "recognized" && edna.matchScore >= 0.995;
+    if (!hasHighConfidence) return;
+
+    console.log(
+      `[GlobalVerification/Fallback] ◈ EDNA ${(edna.matchScore * 100).toFixed(1)}% + phase=verification-required → forcing confirmVerification`
+    );
+    fallbackFiredRef.current = true;
+    chain.confirmVerification();
+  }, [chain.phase, edna.identityState, edna.matchScore]);
+
   // Reset auto-verify flag when chain phase changes away from recognized
   useEffect(() => {
     if (chain.phase !== "recognized" && chain.phase !== "verification-required") {
       autoVerifiedRef.current = false;
+      fallbackFiredRef.current = false;
     }
   }, [chain.phase]);
 
@@ -198,6 +283,9 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     chain,
     edna,
     presenceChain,
+    deviceDetected,
+    deviceHash,
+    recoveryStatus,
   };
 
   return (
