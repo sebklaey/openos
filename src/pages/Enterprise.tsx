@@ -122,9 +122,9 @@ export default function Enterprise() {
               background: "hsl(var(--bloom-cyan) / 0.05)",
             }}>
               <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "hsl(var(--bloom-cyan))" }} />
-              <span className="font-mono text-[10px] font-semibold tracking-widest uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                Infrastructure Protocol · Not a Product
-              </span>
+               <span className="font-mono text-[10px] font-semibold tracking-widest uppercase" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                 Continuous Background Verification · Zero Friction
+               </span>
             </div>
             <h1 className="font-orbitron text-4xl lg:text-6xl font-black leading-tight mb-6">
               <span style={{ color: "hsl(var(--foreground))" }}>Human Identity</span>
@@ -134,9 +134,9 @@ export default function Enterprise() {
             <p className="text-lg lg:text-xl mb-4 leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
               One script tag. Zero dependencies. Proves humanity and builds cryptographic identity — on any device, on any platform.
             </p>
-            <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
-              You're not building Facebook. You're building TCP/IP for identity.
-            </p>
+             <p className="text-sm mb-8 font-mono" style={{ color: "hsl(var(--bloom-cyan))" }}>
+               Verify every user silently. Build trust continuously. No interruptions.
+             </p>
             <div className="flex flex-wrap gap-4 justify-center">
               <a href="#get-started" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
                 background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-pink) / 0.8))",
