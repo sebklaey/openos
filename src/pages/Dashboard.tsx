@@ -277,6 +277,7 @@ export default function Dashboard() {
                     </button>
                   </div>
                 )}
+              </div>
 
               {/* Pay-as-you-grow pricing */}
               <div className="rounded-xl border p-6" style={{
