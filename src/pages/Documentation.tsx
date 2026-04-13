@@ -298,7 +298,7 @@ Server NEVER receives: raw fingerprint[], modes[], behavioral vectors`}</pre>
                 <li>System generates 50+ Chladni flowers from behavioral signals</li>
                 <li>Each flower fingerprint is <strong>SHA-256 hashed on-device</strong></li>
                 <li>Hashes are sent to the server for exact comparison against all stored vaults</li>
-                <li>50+ hash matches at 98%+ confidence → identity recovered</li>
+                <li>50+ hash matches at 98%+ confidence → human proof recovered</li>
                 <li>New device auto-paired via Genesis Lock</li>
               </ol>
             </SubSection>
@@ -325,7 +325,7 @@ Server NEVER receives: raw fingerprint[], modes[], behavioral vectors`}</pre>
           {/* ─── 5. 6-TRACK OVERVIEW ─── */}
           <Section num="5" title="6-Track Analysis System — Overview">
             <P>
-              OpenOS employs six independent, complementary analysis instruments. Each track analyzes a different aspect of human behavior. Only when <strong>all six tracks converge</strong> is the identity confirmed. This follows the scientific principle of <strong>triangulation</strong> — multiple independent measurements increase the reliability of a conclusion.
+              OpenOS employs six independent, complementary analysis instruments. Each track analyzes a different aspect of human behavior. Only when <strong>all six tracks converge</strong> is the human proof confirmed. This follows the scientific principle of <strong>triangulation</strong> — multiple independent measurements increase the reliability of a conclusion.
             </P>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
@@ -353,7 +353,7 @@ Server NEVER receives: raw fingerprint[], modes[], behavioral vectors`}</pre>
           </Section>
 
           {/* ─── 6. EDNA ─── */}
-          <Section num="6" title="Track 1: EDNA — Behavioral Biometric Identity">
+          <Section num="6" title="Track 1: EDNA — Behavioral Biometric Analysis">
             <P>
               <strong>EDNA (Electronic DNA)</strong> is the core analysis engine. It creates a 13-dimensional behavioral vector from real-time interaction signals that are captured identically on every device (PC, Mac, iPhone, Android).
             </P>
@@ -417,9 +417,9 @@ Threshold: cos(θ) ≥ ██████  ← proprietary ©`}</pre>
               <Ref url="https://arxiv.org/pdf/2004.03627" title="Acien et al. (2020): TypeNet — Scaling up Keystroke Biometrics" journal="arXiv:2004.03627" />
             </SubSection>
 
-            <SubSection title="Adaptive Identity — Exponential Moving Average">
+             <SubSection title="Adaptive Learning — Exponential Moving Average">
               <P>
-                After the Genesis phase (initial identification), the identity remains <strong>alive</strong>. Every visit refines the identity vector via Exponential Moving Average (EMA):
+                After the Genesis phase (initial verification), the behavioral proof remains <strong>alive</strong>. Every visit refines the proof vector via Exponential Moving Average (EMA):
               </P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
                 <pre className="whitespace-pre-wrap">{`V_new = V_old · (1 − α) + V_current · α
@@ -433,7 +433,7 @@ Principle: Early data has greater influence,
 later visits refine only marginally.`}</pre>
               </div>
               <P>
-                This approach is mathematically equivalent to an <strong>exponentially weighted moving average</strong>, a standard method in time series analysis. The logarithmically decreasing learning rate ensures that early data has greater influence, while later visits only marginally adjust the identity — analogous to the principle of Bayesian updating with increasing prior confidence.
+                This approach is mathematically equivalent to an <strong>exponentially weighted moving average</strong>, a standard method in time series analysis. The logarithmically decreasing learning rate ensures that early data has greater influence, while later visits only marginally adjust the proof — analogous to the principle of Bayesian updating with increasing prior confidence.
               </P>
             </SubSection>
 
@@ -442,7 +442,7 @@ later visits refine only marginally.`}</pre>
                 <li><strong>Zero-Knowledge</strong> — No behavioral data leaves the device. All analysis is local.</li>
                 <li><strong>Passwordless</strong> — Behavior is the credential. Nothing to remember or manage.</li>
                 <li><strong>Device-Independent</strong> — Only universal signals, identical on PC/Mac/iPhone/Android.</li>
-                <li><strong>Deterministic</strong> — Same behavioral pattern → same identity.</li>
+                <li><strong>Deterministic</strong> — Same behavioral pattern → same human proof.</li>
               </ul>
             </SubSection>
           </Section>
@@ -1080,7 +1080,7 @@ Types: {
               </div>
             </SubSection>
 
-            <SubSection title="Bayesian Identity Inference">
+            <SubSection title="Bayesian Human Verification">
               <div className="space-y-3">
                 <RefFull num="6" authors="Snowden, A." title="It is Probably Me: A Bayesian Approach to Weighting Digital Identity Sources" journal="IEEE ARES 2019" url="https://ieeexplore.ieee.org/document/8909201" />
                 <RefFull num="7" authors="Filosofie" title="Guess who? Identity attribution as Bayesian inference" journal="Philosophical Psychology, 2023" url="https://www.tandfonline.com/doi/full/10.1080/09515089.2023.2224379" />
