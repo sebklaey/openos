@@ -72,12 +72,14 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     );
   };
 
-  // ── OBSERVATION TIMER: Must watch user for MIN_OBSERVATION_SECONDS before auto-login ──
+  // ── OBSERVATION TIMER: Tiered based on trust level ──
   useEffect(() => {
+    const { seconds, tier } = getObservationTier();
+    console.log(`[AutoLogin] ⏱ Observation tier: ${tier} → ${seconds}s required`);
     const timer = setTimeout(() => {
       setObservationReady(true);
-      console.log(`[AutoLogin] ⏱ ${MIN_OBSERVATION_SECONDS}s observation period complete — auto-login now eligible`);
-    }, MIN_OBSERVATION_SECONDS * 1000);
+      console.log(`[AutoLogin] ⏱ ${seconds}s observation complete (${tier}) — auto-login now eligible`);
+    }, seconds * 1000);
     return () => clearTimeout(timer);
   }, []);
 
