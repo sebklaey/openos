@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { GlobalVerificationProvider } from "@/components/GlobalVerification";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import FarcasterSplash from "@/components/FarcasterSplash";
+import ScrollToTop from "@/components/ScrollToTop";
 
 import Login from "./pages/Login.tsx";
 import Index from "./pages/Index.tsx";
@@ -49,6 +50,7 @@ const App = () => {
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <ScrollToTop />
             <GlobalVerificationProvider>
               <Routes>
                 {/* Public pages */}
