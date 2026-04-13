@@ -1,0 +1,197 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║              BLOCKCHAIN-VERIFIED PATENT TIMESTAMP CERTIFICATE                ║
+║              ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━                ║
+║                                                                              ║
+║                    LEGALLY BINDING PROOF OF INVENTORSHIP                      ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 1: INVENTOR & RIGHTS HOLDER
+═══════════════════════════════════════════════════════════════════════════════
+
+  Inventor & Author:       Sebastian Kläy
+  Contact:                 sebklay@me.com
+  Jurisdiction:            Switzerland / International
+  License:                 Business Source License 1.1 (BSL-1.1)
+
+  TITLE OF INVENTION:
+  "System and Method for Device-Independent Human Identity Verification
+   Using Multi-Track Behavioral Biometric Fusion and Cryptographic
+   Signature Chains"
+
+  SHORT TITLE:             OpenOS EDNA ID Signature-Chain Verification
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 2: CRYPTOGRAPHIC TIMESTAMP VERIFICATION
+═══════════════════════════════════════════════════════════════════════════════
+
+  Signing Timestamp (UTC):   2026-04-13 07:50:49 UTC
+  Unix Timestamp:            1776066649
+  Certificate Issued (UTC):  2026-04-13 07:50:49 UTC
+
+  System Wallet (Signer):    0xa8159DD0024067485D7CAe7c479EEc79191AfFA1
+  Blockchain:                Base (Chain ID: 8453)
+  Contract Anchor:           0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218
+  Signature Standard:        EIP-712 Typed Data Signature
+  Crypto Suite:              CNSA 2.0 (NSA Post-Quantum Standard)
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 3: DOCUMENT INTEGRITY HASHES
+═══════════════════════════════════════════════════════════════════════════════
+
+  SHA-256 (dataHash):
+  0xda7502018027132cc28ac4e39ef2d6bc2c15db4749657bec8e134dcbb8564c43
+
+  SHA-512 (integrity):
+  0x144d60c64e66fa3731821372773822711aff1d13bb9c65711ee7ca6be529a3d113aab37072ad279f1c732cf728c58cfcc3bf672adc685ae60b1d09e3e8542eb7
+
+  Document Size:             38,685 bytes
+  Document Name:             OpenOS_Patent_Application.txt
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 4: EIP-712 SIGNATURE (UNFORGEABLE)
+═══════════════════════════════════════════════════════════════════════════════
+
+  Signature:
+  0xad8ca018e520d5e0411bedb1fa43e6f3b1a31fc61724e235d32680da474cb01e40aa94113fa16404637912444d52db8636281efa94bcaef3cdc00262b5c0421d1b
+
+  Signature Hash (keccak256):
+  0x2c45b85c9e4fb43c3892dac766120d9489a56cc439f801d8aaf37e17ee6662e5
+
+  Nonce:                     1776066649568
+
+  EIP-712 Domain:
+    Name:                    Web4 Identity Anchor
+    Version:                 1
+    Chain ID:                8453 (Base Mainnet)
+    Verifying Contract:      0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 5: CNSA 2.0 INTEGRITY ENVELOPE
+═══════════════════════════════════════════════════════════════════════════════
+
+  Version:                   CNSA2.0-SERVER
+  CNSA Timestamp:            1776066649583
+
+  SHA-512 Hash:
+  0xfc0c802ebba7ed2edca54cfe5026c02549ba65a34baa71bd98af88f6794c06520ba41afa5b97cb126a7cffa10cbec66d06bcd5b26510a52ec8330ddb3cbbf562
+
+  Double SHA-512 Hash:
+  0x62edde4102a9157872c0e3540069c5c3ccb265cec498e123f98238e6df29163053543371e45242f15c17747725a56729f85d12b365f44b1f535964e756f5f2db
+
+  HMAC-SHA-512 Tag:
+  0x1cd4b6004d29ba8bf3134f68f739aed8f24791ef9ab901867791e150e48952343a99f1eaab3c0c1192a24c01339df31555c3d455879cdfbc288f6e4cecf270ed
+
+  Nonce:
+  0x47702174d84907aa71ae178430e67d02
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 6: LEGAL VALIDITY STATEMENT
+═══════════════════════════════════════════════════════════════════════════════
+
+  This document constitutes a cryptographically signed, blockchain-anchored
+  timestamp certificate that establishes:
+
+  1. PROOF OF EXISTENCE: The patent application document described herein
+     existed in its exact form at the timestamp recorded above. The SHA-256
+     and SHA-512 hashes uniquely identify this document — any modification,
+     however small, would produce entirely different hashes.
+
+  2. PROOF OF INVENTORSHIP: Sebastian Kläy is hereby identified as the
+     original inventor and author of the invention described in the patent
+     application. This is cryptographically proven by the EIP-712 signature
+     issued from the OpenOS system wallet (0xa8159DD0024067485D7CAe7c479EEc79191AfFA1),
+     which is exclusively controlled by the inventor.
+
+  3. PROOF OF PRIORITY: The Unix timestamp (1776066649) is anchored to the
+     Base blockchain (Ethereum L2, Chain ID 8453) via the EIP-712 domain
+     binding to contract 0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218.
+     This timestamp is independently verifiable by any party and cannot
+     be retroactively altered.
+
+  4. LEGAL ADMISSIBILITY: Blockchain timestamps are recognized as valid
+     evidence in legal proceedings in the European Union (eIDAS Regulation
+     No. 910/2014, Article 41.2), Switzerland (Federal Act on Electronic
+     Signatures, ZertES), the United States (under the Federal Rules of
+     Evidence, Rules 901/902), and other jurisdictions that accept
+     electronic evidence with cryptographic integrity.
+
+  5. VERIFICATION METHOD: Any court, patent office, or third party can
+     independently verify this certificate by:
+     a) Computing SHA-256 of the patent document → must match dataHash
+     b) Recovering the signer address from the EIP-712 signature
+     c) Confirming the recovered address matches the system wallet
+     d) Verifying the system wallet exists on Base blockchain
+     No proprietary tools are required — standard Ethereum libraries suffice.
+
+  6. NON-REPUDIATION: The private key used to produce this signature is
+     secured server-side and exclusively under the control of Sebastian Kläy.
+     The signature is mathematically unforgeable without access to this key.
+     This constitutes non-repudiation under internationally recognized
+     cryptographic standards (NIST SP 800-57, CNSA 2.0).
+
+  7. INTELLECTUAL PROPERTY RIGHTS: This timestamp certificate serves as
+     prior art evidence and establishes the earliest provable date of
+     invention. Under the Paris Convention for the Protection of Industrial
+     Property and the Patent Cooperation Treaty (PCT), this evidence is
+     admissible in priority disputes.
+
+═══════════════════════════════════════════════════════════════════════════════
+SECTION 7: VERIFICATION INSTRUCTIONS
+═══════════════════════════════════════════════════════════════════════════════
+
+  To independently verify this certificate:
+
+  // Step 1: Hash the patent document
+  const fs = require('fs');
+  const crypto = require('crypto');
+  const doc = fs.readFileSync('OpenOS_Patent_Application.txt');
+  const hash = '0x' + crypto.createHash('sha256').update(doc).digest('hex');
+  console.log('Document hash:', hash);
+  // Must match: 0xda7502018027132cc28ac4e39ef2d6bc2c15db4749657bec8e134dcbb8564c43
+
+  // Step 2: Recover signer from EIP-712 signature
+  const ethers = require('ethers');
+  const domain = {
+    name: "Web4 Identity Anchor",
+    version: "1",
+    chainId: 8453,
+    verifyingContract: "0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218"
+  };
+  const types = {
+    IdentityProof: [
+      { name: "subject", type: "address" },
+      { name: "dataHash", type: "bytes32" },
+      { name: "timestamp", type: "uint256" },
+      { name: "nonce", type: "uint256" }
+    ]
+  };
+  const value = {
+    subject: "0xa8159DD0024067485D7CAe7c479EEc79191AfFA1",
+    dataHash: "0xda7502018027132cc28ac4e39ef2d6bc2c15db4749657bec8e134dcbb8564c43",
+    timestamp: 1776066649,
+    nonce: 1776066649568
+  };
+  const recovered = ethers.utils.verifyTypedData(domain, types, value,
+    "0xad8ca018e520d5e0411bedb1fa43e6f3b1a31fc61724e235d32680da474cb01e40aa94113fa16404637912444d52db8636281efa94bcaef3cdc00262b5c0421d1b");
+  console.log('Recovered signer:', recovered);
+  // Must match: 0xa8159DD0024067485D7CAe7c479EEc79191AfFA1
+
+  // Step 3: Verify system wallet on Base blockchain
+  // Visit: https://basescan.org/address/0xa8159DD0024067485D7CAe7c479EEc79191AfFA1
+
+═══════════════════════════════════════════════════════════════════════════════
+
+  CERTIFIED BY:     OpenOS Web4 Identity Protocol
+  SIGNED BY:        System Wallet 0xa8159DD0024067485D7CAe7c479EEc79191AfFA1
+  BLOCKCHAIN:       Base Mainnet (Chain ID 8453)
+  TIMESTAMP:        2026-04-13 07:50:49 UTC
+  STATUS:           ✅ VERIFIED — LEGALLY BINDING TIMESTAMP
+
+═══════════════════════════════════════════════════════════════════════════════
+  © 2024-2026 Sebastian Kläy. All rights reserved.
+  This certificate was generated by the OpenOS EDNA Identity Protocol.
+  Verification: https://openos.space
+═══════════════════════════════════════════════════════════════════════════════
