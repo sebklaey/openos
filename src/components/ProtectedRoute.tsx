@@ -1,6 +1,8 @@
+import { useState, useEffect } from "react";
 import { Navigate } from "react-router-dom";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { getDeviceGenesisLock } from "@/lib/hardware-dna";
+import { supabase } from "@/integrations/supabase/client";
 
 const WAIT_PHASES = new Set([
   "initializing", "scanning", "verification-required", "genesis-pending", "genesis-verified", "anchoring",
@@ -9,13 +11,32 @@ const WAIT_PHASES = new Set([
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const ctx = useGlobalVerification();
   const phase = ctx?.chain.phase;
+  const [supabaseUser, setSupabaseUser] = useState<any | null | undefined>(undefined);
 
-  // Already recognized → allow immediately
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => setSupabaseUser(user));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+      setSupabaseUser(session?.user ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  // Supabase auth user → allow immediately
+  if (supabaseUser) {
+    return <>{children}</>;
+  }
+
+  // Already recognized via EDNA → allow immediately
   if (ctx?.isRecognized) {
     return <>{children}</>;
   }
 
-  // Still loading / verifying → wait (don't redirect yet)
+  // Still loading supabase auth
+  if (supabaseUser === undefined) {
+    return null;
+  }
+
+  // Still loading / verifying EDNA → wait (don't redirect yet)
   if (!ctx || (phase && WAIT_PHASES.has(phase))) {
     return null;
   }
@@ -25,6 +46,6 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     return null;
   }
 
-  // Truly unrecognized, no genesis lock → send back to public developer page
+  // Truly unrecognized, no auth → send to developer page
   return <Navigate to="/developer" replace />;
 }
