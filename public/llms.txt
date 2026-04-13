@@ -43,7 +43,7 @@ These signals are combined into a **behavioral vector** that is unique to each h
 
 ### SDK (Client-Side)
 ```html
-<script src="https://openos.lovable.app/edna-sdk.js"></script>
+<script src="https://openos.space/edna-sdk.js"></script>
 <script>
   const edna = new EdnaSDK({ apiKey: 'your-key' });
   edna.onVerified(result => {
@@ -56,7 +56,7 @@ These signals are combined into a **behavioral vector** that is unique to each h
 
 ### API (Server-Side)
 ```
-POST https://openos.lovable.app/api/verify-chain
+POST https://openos.space/api/verify-chain
 Authorization: Bearer <api-key>
 Content-Type: application/json
 
@@ -123,7 +123,7 @@ Sebastian Kläy — SEBKLAEY mint hash Agency, Bern, Switzerland
 License: BSL-1.1
 
 ## Links
-- Live: https://openos.lovable.app
-- Sitemap: https://openos.lovable.app/sitemap.xml
-- SDK: https://openos.lovable.app/edna-sdk.js
-- Robots: https://openos.lovable.app/robots.txt
+- Live: https://openos.space
+- Sitemap: https://openos.space/sitemap.xml
+- SDK: https://openos.space/edna-sdk.js
+- Robots: https://openos.space/robots.txt
