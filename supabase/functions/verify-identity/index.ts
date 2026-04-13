@@ -485,6 +485,52 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "API key is disabled" }), { status: 403, headers: corsHeaders });
   }
 
+  // ── Monthly usage enforcement ──
+  const TIER_LIMITS: Record<string, number> = {
+    starter_api: 10_000,
+    business_api: 100_000,
+    enterprise_growth: 1_000_000,
+    enterprise_scale: 10_000_000,
+    enterprise_unlimited: Infinity,
+  };
+  const FREE_LIMIT = 100;
+
+  // Get user's active subscription
+  const { data: subscription } = await supabase
+    .from("subscriptions")
+    .select("product_id, status, current_period_end, environment")
+    .eq("user_id", keyRow.user_id)
+    .in("status", ["active", "trialing"])
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  let monthlyLimit = FREE_LIMIT;
+  if (subscription) {
+    const notExpired = !subscription.current_period_end || new Date(subscription.current_period_end) > new Date();
+    if (notExpired && TIER_LIMITS[subscription.product_id] !== undefined) {
+      monthlyLimit = TIER_LIMITS[subscription.product_id];
+    }
+  }
+
+  // Count this month's usage
+  const now = new Date();
+  const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const { count: monthlyUsage } = await supabase
+    .from("verification_logs")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", keyRow.user_id)
+    .gte("created_at", firstOfMonth);
+
+  if (monthlyLimit !== Infinity && (monthlyUsage || 0) >= monthlyLimit) {
+    return new Response(JSON.stringify({
+      error: "Monthly verification limit reached",
+      limit: monthlyLimit,
+      used: monthlyUsage,
+      upgrade_url: "https://openos.lovable.app/dashboard?tab=subscription",
+    }), { status: 402, headers: corsHeaders });
+  }
+
   let body;
   try {
     body = BodySchema.parse(await req.json());
@@ -560,6 +606,12 @@ Deno.serve(async (req) => {
       totalRounds: samples.length,
       requiredMatches: 20,
       threshold,
+      // Usage info
+      usage: {
+        used: (monthlyUsage || 0) + 1,
+        limit: monthlyLimit === Infinity ? "unlimited" : monthlyLimit,
+        remaining: monthlyLimit === Infinity ? "unlimited" : Math.max(0, monthlyLimit - (monthlyUsage || 0) - 1),
+      },
       // Genesis progress
       genesis: genesisProgress ? {
         phase: genesisProgress.phase,
@@ -571,7 +623,7 @@ Deno.serve(async (req) => {
         impostorRejected: genesisProgress.impostor_rejected || false,
         matchScore: genesisProgress.match_score,
       } : null,
-      // Silent Genesis info (new!)
+      // Silent Genesis info
       identity: silentGenesis ? {
         isNewIdentity: silentGenesis.isNew,
         chainLength: silentGenesis.chainLength,
