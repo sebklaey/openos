@@ -1,5 +1,5 @@
 /**
- * PageLayout — Unified header (HamburgerMenu + ThemeToggle) and AppFooter for all pages.
+ * PageLayout — Unified full-width header (HamburgerMenu + ThemeToggle) and AppFooter for all pages.
  */
 import { useNavigate } from "react-router-dom";
 import HamburgerMenu from "@/components/HamburgerMenu";
@@ -13,7 +13,7 @@ interface PageLayoutProps {
   hideBack?: boolean;
   /** Custom subtitle shown under the title */
   subtitle?: string;
-  /** Max width class, default "max-w-5xl" */
+  /** Max width class for content area, default "max-w-5xl" */
   maxWidth?: string;
 }
 
@@ -22,9 +22,9 @@ export default function PageLayout({ title, children, hideBack, subtitle, maxWid
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Unified Header */}
-      <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-xl">
-        <div className={`mx-auto flex ${maxWidth} items-center justify-between px-4 py-3`}>
+      {/* Unified Header — FULL WIDTH */}
+      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl">
+        <div className="w-full max-w-[1920px] mx-auto flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
             {!hideBack && (
               <button onClick={() => navigate("/")} className="text-xs font-medium px-2.5 py-1.5 rounded-xl border border-border/60 hover:bg-muted/50 active:scale-95 transition-all">
@@ -48,7 +48,7 @@ export default function PageLayout({ title, children, hideBack, subtitle, maxWid
         {children}
       </main>
 
-      {/* Unified Footer */}
+      {/* Unified Footer — FULL WIDTH */}
       <AppFooter />
     </div>
   );

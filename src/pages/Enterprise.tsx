@@ -3,8 +3,7 @@ import web4Logo from "@/assets/web4-logo.png";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useNavigate } from "react-router-dom";
 import { Check, Shield, Zap, Globe, Code, Key, Copy, Clock, ArrowRight, Layers, Server, BarChart3 } from "lucide-react";
-import HamburgerMenu from "@/components/HamburgerMenu";
-import AppFooter from "@/components/AppFooter";
+import PageLayout from "@/components/PageLayout";
 import ShieldHero from "@/components/ShieldHero";
 import SandboxEnvironment from "@/components/SandboxEnvironment";
 
@@ -108,22 +107,7 @@ export default function Enterprise() {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: "hsl(var(--background))" }}>
-      {/* Nav */}
-      <nav className="border-b sticky top-0 z-50 backdrop-blur-xl" style={{
-        borderColor: "hsl(var(--border))",
-        background: "hsl(var(--background) / 0.85)",
-      }}>
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src={web4Logo} alt="OpenOS" width={48} height={48} className="shrink-0" />
-            <span className="font-orbitron text-sm font-bold tracking-wider" style={{ color: "hsl(var(--foreground))" }}>
-              OPEN<span style={{ color: "hsl(var(--bloom-pink))" }}>OS</span>
-            </span>
-          </div>
-          <HamburgerMenu />
-        </div>
-      </nav>
+    <PageLayout title="OpenOS" subtitle="Human Identity Infrastructure" hideBack maxWidth="max-w-7xl">
 
       {/* Hero */}
       <section className="relative overflow-hidden">
@@ -476,7 +460,6 @@ export default function Enterprise() {
         </div>
       </section>
 
-      <AppFooter />
-    </div>
+    </PageLayout>
   );
 }

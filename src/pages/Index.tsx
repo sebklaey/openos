@@ -19,8 +19,7 @@ import SignalGrid from "@/components/SignalGrid";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
 import GenesisCalendar from "@/components/GenesisCalendar";
 import BilliardBall from "@/components/BilliardBall";
-import HamburgerMenu from "@/components/HamburgerMenu";
-import AppFooter from "@/components/AppFooter";
+import PageLayout from "@/components/PageLayout";
 import ShieldHero from "@/components/ShieldHero";
 import { STABILITY_SNAPSHOTS } from "@/lib/identity";
 import { getRegistryAddress } from "@/lib/blockchain";
@@ -67,40 +66,7 @@ export default function Index() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border/50 glass">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <img src={web4Logo} alt="Web4 Logo" width={48} height={48} className="shrink-0" />
-            <div>
-              <div className="text-[11px] font-medium tracking-wide text-muted-foreground mb-0.5">OpenOS · Beta</div>
-              <div className="text-sm font-semibold tracking-wide text-foreground">
-                Human Identity Protocol
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {isRecognized && (
-              <div className="font-mono text-[10px] font-medium px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
-                {walletTag}
-              </div>
-            )}
-            <ChainStatusBadge phase={chain.phase} />
-            {/* Cross-Browser Detection Indicator */}
-            {crossBrowser.isMultiBrowser && (
-              <div className="flex items-center gap-1 px-2 py-1 rounded-full text-[8px] font-mono"
-                style={{ background: "hsl(var(--bloom-cyan) / 0.1)", border: "1px solid hsl(var(--bloom-cyan) / 0.25)" }}>
-                <span style={{ color: "hsl(var(--bloom-cyan))" }}>◉</span>
-                <span className="text-muted-foreground">
-                  {crossBrowser.activeBrowsers} Browser · {(crossBrowser.crossBrowserSimilarity * 100).toFixed(0)}% Match
-                </span>
-              </div>
-            )}
-            <HamburgerMenu />
-          </div>
-        </div>
-      </header>
+    <PageLayout title="Human Identity Protocol" subtitle="OpenOS · Beta" hideBack maxWidth="max-w-7xl">
 
       {/* Phase progress bar */}
       <div className="mx-auto max-w-7xl px-4">
@@ -459,8 +425,7 @@ export default function Index() {
         </div>
       </div>
 
-      <AppFooter />
-    </div>
+    </PageLayout>
   );
 }
 

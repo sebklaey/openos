@@ -3,8 +3,7 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import ThemeToggle from "@/components/ThemeToggle";
-import AppFooter from "@/components/AppFooter";
+import PageLayout from "@/components/PageLayout";
 import { SYSTEM_WALLET_ADDRESS } from "@/lib/blockchain";
 import {
   getChain,
@@ -81,43 +80,7 @@ export default function HashChainExplorer() {
   const reversed = [...filtered].reverse(); // newest first
 
   return (
-    <div className="min-h-screen bg-background pb-16">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-border/50 glass">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate("/")}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              ← Back
-            </button>
-            <button
-              onClick={() => navigate("/stats")}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Stats
-            </button>
-          </div>
-          <div className="text-center">
-            <div className="text-[10px] font-medium text-muted-foreground">OpenOS</div>
-            <div className="text-sm font-semibold tracking-wide text-accent">
-              HASH Chain Explorer
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <ThemeToggle />
-            <button
-              onClick={() => setIsLive(!isLive)}
-              className={`text-[9px] font-medium px-2 py-1 rounded-xl border transition-all ${
-                isLive ? "border-accent/40 bg-accent/10 text-accent" : "border-border text-muted-foreground"
-              }`}
-            >
-              {isLive ? "● LIVE" : "○ PAUSED"}
-            </button>
-          </div>
-        </div>
-      </header>
+    <PageLayout title="HASH Chain Explorer" maxWidth="max-w-4xl">
 
       <div className="mx-auto max-w-4xl px-4 py-4 space-y-4">
         {/* System Wallet Info */}
@@ -259,8 +222,7 @@ export default function HashChainExplorer() {
           </div>
         )}
       </div>
-      <AppFooter />
-    </div>
+    </PageLayout>
   );
 }
 

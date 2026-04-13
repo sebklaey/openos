@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import ThemeToggle from "@/components/ThemeToggle";
-import HamburgerMenu from "@/components/HamburgerMenu";
+import PageLayout from "@/components/PageLayout";
 
 export default function Documentation() {
   const navigate = useNavigate();
@@ -35,20 +34,7 @@ export default function Documentation() {
   }, []);
 
   return (
-    <>
-      <div className="min-h-screen bg-background">
-        <header className="sticky top-0 z-50 border-b border-border/50 glass">
-          <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-            <button onClick={() => navigate("/")} className="text-xs font-medium px-2.5 py-1.5 rounded-xl border border-border/60 transition-all hover:bg-secondary/50 active:scale-95">
-              ← Home
-            </button>
-            <div className="text-sm font-semibold tracking-wide text-foreground">Documentation</div>
-            <div className="flex items-center gap-2">
-              <HamburgerMenu />
-              <ThemeToggle />
-            </div>
-          </div>
-        </header>
+    <PageLayout title="Documentation" maxWidth="max-w-3xl">
 
         <article className="mx-auto max-w-3xl px-4 py-8 space-y-10">
           {/* Hero */}
@@ -1159,8 +1145,7 @@ Server NEVER receives: raw fingerprint[], modes[], behavioral vectors`}</pre>
             </div>
           </footer>
         </article>
-      </div>
-    </>
+      </PageLayout>
   );
 }
 
