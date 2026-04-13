@@ -241,7 +241,7 @@ export default function Documentation() {
               <div className="bank-card p-4 space-y-1 text-xs text-muted-foreground font-mono">
                 <div>1. Open the app</div>
                 <div>2. Use your device as usual — after ~45 seconds you're recognized in the background</div>
-                <div>3. You're logged in ✓</div>
+                <div>3. You're logged in</div>
               </div>
               <P>
                 No username. No password. No 2FA. No wallet connection. No seed phrase.
