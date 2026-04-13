@@ -3,8 +3,7 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import ThemeToggle from "@/components/ThemeToggle";
-import AppFooter from "@/components/AppFooter";
+import PageLayout from "@/components/PageLayout";
 import { SYSTEM_WALLET_ADDRESS } from "@/lib/blockchain";
 import {
   getChain,
