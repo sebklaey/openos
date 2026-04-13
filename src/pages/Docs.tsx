@@ -299,7 +299,7 @@ export default function Docs() {
             {/* Volume tiers */}
             <div className="space-y-3">
               {[
-                { range: "0 – 100", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started" },
+                { range: "0 – 1,000", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started" },
                 { range: "Up to 10,000", unit: "Calls/Month", price: "$99/mo", label: "Starter API" },
                 { range: "Up to 100,000", unit: "Calls/Month", price: "$799/mo", label: "Business API" },
                 { range: "Up to 1,000,000", unit: "Calls/Month", price: "$3,999/mo", label: "Enterprise Growth" },
