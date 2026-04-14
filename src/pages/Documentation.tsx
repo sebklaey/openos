@@ -1007,8 +1007,8 @@ Types: {
               PART V — BUSINESS
               ═══════════════════════════════════════════ */}
 
-          {/* ─── 16. ONE PLAN ─── */}
-          <Section num="16" title="One Plan — Pay-As-You-Grow API Pricing">
+          {/* ─── 17. ONE PLAN ─── */}
+          <Section num="17" title="One Plan — Pay-As-You-Grow API Pricing">
             <P>
               OpenOS follows a <strong>single-plan model</strong>. Every feature is included at every volume level — you only pay for the number of API calls you make. Start free, scale as you grow. No tiers, no tricks.
             </P>
