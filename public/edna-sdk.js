@@ -1,19 +1,45 @@
 /**
  * EDNA SDK — Embeddable Human Identity Infrastructure
- * Zero dependencies. One script tag. Proves humanity + builds identity chain.
+ * Zero dependencies. One script tag. Use OpenOS as your login layer.
  *
- * Usage:
- *   <script src="https://openos.lovable.app/edna-sdk.js"></script>
+ * === LOGIN PROVIDER MODE ===
+ * Use OpenOS as the login system for your platform:
+ *
+ *   <script src="https://openos.space/edna-sdk.js"></script>
  *   <script>
- *     const edna = new EdnaSDK({ apiKey: 'your-api-key' });
- *     edna.observe(document);
- *     // Later:
- *     const proof = await edna.getProof();
- *     const verified = await edna.verify();
+ *     const auth = new EdnaSDK({ apiKey: 'your-api-key' });
+ *     auth.observe(document);
+ *
+ *     // Option A: Auto-login callback
+ *     auth.onLogin(function(user) {
+ *       console.log('User logged in:', user.identityHash);
+ *       console.log('Confidence:', user.confidence);
+ *       console.log('Chain length:', user.chainLength);
+ *       // Grant access to your platform
+ *     });
+ *
+ *     // Option B: Manual check
+ *     auth.onHuman(async function(proof) {
+ *       const session = await auth.login();
+ *       if (session.authenticated) {
+ *         // User is verified human — grant access
+ *       }
+ *     });
+ *
+ *     // Show the verification badge
+ *     auth.showSeal('#auth-badge');
  *   </script>
  *
+ * === HUMAN PROOF MODE ===
+ * Just verify if someone is human (no login):
+ *
+ *   const edna = new EdnaSDK({ apiKey: 'your-api-key' });
+ *   edna.observe(document);
+ *   const proof = await edna.getProof();
+ *   const verified = await edna.verify();
+ *
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
- * @version 1.0.0
+ * @version 2.0.0
  */
 (function(root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -105,10 +131,38 @@ PresenceChain.prototype.getIntegrity = function() {
 };
 
 // ═══════════════════════════════════════
-// §3 — SDK PUBLIC API
+// §3 — IDENTITY VECTOR (for login)
 // ═══════════════════════════════════════
 
-var API_BASE = "https://openos.lovable.app";
+var IDENTITY_KEYS = [
+  "timingDistribution","timingEntropy","autocorrelation","naturalDrift",
+  "pathCurvature","speedVariation","scrollBehavior","clickDuration",
+  "readingPauses","interactionMap","corrections","typingBursts","eventRate"
+];
+
+var SIGNAL_WEIGHTS = {
+  timingDistribution:3,timingEntropy:3,autocorrelation:2.5,naturalDrift:2.5,
+  corrections:2.5,typingBursts:2.5,eventRate:2,speedVariation:2,
+  scrollBehavior:1.5,readingPauses:1.5,pathCurvature:1,clickDuration:1,interactionMap:.8
+};
+
+function getWeightedVector(sig) {
+  return IDENTITY_KEYS.map(function(k) {
+    return (typeof sig[k] === "number" ? sig[k] : 0) * (SIGNAL_WEIGHTS[k] || 1);
+  });
+}
+
+function cosSim(a, b) {
+  var dot = 0, mA = 0, mB = 0;
+  for (var i = 0; i < a.length; i++) { dot += a[i] * b[i]; mA += a[i] * a[i]; mB += b[i] * b[i]; }
+  return (mA && mB) ? dot / (Math.sqrt(mA) * Math.sqrt(mB)) : 0;
+}
+
+// ═══════════════════════════════════════
+// §4 — SDK PUBLIC API
+// ═══════════════════════════════════════
+
+var API_BASE = "https://openos.space";
 
 function EdnaSDK(opts) {
   opts = opts || {};
@@ -120,7 +174,14 @@ function EdnaSDK(opts) {
   this._chainInterval = null;
   this._onHuman = null;
   this._onBot = null;
+  this._onLogin = null;
+  this._onLogout = null;
   this._lastProofHash = null;
+  this._session = null;
+  this._loginThreshold = opts.loginThreshold || 0.93;
+  this._autoLogin = opts.autoLogin !== false; // default: true
+  this._loginTriggered = false;
+  this._storedVector = this._loadStoredVector();
 }
 
 EdnaSDK.prototype._generateDeviceId = function() {
@@ -131,11 +192,28 @@ EdnaSDK.prototype._generateDeviceId = function() {
   return "dev_" + Math.abs(hash).toString(36);
 };
 
+EdnaSDK.prototype._storageKey = function() {
+  return "openos-sdk-identity-" + (this._apiKey || "default");
+};
+
+EdnaSDK.prototype._loadStoredVector = function() {
+  try {
+    var raw = localStorage.getItem(this._storageKey());
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) { return null; }
+};
+
+EdnaSDK.prototype._saveStoredVector = function(vec, hash) {
+  try {
+    localStorage.setItem(this._storageKey(), JSON.stringify({ vector: vec, hash: hash, ts: Date.now() }));
+  } catch(e) {}
+};
+
 /**
  * Start observing user interactions on a DOM element.
- * @param {HTMLElement|Document} target - Element to observe
- * @param {Object} [opts] - Options
- * @param {number} [opts.chainInterval=3000] - How often to sign chain blocks (ms)
+ * @param {HTMLElement|Document} target
+ * @param {Object} [opts]
+ * @param {number} [opts.chainInterval=3000]
  * @returns {EdnaSDK}
  */
 EdnaSDK.prototype.observe = function(target, opts) {
@@ -176,7 +254,7 @@ EdnaSDK.prototype.observe = function(target, opts) {
   e._handlers = Object.assign(e._handlers, h);
   e._target = target;
 
-  // Auto-sign chain blocks
+  // Auto-sign chain blocks + auto-login detection
   var chainMs = opts.chainInterval || 3000;
   this._chainInterval = setInterval(function() {
     var proof = self._engine.analyze();
@@ -185,6 +263,20 @@ EdnaSDK.prototype.observe = function(target, opts) {
       sha256(proofStr).then(function(hash) {
         self._lastProofHash = hash;
         self._chain.addBlock(hash);
+
+        // Auto-login: check if user should be logged in
+        if (self._autoLogin && !self._loginTriggered && proof.classification === "human") {
+          var vec = getWeightedVector(proof.signals);
+          if (self._storedVector) {
+            var sim = cosSim(vec, self._storedVector.vector);
+            if (sim >= self._loginThreshold) {
+              self._triggerLogin(proof, vec, hash, sim);
+            }
+          } else if (proof.confidence >= 0.93 && proof.elapsed >= 45) {
+            // First visit — create identity
+            self._triggerLogin(proof, vec, hash, 1.0);
+          }
+        }
       });
     }
     // Callbacks
@@ -196,8 +288,100 @@ EdnaSDK.prototype.observe = function(target, opts) {
 };
 
 /**
+ * @private — Trigger login event
+ */
+EdnaSDK.prototype._triggerLogin = function(proof, vec, hash, matchScore) {
+  this._loginTriggered = true;
+  this._saveStoredVector(vec, hash);
+  var integrity = this._chain.getIntegrity();
+
+  this._session = {
+    authenticated: true,
+    identityHash: hash,
+    confidence: proof.confidence,
+    matchScore: matchScore,
+    chainLength: integrity.totalBlocks,
+    chainValid: integrity.valid,
+    signals: Object.keys(proof.signals).length,
+    timestamp: Date.now(),
+    deviceId: this._chain.deviceId
+  };
+
+  if (this._onLogin) this._onLogin(this._session);
+};
+
+/**
+ * Manually trigger login check.
+ * @returns {Promise<Object>} Session object
+ */
+EdnaSDK.prototype.login = async function() {
+  var proof = this._engine.analyze();
+  if (proof.classification !== "human" && proof.classification !== "likely_human") {
+    return { authenticated: false, reason: "not_verified_human", confidence: proof.confidence };
+  }
+
+  var vec = getWeightedVector(proof.signals);
+  var hash = this._lastProofHash || await sha256(JSON.stringify(proof.signals));
+
+  // Verify with server
+  var verified = await this.verify();
+  if (!verified.valid) {
+    return { authenticated: false, reason: "chain_invalid", confidence: proof.confidence };
+  }
+
+  var matchScore = 1.0;
+  if (this._storedVector) {
+    matchScore = cosSim(vec, this._storedVector.vector);
+    if (matchScore < this._loginThreshold) {
+      return { authenticated: false, reason: "identity_mismatch", matchScore: matchScore, threshold: this._loginThreshold };
+    }
+  }
+
+  this._triggerLogin(proof, vec, hash, matchScore);
+  return this._session;
+};
+
+/**
+ * Get current session (null if not logged in).
+ * @returns {Object|null}
+ */
+EdnaSDK.prototype.getSession = function() {
+  return this._session;
+};
+
+/**
+ * Check if user is currently authenticated.
+ * @returns {boolean}
+ */
+EdnaSDK.prototype.isAuthenticated = function() {
+  return !!(this._session && this._session.authenticated);
+};
+
+/**
+ * Log out — clear session and stored identity.
+ */
+EdnaSDK.prototype.logout = function() {
+  this._session = null;
+  this._loginTriggered = false;
+  this._storedVector = null;
+  try { localStorage.removeItem(this._storageKey()); } catch(e) {}
+  if (this._onLogout) this._onLogout();
+  return this;
+};
+
+/**
+ * Register callback when user is auto-logged in.
+ * @param {Function} cb - Receives session object
+ */
+EdnaSDK.prototype.onLogin = function(cb) { this._onLogin = cb; return this; };
+
+/**
+ * Register callback when user logs out.
+ */
+EdnaSDK.prototype.onLogout = function(cb) { this._onLogout = cb; return this; };
+
+/**
  * Get current human proof result.
- * @returns {{ confidence: number, classification: string, signals: Object, chainLength: number, chainValid: boolean }}
  */
 EdnaSDK.prototype.getProof = function() {
   var proof = this._engine.analyze();
@@ -211,13 +395,23 @@ EdnaSDK.prototype.getProof = function() {
     signalCount: proof.signalCount,
     chainLength: integrity.totalBlocks,
     chainValid: integrity.valid,
-    proofHash: this._lastProofHash
+    proofHash: this._lastProofHash,
+    authenticated: this.isAuthenticated()
   };
 };
 
 /**
+ * Register callback when user is verified as human.
+ */
+EdnaSDK.prototype.onHuman = function(cb) { this._onHuman = cb; return this; };
+
+/**
+ * Register callback when bot is detected.
+ */
+EdnaSDK.prototype.onBot = function(cb) { this._onBot = cb; return this; };
+
+/**
  * Verify the current chain against the OpenOS API.
- * @returns {Promise<{ valid: boolean, level: string, chainLength: number }>}
  */
 EdnaSDK.prototype.verify = async function() {
   var integrity = this._chain.getIntegrity();
@@ -254,16 +448,6 @@ EdnaSDK.prototype._getAnonKey = function() {
 };
 
 /**
- * Register callback when user is verified as human.
- */
-EdnaSDK.prototype.onHuman = function(cb) { this._onHuman = cb; return this; };
-
-/**
- * Register callback when bot is detected.
- */
-EdnaSDK.prototype.onBot = function(cb) { this._onBot = cb; return this; };
-
-/**
  * Clean up all listeners and intervals.
  */
 EdnaSDK.prototype.destroy = function() {
@@ -294,14 +478,15 @@ EdnaSDK.prototype.showSeal = function(container, opts) {
     var sc = Math.round(r.confidence * 100);
     var co = sc >= 99 ? "#4ADE80" : "#D4A843";
     var rd = sz * 0.38, ci = 2 * Math.PI * rd, of2 = ci * (1 - sc / 100);
-    el.innerHTML = '<a href="https://openos.lovable.app" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:' + sz * 0.2 + 'px;background:rgba(10,10,15,.8);border:1px solid rgba(212,168,67,.15);border-radius:' + (sz / 2 + 20) + 'px;padding:' + sz * 0.12 + 'px ' + sz * 0.3 + 'px ' + sz * 0.12 + 'px ' + sz * 0.15 + 'px;text-decoration:none;font-family:-apple-system,sans-serif"><svg viewBox="0 0 ' + sz + ' ' + sz + '" width="' + sz + '" height="' + sz + '"><circle cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + rd + '" fill="none" stroke="rgba(212,168,67,.1)" stroke-width="2"/><circle cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + rd + '" fill="none" stroke="' + co + '" stroke-width="2" stroke-linecap="round" stroke-dasharray="' + ci + '" stroke-dashoffset="' + of2 + '" transform="rotate(-90 ' + sz / 2 + ' ' + sz / 2 + ')"/><text x="' + sz / 2 + '" y="' + (sz / 2 + 1) + '" text-anchor="middle" dominant-baseline="middle" style="font-size:' + sz * 0.28 + 'px;fill:' + co + ';font-weight:700">' + sc + '</text></svg><div><div style="font-size:' + sz * 0.2 + 'px;font-weight:600;color:#ccc;letter-spacing:.5px">Human Proof</div><div style="font-size:' + sz * 0.16 + 'px;color:#666">by <span style="color:#D4A843;font-weight:600">OpenOS</span> standard</div></div></a>';
+    var authLabel = r.authenticated ? "Recognized" : "Human Proof";
+    el.innerHTML = '<a href="https://openos.space" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:' + sz * 0.2 + 'px;background:rgba(10,10,15,.8);border:1px solid rgba(212,168,67,.15);border-radius:' + (sz / 2 + 20) + 'px;padding:' + sz * 0.12 + 'px ' + sz * 0.3 + 'px ' + sz * 0.12 + 'px ' + sz * 0.15 + 'px;text-decoration:none;font-family:-apple-system,sans-serif"><svg viewBox="0 0 ' + sz + ' ' + sz + '" width="' + sz + '" height="' + sz + '"><circle cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + rd + '" fill="none" stroke="rgba(212,168,67,.1)" stroke-width="2"/><circle cx="' + sz / 2 + '" cy="' + sz / 2 + '" r="' + rd + '" fill="none" stroke="' + co + '" stroke-width="2" stroke-linecap="round" stroke-dasharray="' + ci + '" stroke-dashoffset="' + of2 + '" transform="rotate(-90 ' + sz / 2 + ' ' + sz / 2 + ')"/><text x="' + sz / 2 + '" y="' + (sz / 2 + 1) + '" text-anchor="middle" dominant-baseline="middle" style="font-size:' + sz * 0.28 + 'px;fill:' + co + ';font-weight:700">' + sc + '</text></svg><div><div style="font-size:' + sz * 0.2 + 'px;font-weight:600;color:#ccc;letter-spacing:.5px">' + authLabel + '</div><div style="font-size:' + sz * 0.16 + 'px;color:#666">by <span style="color:#D4A843;font-weight:600">OpenOS</span></div></div></a>';
   }
   render();
   this._interval = setInterval(render, 2000);
   return this;
 };
 
-EdnaSDK.VERSION = "1.0.0";
+EdnaSDK.VERSION = "2.0.0";
 
 return EdnaSDK;
 });
