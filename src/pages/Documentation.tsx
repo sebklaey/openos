@@ -78,10 +78,12 @@ export default function Documentation() {
               ["13", "Post-Quantum Cryptography (CNSA 2.0)"],
               ["14", "Web4 GaslessText — EIP-712 Signatures"],
               ["15", "Web4 Signature-Chain Architecture: L1 / L2 / L3"],
+              ["", "— Integration —"],
+              ["16", "SDK Integration — Use OpenOS as Your Login"],
               ["", "— Business —"],
-              ["16", "One Plan — Pay-As-You-Grow API Pricing"],
-              ["17", "Mathematical Foundations & References"],
-              ["18", "Intellectual Property"],
+              ["17", "One Plan — Pay-As-You-Grow API Pricing"],
+              ["18", "Mathematical Foundations & References"],
+              ["19", "Intellectual Property"],
             ].map(([num, label], idx) => (
               num === "" ? (
                 <div key={idx} className="text-[10px] font-semibold tracking-wider uppercase text-primary/40 pt-2">{label}</div>
@@ -1061,8 +1063,145 @@ Types: {
             </SubSection>
           </Section>
 
-          {/* ─── 17. REFERENCES ─── */}
-          <Section num="17" title="Mathematical Foundations & References">
+          {/* ═══════════════════════════════════════════
+              PART V — INTEGRATION
+              ═══════════════════════════════════════════ */}
+
+          {/* ─── 16. SDK INTEGRATION ─── */}
+          <Section num="16" title="SDK Integration — Use OpenOS as Your Login">
+            <P>
+              Any platform — social media, SaaS, e-commerce, gaming — can use OpenOS as their passwordless login system. One script tag. No backend changes. Your users authenticate through behavior, not passwords.
+            </P>
+
+            <SubSection title="How It Works">
+              <div className="space-y-1.5 text-sm text-muted-foreground ml-2">
+                <p>1. Add the EDNA SDK script tag to your site</p>
+                <p>2. The SDK runs silently in the background, analyzing behavioral signals</p>
+                <p>3. After ~45 seconds, the user is recognized as human</p>
+                <p>4. Returning users are automatically re-identified by their behavior</p>
+                <p>5. Your platform receives a verified session object</p>
+              </div>
+            </SubSection>
+
+            <SubSection title="Quick Start — Script Tag">
+              <pre className="bg-muted/30 rounded-lg p-4 text-xs font-mono overflow-x-auto border border-border/30 whitespace-pre-wrap">
+{`<!-- Add to your HTML -->
+<script src="https://openos.space/edna-sdk.js"></script>
+<script>
+  const auth = new EdnaSDK({
+    apiKey: 'your-api-key'
+  });
+
+  // Start observing user behavior
+  auth.observe(document);
+
+  // Auto-login: fires when user is recognized
+  auth.onLogin(function(session) {
+    console.log('User authenticated:', session.identityHash);
+    console.log('Confidence:', session.confidence);
+    console.log('Match score:', session.matchScore);
+
+    // Grant access to your platform
+    yourApp.setUser(session);
+  });
+
+  // Show the verification badge
+  auth.showSeal('#auth-badge');
+</script>`}
+              </pre>
+            </SubSection>
+
+            <SubSection title="Session Object">
+              <P>When a user is authenticated, your <code className="text-primary">onLogin</code> callback receives:</P>
+              <pre className="bg-muted/30 rounded-lg p-4 text-xs font-mono overflow-x-auto border border-border/30 whitespace-pre-wrap">
+{`{
+  authenticated: true,
+  identityHash: "0x3a7f...",    // Unique identity hash
+  confidence: 0.993,            // Human confidence (0-1)
+  matchScore: 0.97,             // Match vs. stored identity
+  chainLength: 42,              // Presence chain blocks
+  chainValid: true,             // Chain integrity
+  signals: 11,                  // Active behavioral signals
+  timestamp: 1713100000000,     // Login timestamp
+  deviceId: "dev_abc123"        // Device identifier
+}`}
+              </pre>
+            </SubSection>
+
+            <SubSection title="Manual Login Check">
+              <pre className="bg-muted/30 rounded-lg p-4 text-xs font-mono overflow-x-auto border border-border/30 whitespace-pre-wrap">
+{`// Manually trigger login with server verification
+const session = await auth.login();
+
+if (session.authenticated) {
+  // User is verified — grant access
+  console.log('Logged in as', session.identityHash);
+} else {
+  // Not yet recognized
+  console.log('Reason:', session.reason);
+  // "not_verified_human" | "chain_invalid" | "identity_mismatch"
+}`}
+              </pre>
+            </SubSection>
+
+            <SubSection title="API Methods">
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="text-left py-2 font-medium text-foreground">Method</th>
+                      <th className="text-left py-2 font-medium text-foreground">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-muted-foreground">
+                    <tr className="border-b border-border/30"><td className="py-2 font-mono text-primary">observe(element)</td><td>Start tracking behavioral signals</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 font-mono text-primary">onLogin(callback)</td><td>Auto-fires when user is recognized</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 font-mono text-primary">login()</td><td>Manually trigger login + server verification</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 font-mono text-primary">getSession()</td><td>Get current session (null if not logged in)</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 font-mono text-primary">isAuthenticated()</td><td>Returns true if user is logged in</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 font-mono text-primary">logout()</td><td>Clear session and stored identity</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 font-mono text-primary">getProof()</td><td>Get current human proof result</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 font-mono text-primary">verify()</td><td>Verify chain against OpenOS API</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 font-mono text-primary">onHuman(callback)</td><td>Fires when human is detected</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 font-mono text-primary">onBot(callback)</td><td>Fires when bot is detected</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 font-mono text-primary">showSeal(selector)</td><td>Show verification badge</td></tr>
+                    <tr><td className="py-2 font-mono text-primary">destroy()</td><td>Clean up all listeners</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </SubSection>
+
+            <SubSection title="Configuration Options">
+              <pre className="bg-muted/30 rounded-lg p-4 text-xs font-mono overflow-x-auto border border-border/30 whitespace-pre-wrap">
+{`const auth = new EdnaSDK({
+  apiKey: 'your-api-key',       // Required: Your API key
+  autoLogin: true,              // Auto-login on recognition (default: true)
+  loginThreshold: 0.93,         // Match threshold (default: 0.93)
+  deviceId: 'custom-id',        // Optional: Custom device ID
+  apiBase: 'https://openos.space' // API endpoint
+});`}
+              </pre>
+            </SubSection>
+
+            <SubSection title="Why Use OpenOS as Login?">
+              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+                <li><strong>Zero friction</strong> — No registration form, no password, no 2FA</li>
+                <li><strong>One script tag</strong> — Drop in, works immediately</li>
+                <li><strong>Bot protection built-in</strong> — Every login is a human verification</li>
+                <li><strong>Cross-device identity</strong> — Same user recognized on any device</li>
+                <li><strong>Privacy-first</strong> — No PII stored, only behavioral hashes</li>
+                <li><strong>Post-quantum secure</strong> — CNSA 2.0 cryptography</li>
+                <li><strong>100% client-side</strong> — PWA standalone, works offline</li>
+              </ul>
+            </SubSection>
+          </Section>
+
+          {/* ═══════════════════════════════════════════
+              PART VI — BUSINESS
+              ═══════════════════════════════════════════ */}
+
+          {/* ─── 17. ONE PLAN ─── */}
+          <Section num="17" title="One Plan — Pay-As-You-Grow API Pricing">
             <P>The following scientific papers and standards form the theoretical foundation of the OpenOS protocol:</P>
 
             <SubSection title="Behavioral Biometrics & Keystroke Dynamics">
