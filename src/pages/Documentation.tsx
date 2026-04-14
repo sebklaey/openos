@@ -1200,8 +1200,8 @@ if (session.authenticated) {
               PART VI — BUSINESS
               ═══════════════════════════════════════════ */}
 
-          {/* ─── 17. ONE PLAN ─── */}
-          <Section num="17" title="One Plan — Pay-As-You-Grow API Pricing">
+          {/* ─── 18. REFERENCES ─── */}
+          <Section num="18" title="Mathematical Foundations & References">
             <P>The following scientific papers and standards form the theoretical foundation of the OpenOS protocol:</P>
 
             <SubSection title="Behavioral Biometrics & Keystroke Dynamics">
@@ -1249,8 +1249,8 @@ if (session.authenticated) {
             </SubSection>
           </Section>
 
-          {/* ─── 18. IP ─── */}
-          <Section num="18" title="Intellectual Property">
+          {/* ─── 19. IP ─── */}
+          <Section num="19" title="Intellectual Property">
             <P>
               The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Kläy</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
