@@ -1,13 +1,15 @@
 {
-  "name": "OpenOS — Human Identity Verification API",
+  "name": "OpenOS — Human Identity Protocol",
   "short_name": "OpenOS",
-  "description": "OpenOS by Sebastian Kläy — SEBKLAEY mint hash Agency. Human identity verification API powered by E-DNA behavioral biometrics.",
+  "description": "OpenOS by Sebastian Kläy — No password, no 2FA. Play with a ball to log in. Web4 Human Identity Protocol.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#191a22",
-  "theme_color": "#191a22",
-  "orientation": "portrait-primary",
+  "background_color": "#0b0d11",
+  "theme_color": "#0b0d11",
+  "orientation": "any",
   "categories": ["business", "developer-tools", "security"],
+  "scope": "/",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icon-16x16.png",
