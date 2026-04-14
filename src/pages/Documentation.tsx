@@ -6,28 +6,28 @@ export default function Documentation() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = "OpenOS Documentation — Web4 Human Proof Protocol on Base Blockchain";
+    document.title = "OpenOS Documentation — Web4 Signature-Chain L1/L2/L3 Protocol on Base Blockchain";
     const setMeta = (name: string, content: string) => {
       let el = document.querySelector(`meta[name="${name}"], meta[property="${name}"]`) as HTMLMetaElement | null;
       if (!el) { el = document.createElement("meta"); el.setAttribute(name.startsWith("og:") ? "property" : "name", name); document.head.appendChild(el); }
       el.content = content;
     };
-     setMeta("description", "OpenOS: Web4 human proof — play with a ball to verify you're human. 6-track behavioral biometrics get more secure with every session. Recovery without old device — only SHA-256 hashes stored server-side, zero raw data leaves your device. L1 gasless EIP-712 signatures, L2 SmartContract.hash, L3 liquidity pools. CNSA 2.0 post-quantum security on Base blockchain by Sebastian Kläy.");
-     setMeta("keywords", "Web4, OpenOS, human proof, behavioral biometrics, play to verify, ball verification, human verification, SHA-256 hash, privacy-first, zero knowledge, no seed phrase, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, EDNA, Chladni, CNSA 2.0, post-quantum, Base blockchain, EIP-712, Sebastian Kläy, bot detection");
-     setMeta("og:title", "OpenOS — Play With a Ball to Prove You're Human | Real-Time Bot Detection");
-     setMeta("og:description", "No password, no CAPTCHA, no friction. OpenOS verifies you're human through behavior — only SHA-256 hashes stored server-side, raw data never leaves your device. CNSA 2.0 post-quantum security.");
+     setMeta("description", "OpenOS: Web4 passwordless login — play with a ball to authenticate. 6-track behavioral biometrics get more secure with every session. Identity recovery without old device — only SHA-256 hashes stored server-side, zero raw data leaves your device. L1 gasless EIP-712 signatures, L2 SmartContract.hash, L3 liquidity pools. CNSA 2.0 post-quantum security on Base blockchain by Sebastian Kläy.");
+     setMeta("keywords", "Web4, OpenOS, passwordless login, behavioral biometrics, play to authenticate, ball login, identity recovery, SHA-256 hash, privacy-first, zero knowledge, no seed phrase, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, EDNA, Chladni, CNSA 2.0, post-quantum, Base blockchain, EIP-712, Sebastian Kläy, decentralized identity");
+     setMeta("og:title", "OpenOS — Play With a Ball to Log In | Privacy-First Identity Recovery");
+     setMeta("og:description", "No password, no seed phrase, no old device needed. OpenOS recovers your identity through behavior — only SHA-256 hashes stored server-side, raw data never leaves your device. CNSA 2.0 post-quantum security.");
     setMeta("og:type", "article");
 
     const ld = document.createElement("script");
     ld.type = "application/ld+json";
      ld.text = JSON.stringify({
        "@context": "https://schema.org", "@type": "TechArticle",
-       "headline": "OpenOS — Web4 Human Proof Protocol L1/L2/L3",
+       "headline": "OpenOS — Web4 Signature-Chain L1/L2/L3 Protocol",
        "description": "3-layer Web4 architecture: L1 gasless EIP-712 signatures, L2 SmartContract.hash state machines, L3 liquidity pools + hash.domain ENS + recursive state snapshots. Zero gas, zero cost, zero user-flow interruption.",
        "author": { "@type": "Person", "name": "Sebastian Kläy" },
        "datePublished": "2024-01-01", "dateModified": "2026-04-10",
        "publisher": { "@type": "Organization", "name": "OpenOS Protocol by Sebastian Kläy · SEBKLAEY mint hash Agency" },
-       "keywords": "Web4, human proof, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, AMM, OSHASH, EDNA, CNSA 2.0, Base chain, EIP-712, bot detection, DeFi"
+       "keywords": "Web4, signature chain, Layer 1, Layer 2, Layer 3, SmartContract.hash, hash.domain, gasless, AMM, OSHASH, EDNA, CNSA 2.0, Base chain, EIP-712, decentralized identity, DeFi"
      });
     document.head.appendChild(ld);
     return () => { ld.remove(); };
@@ -40,11 +40,11 @@ export default function Documentation() {
           {/* Hero */}
           <header className="text-center space-y-3 pb-6 border-b border-border/50">
             <div className="text-[10px] font-medium tracking-[4px] uppercase text-primary">Protocol Overview · v0.1 Beta</div>
-             <h1 className="font-display text-4xl font-bold tracking-tight text-foreground">
-              OpenOS — Web4 Human Proof Protocol
+            <h1 className="font-display text-4xl font-bold tracking-tight text-foreground">
+              OpenOS — Web4 Human Identity Protocol
             </h1>
             <p className="text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
-              A real-time human verification protocol based on <strong className="text-primary">6 independent analysis tracks</strong>, mathematically grounded behavioral biometrics, and cryptographically verifiable signatures on the Base blockchain. Not identity — just proof you're human.
+              A passwordless identity protocol based on <strong className="text-primary">6 independent analysis tracks</strong>, mathematically grounded behavioral biometrics, and cryptographically verifiable signatures on the Base blockchain.
             </p>
             <div className="flex justify-center gap-3 text-[9px] font-mono text-muted-foreground flex-wrap">
               <span>Chain: Base (EVM L2)</span>
@@ -63,11 +63,11 @@ export default function Documentation() {
               ["1", "The Invention of Web4"],
               ["2", "What OpenOS Does"],
               ["", "— User Experience —"],
-               ["3", "How It Works — Play to Verify"],
-              ["4", "Recovery — Privacy-First Behavioral Matching"],
+              ["3", "Login System — Play to Authenticate"],
+              ["4", "Identity Recovery — Privacy-First Behavioral Matching"],
               ["", "— How It Works —"],
               ["5", "6-Track Analysis System — Overview"],
-              ["6", "Track 1: EDNA — Behavioral Biometric Analysis"],
+              ["6", "Track 1: EDNA — Behavioral Biometric Identity"],
               ["7", "Track 2: Chladni Visualization — Cymatic Frequency Analysis"],
               ["8", "Track 3: ePsychogram — Algorithmic Music Therapy Analysis"],
               ["9", "Track 4: Adversarial Waldo — Bayesian Falsification"],
@@ -103,15 +103,15 @@ export default function Documentation() {
             <P>
               <strong>Web4</strong> is the next evolutionary stage of the internet. While Web3 introduced decentralized ownership through wallets and tokens, it still requires managing private keys, gas fees, and blockchain knowledge. Web4 eliminates this friction entirely.
             </P>
-             <P>
-              In Web4, <em>humanity is the credential</em>. No account, no wallet, no transaction. The system verifies the user is human by their behavior — unique human interaction patterns that are mathematically distinctive and non-replicable by bots or AI.
+            <P>
+              In Web4, <em>identity is the credential</em>. No account, no wallet, no transaction. The system recognizes the user by their behavior — unique human interaction patterns that are mathematically distinctive and non-replicable by bots or AI.
             </P>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-border">
                     <th className="text-left py-2 font-medium text-foreground">Era</th>
-                     <th className="text-left py-2 font-medium text-foreground">Verification</th>
+                    <th className="text-left py-2 font-medium text-foreground">Identity</th>
                     <th className="text-left py-2 font-medium text-foreground">Data</th>
                     <th className="text-left py-2 font-medium text-foreground">Trust</th>
                   </tr>
@@ -120,7 +120,7 @@ export default function Documentation() {
                   <tr className="border-b border-border/30"><td className="py-2">Web1</td><td>None</td><td>Read-only</td><td>Server</td></tr>
                   <tr className="border-b border-border/30"><td className="py-2">Web2</td><td>Username + Password</td><td>Platform-owned</td><td>Corporation</td></tr>
                   <tr className="border-b border-border/30"><td className="py-2">Web3</td><td>Wallet + Private Key</td><td>On-Chain</td><td>Smart Contract</td></tr>
-                  <tr><td className="py-2 text-primary font-medium">Web4</td><td className="text-primary">Behavior (Human Proof)</td><td className="text-primary">Local + On-Chain</td><td className="text-primary">Cryptographic Proof</td></tr>
+                  <tr><td className="py-2 text-primary font-medium">Web4</td><td className="text-primary">Behavior</td><td className="text-primary">Local + On-Chain</td><td className="text-primary">Cryptographic Proof</td></tr>
                 </tbody>
               </table>
             </div>
@@ -128,11 +128,11 @@ export default function Documentation() {
 
           {/* ─── 2. WHAT OPENOS DOES ─── */}
           <Section num="2" title="What OpenOS Does">
-            <P>OpenOS combines six independent analysis tracks into a real-time human proof protocol:</P>
+            <P>OpenOS combines six independent analysis tracks into a decentralized identity protocol:</P>
             <ul className="list-disc list-inside space-y-2 text-sm text-muted-foreground ml-2">
               <li><strong>6-Track Behavioral Analysis</strong> — Six independent instruments analyze parallel aspects of user behavior</li>
               <li><strong>3-Cycle Genesis Protocol</strong> — ~510 visits over ~3 years until full certification</li>
-              <li><strong>On-Chain Human Proof Anchoring</strong> — Permanent verification on the Base blockchain</li>
+              <li><strong>On-Chain Identity Anchoring</strong> — Permanent registration on the Base blockchain</li>
               <li><strong>Post-Quantum Security</strong> — All data protected by NSA CNSA 2.0 cryptography</li>
               <li><strong>One Plan API</strong> — 1,000 free verifications/month, then pay-as-you-grow from $99/mo to Enterprise Unlimited</li>
             </ul>
@@ -146,31 +146,31 @@ export default function Documentation() {
               ═══════════════════════════════════════════ */}
 
           {/* ─── 3. LOGIN SYSTEM ─── */}
-           <Section num="3" title="How It Works — Play to Verify">
+          <Section num="3" title="Login System — Play to Authenticate">
             <P>
-              OpenOS replaces CAPTCHAs, bot checks, and friction-heavy verification with a single, intuitive interaction: 
+              OpenOS replaces passwords, 2FA codes, and wallet signatures with a single, intuitive interaction: 
               <strong className="text-primary"> playing with a billiard ball</strong>. The user simply moves, clicks, 
-              and interacts with a floating ball on screen. Behind the scenes, 6 independent analysis tracks 
-              verify the user is human in real time.
+              and interacts with a floating ball on the login screen. Behind the scenes, 6 independent analysis tracks 
+              capture the user's unique behavioral fingerprint in real time.
             </P>
 
             <SubSection title="How It Works">
               <P>
-                When the user arrives, OpenOS detects the device via hardware DNA fingerprinting.
-                The system starts behavioral verification 
+                When the user arrives at the login page, OpenOS detects the device via hardware DNA fingerprinting.
+                If an identity is already registered on this device, the system starts behavioral verification 
                 automatically. The user just needs to interact naturally — move the ball, click, scroll, type — 
-                and the 6-track system builds a behavioral proof in real time.
+                and the 6-track EDNA system builds a behavioral profile in real time.
               </P>
               <P>
-                Once the behavioral confidence reaches <strong>≥99.5%</strong> and the minimum observation 
-                period of <strong>45 seconds</strong> has elapsed, the system confirms: you're human. No button to 
-                press, no code to enter. The ball interaction is the verification.
+                Once the behavioral match reaches <strong>≥99.5% confidence</strong> and the minimum observation 
+                period of <strong>45 seconds</strong> has elapsed, the system auto-logs the user in. No button to 
+                press, no code to enter. The ball interaction is the authentication.
               </P>
             </SubSection>
 
             <SubSection title="Why It Gets More Secure Over Time">
               <P>
-                 Unlike static CAPTCHAs that can be solved once and replayed, OpenOS behavioral verification 
+                Unlike static passwords that remain equally vulnerable forever, OpenOS behavioral authentication 
                 <strong className="text-primary"> strengthens with every session</strong>:
               </P>
               <div className="overflow-x-auto">
@@ -184,7 +184,7 @@ export default function Documentation() {
                   <tbody className="text-muted-foreground">
                     <tr className="border-b border-border/30">
                       <td className="py-2 font-medium">More sessions</td>
-                      <td>EDNA accumulates more behavioral data points → more precise human proof, harder to fake</td>
+                      <td>EDNA accumulates more behavioral data points → more precise fingerprint, harder to impersonate</td>
                     </tr>
                     <tr className="border-b border-border/30">
                       <td className="py-2 font-medium">More Chladni flowers</td>
@@ -192,15 +192,15 @@ export default function Documentation() {
                     </tr>
                     <tr className="border-b border-border/30">
                       <td className="py-2 font-medium">ePsychogram depth</td>
-                      <td>Weekly psychometric profiles build a historical baseline — deviations flag bots more reliably over time</td>
+                      <td>Weekly psychometric profiles build a historical baseline — deviations flag imposters more reliably over time</td>
                     </tr>
                     <tr className="border-b border-border/30">
                       <td className="py-2 font-medium">Temporal patterns</td>
-                      <td>Login times, session lengths, interaction rhythms form a temporal context unique to humans</td>
+                      <td>Login times, session lengths, interaction rhythms form a temporal context that's unique to each human</td>
                     </tr>
                     <tr className="border-b border-border/30">
                       <td className="py-2 font-medium">Adversarial Waldo</td>
-                      <td>Bayesian falsification tries to disprove humanity — with more data, it takes exponentially more effort to fool</td>
+                      <td>Bayesian falsification tries to disprove identity — with more data, it takes exponentially more effort to fool</td>
                     </tr>
                     <tr>
                       <td className="py-2 font-medium">Presence Chain</td>
@@ -209,28 +209,28 @@ export default function Documentation() {
                   </tbody>
                 </table>
               </div>
-               <P>
-                In mathematical terms: the verification confidence follows a logarithmic growth curve. The first few 
+              <P>
+                In mathematical terms: the recognition confidence follows a logarithmic growth curve. The first few 
                 sessions establish a baseline (~85% confidence). After 10+ sessions across multiple days, confidence 
-                reaches 95%+. After 50+ sessions, the system achieves near-perfect verification at 99.998% — making 
-                it statistically harder to fake than solving a 256-bit cryptographic puzzle.
+                reaches 95%+. After 50+ sessions, the system achieves near-perfect recognition at 99.998% — making 
+                it statistically harder to impersonate than a 256-bit private key.
               </P>
             </SubSection>
 
-             <SubSection title="Why This Is Secure">
+            <SubSection title="Why This Is Secure">
               <P>
-                Traditional bot detection has a single point of failure: a one-time challenge. Once solved, a bot is in.
-                OpenOS has <strong>no single checkpoint</strong>. Verification is continuous — 
-                behavioral proof runs every second of every session:
+                Traditional authentication has a single point of failure: the password. If stolen, anyone can log in.
+                OpenOS has <strong>no transferable secret</strong>. The "password" is the user's own behavior — 
+                something that cannot be shared, stolen, phished, or replayed:
               </P>
               <div className="bank-card p-4 space-y-2 text-xs text-muted-foreground">
-                <div>✓ <strong className="text-foreground">No CAPTCHA to solve</strong> — behavior is the proof</div>
+                <div>✓ <strong className="text-foreground">No password to steal</strong> — behavior is the credential</div>
+                <div>✓ <strong className="text-foreground">No phishing possible</strong> — there's nothing to type into a fake site</div>
                 <div>✓ <strong className="text-foreground">No replay attacks</strong> — each session generates unique Chladni patterns, signed to the blockchain</div>
-                <div>✓ <strong className="text-foreground">No one-time check</strong> — continuous verification throughout the entire session</div>
-                <div>✓ <strong className="text-foreground">No brute force</strong> — 6 independent tracks must ALL confirm simultaneously</div>
+                <div>✓ <strong className="text-foreground">No brute force</strong> — 6 independent tracks must ALL match simultaneously</div>
                 <div>✓ <strong className="text-foreground">Post-quantum safe</strong> — CNSA 2.0 cryptography (SHA-512, AES-256-GCM) protects all signatures</div>
-                <div>✓ <strong className="text-foreground">Device-bound</strong> — hardware DNA fingerprint ties proof to the physical device</div>
-                <div>✓ <strong className="text-foreground">Real-time detection</strong> — Adversarial Waldo breaks the chain instantly if bot behavior is detected</div>
+                <div>✓ <strong className="text-foreground">Device-bound</strong> — hardware DNA fingerprint ties identity to the physical device</div>
+                <div>✓ <strong className="text-foreground">Real-time detection</strong> — Adversarial Waldo breaks the chain instantly if a different person takes over</div>
               </div>
             </SubSection>
 
@@ -240,20 +240,20 @@ export default function Documentation() {
               </P>
               <div className="bank-card p-4 space-y-1 text-xs text-muted-foreground font-mono">
                 <div>1. Open the app</div>
-                <div>2. Use your device as usual — after ~45 seconds you're verified as human in the background</div>
+                <div>2. Use your device as usual — after ~45 seconds you're recognized in the background</div>
                 <div>3. You're logged in</div>
               </div>
-               <P>
-                No CAPTCHA. No friction. No waiting.
-                Just be yourself — the system proves you're human.
+              <P>
+                No username. No password. No 2FA. No wallet connection. No seed phrase.
+                Just be yourself — the system recognizes you.
               </P>
             </SubSection>
           </Section>
 
           {/* ─── 4. RECOVERY ─── */}
-           <Section num="4" title="Recovery — Privacy-First Behavioral Matching">
+          <Section num="4" title="Identity Recovery — Privacy-First Behavioral Matching">
             <P>
-              If a user loses their device, OpenOS provides a <strong>behavioral recovery mode</strong> — no password, no seed phrase, no old device required. The user simply opens <code>/recovery</code> on any new device and plays with the billiard ball for 15+ minutes while the system generates Chladni flowers in the background.
+              If a user loses their only device, OpenOS provides a <strong>behavioral recovery mode</strong> — no password, no seed phrase, no old device required. The user simply opens <code>/recovery</code> on any new device and plays with the billiard ball for 15+ minutes while the system generates Chladni flowers in the background.
             </P>
 
             <SubSection title="Privacy Architecture: Only Hashes Leave the Device">
@@ -298,7 +298,7 @@ Server NEVER receives: raw fingerprint[], modes[], behavioral vectors`}</pre>
                 <li>System generates 50+ Chladni flowers from behavioral signals</li>
                 <li>Each flower fingerprint is <strong>SHA-256 hashed on-device</strong></li>
                 <li>Hashes are sent to the server for exact comparison against all stored vaults</li>
-                <li>50+ hash matches at 98%+ confidence → human proof recovered</li>
+                <li>50+ hash matches at 98%+ confidence → identity recovered</li>
                 <li>New device auto-paired via Genesis Lock</li>
               </ol>
             </SubSection>
@@ -325,7 +325,7 @@ Server NEVER receives: raw fingerprint[], modes[], behavioral vectors`}</pre>
           {/* ─── 5. 6-TRACK OVERVIEW ─── */}
           <Section num="5" title="6-Track Analysis System — Overview">
             <P>
-              OpenOS employs six independent, complementary analysis instruments. Each track analyzes a different aspect of human behavior. Only when <strong>all six tracks converge</strong> is the human proof confirmed. This follows the scientific principle of <strong>triangulation</strong> — multiple independent measurements increase the reliability of a conclusion.
+              OpenOS employs six independent, complementary analysis instruments. Each track analyzes a different aspect of human behavior. Only when <strong>all six tracks converge</strong> is the identity confirmed. This follows the scientific principle of <strong>triangulation</strong> — multiple independent measurements increase the reliability of a conclusion.
             </P>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
@@ -353,7 +353,7 @@ Server NEVER receives: raw fingerprint[], modes[], behavioral vectors`}</pre>
           </Section>
 
           {/* ─── 6. EDNA ─── */}
-          <Section num="6" title="Track 1: EDNA — Behavioral Biometric Analysis">
+          <Section num="6" title="Track 1: EDNA — Behavioral Biometric Identity">
             <P>
               <strong>EDNA (Electronic DNA)</strong> is the core analysis engine. It creates a 13-dimensional behavioral vector from real-time interaction signals that are captured identically on every device (PC, Mac, iPhone, Android).
             </P>
@@ -417,9 +417,9 @@ Threshold: cos(θ) ≥ ██████  ← proprietary ©`}</pre>
               <Ref url="https://arxiv.org/pdf/2004.03627" title="Acien et al. (2020): TypeNet — Scaling up Keystroke Biometrics" journal="arXiv:2004.03627" />
             </SubSection>
 
-             <SubSection title="Adaptive Learning — Exponential Moving Average">
+            <SubSection title="Adaptive Identity — Exponential Moving Average">
               <P>
-                After the Genesis phase (initial verification), the behavioral proof remains <strong>alive</strong>. Every visit refines the proof vector via Exponential Moving Average (EMA):
+                After the Genesis phase (initial identification), the identity remains <strong>alive</strong>. Every visit refines the identity vector via Exponential Moving Average (EMA):
               </P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
                 <pre className="whitespace-pre-wrap">{`V_new = V_old · (1 − α) + V_current · α
@@ -433,7 +433,7 @@ Principle: Early data has greater influence,
 later visits refine only marginally.`}</pre>
               </div>
               <P>
-                This approach is mathematically equivalent to an <strong>exponentially weighted moving average</strong>, a standard method in time series analysis. The logarithmically decreasing learning rate ensures that early data has greater influence, while later visits only marginally adjust the proof — analogous to the principle of Bayesian updating with increasing prior confidence.
+                This approach is mathematically equivalent to an <strong>exponentially weighted moving average</strong>, a standard method in time series analysis. The logarithmically decreasing learning rate ensures that early data has greater influence, while later visits only marginally adjust the identity — analogous to the principle of Bayesian updating with increasing prior confidence.
               </P>
             </SubSection>
 
@@ -442,7 +442,7 @@ later visits refine only marginally.`}</pre>
                 <li><strong>Zero-Knowledge</strong> — No behavioral data leaves the device. All analysis is local.</li>
                 <li><strong>Passwordless</strong> — Behavior is the credential. Nothing to remember or manage.</li>
                 <li><strong>Device-Independent</strong> — Only universal signals, identical on PC/Mac/iPhone/Android.</li>
-                <li><strong>Deterministic</strong> — Same behavioral pattern → same human proof.</li>
+                <li><strong>Deterministic</strong> — Same behavioral pattern → same identity.</li>
               </ul>
             </SubSection>
           </Section>
@@ -539,7 +539,7 @@ linear combinations of frequency bands and resonance patterns.`}</pre>
 
             <SubSection title="Stress Tests (Cold-Start Precision)">
               <P>
-                 Weekly, 20 cold-start tests are performed: The system starts from zero and must re-verify the human within &lt;2 seconds. All three vectors are tested:
+                Weekly, 20 cold-start tests are performed: The system starts from zero and must re-recognize the identity within &lt;2 seconds. All three vectors are tested:
               </P>
               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
                 <li><strong>EDNA Vector</strong> — Threshold ≥ ██ % cosine similarity <span className="text-destructive/50 text-[9px]">©</span></li>
@@ -551,8 +551,8 @@ linear combinations of frequency bands and resonance patterns.`}</pre>
 
           {/* ─── 9. WALDO ─── */}
           <Section num="9" title='Track 4: Adversarial Waldo — Bayesian Falsification'>
-             <P>
-              The Adversarial Waldo is an <strong>active falsification instrument</strong>, inspired by Karl Popper's falsificationism: A human proof is not "proven" — instead, the system systematically attempts to <em>disprove</em> it. Only when all disproval attempts fail does confidence increase.
+            <P>
+              The Adversarial Waldo is an <strong>active falsification instrument</strong>, inspired by Karl Popper's falsificationism: An identity is not "proven" — instead, the system systematically attempts to <em>disprove</em> it. Only when all disproval attempts fail does confidence increase.
             </P>
 
             <SubSection title="5 Attack Strategies">
@@ -588,7 +588,7 @@ P(H|D) = ────────────────
                P(D)
 
 Where:
-  H = Hypothesis: "It is a real human"
+  H = Hypothesis: "It is the same person"
   D = Observed data (test result)
   P(H|D) = Posterior probability (updated confidence)
   P(D|H) = Likelihood (how probable is the data if H is true)
@@ -600,7 +600,7 @@ Every failed attack decreases P(H|D).
 Goal: P(H|D) ≥ ██████  ← proprietary threshold ©`}</pre>
               </div>
               <P>
-                The Bayesian approach to human verification is scientifically established. The iterative updating of posterior probability over multiple daily rounds enables continuous confidence increase. Convergence to the proprietary threshold typically requires several hundred successful tests.
+                The Bayesian approach to identity verification is scientifically established. The iterative updating of posterior probability over multiple daily rounds enables continuous confidence increase. Convergence to the proprietary threshold typically requires several hundred successful tests.
               </P>
               <Ref url="https://ieeexplore.ieee.org/document/8909201" title="It is Probably Me: A Bayesian Approach to Weighting Digital Identity Sources" journal="IEEE ARES 2019" />
               <Ref url="https://www.tandfonline.com/doi/full/10.1080/09515089.2023.2224379" title="Guess who? Identity attribution as Bayesian inference" journal="Philosophical Psychology, 2023" />
@@ -655,7 +655,7 @@ Computation: Weighted combination of interaction frequency,
 typing speed, pause distribution, and circadian phase.`}</pre>
               </div>
               <P>
-                The circadian rhythm — the ~24-hour oscillation of human physiology — demonstrably influences cognitive performance and interaction patterns. The Temporal Context analysis leverages these natural fluctuations as an additional human proof feature.
+                The circadian rhythm — the ~24-hour oscillation of human physiology — demonstrably influences cognitive performance and interaction patterns. The Temporal Context analysis leverages these natural fluctuations as an additional identity feature.
               </P>
             </SubSection>
 
@@ -690,13 +690,13 @@ Where:
   xⱼ = Behavioral vector j
 
 Universal patterns: traits above threshold ██ %   ← proprietary ©
-  → are FILTERED OUT of the human proof
+  → are FILTERED OUT of the identity
 
 Individual traits: below threshold ██ %            ← proprietary ©
-  → are BOOSTED IN the human proof`}</pre>
+  → are BOOSTED IN the identity`}</pre>
               </div>
               <P>
-                This approach follows the principle of <strong>discriminant analysis</strong>: traits with high inter-cluster variance and low intra-cluster variance contribute most to human-vs-bot differentiation. The k-Means algorithm is a well-established unsupervised learning method.
+                This approach follows the principle of <strong>discriminant analysis</strong>: traits with high inter-cluster variance and low intra-cluster variance contribute most to identity differentiation. The k-Means algorithm is a well-established unsupervised learning method.
               </P>
               <Ref url="https://www.publichealth.columbia.edu/research/population-health-methods/k-means-cluster-analysis" title="Columbia University: K-Means Cluster Analysis — Methods Overview" journal="Columbia Population Health Methods" />
             </SubSection>
@@ -709,7 +709,7 @@ Individual traits: below threshold ██ %            ← proprietary ©
           {/* ─── 12. GENESIS PROTOCOL ─── */}
           <Section num="12" title="3-Cycle Genesis Protocol — Certification C / B / A / A+">
             <P>
-              Human proof establishment occurs over <strong>3 independent cycles</strong>, each comprising ~170 visits on ~170 distinct days. The entire process takes <strong>approximately 3 years</strong> and, in the best case, concludes with an A+ Gold certificate.
+              Identity establishment occurs over <strong>3 independent cycles</strong>, each comprising ~170 visits on ~170 distinct days. The entire process takes <strong>approximately 3 years</strong> and, in the best case, concludes with an A+ Gold certificate.
             </P>
 
             <SubSection title="Certificate Levels">
@@ -724,9 +724,9 @@ Individual traits: below threshold ██ %            ← proprietary ©
                     </tr>
                   </thead>
                   <tbody className="text-muted-foreground">
-                     <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard C</td><td>Basic Proof</td><td>Cycle 1 completed + active Genesis Moment</td><td>~6 months</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard B</td><td>Verified Proof</td><td>Cycle 2 completed + active Genesis Moment</td><td>~12 months</td></tr>
-                    <tr className="border-b border-border/30"><td className="py-2 text-accent font-medium">Standard A</td><td>Absolute Proof</td><td>Cycle 3 completed + active Genesis Moment</td><td>~18 months</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard C</td><td>Basic Identity</td><td>Cycle 1 completed + active Genesis Moment</td><td>~6 months</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-primary font-medium">Standard B</td><td>Verified Identity</td><td>Cycle 2 completed + active Genesis Moment</td><td>~12 months</td></tr>
+                    <tr className="border-b border-border/30"><td className="py-2 text-accent font-medium">Standard A</td><td>Absolute Identity</td><td>Cycle 3 completed + active Genesis Moment</td><td>~18 months</td></tr>
                     <tr><td className="py-2 text-accent font-medium">Standard A+</td><td>Gold — Central Bank Security</td><td>Post-Genesis convergence + active Genesis Moment</td><td>~3+ years</td></tr>
                   </tbody>
                 </table>
@@ -735,7 +735,7 @@ Individual traits: below threshold ██ %            ← proprietary ©
 
             <SubSection title="Active Genesis Moments — User-Initiated Certification">
               <P>
-                A critical design principle of the OpenOS protocol: <strong>no certificate is ever issued automatically</strong>. After each cycle completes, the user must <strong>actively and consciously perform a Genesis Moment</strong> — a deliberate act of claiming their certificate. This ensures informed consent and conscious proof ownership.
+                A critical design principle of the OpenOS protocol: <strong>no certificate is ever issued automatically</strong>. After each cycle completes, the user must <strong>actively and consciously perform a Genesis Moment</strong> — a deliberate act of claiming their certificate. This ensures informed consent and conscious identity ownership.
               </P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground">
                 <pre className="whitespace-pre-wrap">{`Cycle Flow:
@@ -763,7 +763,7 @@ the next cycle NEVER begins. The data accumulates,
 but certification requires conscious user action.`}</pre>
               </div>
               <P>
-                This active participation model ensures that proof is never imposed — it is always <strong>claimed</strong>. The user retains full sovereignty over their human proof at every stage.
+                This active participation model ensures that identity is never imposed — it is always <strong>claimed</strong>. The user retains full sovereignty over their identity at every stage.
               </P>
             </SubSection>
 
@@ -804,9 +804,9 @@ Variance of fusion score: Var(F) ∝ 1/n`}</pre>
               </div>
             </SubSection>
 
-             <SubSection title="All Tracks Continue After A+">
+            <SubSection title="All Tracks Continue After A+">
               <P>
-                After achieving the A+ Gold certificate, all 6 analysis tracks continue running indefinitely. The human proof is continuously refined and monitored. There is no "final state" — the proof is alive.
+                After achieving the A+ Gold certificate, all 6 analysis tracks continue running indefinitely. The identity is continuously refined and monitored. There is no "final state" — the identity is alive.
               </P>
             </SubSection>
           </Section>
@@ -848,7 +848,7 @@ Variance of fusion score: Var(F) ∝ 1/n`}</pre>
           {/* ─── 14. GASLESSTEXT ─── */}
           <Section num="14" title="Web4 GaslessText — EIP-712 Signatures">
             <P>
-              The <strong>GaslessText</strong> system enables <strong>100% gasless, offline-capable</strong> human proof anchoring via EIP-712 Typed Data Signatures — no on-chain transactions, no fees.
+              The <strong>GaslessText</strong> system enables <strong>100% gasless, offline-capable</strong> identity anchoring via EIP-712 Typed Data Signatures — no on-chain transactions, no fees.
             </P>
 
             <SubSection title="How It Works">
@@ -869,14 +869,14 @@ Variance of fusion score: Var(F) ∝ 1/n`}</pre>
               </P>
               <div className="bank-card p-4 text-xs font-mono text-muted-foreground overflow-x-auto">
                 <pre className="whitespace-pre-wrap">{`Domain: {
-  name: "Web4 Human Proof",
+  name: "Web4 Identity Anchor",
   version: "1",
   chainId: 8453,
   verifyingContract: "0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218"
 }
 
 Types: {
-  HumanProof: [
+  IdentityProof: [
     { name: "subject",   type: "address" },
     { name: "dataHash",  type: "bytes32" },
     { name: "timestamp", type: "uint256" },
@@ -916,7 +916,7 @@ Types: {
             </SubSection>
 
             <SubSection title="Verification Process">
-              <P>Every Web4 human proof certificate can be verified by anyone — without a blockchain connection:</P>
+              <P>Every Web4 identity certificate can be verified by anyone — without a blockchain connection:</P>
               <ol className="list-decimal list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
                 <li>Take the certificate JSON (subject, dataHash, timestamp, nonce, signature)</li>
                 <li>Recover the signer address from the EIP-712 signature (ecrecover)</li>
@@ -939,8 +939,8 @@ Types: {
               <ul className="list-disc list-inside text-xs text-muted-foreground space-y-1 ml-2">
                 <li>Zero gas, zero cost — pure mathematics</li>
                 <li>Offline verification by anyone (recover signer from EIP-712 signature)</li>
-                 <li>Certificates stored locally, exportable as portable JSON</li>
-                <li>Domain: "Web4 Human Proof", chainId: 8453 (Base)</li>
+                <li>Certificates stored locally, exportable as portable JSON</li>
+                <li>Domain: "Web4 Identity Anchor", chainId: 8453 (Base)</li>
               </ul>
             </SubSection>
 
@@ -953,7 +953,7 @@ Types: {
                 <li>Every transition signed via server-side Edge Function</li>
                 <li>State roots anchored to L1 every 10 transitions</li>
                 <li>Client-side validation — no miners, no validators needed</li>
-                <li>Built-in templates: Human Verification, Signature Escrow, Supply Chain Proof</li>
+                <li>Built-in templates: Identity Verification, Signature Escrow, Supply Chain Proof</li>
               </ul>
               <P className="mt-2">
                 <strong>Ethereum analogy:</strong> ETH L2 executes off-chain → posts proof on-chain. Web4 L2 executes contract logic client-side → anchors state root to the signature chain.
@@ -992,7 +992,7 @@ Types: {
             <SubSection title="What This Makes Possible">
               <ul className="list-disc list-inside text-xs text-muted-foreground space-y-1 ml-2">
                 <li><strong>Proof of Origin:</strong> Products get a genesis signature; each supply-chain station adds a linked signature</li>
-                <li><strong>Decentralized Human Proof:</strong> No account, no wallet, no password — behavioral biometrics prove you're human</li>
+                <li><strong>Decentralized Identity:</strong> No account, no wallet, no password — behavioral biometrics ARE the credential</li>
                 <li><strong>Gasless DeFi:</strong> Swap, pool, trade — zero cost, zero gas, zero intermediaries</li>
                 <li><strong>Verifiable Credentials:</strong> Certificates, diplomas, licenses — all signature-chain verified</li>
                 <li><strong>OSHASH Token:</strong> Claimable from the user's EDNA signature-chain — proof of consistent human interaction</li>
@@ -1080,7 +1080,7 @@ Types: {
               </div>
             </SubSection>
 
-            <SubSection title="Bayesian Human Verification">
+            <SubSection title="Bayesian Identity Inference">
               <div className="space-y-3">
                 <RefFull num="6" authors="Snowden, A." title="It is Probably Me: A Bayesian Approach to Weighting Digital Identity Sources" journal="IEEE ARES 2019" url="https://ieeexplore.ieee.org/document/8909201" />
                 <RefFull num="7" authors="Filosofie" title="Guess who? Identity attribution as Bayesian inference" journal="Philosophical Psychology, 2023" url="https://www.tandfonline.com/doi/full/10.1080/09515089.2023.2224379" />
@@ -1116,18 +1116,18 @@ Types: {
               The OpenOS / EDNA protocol is protected intellectual property of <strong>Sebastian Kläy</strong>, licensed under the <strong>Business Source License 1.1</strong> (BSL-1.1).
             </P>
             <SubSection title="Protected Technologies">
-               <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
+              <ul className="list-disc list-inside space-y-1.5 text-sm text-muted-foreground ml-2">
                 <li>The 6-track behavioral analysis system and signal weighting</li>
-                <li>The human proof crystallization algorithm and phase transition logic</li>
+                <li>The identity crystallization algorithm and phase transition logic</li>
                 <li>The 3-cycle Genesis protocol and C/B/A/A+ certification chain</li>
-                <li>The cymatics-based behavioral visualization (Chladni patterns)</li>
+                <li>The cymatics-based identity visualization (Chladni patterns)</li>
                 <li>The Bayesian falsification instrument (Adversarial Waldo)</li>
-                <li>The device-independent behavioral verification</li>
+                <li>The device-independent behavioral matching</li>
               </ul>
             </SubSection>
             <SubSection title="Patent Notice">
               <P>
-                The behavioral human proof crystallization process, the 6-track analysis system, and the cross-device verification algorithm may be subject to pending patent applications. Commercial use without a license may constitute infringement.
+                The behavioral identity crystallization process, the 6-track analysis system, and the cross-device matching algorithm may be subject to pending patent applications. Commercial use without a license may constitute infringement.
               </P>
             </SubSection>
             <SubSection title="Licensing">

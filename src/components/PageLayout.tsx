@@ -42,14 +42,14 @@ export default function PageLayout({ title, children, hideBack, subtitle, maxWid
               <button
                 onClick={() => navigate("/dashboard")}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-muted/50 transition-colors"
-                title="Human verified — go to Dashboard"
+                title="Recognized — go to Dashboard"
               >
                 <span className="relative flex h-2.5 w-2.5">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-50" style={{ backgroundColor: "hsl(140, 70%, 45%)" }} />
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "hsl(140, 70%, 45%)" }} />
                 </span>
                 <span className="text-[10px] font-mono font-semibold hidden sm:inline" style={{ color: "hsl(140, 70%, 45%)" }}>
-                  ◈ Human
+                  ◈ Recognized
                 </span>
               </button>
             )}

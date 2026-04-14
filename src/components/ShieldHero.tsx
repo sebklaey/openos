@@ -274,7 +274,7 @@ export default function ShieldHero({ isHumanRecognized, identityId }: ShieldHero
             OPEN<span style={{ WebkitTextFillColor: "transparent", background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", WebkitBackgroundClip: "text" }}>OS</span>
           </h2>
           <p className="font-mono text-[10px] tracking-[6px] uppercase text-muted-foreground">
-            Web4 Human Proof
+            Web4 Identity Protocol
           </p>
           
           {/* Human recognized badge */}

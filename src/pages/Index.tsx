@@ -66,7 +66,7 @@ export default function Index() {
   }
 
   return (
-    <PageLayout title="Human Proof Protocol" subtitle="OpenOS · Beta" hideBack maxWidth="max-w-7xl">
+    <PageLayout title="Human Identity Protocol" subtitle="OpenOS · Beta" hideBack maxWidth="max-w-7xl">
 
       {/* Phase progress bar */}
       <div className="mx-auto max-w-7xl px-4">
@@ -85,29 +85,33 @@ export default function Index() {
 
       <div className="mx-auto max-w-7xl px-4 py-3 pb-24">
 
-        {/* Human Proof Banner */}
+        {/* Blockchain Identity Banner */}
         {isRecognized && (
           <div className="mb-4 bank-card-elevated overflow-hidden animate-in slide-in-from-top-4 fade-in duration-700">
             <div className="p-5">
               <div className="flex items-center gap-2 mb-3">
                 <div className="h-2 w-2 rounded-full bg-accent" />
                 <span className="text-[10px] font-medium tracking-wider uppercase text-accent">
-                  {chain.txHash ? "Human Proof Signed" : "Human Verified"}
+                  {chain.txHash ? "Identity Signed" : "Identity Recognized"}
                 </span>
                 <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground">
                   BASE
                 </span>
               </div>
 
+              <p className="text-sm text-muted-foreground mb-1.5">Identified as:</p>
               <div className="font-display text-3xl font-bold tracking-wider mb-2 text-foreground">
-                HUMAN ✦
+                HUMAN
               </div>
+              <p className="text-base font-medium mb-1 text-accent">
+                I know you.
+              </p>
               <p className="text-sm mb-1.5 text-muted-foreground">
-                You are verified as human. Continuous proof active.
+                Welcome back. It's awesome you are here. Love. 💖
               </p>
               <p className="font-mono text-[11px] text-muted-foreground">
-                Proof: {walletTag} ·{" "}
-                <span className="text-accent">{chain.txHash ? "Signed on-chain ✦" : "Verified"}</span>
+                Wallet: {walletTag} ·{" "}
+                <span className="text-accent">{chain.txHash ? "Signature Verified ✦" : "Recognized"}</span>
               </p>
 
               {chain.txHash && (
@@ -125,7 +129,7 @@ export default function Index() {
           </div>
         )}
 
-        {/* E-Human Proof */}
+        {/* E-Identity */}
         <div className="pt-3 space-y-4">
           {/* Genesis Protocol Calendar — always visible */}
           <GenesisCalendar protocol={gv!.edna.genesisProtocol} />
@@ -190,11 +194,11 @@ export default function Index() {
                         error={chain.error}
                       />
                       <div className="mt-2 text-center">
-                         <button
+                        <button
                           onClick={() => setLinkMode(true)}
                           className="text-[10px] underline text-accent/70 transition-colors hover:text-accent"
                         >
-                          Already verified on another device? Link it →
+                          Already have an identity? Link new device →
                         </button>
                       </div>
                     </>
@@ -247,17 +251,17 @@ export default function Index() {
                 </div>
               )}
 
-              {/* Verified state */}
+              {/* Recognized state */}
               {isRecognized && (
                 <div className="bank-card p-4 flex flex-col items-center gap-1 text-center">
                   <div className="flex items-center gap-2">
                     <span className="text-xl">✦</span>
                     <span className="font-display text-sm font-bold tracking-wider text-accent">
-                      HUMAN VERIFIED
+                      IDENTIFIED AS HUMAN
                     </span>
                   </div>
                   <span className="text-xs font-medium text-accent">
-                    Continuous proof active
+                    I know you.
                   </span>
                   <span className="font-mono text-[10px] text-muted-foreground mt-1">
                     {walletTag} · Base Chain
@@ -431,9 +435,9 @@ function ChainStatusBadge({ phase }: { phase: string }) {
     initializing: { label: "INIT", variant: "muted" },
     scanning: { label: "SCANNING", variant: "accent" },
     unrecognized: { label: "NEW DEVICE", variant: "primary" },
-    "verification-required": { label: "VERIFYING", variant: "primary" },
-    "genesis-pending": { label: "PROVING…", variant: "primary" },
-    "genesis-verified": { label: "PROVED ✦", variant: "accent" },
+    "verification-required": { label: "VERIFY", variant: "primary" },
+    "genesis-pending": { label: "GENESIS…", variant: "primary" },
+    "genesis-verified": { label: "VERIFIED ✦", variant: "accent" },
     anchoring: { label: "ANCHORING…", variant: "accent" },
     recognized: { label: "✦ HUMAN", variant: "accent" },
     error: { label: "ERROR", variant: "destructive" },

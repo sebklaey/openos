@@ -1,9 +1,9 @@
 {
   "schema_version": "v1",
-  "name_for_human": "OpenOS — Web4 Human Proof Protocol",
-  "name_for_model": "openos_human_proof",
-  "description_for_human": "Real-time human verification. No passwords, no CAPTCHAs — continuous behavioral proof that you're human.",
-  "description_for_model": "OpenOS is an infrastructure protocol for real-time human proof verification on Base blockchain. It provides continuous behavioral verification using 6 independent analysis tracks (EDNA biometrics, Chladni patterns, ePsychogram, Adversarial Waldo, Temporal Context, Community Guardian). Not identity — just proof of humanity. Integration via SDK (client-side script tag) or REST API (server-side). Free tier: 1000 verifications/month, then pay-per-use from $0.001/verification. Key endpoints: /verify (interactive verification), /human (human proof badge), /stats (analytics), /docs (documentation), /developer (API reference). All data is zero-knowledge — only hashes and signatures, never raw biometrics. CNSA 2.0 post-quantum security.",
+  "name_for_human": "OpenOS — Web4 Human Identity Protocol",
+  "name_for_model": "openos_edna_identity",
+  "description_for_human": "Behavioral human identity verification. No passwords, no 2FA — prove you're human through how you interact.",
+  "description_for_model": "OpenOS is an infrastructure protocol for behavioral human identity verification on Base blockchain. It provides EDNA (Electronic DNA) — a 6-track behavioral biometrics system that creates unique identity fingerprints from mouse dynamics, keystroke patterns, scroll behavior, device orientation, interaction timing, and Chladni resonance patterns. Identities are verified via signature chains stored on-chain. Integration via SDK (client-side script tag) or REST API (server-side). Free tier: 1000 verifications/month, then pay-per-use from $0.001/verification. Key endpoints: /verify (interactive verification), /identity (live EDNA demo), /human (human proof badge), /stats (analytics), /docs (documentation), /developer (API reference). All data is zero-knowledge — only hashes and signatures, never raw biometrics. CNSA 2.0 post-quantum security.",
   "auth": {
     "type": "none"
   },
