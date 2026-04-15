@@ -80,22 +80,19 @@ export default function Wallet() {
     async function verifyAccess() {
       setAuthState("checking");
 
-      // 1. STRICT: Supabase auth session REQUIRED — no exceptions
-      const { data: { user } } = await supabase.auth.getUser();
+      // STRICT: EDNA Identity Signature-Chain ONLY — no email, no Supabase auth
+      const identityHash = verification?.chain?.identityHash;
+      const isRecognized = verification?.isRecognized;
 
-      if (!user) {
+      if (!isRecognized || !identityHash) {
         const lockProof = await sha512(`cnsa-wallet-lock:${Date.now()}`);
-        console.warn("[Wallet] CNSA 2.0 🔒 Access DENIED — no authenticated user. Lock proof:", lockProof?.slice(0, 18));
+        console.warn("[Wallet] CNSA 2.0 🔒 Access DENIED — no EDNA identity. Lock proof:", lockProof?.slice(0, 18));
         setAuthState("locked");
-        setAuthMessage("CNSA 2.0 · Login erforderlich — Wallet gesperrt");
+        setAuthMessage("CNSA 2.0 · EDNA Signature-Chain erforderlich — Wallet gesperrt");
         return;
       }
 
-      // 2. User is logged in → wallet is unlocked
-      // EDNA identity is optional (enhances wallet but not required for access)
-      const identityHash = verification?.chain?.identityHash || user.id;
-
-      // 3. CNSA SHA-512 integrity check
+      // CNSA SHA-512 integrity check on identity
       const walletProof = await sha512(`openos-wallet-gate:${identityHash}:${Date.now().toString().slice(0, -4)}`);
       if (!walletProof || walletProof.length < 64) {
         setAuthState("locked");
@@ -104,7 +101,7 @@ export default function Wallet() {
       }
 
       if (!cancelled) {
-        console.log("[Wallet] CNSA 2.0 ✓ Access granted — SHA-512 proof:", walletProof.slice(0, 18));
+        console.log("[Wallet] CNSA 2.0 ✓ Access granted via EDNA — SHA-512 proof:", walletProof.slice(0, 18));
         setAuthState("unlocked");
       }
     }
@@ -229,12 +226,10 @@ export default function Wallet() {
           <div className="space-y-2">
             <Badge variant="outline" className="text-xs font-mono">SHA-512 · AES-256-GCM · HMAC-SHA-512</Badge>
             <p className="text-xs text-muted-foreground">
-              Bitte melde dich an um deine Wallet freizuschalten.
+              Deine EDNA Signature-Chain muss aktiv sein um die Wallet freizuschalten.
             </p>
           </div>
-          <div className="flex justify-center gap-3">
-            <Button size="sm" onClick={() => navigate("/developer")}>Anmelden</Button>
-          </div>
+          <Button size="sm" onClick={() => navigate("/verify")}>EDNA Identität verifizieren</Button>
         </div>
       </PageLayout>
     );
