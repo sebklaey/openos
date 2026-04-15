@@ -233,7 +233,18 @@ export default function Recovery() {
 
           {/* Ready: Start button */}
           {phase === "ready" && (
-            <div className="rounded-2xl border border-border/60 p-5 space-y-4" style={{ background: "hsl(var(--card))" }}>
+              <div className="rounded-2xl border border-border/60 p-5 space-y-4" style={{ background: "hsl(var(--card))" }}>
+              {/* Wallet Address Input */}
+              <div className="space-y-2">
+                <label className="text-xs font-mono text-muted-foreground">Wallet Address (optional — speeds up search)</label>
+                <input
+                  type="text"
+                  placeholder="0x…"
+                  value={walletAddress}
+                  onChange={e => setWalletAddress(e.target.value)}
+                  className="w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-xs font-mono text-foreground placeholder:text-muted-foreground/50"
+                />
+              </div>
               <div className="space-y-2 text-xs font-mono text-muted-foreground">
                 <p>⏱ Minimum <strong className="text-foreground">15 minutes</strong> observation time</p>
                 <p>🌸 At least <strong className="text-foreground">50 Chladni flowers</strong> must match</p>
