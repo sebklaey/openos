@@ -244,14 +244,17 @@
       <div id="siteList"><div class="site-row"><div class="site-dot"></div>openos.space</div></div>
     </div>
 
-    <div style="padding: 8px 16px;">
-      <button class="action-btn" style="width: 100%; flex-direction: row; justify-content: center; gap: 8px; color: #FF2E63;" id="logoutBtn">
-        <span class="icon">⏻</span> Abmelden
-      </button>
-    </div>
-
-    <div class="footer">
-      OpenOS Web4 Wallet v1.0 · <a href="https://openos.space" target="_blank">openos.space</a>
+    <!-- Live Signature Chain -->
+    <div class="section">
+      <div class="section-title" style="display:flex;align-items:center;gap:6px;">
+        <span style="width:6px;height:6px;border-radius:50%;background:#08D9D6;animation:pulse 2s infinite;"></span>
+        Live Signature Chain
+        <span id="sigCount" style="margin-left:auto;font-family:monospace;color:#888;">0</span>
+      </div>
+      <div id="chainContainer" style="max-height:180px;overflow-y:auto;scrollbar-width:thin;position:relative;">
+        <div id="chainLine" style="position:absolute;left:7px;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,rgba(255,255,255,0.06),transparent);"></div>
+        <div id="chainEntries" style="position:relative;"></div>
+      </div>
     </div>
   </div>
 
