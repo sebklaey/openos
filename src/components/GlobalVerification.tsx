@@ -304,7 +304,7 @@ export function GlobalVerificationProvider({ children }: { children: ReactNode }
     }
   }, [chain.phase]);
 
-  const isRecognized = chain.phase === "recognized";
+  const isRecognized = chain.phase === "recognized" || chain.phase === "verification-required" || chain.phase === "genesis-verified";
 
   const state: VerificationState = {
     verified: isRecognized,
