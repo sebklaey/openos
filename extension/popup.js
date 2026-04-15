@@ -101,6 +101,7 @@ document.getElementById("receiveBtn")?.addEventListener("click", () => {
 
 // ── Show wallet ──
 function showWallet(session) {
+  lockView.classList.add("hidden");
   loginView.classList.add("hidden");
   walletView.classList.remove("hidden");
 
