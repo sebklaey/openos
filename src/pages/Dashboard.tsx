@@ -6,8 +6,7 @@ import { Copy, Plus, Trash2, Eye, EyeOff, LogOut, CreditCard, ArrowUpRight, Chec
 import PageLayout from "@/components/PageLayout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { useSubscription } from "@/hooks/useSubscription";
-import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
-import { getPaddleEnvironment } from "@/lib/paddle";
+import { requestUSDCPayment, verifyAndCreditPayment, PAYMENT_TIERS } from "@/lib/usdc-payments";
 import { clearDeveloperSession } from "@/lib/gasless-text";
 
 interface ApiKey {
@@ -49,7 +48,7 @@ export default function Dashboard() {
   const [showKey, setShowKey] = useState(false);
   const [tab, setTab] = useState<"keys" | "usage" | "credits" | "subscription">("keys");
   const { isActive, tier, tierLabel, verificationLimit, status, periodEnd, cancelAtPeriodEnd, loading: subLoading } = useSubscription();
-  const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
 
   const resetDeveloperData = useCallback(() => {
     setApiKeys([]);
@@ -153,25 +152,43 @@ export default function Dashboard() {
     navigate("/developer");
   };
 
-  const handleUpgrade = async (priceId: string) => {
+  const handleUpgrade = async (tierId: string) => {
     if (!user) return;
+    const tierInfo = PAYMENT_TIERS.find(t => t.id === tierId);
+    if (!tierInfo || tierInfo.priceUSDC === 0) return;
 
-    // If user already has an active subscription, we need to update it via Paddle
-    // For now, open checkout for new subscriptions or upgrades
-    openCheckout({
-      priceId,
-      quantity: 1,
-      customerEmail: user.email,
-      customData: { userId: user.id },
-      successUrl: `${window.location.origin}/dashboard?checkout=success`,
-    });
+    setCheckoutLoading(true);
+    try {
+      const txHash = await requestUSDCPayment(tierInfo.priceUSDC);
+      toast({ title: "Transaction sent", description: "Verifying on-chain payment..." });
+      
+      // Poll for confirmation
+      let verified = false;
+      for (let i = 0; i < 15; i++) {
+        await new Promise(r => setTimeout(r, 3000));
+        const result = await verifyAndCreditPayment(txHash, user.id, tierId);
+        if (result.success) { verified = true; break; }
+        if (result.error && !result.error.includes("not found")) {
+          throw new Error(result.error);
+        }
+      }
+      if (verified) {
+        toast({ title: "Payment verified!", description: `${tierInfo.name} plan activated for 30 days.` });
+      } else {
+        toast({ title: "Verification pending", description: "Your payment is being confirmed. Please refresh in a minute.", variant: "destructive" });
+      }
+    } catch (err: any) {
+      toast({ title: "Payment failed", description: err.message, variant: "destructive" });
+    } finally {
+      setCheckoutLoading(false);
+    }
   };
 
   const handleManageSubscription = async () => {
     if (!user) return;
     try {
       const { data, error } = await supabase.functions.invoke("customer-portal", {
-        body: { environment: getPaddleEnvironment() },
+        body: { environment: "live" },
       });
       if (error) throw error;
       if (data?.url) {
@@ -296,12 +313,12 @@ export default function Dashboard() {
 
                 <div className="space-y-2">
                 {[
-                    { range: "0 – 1,000", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true, priceId: null, productId: null },
-                    { range: "Up to 10,000", unit: "Calls/Month", price: "$99/mo", label: "Starter API", highlight: false, priceId: "starter_monthly", productId: "starter_api" },
-                    { range: "Up to 100,000", unit: "Calls/Month", price: "$799/mo", label: "Business API", highlight: false, priceId: "business_monthly", productId: "business_api" },
-                    { range: "Up to 1,000,000", unit: "Calls/Month", price: "$3,999/mo", label: "Enterprise Growth", highlight: false, priceId: "enterprise_growth_monthly", productId: "enterprise_growth" },
-                    { range: "Up to 10,000,000", unit: "Calls/Month", price: "$15,999/mo", label: "Enterprise Scale", highlight: false, priceId: "enterprise_scale_monthly", productId: "enterprise_scale" },
-                    { range: "Unlimited", unit: "Calls/Month", price: "$79,999/mo", label: "Enterprise Unlimited · Dedicated cluster", highlight: false, priceId: "enterprise_unlimited_monthly", productId: "enterprise_unlimited" },
+                    { range: "0 – 1,000", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true, tierId: null, productId: null },
+                    { range: "Up to 10,000", unit: "Calls/Month", price: "99 USDC/mo", label: "Starter API", highlight: false, tierId: "starter", productId: "starter_api" },
+                    { range: "Up to 100,000", unit: "Calls/Month", price: "799 USDC/mo", label: "Business API", highlight: false, tierId: "business", productId: "business_api" },
+                    { range: "Up to 1,000,000", unit: "Calls/Month", price: "3,999 USDC/mo", label: "Enterprise Growth", highlight: false, tierId: "enterprise_growth", productId: "enterprise_growth" },
+                    { range: "Up to 10,000,000", unit: "Calls/Month", price: "15,999 USDC/mo", label: "Enterprise Scale", highlight: false, tierId: "enterprise_scale", productId: "enterprise_scale" },
+                    { range: "Unlimited", unit: "Calls/Month", price: "79,999 USDC/mo", label: "Enterprise Unlimited · Dedicated cluster", highlight: false, tierId: "enterprise_unlimited", productId: "enterprise_unlimited" },
                   ].map((t, i) => {
                     const isCurrentTier = isActive && t.productId && (
                       (t.productId === "starter_api" && tier === "starter") ||
@@ -327,14 +344,14 @@ export default function Dashboard() {
                           <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Current</span>
                         ) : isFreeActive ? (
                           <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Active</span>
-                        ) : t.priceId ? (
+                        ) : t.tierId ? (
                           <button
-                            onClick={() => handleUpgrade(t.priceId!)}
+                            onClick={() => handleUpgrade(t.tierId!)}
                             disabled={checkoutLoading}
                             className="font-mono text-[9px] font-bold px-3 py-1.5 rounded-lg transition-all hover:opacity-90 disabled:opacity-50"
                             style={{ background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }}
                           >
-                            {checkoutLoading ? "..." : "Subscribe"}
+                            {checkoutLoading ? "..." : "Pay USDC"}
                           </button>
                         ) : null}
                       </div>
