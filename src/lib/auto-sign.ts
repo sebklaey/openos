@@ -48,6 +48,16 @@ export async function autoSign(
         sigHash: result.sigHash,
         dataPreview: payload.slice(0, 80),
       });
+      // Emit to extension if installed
+      try {
+        window.postMessage({
+          type: "OPENOS_SIGNATURE",
+          track,
+          timestamp: Date.now(),
+          sigHash: result.sigHash,
+          dataPreview: payload.slice(0, 80),
+        }, "*");
+      } catch {}
       console.log(`[AutoSign/${track}] ✓ ${result.sigHash?.slice(0, 16)} (0 gas)`);
       return result.sigHash;
     }
