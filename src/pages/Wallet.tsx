@@ -263,11 +263,11 @@ export default function Wallet() {
           <CardContent className="pt-5 pb-4 relative">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">OSHASH TOKEN web4</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">OSHASH SCORE WEB4</p>
                 <p className="text-3xl font-bold text-foreground mt-1">
                   {oshashBalance.toLocaleString()} <span className="text-sm font-normal text-muted-foreground">OSHASH</span>
                 </p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">1 Signatur = 1 OSHASH · Live Minting</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">1 Signatur = 1 OSHASH · Live Interaction Mining</p>
               </div>
               <div className="text-right">
                 <div className="w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.2), hsl(var(--bloom-cyan) / 0.2))" }}>
