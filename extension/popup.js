@@ -102,19 +102,16 @@ async function fetchBalance(address) {
     const eth = parseInt(weiHex, 16) / 1e18;
     document.getElementById("ethBalance").textContent = eth.toFixed(6) + " ETH";
     document.getElementById("ethVal").textContent = eth.toFixed(6);
-    // Rough USD estimate
     const usd = eth * 3200;
     document.getElementById("ethUsd").textContent = "≈ $" + usd.toFixed(2);
   } catch (e) {
     console.error("[OpenOS] Balance fetch failed:", e);
   }
 
-  // USDC balance
   try {
     const usdcContract = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
     const paddedAddr = "000000000000000000000000" + address.slice(2);
     const callData = "0x70a08231" + paddedAddr;
-
     const resp = await fetch("https://mainnet.base.org", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -133,3 +130,69 @@ async function fetchBalance(address) {
     console.error("[OpenOS] USDC fetch failed:", e);
   }
 }
+
+// ── Live Signature Chain ──
+const TRACK_COLORS = {
+  edna: "#FF2E63",
+  chladni: "#08D9D6",
+  temporal: "#a78bfa",
+  epsychogram: "#f59e0b",
+  waldo: "#10b981",
+  "stress-test": "#ef4444",
+  "community-guardian": "#06b6d4",
+};
+
+let lastChainCount = 0;
+
+function loadChain() {
+  chrome.runtime.sendMessage({ type: "GET_CHAIN" }, (res) => {
+    const entries = res?.chain || [];
+    const container = document.getElementById("chainEntries");
+    const countEl = document.getElementById("sigCount");
+    if (!container) return;
+
+    countEl.textContent = entries.length + " sigs";
+
+    // Only update if count changed
+    if (entries.length === lastChainCount) return;
+    const isNew = lastChainCount > 0;
+    lastChainCount = entries.length;
+
+    // Show latest 30, reversed
+    const latest = entries.slice(-30).reverse();
+    container.innerHTML = "";
+
+    latest.forEach((entry, i) => {
+      const color = TRACK_COLORS[entry.track] || "#888";
+      const ago = timeAgoShort(entry.timestamp);
+      const div = document.createElement("div");
+      div.className = "chain-entry" + (i === 0 && isNew ? " new" : "");
+      if (i === 0 && isNew) {
+        div.style.background = color + "15";
+      }
+      div.innerHTML = `
+        <div class="chain-dot" style="border-color:${color};${i === 0 && isNew ? `background:${color};box-shadow:0 0 6px ${color}60` : ""}"></div>
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:center;gap:4px;">
+            <span class="chain-track" style="color:${color}">${entry.track}</span>
+            <span class="chain-time">${ago}</span>
+          </div>
+          <div class="chain-hash" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${entry.sigHash}</div>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  });
+}
+
+function timeAgoShort(ts) {
+  const diff = Math.floor((Date.now() - ts) / 1000);
+  if (diff < 2) return "now";
+  if (diff < 60) return diff + "s";
+  if (diff < 3600) return Math.floor(diff / 60) + "m";
+  return Math.floor(diff / 3600) + "h";
+}
+
+// Poll chain every 1.5s
+setInterval(loadChain, 1500);
+loadChain();
