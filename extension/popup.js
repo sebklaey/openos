@@ -149,16 +149,18 @@ function loadChain() {
     const entries = res?.chain || [];
     const container = document.getElementById("chainEntries");
     const countEl = document.getElementById("sigCount");
+    const oshashEl = document.getElementById("oshashBalance");
     if (!container) return;
 
     countEl.textContent = entries.length + " sigs";
+    
+    // OSHASH balance = chain length (1:1)
+    if (oshashEl) oshashEl.innerHTML = entries.length.toLocaleString() + ' <span style="font-size:14px;color:#888;">OSHASH</span>';
 
-    // Only update if count changed
     if (entries.length === lastChainCount) return;
     const isNew = lastChainCount > 0;
     lastChainCount = entries.length;
 
-    // Show latest 30, reversed
     const latest = entries.slice(-30).reverse();
     container.innerHTML = "";
 
@@ -176,6 +178,7 @@ function loadChain() {
           <div style="display:flex;align-items:center;gap:4px;">
             <span class="chain-track" style="color:${color}">${entry.track}</span>
             <span class="chain-time">${ago}</span>
+            ${i === 0 && isNew ? '<span style="color:#FF2E63;font-size:9px;font-weight:700;">+1 OSHASH</span>' : ''}
           </div>
           <div class="chain-hash" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${entry.sigHash}</div>
         </div>

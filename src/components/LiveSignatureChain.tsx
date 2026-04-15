@@ -8,7 +8,7 @@
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 import { useState, useEffect, useRef, useCallback } from "react";
-import { getSignLog, type TrackName } from "@/lib/auto-sign";
+import { getSignLog, getCachedOshashBalance, type TrackName } from "@/lib/auto-sign";
 
 interface ChainEntry {
   track: TrackName;
@@ -53,6 +53,7 @@ interface Props {
 export default function LiveSignatureChain({ maxVisible = 20, compact = false }: Props) {
   const [entries, setEntries] = useState<ChainEntry[]>([]);
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
+  const [oshash, setOshash] = useState(getCachedOshashBalance());
   const prevCountRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -60,26 +61,22 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
     const log = getSignLog();
     const latest = log.slice(-maxVisible).reverse();
     
-    // Detect new entries
     if (log.length > prevCountRef.current && prevCountRef.current > 0) {
       const newEntries = log.slice(prevCountRef.current);
       const ids = new Set(newEntries.map(e => e.sigHash));
       setNewIds(ids);
-      // Clear animation after 2s
       setTimeout(() => setNewIds(new Set()), 2000);
     }
     prevCountRef.current = log.length;
     setEntries(latest);
   }, [maxVisible]);
 
-  // Poll every 1s for new signatures
   useEffect(() => {
     loadEntries();
     const interval = setInterval(loadEntries, 1000);
     return () => clearInterval(interval);
   }, [loadEntries]);
 
-  // Also listen for storage events (cross-tab)
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === "openos-autosign-log") loadEntries();
@@ -87,6 +84,16 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [loadEntries]);
+
+  useEffect(() => {
+    const onBal = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.balance != null) setOshash(detail.balance);
+    };
+    window.addEventListener("oshash:balance", onBal);
+    const poll = setInterval(() => setOshash(getCachedOshashBalance()), 3000);
+    return () => { window.removeEventListener("oshash:balance", onBal); clearInterval(poll); };
+  }, []);
 
   if (entries.length === 0) {
     return (
@@ -107,7 +114,12 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
           <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: "hsl(var(--bloom-cyan))" }} />
           <span className="text-xs font-medium text-foreground">Live Signature Chain</span>
         </div>
-        <span className="text-xs font-mono text-muted-foreground">{totalSigs} sigs</span>
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-mono font-bold" style={{ color: "hsl(var(--bloom-pink))" }}>
+            ◈ {oshash.toLocaleString()} OSHASH
+          </span>
+          <span className="text-xs font-mono text-muted-foreground">{totalSigs} sigs</span>
+        </div>
       </div>
 
       {/* Chain visualization */}
@@ -162,6 +174,11 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
                       {entry.track}
                     </span>
                     <span className="text-[10px] text-muted-foreground">{timeAgo(entry.timestamp)}</span>
+                    {isNew && (
+                      <span className="text-[9px] font-bold animate-fade-in" style={{ color: "hsl(var(--bloom-pink))" }}>
+                        +1 OSHASH
+                      </span>
+                    )}
                   </div>
                   <div className="font-mono text-[11px] text-foreground/80 truncate">
                     {entry.sigHash}

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
+import { getCachedOshashBalance } from "@/lib/auto-sign";
 import {
   loadWalletData,
   createSmartWallet,
@@ -56,6 +57,7 @@ export default function Wallet() {
   const [nfts, setNfts] = useState<OwnedNFT[]>([]);
   const [dapps, setDapps] = useState<DAppSession[]>([]);
   const [loading, setLoading] = useState(true);
+  const [oshashBalance, setOshashBalance] = useState(0);
 
   // Send form
   const [sendTo, setSendTo] = useState("");
@@ -65,6 +67,22 @@ export default function Wallet() {
 
   // Receive QR
   const [showReceive, setShowReceive] = useState(false);
+
+  // Live OSHASH balance
+  useEffect(() => {
+    setOshashBalance(getCachedOshashBalance());
+    const onBalance = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.balance != null) setOshashBalance(detail.balance);
+    };
+    window.addEventListener("oshash:balance", onBalance);
+    // Also poll from useWeb4Sync balances
+    const poll = setInterval(() => setOshashBalance(getCachedOshashBalance()), 3000);
+    return () => {
+      window.removeEventListener("oshash:balance", onBalance);
+      clearInterval(poll);
+    };
+  }, []);
 
   // Load wallet — create on-the-fly if identity exists but wallet wasn't saved yet
   useEffect(() => {
@@ -161,7 +179,32 @@ export default function Wallet() {
           </div>
         </div>
 
-        {/* Balance Card */}
+        {/* OSHASH Balance Card */}
+        <Card className="border-border/40 overflow-hidden">
+          <div className="absolute inset-0 opacity-10" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
+          <CardContent className="pt-5 pb-4 relative">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">OSHASH Token</p>
+                <p className="text-3xl font-bold text-foreground mt-1">
+                  {oshashBalance.toLocaleString()} <span className="text-sm font-normal text-muted-foreground">OSHASH</span>
+                </p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">1 Signatur = 1 OSHASH · Live Minting</p>
+              </div>
+              <div className="text-right">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.2), hsl(var(--bloom-cyan) / 0.2))" }}>
+                  ◈
+                </div>
+                <div className="flex items-center gap-1 mt-1">
+                  <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "hsl(var(--bloom-cyan))" }} />
+                  <span className="text-[9px] text-muted-foreground">mining</span>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ETH Balance Card */}
         <Card className="border-primary/20">
           <CardContent className="pt-6 text-center">
             <p className="text-4xl font-bold text-foreground">
