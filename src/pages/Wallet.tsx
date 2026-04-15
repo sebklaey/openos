@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
+import { getCachedOshashBalance } from "@/lib/auto-sign";
 import {
   loadWalletData,
   createSmartWallet,
@@ -56,6 +57,7 @@ export default function Wallet() {
   const [nfts, setNfts] = useState<OwnedNFT[]>([]);
   const [dapps, setDapps] = useState<DAppSession[]>([]);
   const [loading, setLoading] = useState(true);
+  const [oshashBalance, setOshashBalance] = useState(0);
 
   // Send form
   const [sendTo, setSendTo] = useState("");
@@ -65,6 +67,22 @@ export default function Wallet() {
 
   // Receive QR
   const [showReceive, setShowReceive] = useState(false);
+
+  // Live OSHASH balance
+  useEffect(() => {
+    setOshashBalance(getCachedOshashBalance());
+    const onBalance = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.balance != null) setOshashBalance(detail.balance);
+    };
+    window.addEventListener("oshash:balance", onBalance);
+    // Also poll from useWeb4Sync balances
+    const poll = setInterval(() => setOshashBalance(getCachedOshashBalance()), 3000);
+    return () => {
+      window.removeEventListener("oshash:balance", onBalance);
+      clearInterval(poll);
+    };
+  }, []);
 
   // Load wallet — create on-the-fly if identity exists but wallet wasn't saved yet
   useEffect(() => {
