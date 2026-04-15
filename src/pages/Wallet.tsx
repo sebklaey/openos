@@ -93,20 +93,13 @@ export default function Wallet() {
 
       // 2. User is logged in → wallet is unlocked
       // EDNA identity is optional (enhances wallet but not required for access)
+      const identityHash = verification?.chain?.identityHash || user.id;
 
-      // 3. CNSA SHA-512 integrity check: verify identity hash is valid
+      // 3. CNSA SHA-512 integrity check
       const walletProof = await sha512(`openos-wallet-gate:${identityHash}:${Date.now().toString().slice(0, -4)}`);
       if (!walletProof || walletProof.length < 64) {
         setAuthState("locked");
         setAuthMessage("CNSA 2.0 · SHA-512 Integritätsprüfung fehlgeschlagen");
-        return;
-      }
-
-      // 4. Verify stored wallet matches this identity
-      const existingWallet = loadWalletData();
-      if (existingWallet && existingWallet.identityHash !== identityHash) {
-        setAuthState("locked");
-        setAuthMessage("CNSA 2.0 · Wallet gehört zu einer anderen Identität");
         return;
       }
 
