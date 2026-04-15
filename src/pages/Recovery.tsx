@@ -24,6 +24,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { resolveHardwareDNAProfile, setDeviceGenesisLock } from "@/lib/hardware-dna";
 import type { ChladniFlower } from "@/lib/chladni-recognition";
 import { generateAndSignFlower, hashFingerprint } from "@/lib/chladni-recognition";
+import { loadWalletData } from "@/lib/smart-wallet";
+import { useGlobalVerification } from "@/components/GlobalVerification";
+import { toast } from "@/hooks/use-toast";
 
 const RECOVERY_MIN_FLOWERS = 50;
 const RECOVERY_MIN_SECONDS = 900; // 15 min

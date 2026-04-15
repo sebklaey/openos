@@ -11,6 +11,7 @@ const menuItems = [
   { label: "Stats", path: "/stats", icon: "📊" },
   { label: "Human Proof", path: "/human", icon: "✦" },
   { label: "Patent", path: "/patent", icon: "📜" },
+  { label: "Recovery", path: "/recovery", icon: "🔑" },
 ];
 
 function downloadExtension() {
