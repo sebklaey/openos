@@ -9,6 +9,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import PageLayout from "@/components/PageLayout";
+import LiveSignatureChain from "@/components/LiveSignatureChain";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -178,13 +179,29 @@ export default function Wallet() {
 
         {/* Tabs */}
         <Tabs defaultValue="assets" className="w-full">
-          <TabsList className="grid w-full grid-cols-5">
+          <TabsList className="grid w-full grid-cols-6">
             <TabsTrigger value="assets">Assets</TabsTrigger>
+            <TabsTrigger value="chain">Chain</TabsTrigger>
             <TabsTrigger value="send" data-value="send">Send</TabsTrigger>
             <TabsTrigger value="swap">Swap</TabsTrigger>
             <TabsTrigger value="nfts">NFTs</TabsTrigger>
             <TabsTrigger value="dapps">DApps</TabsTrigger>
           </TabsList>
+
+          {/* Live Signature Chain */}
+          <TabsContent value="chain">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: "hsl(var(--bloom-cyan))" }} />
+                  Signature Chain
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <LiveSignatureChain maxVisible={50} />
+              </CardContent>
+            </Card>
+          </TabsContent>
 
           {/* Assets */}
           <TabsContent value="assets" className="space-y-2">
