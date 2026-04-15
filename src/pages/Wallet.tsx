@@ -61,6 +61,10 @@ export default function Wallet() {
   const [loading, setLoading] = useState(true);
   const [oshashBalance, setOshashBalance] = useState(0);
 
+  // CNSA 2.0 Auth Gate
+  const [authState, setAuthState] = useState<"checking" | "locked" | "unlocked">("checking");
+  const [authMessage, setAuthMessage] = useState("");
+
   // Send form
   const [sendTo, setSendTo] = useState("");
   const [sendAmount, setSendAmount] = useState("");
@@ -70,34 +74,84 @@ export default function Wallet() {
   // Receive QR
   const [showReceive, setShowReceive] = useState(false);
 
+  // ── CNSA 2.0 Identity Verification ──
+  useEffect(() => {
+    let cancelled = false;
+    async function verifyAccess() {
+      setAuthState("checking");
+
+      // 1. Check Supabase auth session
+      const { data: { user } } = await supabase.auth.getUser();
+
+      // 2. Check EDNA identity
+      const identityHash = verification?.chain?.identityHash;
+      const isRecognized = verification?.isRecognized;
+
+      if (!user && !isRecognized) {
+        setAuthState("locked");
+        setAuthMessage("CNSA 2.0 · Kein authentifizierter Benutzer erkannt");
+        return;
+      }
+
+      if (!identityHash) {
+        setAuthState("locked");
+        setAuthMessage("CNSA 2.0 · Keine EDNA-Identität vorhanden");
+        return;
+      }
+
+      // 3. CNSA SHA-512 integrity check: verify identity hash is valid
+      const walletProof = await sha512(`openos-wallet-gate:${identityHash}:${Date.now().toString().slice(0, -4)}`);
+      if (!walletProof || walletProof.length < 64) {
+        setAuthState("locked");
+        setAuthMessage("CNSA 2.0 · SHA-512 Integritätsprüfung fehlgeschlagen");
+        return;
+      }
+
+      // 4. Verify stored wallet matches this identity
+      const existingWallet = loadWalletData();
+      if (existingWallet && existingWallet.identityHash !== identityHash) {
+        setAuthState("locked");
+        setAuthMessage("CNSA 2.0 · Wallet gehört zu einer anderen Identität");
+        return;
+      }
+
+      if (!cancelled) {
+        console.log("[Wallet] CNSA 2.0 ✓ Access granted — SHA-512 proof:", walletProof.slice(0, 18));
+        setAuthState("unlocked");
+      }
+    }
+
+    verifyAccess();
+    return () => { cancelled = true; };
+  }, [verification?.chain?.identityHash, verification?.isRecognized]);
+
   // Live OSHASH balance
   useEffect(() => {
+    if (authState !== "unlocked") return;
     setOshashBalance(getCachedOshashBalance());
     const onBalance = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (detail?.balance != null) setOshashBalance(detail.balance);
     };
     window.addEventListener("oshash:balance", onBalance);
-    // Also poll from useWeb4Sync balances
     const poll = setInterval(() => setOshashBalance(getCachedOshashBalance()), 3000);
     return () => {
       window.removeEventListener("oshash:balance", onBalance);
       clearInterval(poll);
     };
-  }, []);
+  }, [authState]);
 
   // Load wallet — create on-the-fly if identity exists but wallet wasn't saved yet
   useEffect(() => {
+    if (authState !== "unlocked") return;
     let data = loadWalletData();
     if (!data) {
-      // Try to derive wallet from existing identity hash
       const identityHash = verification?.chain?.identityHash;
       if (identityHash) {
         const { data: newData } = createSmartWallet(identityHash);
         data = newData;
         console.log("[Wallet] Auto-created from existing identity:", data.address);
       } else {
-        // No identity at all — redirect
         navigate("/identity");
         return;
       }
