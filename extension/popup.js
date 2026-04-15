@@ -1,17 +1,44 @@
 /**
  * OpenOS Web4 Wallet — Popup Script
+ * CNSA 2.0 secured: locked when not authenticated
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 
+const lockView = document.getElementById("lockView");
 const loginView = document.getElementById("loginView");
 const walletView = document.getElementById("walletView");
 
-// ── Init ──
+// ── Init: check session with CNSA verification ──
 chrome.runtime.sendMessage({ type: "GET_SESSION" }, (res) => {
   if (res?.session) {
-    showWallet(res.session);
+    // Verify session integrity
+    chrome.runtime.sendMessage({ type: "VERIFY_SESSION", identityHash: res.session.identityHash }, (verifyRes) => {
+      if (verifyRes?.verified) {
+        showWallet(res.session);
+      } else {
+        showLock();
+      }
+    });
+  } else {
+    showLock();
   }
 });
+
+function showLock() {
+  lockView.classList.remove("hidden");
+  loginView.classList.add("hidden");
+  walletView.classList.add("hidden");
+}
+
+function showLogin() {
+  lockView.classList.add("hidden");
+  loginView.classList.remove("hidden");
+  walletView.classList.add("hidden");
+}
+
+// ── Lock → Login ──
+document.getElementById("showLoginBtn").addEventListener("click", showLogin);
+document.getElementById("backToLockBtn").addEventListener("click", showLock);
 
 // ── Connect ──
 document.getElementById("connectBtn").addEventListener("click", () => {
