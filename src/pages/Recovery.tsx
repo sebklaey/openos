@@ -24,6 +24,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { resolveHardwareDNAProfile, setDeviceGenesisLock } from "@/lib/hardware-dna";
 import type { ChladniFlower } from "@/lib/chladni-recognition";
 import { generateAndSignFlower, hashFingerprint } from "@/lib/chladni-recognition";
+import { loadWalletData } from "@/lib/smart-wallet";
+import { useGlobalVerification } from "@/components/GlobalVerification";
+import { toast } from "@/hooks/use-toast";
 
 const RECOVERY_MIN_FLOWERS = 50;
 const RECOVERY_MIN_SECONDS = 900; // 15 min
@@ -39,6 +42,7 @@ function deriveIdentityFromWallet(walletAddress: string): string | null {
 export default function Recovery() {
   const edna = useEdna();
   const navigate = useNavigate();
+  const verification = useGlobalVerification();
   
   const [phase, setPhase] = useState<"checking" | "ready" | "collecting" | "searching" | "found" | "failed" | "blocked">("checking");
   const [walletAddress, setWalletAddress] = useState("");
@@ -53,6 +57,56 @@ export default function Recovery() {
   const profileRef = useRef<Awaited<ReturnType<typeof resolveHardwareDNAProfile>> | null>(null);
   const submittedRef = useRef(false);
   const [isBackground, setIsBackground] = useState(false);
+
+  // Cold wallet info
+  const [myWalletAddress, setMyWalletAddress] = useState("");
+  const [myIdentityHash, setMyIdentityHash] = useState("");
+  const isLoggedIn = verification?.isRecognized;
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const w = loadWalletData();
+    if (w?.address) setMyWalletAddress(w.address);
+    if (verification?.chain?.identityHash) setMyIdentityHash(verification.chain.identityHash);
+  }, [isLoggedIn, verification?.chain?.identityHash]);
+
+  function copyAddr() {
+    if (!myWalletAddress) return;
+    navigator.clipboard.writeText(myWalletAddress).then(() => {
+      toast({ title: "Kopiert", description: "Wallet-Adresse kopiert" });
+    });
+  }
+
+  function downloadColdWalletPDF() {
+    if (!myWalletAddress) return;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(myWalletAddress)}`;
+    const w = window.open("", "_blank");
+    if (!w) return;
+    w.document.write(`<!DOCTYPE html><html><head><title>OpenOS Cold Wallet</title>
+      <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=JetBrains+Mono&display=swap');
+        body{margin:0;padding:40px;font-family:'JetBrains Mono',monospace;background:#fff;color:#0b0d11;text-align:center}
+        h1{font-family:'Orbitron',sans-serif;font-size:22px;margin-bottom:4px}
+        .sub{font-size:11px;color:#888;margin-bottom:30px}
+        .qr{margin:20px auto}
+        .addr{font-size:10px;word-break:break-all;background:#f5f5f5;padding:12px;border-radius:8px;margin:20px auto;max-width:400px}
+        .id{font-size:9px;color:#999;margin-top:8px}
+        .warn{font-size:9px;color:#c00;margin-top:24px;border:1px solid #c00;padding:8px;border-radius:6px;display:inline-block}
+        .footer{font-size:8px;color:#aaa;margin-top:30px}
+        @media print{body{padding:20px}.warn{color:#c00!important;border-color:#c00!important}}
+      </style>
+    </head><body>
+      <h1>🔑 OpenOS Cold Wallet</h1>
+      <p class="sub">CNSA 2.0 Secured · Print & Store Safely</p>
+      <div class="qr"><img src="${qrUrl}" width="250" height="250" alt="QR"/></div>
+      <div class="addr"><strong>Wallet Address</strong><br/><br/>${myWalletAddress}</div>
+      ${myIdentityHash ? `<div class="id">EDNA Identity: ${myIdentityHash.slice(0, 16)}…${myIdentityHash.slice(-8)}</div>` : ""}
+      <div class="warn">⚠️ Dieses Dokument sicher aufbewahren — es enthält deine Wallet-Adresse.<br/>Niemals online teilen oder fotografieren.</div>
+      <div class="footer">OpenOS v0.1 · ${new Date().toISOString().slice(0, 10)} · Human Identity Protocol</div>
+      <script>setTimeout(()=>window.print(),800)<\/script>
+    </body></html>`);
+    w.document.close();
+  }
 
   // Track background state
   useEffect(() => {
@@ -369,6 +423,53 @@ export default function Recovery() {
                 className="px-6 py-2 rounded-lg font-mono text-xs border border-border/60 text-foreground hover:bg-primary hover:text-primary-foreground transition-all"
               >
                 Try again
+              </button>
+            </div>
+          )}
+
+          {/* Cold Wallet Card — only when logged in */}
+          {isLoggedIn && myWalletAddress && (
+            <div className="rounded-2xl border border-border/60 p-5 space-y-4" style={{ background: "hsl(var(--card))" }}>
+              <div className="text-center space-y-1">
+                <div className="text-2xl">🧊</div>
+                <h2 className="font-orbitron text-sm font-bold text-foreground">Cold Wallet Backup</h2>
+                <p className="text-[10px] text-muted-foreground font-mono">Drucke deine Wallet-Adresse als QR-Code aus — falls dein Gerät verloren geht.</p>
+              </div>
+
+              {/* Address display + copy */}
+              <div className="space-y-2">
+                <label className="text-[9px] font-mono text-muted-foreground uppercase">Deine Wallet-Adresse</label>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 rounded-lg border border-border/60 bg-background px-3 py-2 text-[10px] font-mono text-foreground break-all select-all">
+                    {myWalletAddress}
+                  </div>
+                  <button
+                    onClick={copyAddr}
+                    className="shrink-0 px-3 py-2 rounded-lg border border-border/60 text-xs font-mono hover:bg-secondary/60 transition-colors"
+                    title="Kopieren"
+                  >
+                    📋
+                  </button>
+                </div>
+              </div>
+
+              {/* QR Preview */}
+              <div className="flex justify-center">
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(myWalletAddress)}`}
+                  alt="Wallet QR Code"
+                  className="rounded-lg border border-border/40"
+                  width={140}
+                  height={140}
+                />
+              </div>
+
+              {/* Download PDF */}
+              <button
+                onClick={downloadColdWalletPDF}
+                className="w-full py-3 rounded-lg font-mono text-sm font-bold transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground"
+              >
+                📄 Cold Wallet PDF drucken
               </button>
             </div>
           )}
