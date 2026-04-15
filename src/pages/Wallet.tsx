@@ -179,7 +179,32 @@ export default function Wallet() {
           </div>
         </div>
 
-        {/* Balance Card */}
+        {/* OSHASH Balance Card */}
+        <Card className="border-border/40 overflow-hidden">
+          <div className="absolute inset-0 opacity-10" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
+          <CardContent className="pt-5 pb-4 relative">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">OSHASH Token</p>
+                <p className="text-3xl font-bold text-foreground mt-1">
+                  {oshashBalance.toLocaleString()} <span className="text-sm font-normal text-muted-foreground">OSHASH</span>
+                </p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">1 Signatur = 1 OSHASH · Live Minting</p>
+              </div>
+              <div className="text-right">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.2), hsl(var(--bloom-cyan) / 0.2))" }}>
+                  ◈
+                </div>
+                <div className="flex items-center gap-1 mt-1">
+                  <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "hsl(var(--bloom-cyan))" }} />
+                  <span className="text-[9px] text-muted-foreground">mining</span>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ETH Balance Card */}
         <Card className="border-primary/20">
           <CardContent className="pt-6 text-center">
             <p className="text-4xl font-bold text-foreground">
