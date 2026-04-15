@@ -66,8 +66,7 @@ document.getElementById("connectBtn").addEventListener("click", () => {
 // ── Logout ──
 document.getElementById("logoutBtn")?.addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "LOGOUT" }, () => {
-    walletView.classList.add("hidden");
-    loginView.classList.remove("hidden");
+    showLock();
   });
 });
 
