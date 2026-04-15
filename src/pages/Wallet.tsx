@@ -132,7 +132,7 @@ export default function Wallet() {
   if (!walletData) return null;
 
   return (
-    <PageLayout>
+    <PageLayout title="Smart Wallet">
       <div className="max-w-2xl mx-auto space-y-6 py-8 px-4">
         {/* Header */}
         <div className="text-center space-y-2">

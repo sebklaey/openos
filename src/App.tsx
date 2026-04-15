@@ -30,6 +30,7 @@ import ContractDeployer from "./pages/ContractDeployer.tsx";
 import Web4Hub from "./pages/Web4Hub.tsx";
 import Recovery from "./pages/Recovery.tsx";
 import Docs from "./pages/Docs.tsx";
+import Wallet from "./pages/Wallet.tsx";
 
 const queryClient = new QueryClient();
 
