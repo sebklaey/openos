@@ -6,35 +6,17 @@
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { sha512 } from "@/lib/cnsa-crypto";
 import PageLayout from "@/components/PageLayout";
 import LiveSignatureChain from "@/components/LiveSignatureChain";
 import { useGlobalVerification } from "@/components/GlobalVerification";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { toast } from "@/hooks/use-toast";
 import { getCachedOshashBalance } from "@/lib/auto-sign";
-import {
-  loadWalletData,
-  createSmartWallet,
-  getEthBalance,
-  getTokenBalance,
-  sendEth,
-  sendToken,
-  BASE_TOKENS,
-  loadDAppSessions,
-  removeDAppSession,
-  fetchOwnedNFTs,
-  type SmartWalletData,
-  type OwnedNFT,
-  type DAppSession,
-} from "@/lib/smart-wallet";
+import { loadWalletData, createSmartWallet, type SmartWalletData } from "@/lib/smart-wallet";
 
 // ── Helpers ──
 
