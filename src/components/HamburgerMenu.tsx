@@ -61,14 +61,6 @@ export default function HamburgerMenu() {
                   {item.label}
                 </button>
               ))}
-              <div className="border-t border-border/40 my-1" />
-              <button
-                onClick={() => { downloadExtension(); setOpen(false); }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-sm font-medium text-foreground hover:bg-secondary/60 transition-colors"
-              >
-                <span className="text-xs">🧩</span>
-                Browser Wallet Plugin
-              </button>
             </div>
           </div>
         </>
