@@ -14,21 +14,6 @@ const menuItems = [
   { label: "Recovery", path: "/recovery", icon: "🔑" },
 ];
 
-function downloadExtension() {
-  fetch("/openos-wallet-extension.zip")
-    .then((res) => {
-      if (!res.ok) throw new Error("Download failed");
-      return res.blob();
-    })
-    .then((blob) => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "openos-wallet-extension.zip";
-      a.click();
-      URL.revokeObjectURL(a.href);
-    })
-    .catch(() => alert("Download fehlgeschlagen"));
-}
 
 export default function HamburgerMenu() {
   const [open, setOpen] = useState(false);
