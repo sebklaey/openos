@@ -6,7 +6,7 @@
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { sha512 } from "@/lib/cnsa-crypto";
