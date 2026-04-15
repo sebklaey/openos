@@ -292,9 +292,9 @@ Deno.serve(async (req) => {
       }
 
       case "reward-signature": {
-        // Mint 1 OSHASH per signature — called automatically by autoSign
+        // Mint OSHASH per signature — called automatically by autoSign
         const OSHASH_SYMBOL = "OSHASH";
-        const rewardAmount = 1;
+        const rewardAmount = Number(payload?.count) || 1;
 
         // Auto-create OSHASH token if it doesn't exist yet
         const { data: oshashToken } = await db.from("web4_tokens")
@@ -328,13 +328,12 @@ Deno.serve(async (req) => {
         const { data: userBal } = await db.from("web4_balances")
           .select("balance").eq("identity_hash", identity_hash).eq("symbol", OSHASH_SYMBOL).single();
 
+        const newBalance = (Number(userBal?.balance) || 0) + rewardAmount;
         await db.from("web4_balances").upsert({
           identity_hash,
           symbol: OSHASH_SYMBOL,
-          balance: (Number(userBal?.balance) || 0) + rewardAmount,
+          balance: newBalance,
         }, { onConflict: "identity_hash,symbol" });
-
-        const newBalance = (Number(userBal?.balance) || 0) + rewardAmount;
 
         return json({ success: true, sigHash, reward: rewardAmount, balance: newBalance, symbol: OSHASH_SYMBOL });
       }
