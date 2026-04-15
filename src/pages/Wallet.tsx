@@ -181,7 +181,7 @@ export default function Wallet() {
 
         {/* OSHASH Balance Card */}
         <Card className="border-border/40 overflow-hidden">
-          <div className="absolute inset-0 opacity-10" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
+          <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
           <CardContent className="pt-5 pb-4 relative">
             <div className="flex items-center justify-between">
               <div>
