@@ -91,14 +91,8 @@ export default function Wallet() {
         return;
       }
 
-      // 2. Check EDNA identity
-      const identityHash = verification?.chain?.identityHash;
-
-      if (!identityHash) {
-        setAuthState("locked");
-        setAuthMessage("CNSA 2.0 · Keine EDNA-Identität vorhanden — bitte zuerst verifizieren");
-        return;
-      }
+      // 2. User is logged in → wallet is unlocked
+      // EDNA identity is optional (enhances wallet but not required for access)
 
       // 3. CNSA SHA-512 integrity check: verify identity hash is valid
       const walletProof = await sha512(`openos-wallet-gate:${identityHash}:${Date.now().toString().slice(0, -4)}`);
@@ -242,12 +236,11 @@ export default function Wallet() {
           <div className="space-y-2">
             <Badge variant="outline" className="text-xs font-mono">SHA-512 · AES-256-GCM · HMAC-SHA-512</Badge>
             <p className="text-xs text-muted-foreground">
-              Bitte melde dich an oder warte bis deine EDNA-Identität erkannt wird.
+              Bitte melde dich an um deine Wallet freizuschalten.
             </p>
           </div>
           <div className="flex justify-center gap-3">
-            <Button size="sm" onClick={() => navigate("/login")}>Anmelden</Button>
-            <Button size="sm" variant="outline" onClick={() => navigate("/identity")}>Identität prüfen</Button>
+            <Button size="sm" onClick={() => navigate("/developer")}>Anmelden</Button>
           </div>
         </div>
       </PageLayout>
