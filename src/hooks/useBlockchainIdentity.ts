@@ -21,6 +21,7 @@ import { subscribeHashLedgerUpdates } from "@/lib/hash-ledger-sync";
 import { loadChladniVault, MIN_FLOWERS_FOR_GENESIS } from "@/lib/chladni-recognition";
 import { clearSessionChladniFlowerCount, getSessionChladniFlowerCount } from "@/lib/chladni-session";
 import { getOrCreateWallet } from "@/lib/web4-wallet";
+import { createSmartWallet } from "@/lib/smart-wallet";
 
 export type ChainPhase = 
   | "initializing" | "scanning" | "unrecognized"
@@ -548,6 +549,16 @@ export function useBlockchainIdentity() {
             console.log(`[Web4] 💼 Wallet created after Genesis`);
           }
         }).catch(() => {});
+
+        // Create deterministic smart wallet from EDNA identity
+        try {
+          const { wallet: smartWallet, data: smartData, isNew: swNew } = createSmartWallet(genesisHash);
+          if (swNew) {
+            console.log(`[SmartWallet] 🔐 Created at Genesis: ${smartData.address}`);
+          }
+        } catch (e) {
+          console.warn("[SmartWallet] Creation failed:", e);
+        }
       } else {
         setState(s => ({
           ...s, phase: "unrecognized",

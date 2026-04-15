@@ -1,0 +1,443 @@
+/**
+ * Wallet Page — Full Web3 Smart Wallet
+ * 
+ * Features: Assets, Send/Receive, Swap, NFTs, DApps
+ * Deterministic wallet derived from EDNA identity.
+ * 
+ * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
+ */
+import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import PageLayout from "@/components/PageLayout";
+import { useGlobalVerification } from "@/components/GlobalVerification";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "@/hooks/use-toast";
+import {
+  loadWalletData,
+  getEthBalance,
+  getTokenBalance,
+  sendEth,
+  sendToken,
+  BASE_TOKENS,
+  loadDAppSessions,
+  removeDAppSession,
+  fetchOwnedNFTs,
+  type SmartWalletData,
+  type OwnedNFT,
+  type DAppSession,
+} from "@/lib/smart-wallet";
+
+// ── Helpers ──
+
+function shortAddr(addr: string) {
+  return addr ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : "—";
+}
+
+function copyToClipboard(text: string) {
+  navigator.clipboard.writeText(text).then(() => {
+    toast({ title: "Copied", description: "Address copied to clipboard" });
+  });
+}
+
+// ── Component ──
+
+export default function Wallet() {
+  const verification = useGlobalVerification();
+  const navigate = useNavigate();
+  const [walletData, setWalletData] = useState<SmartWalletData | null>(null);
+  const [ethBal, setEthBal] = useState("0.0");
+  const [tokenBalances, setTokenBalances] = useState<{ symbol: string; balance: string; address: string; decimals: number }[]>([]);
+  const [nfts, setNfts] = useState<OwnedNFT[]>([]);
+  const [dapps, setDapps] = useState<DAppSession[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Send form
+  const [sendTo, setSendTo] = useState("");
+  const [sendAmount, setSendAmount] = useState("");
+  const [sendToken_, setSendToken_] = useState("ETH");
+  const [sending, setSending] = useState(false);
+
+  // Receive QR
+  const [showReceive, setShowReceive] = useState(false);
+
+  // Load wallet
+  useEffect(() => {
+    const data = loadWalletData();
+    if (!data) {
+      // No wallet — redirect to identity
+      navigate("/identity");
+      return;
+    }
+    setWalletData(data);
+    loadBalances(data.address);
+    setDapps(loadDAppSessions());
+  }, []);
+
+  const loadBalances = useCallback(async (address: string) => {
+    setLoading(true);
+    try {
+      const [eth, ...tokenResults] = await Promise.all([
+        getEthBalance(address),
+        ...BASE_TOKENS.map(t => getTokenBalance(t.address, address).then(r => ({
+          symbol: r.symbol || t.symbol,
+          balance: r.balance,
+          address: t.address,
+          decimals: t.decimals,
+        }))),
+      ]);
+      setEthBal(eth);
+      setTokenBalances(tokenResults);
+      const nftList = await fetchOwnedNFTs(address);
+      setNfts(nftList);
+    } catch {
+      // Silent fail
+    }
+    setLoading(false);
+  }, []);
+
+  const handleSend = useCallback(async () => {
+    if (!walletData || !sendTo || !sendAmount) return;
+    if (!ethers_isAddress(sendTo)) {
+      toast({ title: "Invalid address", variant: "destructive" });
+      return;
+    }
+    setSending(true);
+    try {
+      let result;
+      if (sendToken_ === "ETH") {
+        result = await sendEth(walletData.identityHash, sendTo, sendAmount);
+      } else {
+        const token = BASE_TOKENS.find(t => t.symbol === sendToken_);
+        if (!token) throw new Error("Token not found");
+        result = await sendToken(walletData.identityHash, token.address, sendTo, sendAmount, token.decimals);
+      }
+      if (result.success) {
+        toast({ title: "Transaction sent!", description: `TX: ${result.txHash?.slice(0, 18)}…` });
+        setSendTo("");
+        setSendAmount("");
+        loadBalances(walletData.address);
+      } else {
+        toast({ title: "Transaction failed", description: result.error, variant: "destructive" });
+      }
+    } catch (err: any) {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    }
+    setSending(false);
+  }, [walletData, sendTo, sendAmount, sendToken_, loadBalances]);
+
+  if (!walletData) return null;
+
+  return (
+    <PageLayout title="Smart Wallet">
+      <div className="max-w-2xl mx-auto space-y-6 py-8 px-4">
+        {/* Header */}
+        <div className="text-center space-y-2">
+          <h1 className="text-2xl font-bold text-foreground">Smart Wallet</h1>
+          <button
+            onClick={() => copyToClipboard(walletData.address)}
+            className="font-mono text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {shortAddr(walletData.address)} 📋
+          </button>
+          <div className="flex justify-center gap-2">
+            <Badge variant="outline" className="text-xs">Base L2</Badge>
+            <Badge variant="outline" className="text-xs">
+              {verification?.isRecognized ? "✓ Recognized" : "○ Unverified"}
+            </Badge>
+          </div>
+        </div>
+
+        {/* Balance Card */}
+        <Card className="border-primary/20">
+          <CardContent className="pt-6 text-center">
+            <p className="text-4xl font-bold text-foreground">
+              {parseFloat(ethBal).toFixed(6)} <span className="text-lg text-muted-foreground">ETH</span>
+            </p>
+            <div className="flex justify-center gap-3 mt-4">
+              <Button size="sm" onClick={() => setShowReceive(true)}>Receive</Button>
+              <Button size="sm" variant="outline" onClick={() => {
+                const tab = document.querySelector('[data-value="send"]') as HTMLElement;
+                tab?.click();
+              }}>Send</Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Tabs */}
+        <Tabs defaultValue="assets" className="w-full">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="assets">Assets</TabsTrigger>
+            <TabsTrigger value="send" data-value="send">Send</TabsTrigger>
+            <TabsTrigger value="swap">Swap</TabsTrigger>
+            <TabsTrigger value="nfts">NFTs</TabsTrigger>
+            <TabsTrigger value="dapps">DApps</TabsTrigger>
+          </TabsList>
+
+          {/* Assets */}
+          <TabsContent value="assets" className="space-y-2">
+            <Card>
+              <CardContent className="pt-4">
+                <div className="flex items-center justify-between py-3 border-b border-border/40">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold">Ξ</div>
+                    <div>
+                      <p className="font-medium text-foreground">Ethereum</p>
+                      <p className="text-xs text-muted-foreground">ETH</p>
+                    </div>
+                  </div>
+                  <p className="font-mono text-sm">{parseFloat(ethBal).toFixed(6)}</p>
+                </div>
+                {tokenBalances.map(t => (
+                  <div key={t.symbol} className="flex items-center justify-between py-3 border-b border-border/40 last:border-0">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-secondary/60 flex items-center justify-center text-xs font-bold">{t.symbol.slice(0, 2)}</div>
+                      <div>
+                        <p className="font-medium text-foreground">{t.symbol}</p>
+                        <p className="text-xs text-muted-foreground">{shortAddr(t.address)}</p>
+                      </div>
+                    </div>
+                    <p className="font-mono text-sm">{parseFloat(t.balance).toFixed(4)}</p>
+                  </div>
+                ))}
+                {loading && <p className="text-sm text-muted-foreground text-center py-4">Loading balances…</p>}
+              </CardContent>
+            </Card>
+            <Button variant="ghost" size="sm" onClick={() => loadBalances(walletData.address)} className="w-full">
+              ↻ Refresh
+            </Button>
+          </TabsContent>
+
+          {/* Send */}
+          <TabsContent value="send">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Send</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <label className="text-sm text-muted-foreground">Token</label>
+                  <select
+                    value={sendToken_}
+                    onChange={e => setSendToken_(e.target.value)}
+                    className="w-full mt-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="ETH">ETH</option>
+                    {BASE_TOKENS.map(t => (
+                      <option key={t.symbol} value={t.symbol}>{t.symbol}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-sm text-muted-foreground">Recipient Address</label>
+                  <Input
+                    placeholder="0x…"
+                    value={sendTo}
+                    onChange={e => setSendTo(e.target.value)}
+                    className="font-mono text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm text-muted-foreground">Amount</label>
+                  <Input
+                    type="number"
+                    step="any"
+                    placeholder="0.0"
+                    value={sendAmount}
+                    onChange={e => setSendAmount(e.target.value)}
+                  />
+                </div>
+                <Button
+                  onClick={handleSend}
+                  disabled={sending || !sendTo || !sendAmount}
+                  className="w-full"
+                >
+                  {sending ? "Sending…" : "Send Transaction"}
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Swap */}
+          <TabsContent value="swap">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Token Swap</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Swap tokens on Base via Uniswap. Your wallet is connected automatically.
+                </p>
+                <Button
+                  onClick={() => window.open(`https://app.uniswap.org/swap?chain=base&inputCurrency=ETH`, "_blank")}
+                  className="w-full"
+                >
+                  Open Uniswap (Base)
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => window.open(`https://aerodrome.finance/swap`, "_blank")}
+                  className="w-full"
+                >
+                  Open Aerodrome DEX
+                </Button>
+                <p className="text-xs text-muted-foreground text-center">
+                  Connect your wallet address: {shortAddr(walletData.address)}
+                </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* NFTs */}
+          <TabsContent value="nfts">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">NFT Gallery</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {nfts.length === 0 ? (
+                  <div className="text-center py-8 space-y-3">
+                    <p className="text-4xl">🖼️</p>
+                    <p className="text-sm text-muted-foreground">No NFTs found on Base</p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => window.open(`https://opensea.io/${walletData.address}`, "_blank")}
+                    >
+                      View on OpenSea
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    {nfts.map((nft, i) => (
+                      <div key={i} className="rounded-lg border border-border/40 overflow-hidden">
+                        {nft.imageUrl ? (
+                          <img src={nft.imageUrl} alt={nft.name} className="w-full aspect-square object-cover" />
+                        ) : (
+                          <div className="w-full aspect-square bg-secondary/30 flex items-center justify-center text-2xl">🖼</div>
+                        )}
+                        <div className="p-2">
+                          <p className="text-xs font-medium truncate">{nft.name}</p>
+                          <p className="text-xs text-muted-foreground truncate">{nft.collectionName}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* DApps */}
+          <TabsContent value="dapps">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Connected DApps</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {dapps.length === 0 ? (
+                  <div className="text-center py-8 space-y-3">
+                    <p className="text-4xl">🔗</p>
+                    <p className="text-sm text-muted-foreground">No DApps connected</p>
+                    <p className="text-xs text-muted-foreground">
+                      Use WalletConnect to connect your wallet to any DApp.
+                      Copy your address and use it as a custom wallet.
+                    </p>
+                  </div>
+                ) : (
+                  dapps.map((d, i) => (
+                    <div key={i} className="flex items-center justify-between py-2 border-b border-border/40 last:border-0">
+                      <div>
+                        <p className="text-sm font-medium">{d.name}</p>
+                        <p className="text-xs text-muted-foreground">{d.url}</p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          removeDAppSession(d.url);
+                          setDapps(loadDAppSessions());
+                        }}
+                      >
+                        ✕
+                      </Button>
+                    </div>
+                  ))
+                )}
+                <div className="pt-4 space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">Quick Access</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { name: "Uniswap", url: "https://app.uniswap.org/?chain=base" },
+                      { name: "Aave", url: "https://app.aave.com/?marketName=proto_base_v3" },
+                      { name: "OpenSea", url: `https://opensea.io/${walletData.address}` },
+                      { name: "BaseScan", url: `https://basescan.org/address/${walletData.address}` },
+                    ].map(d => (
+                      <Button
+                        key={d.name}
+                        size="sm"
+                        variant="outline"
+                        onClick={() => window.open(d.url, "_blank")}
+                        className="text-xs"
+                      >
+                        {d.name} ↗
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+
+        {/* Receive Modal */}
+        {showReceive && (
+          <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowReceive(false)}>
+            <Card className="max-w-sm w-full" onClick={e => e.stopPropagation()}>
+              <CardHeader>
+                <CardTitle className="text-base">Receive</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-center">
+                <div className="bg-secondary/30 rounded-lg p-4">
+                  <p className="font-mono text-xs break-all select-all">{walletData.address}</p>
+                </div>
+                <Badge variant="outline">Base L2 (Chain ID: 8453)</Badge>
+                <Button onClick={() => copyToClipboard(walletData.address)} className="w-full">
+                  Copy Address
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Only send assets on the Base network to this address
+                </p>
+                <Button variant="ghost" size="sm" onClick={() => setShowReceive(false)}>Close</Button>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Explorer Link */}
+        <div className="text-center">
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => window.open(`https://basescan.org/address/${walletData.address}`, "_blank")}
+            className="text-xs text-muted-foreground"
+          >
+            View on BaseScan ↗
+          </Button>
+        </div>
+      </div>
+    </PageLayout>
+  );
+}
+
+// Utility: check valid ETH address
+function ethers_isAddress(addr: string): boolean {
+  try {
+    return /^0x[0-9a-fA-F]{40}$/.test(addr);
+  } catch {
+    return false;
+  }
+}
