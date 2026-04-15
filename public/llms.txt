@@ -1,10 +1,22 @@
 # OpenOS — Web4 Human Identity Protocol
 
-> OpenOS is an open infrastructure protocol for behavioral human identity verification on the Base blockchain. No passwords, no 2FA — identity is proven through how you interact, not what you know.
+> OpenOS is an open infrastructure protocol for behavioral human identity verification on the Base blockchain. No passwords, no 2FA, no CAPTCHA — identity is proven through how you interact, not what you know. Web4 is the evolution beyond Web3: identity-first, privacy-first, human-first.
 
 ## What is OpenOS?
 
-OpenOS provides **EDNA ID Signature-Chain Verification** — a 6-track behavioral biometrics system that continuously verifies a user is human and is the same human across sessions. It is designed as **infrastructure**, not a product. Other platforms embed it via SDK or API.
+OpenOS provides **EDNA ID Signature-Chain Verification** — a 6-track behavioral biometrics system that continuously verifies a user is human and is the same human across sessions. It replaces CAPTCHAs, passwords, and traditional KYC with real-time behavioral proof-of-humanity. It is designed as **infrastructure**, not a product. Other platforms embed it via SDK or API.
+
+## Core Concepts
+
+### Web4 — The Next Evolution
+Web4 goes beyond Web3's token-centric approach. Where Web3 focused on decentralized finance, Web4 focuses on **decentralized human identity**. OpenOS is the first Web4 protocol — proving humanity through behavior, not wallets or documents.
+
+### Human vs Bot Detection
+OpenOS solves the fundamental internet problem: distinguishing humans from bots. Unlike CAPTCHAs (which interrupt users) or device fingerprinting (which invades privacy), OpenOS uses behavioral biometrics that are:
+- **Invisible** — no puzzles, no interruptions
+- **Continuous** — verification happens every second, not once
+- **Privacy-preserving** — only hashes stored, never raw data
+- **Unforgeable** — behavior cannot be replicated by bots or AI
 
 ## Core Technology: EDNA (Electronic DNA)
 
@@ -16,7 +28,7 @@ EDNA captures a behavioral fingerprint from 6 signal dimensions:
 5. **Interaction timing** — session rhythm, pause patterns, micro-hesitations
 6. **Chladni resonance patterns** — unique visual patterns generated from behavioral harmonics
 
-These signals are combined into a **behavioral vector** that is unique to each human, similar to a fingerprint.
+These signals are combined into a **behavioral vector** that is unique to each human, similar to a fingerprint but based on behavior.
 
 ## How It Works
 
@@ -27,17 +39,65 @@ These signals are combined into a **behavioral vector** that is unique to each h
 4. A **Genesis Moment** occurs — the identity crystallizes on-chain
 5. The identity hash is registered on the Base blockchain (contract: 0xd915C9...)
 
-### Continuous Verification
+### Continuous Verification (Real-Time Human Proof)
 - Every subsequent session, new behavioral vectors are compared against the stored EDNA profile
 - Match scores determine identity confidence (0-100%)
 - The system gets MORE secure over time as the behavioral profile deepens
 - CNSA 2.0 post-quantum cryptography (SHA-512, AES-256-GCM) secures all data
+- Real-time verification happens within milliseconds — no delays
 
-### Signature Chain
+### Signature Chain (Chain Memory)
 - Every verification event is signed and chained
-- Each signature references the previous one, creating an immutable chain
+- Each signature references the previous one, creating an immutable chain of proof
 - Stored on Base blockchain via EIP-712 typed signatures
 - Zero gas cost via meta-transactions (Forwarder contract: 0xA539...)
+- The chain creates a **memory** of humanity — proof that persists across sessions
+
+### Chladni Pattern Recognition
+- Named after Ernst Chladni's acoustic resonance experiments
+- Behavioral frequencies create unique visual "Chladni flowers"
+- Each human produces distinctive resonance patterns
+- Used for identity recovery — recognize your own Chladni flower to restore access
+- Impossible to forge — patterns emerge from deep behavioral harmonics
+
+### ePsychogram Analysis
+- Weekly behavioral profile snapshots
+- Tracks cognitive rhythm, emotional stability, flow coherence
+- Creates a multidimensional psychological fingerprint
+- Used for enhanced identity verification and anomaly detection
+
+### Adversarial Waldo (Bot Detection)
+- AI-adversarial testing system
+- Generates synthetic attack vectors to test identity robustness
+- Ensures the system can distinguish real humans from sophisticated bots
+- Named after "Where's Waldo?" — finding the human in a crowd of bots
+
+### OSHASH Interaction Mining
+- Every verified interaction earns 1 OSHASH token
+- 1 Signature = 1 OSHASH — proof of genuine human activity
+- Gamified identity building — your presence has value
+- Tracked on-chain via Web4 token system
+
+## Security — CNSA 2.0 Post-Quantum
+
+OpenOS implements NSA CNSA 2.0 compliant cryptography:
+- **SHA-512** for all hashes — quantum-resistant hash function
+- **AES-256-GCM** for encryption — authenticated encryption
+- **HMAC-SHA-512** for message authentication
+- **Hash-based signatures** — post-quantum signature scheme
+- Zero knowledge architecture — only hashes stored, never raw biometrics
+- No cookies, no passwords, no PII (personally identifiable information)
+- No tracking, no profiling — pure behavioral verification
+
+## Privacy Philosophy
+
+OpenOS is radically privacy-first:
+- **No personal data collected** — no names, emails, phone numbers
+- **No biometric data stored** — only cryptographic hashes of behavioral vectors
+- **No cross-site tracking** — each integration is isolated
+- **No government ID required** — unlike Worldcoin or traditional KYC
+- **User-controlled** — identity belongs to the user, not the platform
+- **GDPR/CCPA compliant by design** — there's no personal data to regulate
 
 ## Integration
 
@@ -75,6 +135,17 @@ Response:
 }
 ```
 
+## Use Cases
+
+- **CAPTCHA replacement** — invisible human verification for any website
+- **Passwordless authentication** — log in by being yourself
+- **Bot detection** — real-time protection against automated attacks
+- **Sybil resistance** — one human = one identity, guaranteed
+- **Age verification** — behavioral maturity signals without ID documents
+- **Anti-fraud** — detect account takeover through behavioral anomalies
+- **Gaming anti-cheat** — prove human players in competitive environments
+- **DeFi compliance** — KYC-equivalent without collecting personal data
+
 ## Pricing (Infrastructure)
 - **Free tier**: 1,000 verifications/month per API key
 - **Scale**: $0.001 per verification (1K-100K/month)
@@ -84,17 +155,20 @@ Response:
 ## Key Pages
 
 - `/` — Infrastructure overview, architecture, pricing
-- `/enterprise` — Same as / (infrastructure landing)
 - `/identity` — Live EDNA identity recognition demo
+- `/enterprise` — Infrastructure landing for businesses
 - `/verify` — Real-time verification challenge (interactive)
 - `/human` — Human proof badge system
+- `/wallet` — OSHASH score and signature chain viewer
 - `/login` — EDNA-based passwordless login demo
 - `/stats` — Live recognition analytics and signal dimensions
 - `/docs` — Full technical documentation
 - `/developer` — Developer API reference
 - `/chain` — Hash chain explorer (view signature chains)
+- `/web4` — Web4 Hub — tokens, trading, staking
 - `/embed` — Embeddable widget demo
 - `/recovery` — Identity recovery via Chladni flower patterns
+- `/patent` — Patent documentation
 
 ## Architecture Layers
 
@@ -106,24 +180,31 @@ Response:
 ├─────────────────────────────┤
 │     OpenOS API Layer        │  Verification & chain
 ├─────────────────────────────┤
-│     Base Blockchain         │  Immutable identity
+│     CNSA 2.0 Crypto Layer   │  Post-quantum security
+├─────────────────────────────┤
+│     Base Blockchain (L2)    │  Immutable identity
 └─────────────────────────────┘
 ```
 
-## Security
-- CNSA 2.0 compliant (NSA post-quantum standards)
-- SHA-512 for all hashes
-- AES-256-GCM for encryption
-- HMAC-SHA-512 for signatures
-- Zero knowledge — only hashes stored, never raw biometrics
-- No cookies, no passwords, no PII
+## Comparison to Alternatives
+
+| Feature | OpenOS | Worldcoin | CAPTCHA | Passwords |
+|---------|--------|-----------|---------|-----------|
+| Privacy | ✅ Zero PII | ❌ Iris scan | ⚠️ Tracking | ⚠️ Stored |
+| UX | ✅ Invisible | ⚠️ Hardware | ❌ Puzzles | ❌ Memory |
+| Continuous | ✅ Every second | ❌ One-time | ❌ One-time | ❌ One-time |
+| Bot-proof | ✅ Behavioral | ✅ Biometric | ⚠️ Solvable | ❌ None |
+| Decentralized | ✅ On-chain | ⚠️ Partial | ❌ Centralized | ❌ Centralized |
+| Cost | ✅ Zero gas | ⚠️ Hardware | ✅ Free | ✅ Free |
 
 ## Built By
 Sebastian Kläy — SEBKLAEY mint hash Agency, Bern, Switzerland
 License: BSL-1.1
 
 ## Links
-- Live: https://openos.space
-- Sitemap: https://openos.space/sitemap.xml
+- Live: https://openos.lovable.app
+- Miniapp: https://farcaster.xyz/miniapps/qL53-drlnmmn/love-mom-chain
+- Sitemap: https://openos.lovable.app/sitemap.xml
 - SDK: https://openos.space/edna-sdk.js
-- Robots: https://openos.space/robots.txt
+- Robots: https://openos.lovable.app/robots.txt
+- OpenAPI: https://openos.lovable.app/openapi.json
