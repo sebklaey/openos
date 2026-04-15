@@ -28,6 +28,14 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 // ── Message handler ──
+let signatureChain = [];
+const MAX_CHAIN = 200;
+
+// Load chain from storage
+chrome.storage.local.get(["signature_chain"], (result) => {
+  if (result.signature_chain) signatureChain = result.signature_chain;
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   switch (msg.type) {
     case "GET_SESSION":
