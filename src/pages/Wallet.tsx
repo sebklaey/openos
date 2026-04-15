@@ -185,7 +185,7 @@ export default function Wallet() {
           <CardContent className="pt-5 pb-4 relative">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">OSHASH Token</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">OSHASH TOKEN web4</p>
                 <p className="text-3xl font-bold text-foreground mt-1">
                   {oshashBalance.toLocaleString()} <span className="text-sm font-normal text-muted-foreground">OSHASH</span>
                 </p>
