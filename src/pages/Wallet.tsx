@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
 import {
   loadWalletData,
+  createSmartWallet,
   getEthBalance,
   getTokenBalance,
   sendEth,
@@ -64,18 +65,26 @@ export default function Wallet() {
   // Receive QR
   const [showReceive, setShowReceive] = useState(false);
 
-  // Load wallet
+  // Load wallet — create on-the-fly if identity exists but wallet wasn't saved yet
   useEffect(() => {
-    const data = loadWalletData();
+    let data = loadWalletData();
     if (!data) {
-      // No wallet — redirect to identity
-      navigate("/identity");
-      return;
+      // Try to derive wallet from existing identity hash
+      const identityHash = verification?.chain?.identityHash;
+      if (identityHash) {
+        const { data: newData } = createSmartWallet(identityHash);
+        data = newData;
+        console.log("[Wallet] Auto-created from existing identity:", data.address);
+      } else {
+        // No identity at all — redirect
+        navigate("/identity");
+        return;
+      }
     }
     setWalletData(data);
     loadBalances(data.address);
     setDapps(loadDAppSessions());
-  }, []);
+  }, [verification?.chain?.identityHash]);
 
   const loadBalances = useCallback(async (address: string) => {
     setLoading(true);
