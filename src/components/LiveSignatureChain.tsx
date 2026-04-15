@@ -174,6 +174,11 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
                       {entry.track}
                     </span>
                     <span className="text-[10px] text-muted-foreground">{timeAgo(entry.timestamp)}</span>
+                    {isNew && (
+                      <span className="text-[9px] font-bold animate-fade-in" style={{ color: "hsl(var(--bloom-pink))" }}>
+                        +1 OSHASH
+                      </span>
+                    )}
                   </div>
                   <div className="font-mono text-[11px] text-foreground/80 truncate">
                     {entry.sigHash}
