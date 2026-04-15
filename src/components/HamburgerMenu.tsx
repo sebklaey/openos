@@ -10,9 +10,24 @@ const menuItems = [
   { label: "Docs", path: "/docs", icon: "📄" },
   { label: "Stats", path: "/stats", icon: "📊" },
   { label: "Human Proof", path: "/human", icon: "✦" },
-  
   { label: "Patent", path: "/patent", icon: "📜" },
 ];
+
+function downloadExtension() {
+  fetch("/openos-wallet-extension.zip")
+    .then((res) => {
+      if (!res.ok) throw new Error("Download failed");
+      return res.blob();
+    })
+    .then((blob) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "openos-wallet-extension.zip";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    })
+    .catch(() => alert("Download fehlgeschlagen"));
+}
 
 export default function HamburgerMenu() {
   const [open, setOpen] = useState(false);
@@ -45,6 +60,14 @@ export default function HamburgerMenu() {
                   {item.label}
                 </button>
               ))}
+              <div className="border-t border-border/40 my-1" />
+              <button
+                onClick={() => { downloadExtension(); setOpen(false); }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-sm font-medium text-foreground hover:bg-secondary/60 transition-colors"
+              >
+                <span className="text-xs">🧩</span>
+                Browser Wallet Plugin
+              </button>
             </div>
           </div>
         </>
