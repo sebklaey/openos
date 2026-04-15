@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { getPaddleEnvironment } from "@/lib/paddle";
 
 export type SubscriptionTier = "free" | "starter" | "business" | "enterprise_growth" | "enterprise_scale" | "enterprise_unlimited";
 
@@ -40,7 +39,7 @@ export function useSubscription() {
   const [productId, setProductId] = useState<string | null>(null);
   const [priceId, setPriceId] = useState<string | null>(null);
 
-  const env = getPaddleEnvironment();
+  const env = "live";
 
   useEffect(() => {
     let channel: ReturnType<typeof supabase.channel> | null = null;
