@@ -146,6 +146,7 @@ export default function Recovery() {
         body: {
           mode: "search",
           device_hash: deviceHash,
+          wallet_address: walletAddress || undefined,
           duration_seconds: duration,
           recovery_hashes: recoveryHashes,
         },
