@@ -213,6 +213,46 @@ export default function Wallet() {
     setSending(false);
   }, [walletData, sendTo, sendAmount, sendToken_, loadBalances]);
 
+  // ── CNSA Lock Screen ──
+  if (authState === "checking") {
+    return (
+      <PageLayout title="Smart Wallet">
+        <div className="max-w-md mx-auto text-center py-24 space-y-4">
+          <div className="w-16 h-16 mx-auto rounded-full border-2 border-primary/40 flex items-center justify-center animate-pulse">
+            <span className="text-2xl">🔐</span>
+          </div>
+          <p className="text-sm text-muted-foreground">CNSA 2.0 Identitätsprüfung…</p>
+        </div>
+      </PageLayout>
+    );
+  }
+
+  if (authState === "locked") {
+    return (
+      <PageLayout title="Smart Wallet">
+        <div className="max-w-md mx-auto text-center py-24 space-y-6">
+          <div className="w-20 h-20 mx-auto rounded-full border-2 border-destructive/60 flex items-center justify-center" style={{ background: "hsl(var(--destructive) / 0.1)" }}>
+            <span className="text-3xl">🔒</span>
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold text-foreground">Wallet gesperrt</h2>
+            <p className="text-sm text-muted-foreground">{authMessage}</p>
+          </div>
+          <div className="space-y-2">
+            <Badge variant="outline" className="text-xs font-mono">SHA-512 · AES-256-GCM · HMAC-SHA-512</Badge>
+            <p className="text-xs text-muted-foreground">
+              Bitte melde dich an oder warte bis deine EDNA-Identität erkannt wird.
+            </p>
+          </div>
+          <div className="flex justify-center gap-3">
+            <Button size="sm" onClick={() => navigate("/login")}>Anmelden</Button>
+            <Button size="sm" variant="outline" onClick={() => navigate("/identity")}>Identität prüfen</Button>
+          </div>
+        </div>
+      </PageLayout>
+    );
+  }
+
   if (!walletData) return null;
 
   return (
