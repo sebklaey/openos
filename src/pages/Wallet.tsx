@@ -159,7 +159,7 @@ export default function Wallet() {
     setWalletData(data);
     loadBalances(data.address);
     setDapps(loadDAppSessions());
-  }, [verification?.chain?.identityHash]);
+  }, [verification?.chain?.identityHash, authState]);
 
   const loadBalances = useCallback(async (address: string) => {
     setLoading(true);
