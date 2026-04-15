@@ -207,16 +207,5 @@ export default function Wallet() {
     </PageLayout>
   );
 }
-      </div>
-    </PageLayout>
-  );
-}
-
-// Utility: check valid ETH address
-function ethers_isAddress(addr: string): boolean {
-  try {
-    return /^0x[0-9a-fA-F]{40}$/.test(addr);
-  } catch {
-    return false;
   }
 }
