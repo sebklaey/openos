@@ -65,13 +65,23 @@ export default function Wallet() {
   // Receive QR
   const [showReceive, setShowReceive] = useState(false);
 
-  // Load wallet
+  // Load wallet — create on-the-fly if identity exists but wallet wasn't saved yet
   useEffect(() => {
-    const data = loadWalletData();
+    let data = loadWalletData();
     if (!data) {
-      // No wallet — redirect to identity
-      navigate("/identity");
-      return;
+      // Try to derive wallet from existing identity hash
+      const identityHash = verification?.identityHash
+        || localStorage.getItem("openos_identity_hash")
+        || localStorage.getItem("genesis_identity_hash");
+      if (identityHash) {
+        const { data: newData } = createSmartWallet(identityHash);
+        data = newData;
+        console.log("[Wallet] Auto-created from existing identity:", data.address);
+      } else {
+        // No identity at all — redirect
+        navigate("/identity");
+        return;
+      }
     }
     setWalletData(data);
     loadBalances(data.address);
