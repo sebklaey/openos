@@ -207,5 +207,3 @@ export default function Wallet() {
     </PageLayout>
   );
 }
-  }
-}
