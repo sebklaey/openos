@@ -74,41 +74,59 @@ export default function Wallet() {
   // Receive QR
   const [showReceive, setShowReceive] = useState(false);
 
-  // ── CNSA 2.0 Identity Verification ──
+  // ── CNSA 2.0 Identity Verification — STRICT EDNA-ONLY Gate ──
+  const phase = verification?.chain?.phase;
+  const identityHash = verification?.chain?.identityHash;
+  const isRecognized = verification?.isRecognized;
+
+  // Phases that mean EDNA is still scanning / not yet decided
+  const SCANNING_PHASES = new Set([
+    "initializing", "scanning", "verification-required", "genesis-pending",
+    "genesis-verified", "anchoring", undefined,
+  ]);
+
   useEffect(() => {
     let cancelled = false;
+
     async function verifyAccess() {
-      setAuthState("checking");
-
-      // STRICT: EDNA Identity Signature-Chain ONLY — no email, no Supabase auth
-      const identityHash = verification?.chain?.identityHash;
-      const isRecognized = verification?.isRecognized;
-
-      if (!isRecognized || !identityHash) {
-        const lockProof = await sha512(`cnsa-wallet-lock:${Date.now()}`);
-        console.warn("[Wallet] CNSA 2.0 🔒 Access DENIED — no EDNA identity. Lock proof:", lockProof?.slice(0, 18));
-        setAuthState("locked");
-        setAuthMessage("CNSA 2.0 · EDNA Signature-Chain erforderlich — Wallet gesperrt");
+      // 1) EDNA still loading/scanning → stay locked, show scanning message
+      if (!verification || SCANNING_PHASES.has(phase)) {
+        setAuthState("checking");
+        setAuthMessage("CNSA 2.0 · EDNA Signature-Chain wird verifiziert…");
         return;
       }
 
-      // CNSA SHA-512 integrity check on identity
+      // 2) EDNA finished but NOT recognized → LOCKED
+      if (!isRecognized || !identityHash) {
+        const lockProof = await sha512(`cnsa-wallet-lock:${Date.now()}`);
+        console.warn("[Wallet] CNSA 2.0 🔒 DENIED — no EDNA identity. Proof:", lockProof?.slice(0, 18));
+        if (!cancelled) {
+          setAuthState("locked");
+          setAuthMessage("CNSA 2.0 · EDNA Signature-Chain erforderlich — Wallet gesperrt");
+        }
+        return;
+      }
+
+      // 3) EDNA recognized + identityHash present → SHA-512 integrity check
       const walletProof = await sha512(`openos-wallet-gate:${identityHash}:${Date.now().toString().slice(0, -4)}`);
       if (!walletProof || walletProof.length < 64) {
-        setAuthState("locked");
-        setAuthMessage("CNSA 2.0 · SHA-512 Integritätsprüfung fehlgeschlagen");
+        if (!cancelled) {
+          setAuthState("locked");
+          setAuthMessage("CNSA 2.0 · SHA-512 Integritätsprüfung fehlgeschlagen");
+        }
         return;
       }
 
       if (!cancelled) {
-        console.log("[Wallet] CNSA 2.0 ✓ Access granted via EDNA — SHA-512 proof:", walletProof.slice(0, 18));
+        console.log("[Wallet] CNSA 2.0 ✓ EDNA verified — SHA-512 proof:", walletProof.slice(0, 18));
         setAuthState("unlocked");
+        setAuthMessage("CNSA 2.0 · Wallet freigeschaltet via EDNA Signature-Chain");
       }
     }
 
     verifyAccess();
     return () => { cancelled = true; };
-  }, [verification?.chain?.identityHash, verification?.isRecognized]);
+  }, [phase, identityHash, isRecognized, verification]);
 
   // Live OSHASH balance
   useEffect(() => {
