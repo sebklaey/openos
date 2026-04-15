@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 const menuItems = [
   { label: "Identity", path: "/identity", icon: "◈" },
-  { label: "Wallet", path: "/wallet", icon: "💼" },
+  { label: "OSHASH", path: "/wallet", icon: "◈" },
   { label: "Infrastructure", path: "/enterprise", icon: "🔧" },
   { label: "Developer", path: "/developer", icon: "⌨️" },
   { label: "Docs", path: "/docs", icon: "📄" },
