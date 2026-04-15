@@ -42,6 +42,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse({ session: ednaSession });
       break;
 
+    case "GET_CHAIN":
+      sendResponse({ chain: signatureChain });
+      break;
+
+    case "PUSH_SIGNATURE":
+      signatureChain.push({
+        track: msg.track,
+        timestamp: msg.timestamp || Date.now(),
+        sigHash: msg.sigHash,
+        dataPreview: msg.dataPreview || "",
+      });
+      if (signatureChain.length > MAX_CHAIN) signatureChain.splice(0, signatureChain.length - MAX_CHAIN);
+      chrome.storage.local.set({ signature_chain: signatureChain });
+      sendResponse({ ok: true, count: signatureChain.length });
+      break;
+
     case "LOGIN":
       ednaSession = {
         identityHash: msg.identityHash,
