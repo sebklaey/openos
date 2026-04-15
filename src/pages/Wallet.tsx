@@ -70,9 +70,7 @@ export default function Wallet() {
     let data = loadWalletData();
     if (!data) {
       // Try to derive wallet from existing identity hash
-      const identityHash = verification?.identityHash
-        || localStorage.getItem("openos_identity_hash")
-        || localStorage.getItem("genesis_identity_hash");
+      const identityHash = verification?.chain?.identityHash;
       if (identityHash) {
         const { data: newData } = createSmartWallet(identityHash);
         data = newData;
@@ -86,7 +84,7 @@ export default function Wallet() {
     setWalletData(data);
     loadBalances(data.address);
     setDapps(loadDAppSessions());
-  }, []);
+  }, [verification?.chain?.identityHash]);
 
   const loadBalances = useCallback(async (address: string) => {
     setLoading(true);
