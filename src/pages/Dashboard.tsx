@@ -6,8 +6,7 @@ import { Copy, Plus, Trash2, Eye, EyeOff, LogOut, CreditCard, ArrowUpRight, Chec
 import PageLayout from "@/components/PageLayout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { useSubscription } from "@/hooks/useSubscription";
-import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
-import { getPaddleEnvironment } from "@/lib/paddle";
+import { requestUSDCPayment, verifyAndCreditPayment, PAYMENT_TIERS } from "@/lib/usdc-payments";
 import { clearDeveloperSession } from "@/lib/gasless-text";
 
 interface ApiKey {
@@ -49,7 +48,7 @@ export default function Dashboard() {
   const [showKey, setShowKey] = useState(false);
   const [tab, setTab] = useState<"keys" | "usage" | "credits" | "subscription">("keys");
   const { isActive, tier, tierLabel, verificationLimit, status, periodEnd, cancelAtPeriodEnd, loading: subLoading } = useSubscription();
-  const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
 
   const resetDeveloperData = useCallback(() => {
     setApiKeys([]);
@@ -153,18 +152,36 @@ export default function Dashboard() {
     navigate("/developer");
   };
 
-  const handleUpgrade = async (priceId: string) => {
+  const handleUpgrade = async (tierId: string) => {
     if (!user) return;
+    const tierInfo = PAYMENT_TIERS.find(t => t.id === tierId);
+    if (!tierInfo || tierInfo.priceUSDC === 0) return;
 
-    // If user already has an active subscription, we need to update it via Paddle
-    // For now, open checkout for new subscriptions or upgrades
-    openCheckout({
-      priceId,
-      quantity: 1,
-      customerEmail: user.email,
-      customData: { userId: user.id },
-      successUrl: `${window.location.origin}/dashboard?checkout=success`,
-    });
+    setCheckoutLoading(true);
+    try {
+      const txHash = await requestUSDCPayment(tierInfo.priceUSDC);
+      toast({ title: "Transaction sent", description: "Verifying on-chain payment..." });
+      
+      // Poll for confirmation
+      let verified = false;
+      for (let i = 0; i < 15; i++) {
+        await new Promise(r => setTimeout(r, 3000));
+        const result = await verifyAndCreditPayment(txHash, user.id, tierId);
+        if (result.success) { verified = true; break; }
+        if (result.error && !result.error.includes("not found")) {
+          throw new Error(result.error);
+        }
+      }
+      if (verified) {
+        toast({ title: "Payment verified!", description: `${tierInfo.name} plan activated for 30 days.` });
+      } else {
+        toast({ title: "Verification pending", description: "Your payment is being confirmed. Please refresh in a minute.", variant: "destructive" });
+      }
+    } catch (err: any) {
+      toast({ title: "Payment failed", description: err.message, variant: "destructive" });
+    } finally {
+      setCheckoutLoading(false);
+    }
   };
 
   const handleManageSubscription = async () => {
