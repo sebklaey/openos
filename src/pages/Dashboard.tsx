@@ -188,7 +188,7 @@ export default function Dashboard() {
     if (!user) return;
     try {
       const { data, error } = await supabase.functions.invoke("customer-portal", {
-        body: { environment: getPaddleEnvironment() },
+        body: { environment: "live" },
       });
       if (error) throw error;
       if (data?.url) {
@@ -313,12 +313,12 @@ export default function Dashboard() {
 
                 <div className="space-y-2">
                 {[
-                    { range: "0 – 1,000", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true, priceId: null, productId: null },
-                    { range: "Up to 10,000", unit: "Calls/Month", price: "$99/mo", label: "Starter API", highlight: false, priceId: "starter_monthly", productId: "starter_api" },
-                    { range: "Up to 100,000", unit: "Calls/Month", price: "$799/mo", label: "Business API", highlight: false, priceId: "business_monthly", productId: "business_api" },
-                    { range: "Up to 1,000,000", unit: "Calls/Month", price: "$3,999/mo", label: "Enterprise Growth", highlight: false, priceId: "enterprise_growth_monthly", productId: "enterprise_growth" },
-                    { range: "Up to 10,000,000", unit: "Calls/Month", price: "$15,999/mo", label: "Enterprise Scale", highlight: false, priceId: "enterprise_scale_monthly", productId: "enterprise_scale" },
-                    { range: "Unlimited", unit: "Calls/Month", price: "$79,999/mo", label: "Enterprise Unlimited · Dedicated cluster", highlight: false, priceId: "enterprise_unlimited_monthly", productId: "enterprise_unlimited" },
+                    { range: "0 – 1,000", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true, tierId: null, productId: null },
+                    { range: "Up to 10,000", unit: "Calls/Month", price: "99 USDC/mo", label: "Starter API", highlight: false, tierId: "starter", productId: "starter_api" },
+                    { range: "Up to 100,000", unit: "Calls/Month", price: "799 USDC/mo", label: "Business API", highlight: false, tierId: "business", productId: "business_api" },
+                    { range: "Up to 1,000,000", unit: "Calls/Month", price: "3,999 USDC/mo", label: "Enterprise Growth", highlight: false, tierId: "enterprise_growth", productId: "enterprise_growth" },
+                    { range: "Up to 10,000,000", unit: "Calls/Month", price: "15,999 USDC/mo", label: "Enterprise Scale", highlight: false, tierId: "enterprise_scale", productId: "enterprise_scale" },
+                    { range: "Unlimited", unit: "Calls/Month", price: "79,999 USDC/mo", label: "Enterprise Unlimited · Dedicated cluster", highlight: false, tierId: "enterprise_unlimited", productId: "enterprise_unlimited" },
                   ].map((t, i) => {
                     const isCurrentTier = isActive && t.productId && (
                       (t.productId === "starter_api" && tier === "starter") ||
@@ -344,14 +344,14 @@ export default function Dashboard() {
                           <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Current</span>
                         ) : isFreeActive ? (
                           <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Active</span>
-                        ) : t.priceId ? (
+                        ) : t.tierId ? (
                           <button
-                            onClick={() => handleUpgrade(t.priceId!)}
+                            onClick={() => handleUpgrade(t.tierId!)}
                             disabled={checkoutLoading}
                             className="font-mono text-[9px] font-bold px-3 py-1.5 rounded-lg transition-all hover:opacity-90 disabled:opacity-50"
                             style={{ background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }}
                           >
-                            {checkoutLoading ? "..." : "Subscribe"}
+                            {checkoutLoading ? "..." : "Pay USDC"}
                           </button>
                         ) : null}
                       </div>
