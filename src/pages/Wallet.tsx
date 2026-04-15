@@ -80,22 +80,23 @@ export default function Wallet() {
     async function verifyAccess() {
       setAuthState("checking");
 
-      // 1. Check Supabase auth session
+      // 1. STRICT: Supabase auth session REQUIRED — no exceptions
       const { data: { user } } = await supabase.auth.getUser();
 
-      // 2. Check EDNA identity
-      const identityHash = verification?.chain?.identityHash;
-      const isRecognized = verification?.isRecognized;
-
-      if (!user && !isRecognized) {
+      if (!user) {
+        const lockProof = await sha512(`cnsa-wallet-lock:${Date.now()}`);
+        console.warn("[Wallet] CNSA 2.0 🔒 Access DENIED — no authenticated user. Lock proof:", lockProof?.slice(0, 18));
         setAuthState("locked");
-        setAuthMessage("CNSA 2.0 · Kein authentifizierter Benutzer erkannt");
+        setAuthMessage("CNSA 2.0 · Login erforderlich — Wallet gesperrt");
         return;
       }
 
+      // 2. Check EDNA identity
+      const identityHash = verification?.chain?.identityHash;
+
       if (!identityHash) {
         setAuthState("locked");
-        setAuthMessage("CNSA 2.0 · Keine EDNA-Identität vorhanden");
+        setAuthMessage("CNSA 2.0 · Keine EDNA-Identität vorhanden — bitte zuerst verifizieren");
         return;
       }
 
