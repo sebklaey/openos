@@ -6,10 +6,11 @@ Orbitron display font, JetBrains Mono mono, Space Grotesk sans. No names — onl
 BSL-1.1 license by Sebastian Klaey. System wallet 0xa815… public key for automation.
 Registry contract: 0xd915C9… on Base. Forwarder: 0xA539… (gas-free).
 Smart Wallet derived from EDNA identity hash at genesis — deterministic, Base L2.
+API payments in USDC on Base — treasury 0x26F8…4481, no Stripe.
 
 ## Memories
 - [Blockchain contracts](mem://features/blockchain) — Contract addresses, ABI, system wallet, Base chain config
 - [Identity flow](mem://features/identity-flow) — Genesis moment, hardware DNA, cross-device recognition, session mining rules
 - [Paired devices](mem://features/paired-devices) — Paired devices share one EDNA identity but keep separate wallets
 - [Smart Wallet](mem://features/smart-wallet) — Deterministic ETH wallet from EDNA identity, /wallet page, send/receive/swap/NFTs/DApps
-- [Stripe Payments](mem://features/stripe-payments) — Stripe for API subscriptions, 5 tiers from $99-$79,999/mo
+- [USDC Payments](mem://features/usdc-payments) — USDC on Base for API subscriptions, treasury 0x26F8…4481, on-chain verification

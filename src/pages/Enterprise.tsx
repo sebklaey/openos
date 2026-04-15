@@ -3,10 +3,12 @@ import web4Logo from "@/assets/web4-logo.png";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Check, Shield, Zap, Globe, Code, Key, ArrowRight, Layers, Server, BarChart3 } from "lucide-react";
+import { Check, Shield, Zap, Globe, Code, Key, ArrowRight, Layers, Server, BarChart3, Loader2, ExternalLink } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
 import ShieldHero from "@/components/ShieldHero";
 import SandboxEnvironment from "@/components/SandboxEnvironment";
+import { PAYMENT_TIERS, requestUSDCPayment, verifyAndCreditPayment, TREASURY_ADDRESS } from "@/lib/usdc-payments";
+import { toast } from "sonner";
 
 const sdkExample = `<!-- 1. Add the SDK -->
 <script src="https://openos.space/edna-sdk.js"></script>
@@ -72,15 +74,6 @@ const useCases = [
   { icon: BarChart3, title: "Continuous Auth", desc: "Not just at login — every second of the session is verified." },
 ];
 
-const pricingTiers = [
-  { calls: "0 – 1,000", price: "Free", note: "Perfect for testing & getting started" },
-  { calls: "Up to 10,000", price: "$99/mo", note: "Starter API" },
-  { calls: "Up to 100,000", price: "$799/mo", note: "Business API" },
-  { calls: "Up to 1,000,000", price: "$3,999/mo", note: "Enterprise Growth" },
-  { calls: "Up to 10,000,000", price: "$15,999/mo", note: "Enterprise Scale" },
-  { calls: "Unlimited", price: "$79,999/mo", note: "Enterprise Unlimited · Dedicated cluster" },
-];
-
 export default function Enterprise() {
   const navigate = useNavigate();
   const gv = useGlobalVerification();
@@ -88,6 +81,7 @@ export default function Enterprise() {
   const isRecognized = chain?.phase === "recognized";
   const [activeTab, setActiveTab] = useState<"sdk" | "api">("sdk");
   const [user, setUser] = useState<any>(null);
+  const [payingTier, setPayingTier] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => setUser(user));
@@ -96,6 +90,50 @@ export default function Enterprise() {
     });
     return () => subscription.unsubscribe();
   }, []);
+
+  const handlePayUSDC = async (tierId: string, priceUSDC: number) => {
+    if (!user) {
+      toast.error("Bitte zuerst einloggen", { description: "Du brauchst ein Developer-Konto." });
+      navigate("/login");
+      return;
+    }
+    
+    setPayingTier(tierId);
+    try {
+      toast.info(`Zahlung: ${priceUSDC} USDC`, { description: "Bitte bestätige die Transaktion in deinem Wallet..." });
+      const txHash = await requestUSDCPayment(priceUSDC);
+      
+      toast.info("Transaktion gesendet!", { description: "Verifizierung läuft..." });
+      
+      // Wait a few seconds for confirmation
+      await new Promise(r => setTimeout(r, 5000));
+      
+      const result = await verifyAndCreditPayment(txHash, user.id, tierId);
+      
+      if (result.success) {
+        toast.success("Zahlung bestätigt! ✅", { 
+          description: `${priceUSDC} USDC — ${tierId} Plan aktiviert für 30 Tage.`,
+          duration: 8000,
+        });
+      } else {
+        // Retry after more time
+        await new Promise(r => setTimeout(r, 10000));
+        const retry = await verifyAndCreditPayment(txHash, user.id, tierId);
+        if (retry.success) {
+          toast.success("Zahlung bestätigt! ✅", { description: `${tierId} Plan aktiviert.`, duration: 8000 });
+        } else {
+          toast.error("Verifizierung fehlgeschlagen", { 
+            description: `${retry.error}. TxHash: ${txHash.slice(0,12)}…`,
+            duration: 15000,
+          });
+        }
+      }
+    } catch (err: any) {
+      toast.error("Zahlung fehlgeschlagen", { description: err.message });
+    } finally {
+      setPayingTier(null);
+    }
+  };
 
   return (
     <PageLayout title="OpenOS" subtitle="Human Identity Infrastructure" hideBack maxWidth="max-w-7xl">
@@ -276,7 +314,7 @@ export default function Enterprise() {
         </div>
       </section>
 
-      {/* Pricing — ONE PLAN that scales */}
+      {/* Pricing — USDC on Base */}
       <section id="pricing" className="py-20" style={{
         background: "linear-gradient(180deg, transparent, hsl(var(--bloom-cyan) / 0.03), transparent)",
       }}>
@@ -286,8 +324,16 @@ export default function Enterprise() {
               One Plan. Scales With You.
             </h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              Start free. Pay only what you need. No tiers, no tricks.
+              Start free. Pay only what you need. All payments in USDC on Base.
             </p>
+            <div className="inline-flex items-center gap-2 mt-4 px-3 py-1.5 rounded-full" style={{
+              background: "hsl(var(--bloom-cyan) / 0.08)",
+              border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
+            }}>
+              <span className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                💎 Pay with USDC on Base · On-chain verified · Instant activation
+              </span>
+            </div>
           </div>
 
           <div className="rounded-2xl border overflow-hidden" style={{
@@ -309,26 +355,66 @@ export default function Enterprise() {
                 OpenOS Human Proof API
               </h3>
               <p className="font-mono text-[11px] text-muted-foreground">
-                Pay-as-you-grow · No minimum term · Cancel anytime
+                Pay-as-you-grow · 30-day periods · USDC on Base
               </p>
             </div>
 
             {/* Pricing Table */}
             <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
-              {pricingTiers.map((tier, i) => (
-                <div key={tier.calls} className="flex items-center justify-between px-6 py-4 transition-all hover:bg-secondary/20">
+              {PAYMENT_TIERS.map((tier, i) => (
+                <div key={tier.id} className="flex items-center justify-between px-6 py-4 transition-all hover:bg-secondary/20">
                   <div>
                     <span className="font-mono text-sm font-bold" style={{ color: "hsl(var(--foreground))" }}>{tier.calls}</span>
                     <span className="font-mono text-[10px] text-muted-foreground ml-2">Calls/Month</span>
                   </div>
-                  <div className="text-right">
-                    <span className="font-orbitron text-lg font-black" style={{
-                      color: i === 0 ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))",
-                    }}>{tier.price}</span>
-                    <div className="font-mono text-[9px] text-muted-foreground">{tier.note}</div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right">
+                      <span className="font-orbitron text-lg font-black" style={{
+                        color: i === 0 ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))",
+                      }}>
+                        {tier.priceUSDC === 0 ? "Free" : `${tier.priceUSDC.toLocaleString()} USDC`}
+                      </span>
+                      <div className="font-mono text-[9px] text-muted-foreground">{tier.note}</div>
+                    </div>
+                    {tier.priceUSDC > 0 && (
+                      <button
+                        onClick={() => handlePayUSDC(tier.id, tier.priceUSDC)}
+                        disabled={payingTier !== null}
+                        className="px-4 py-2 rounded-lg font-mono text-[10px] font-bold transition-all hover:scale-105 disabled:opacity-50 whitespace-nowrap"
+                        style={{
+                          background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                          color: "hsl(var(--bloom-dark))",
+                        }}
+                      >
+                        {payingTier === tier.id ? (
+                          <span className="flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Paying…</span>
+                        ) : (
+                          "Pay USDC"
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* Treasury Info */}
+            <div className="p-4 border-t text-center" style={{ 
+              borderColor: "hsl(var(--border))",
+              background: "hsl(var(--bloom-cyan) / 0.03)",
+            }}>
+              <p className="font-mono text-[9px] text-muted-foreground">
+                Treasury: <span className="font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>{TREASURY_ADDRESS}</span>
+              </p>
+              <a 
+                href={`https://basescan.org/address/${TREASURY_ADDRESS}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-[9px] mt-1 hover:underline"
+                style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}
+              >
+                Verify on BaseScan <ExternalLink className="w-2.5 h-2.5" />
+              </a>
             </div>
 
             {/* Features */}
@@ -360,7 +446,7 @@ export default function Enterprise() {
         </div>
       </section>
 
-      {/* Get Started — Link to Dashboard */}
+      {/* Get Started */}
       <section id="get-started" className="py-20" style={{
         background: "linear-gradient(180deg, transparent, hsl(var(--bloom-pink) / 0.03), transparent)",
       }}>
@@ -395,7 +481,7 @@ export default function Enterprise() {
               border: "1px solid hsl(var(--bloom-cyan) / 0.15)",
             }}>
               <p className="font-mono text-[10px]" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                1,000 API calls/month free · No credit card required · Start in under 2 minutes
+                1,000 API calls/month free · No credit card required · Pay with USDC on Base
               </p>
             </div>
           </div>
