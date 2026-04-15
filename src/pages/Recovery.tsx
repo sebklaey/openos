@@ -29,11 +29,19 @@ const RECOVERY_MIN_FLOWERS = 50;
 const RECOVERY_MIN_SECONDS = 900; // 15 min
 const FLOWER_INTERVAL_MS = 6000; // generate every 6s
 
+// Derive the expected identity hash from a wallet address (reverse lookup)
+function deriveIdentityFromWallet(walletAddress: string): string | null {
+  // We can't reverse keccak256, but we can search the chladni vault by wallet address
+  // The wallet address helps narrow the server-side search
+  return null; // Server will handle the lookup
+}
+
 export default function Recovery() {
   const edna = useEdna();
   const navigate = useNavigate();
   
   const [phase, setPhase] = useState<"checking" | "ready" | "collecting" | "searching" | "found" | "failed" | "blocked">("checking");
+  const [walletAddress, setWalletAddress] = useState("");
   const [deviceHash, setDeviceHash] = useState("");
   const [attemptsRemaining, setAttemptsRemaining] = useState(3);
   const flowersRef = useRef<ChladniFlower[]>([]);
