@@ -53,6 +53,7 @@ interface Props {
 export default function LiveSignatureChain({ maxVisible = 20, compact = false }: Props) {
   const [entries, setEntries] = useState<ChainEntry[]>([]);
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
+  const [oshash, setOshash] = useState(getCachedOshashBalance());
   const prevCountRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -60,26 +61,22 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
     const log = getSignLog();
     const latest = log.slice(-maxVisible).reverse();
     
-    // Detect new entries
     if (log.length > prevCountRef.current && prevCountRef.current > 0) {
       const newEntries = log.slice(prevCountRef.current);
       const ids = new Set(newEntries.map(e => e.sigHash));
       setNewIds(ids);
-      // Clear animation after 2s
       setTimeout(() => setNewIds(new Set()), 2000);
     }
     prevCountRef.current = log.length;
     setEntries(latest);
   }, [maxVisible]);
 
-  // Poll every 1s for new signatures
   useEffect(() => {
     loadEntries();
     const interval = setInterval(loadEntries, 1000);
     return () => clearInterval(interval);
   }, [loadEntries]);
 
-  // Also listen for storage events (cross-tab)
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === "openos-autosign-log") loadEntries();
@@ -87,6 +84,16 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [loadEntries]);
+
+  useEffect(() => {
+    const onBal = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.balance != null) setOshash(detail.balance);
+    };
+    window.addEventListener("oshash:balance", onBal);
+    const poll = setInterval(() => setOshash(getCachedOshashBalance()), 3000);
+    return () => { window.removeEventListener("oshash:balance", onBal); clearInterval(poll); };
+  }, []);
 
   if (entries.length === 0) {
     return (
@@ -98,17 +105,6 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
   }
 
   const totalSigs = prevCountRef.current;
-  const [oshash, setOshash] = useState(getCachedOshashBalance());
-
-  useEffect(() => {
-    const onBal = (e: Event) => {
-      const detail = (e as CustomEvent).detail;
-      if (detail?.balance != null) setOshash(detail.balance);
-    };
-    window.addEventListener("oshash:balance", onBal);
-    const poll = setInterval(() => setOshash(getCachedOshashBalance()), 3000);
-    return () => { window.removeEventListener("oshash:balance", onBal); clearInterval(poll); };
-  }, []);
 
   return (
     <div className="space-y-2">
