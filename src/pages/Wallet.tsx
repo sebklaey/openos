@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
 import {
   loadWalletData,
+  createSmartWallet,
   getEthBalance,
   getTokenBalance,
   sendEth,
