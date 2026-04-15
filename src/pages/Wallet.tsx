@@ -234,10 +234,6 @@ export default function Wallet() {
       </PageLayout>
     );
   }
-        </div>
-      </PageLayout>
-    );
-  }
 
   if (!walletData) return null;
 
