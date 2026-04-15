@@ -291,6 +291,54 @@ Deno.serve(async (req) => {
         return json({ success: true, sigHash, migrated: true });
       }
 
+      case "reward-signature": {
+        // Mint 1 OSHASH per signature — called automatically by autoSign
+        const OSHASH_SYMBOL = "OSHASH";
+        const rewardAmount = 1;
+
+        // Auto-create OSHASH token if it doesn't exist yet
+        const { data: oshashToken } = await db.from("web4_tokens")
+          .select("id, total_supply").eq("symbol", OSHASH_SYMBOL).single();
+
+        if (!oshashToken) {
+          await db.from("web4_tokens").insert({
+            token_id: ethers.utils.id(`web4:OSHASH:genesis`),
+            standard: "W20",
+            name: "OpenOS Signature Hash",
+            symbol: OSHASH_SYMBOL,
+            decimals: 0,
+            total_supply: 0,
+            max_supply: null,
+            creator: "system",
+            creation_signature: sigHash,
+            mintable: true,
+            burnable: false,
+            metadata: { description: "Earned 1:1 per EDNA signature. Proof of human activity." },
+          });
+        }
+
+        // Increment total supply
+        const currentSupply = Number(oshashToken?.total_supply) || 0;
+        await db.from("web4_tokens").update({
+          total_supply: currentSupply + rewardAmount,
+          updated_at: new Date().toISOString(),
+        }).eq("symbol", OSHASH_SYMBOL);
+
+        // Credit user balance
+        const { data: userBal } = await db.from("web4_balances")
+          .select("balance").eq("identity_hash", identity_hash).eq("symbol", OSHASH_SYMBOL).single();
+
+        await db.from("web4_balances").upsert({
+          identity_hash,
+          symbol: OSHASH_SYMBOL,
+          balance: (Number(userBal?.balance) || 0) + rewardAmount,
+        }, { onConflict: "identity_hash,symbol" });
+
+        const newBalance = (Number(userBal?.balance) || 0) + rewardAmount;
+
+        return json({ success: true, sigHash, reward: rewardAmount, balance: newBalance, symbol: OSHASH_SYMBOL });
+      }
+
       default:
         return json({ error: `Unknown mutation: ${mutation}` }, 400);
     }
