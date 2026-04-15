@@ -85,6 +85,7 @@ const App = () => {
                 <Route path="/contracts" element={<ContractDeployer />} />
                 <Route path="/exchange" element={<Web4Hub />} />
                 <Route path="/hub" element={<Web4Hub />} />
+                <Route path="/wallet" element={<Wallet />} />
 
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
