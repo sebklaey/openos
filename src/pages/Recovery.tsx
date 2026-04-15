@@ -427,6 +427,53 @@ export default function Recovery() {
             </div>
           )}
 
+          {/* Cold Wallet Card — only when logged in */}
+          {isLoggedIn && myWalletAddress && (
+            <div className="rounded-2xl border border-border/60 p-5 space-y-4" style={{ background: "hsl(var(--card))" }}>
+              <div className="text-center space-y-1">
+                <div className="text-2xl">🧊</div>
+                <h2 className="font-orbitron text-sm font-bold text-foreground">Cold Wallet Backup</h2>
+                <p className="text-[10px] text-muted-foreground font-mono">Drucke deine Wallet-Adresse als QR-Code aus — falls dein Gerät verloren geht.</p>
+              </div>
+
+              {/* Address display + copy */}
+              <div className="space-y-2">
+                <label className="text-[9px] font-mono text-muted-foreground uppercase">Deine Wallet-Adresse</label>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 rounded-lg border border-border/60 bg-background px-3 py-2 text-[10px] font-mono text-foreground break-all select-all">
+                    {myWalletAddress}
+                  </div>
+                  <button
+                    onClick={copyAddr}
+                    className="shrink-0 px-3 py-2 rounded-lg border border-border/60 text-xs font-mono hover:bg-secondary/60 transition-colors"
+                    title="Kopieren"
+                  >
+                    📋
+                  </button>
+                </div>
+              </div>
+
+              {/* QR Preview */}
+              <div className="flex justify-center">
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(myWalletAddress)}`}
+                  alt="Wallet QR Code"
+                  className="rounded-lg border border-border/40"
+                  width={140}
+                  height={140}
+                />
+              </div>
+
+              {/* Download PDF */}
+              <button
+                onClick={downloadColdWalletPDF}
+                className="w-full py-3 rounded-lg font-mono text-sm font-bold transition-all border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground"
+              >
+                📄 Cold Wallet PDF drucken
+              </button>
+            </div>
+          )}
+
           {/* Info */}
           <p className="text-[9px] text-center text-muted-foreground font-mono leading-relaxed">
             Recovery works in background — minimizing the app is OK.<br />
