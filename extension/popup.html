@@ -178,6 +178,37 @@
       padding: 2px 6px;
     }
 
+    .chain-entry {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 4px 8px 4px 0;
+      font-size: 11px;
+      position: relative;
+      transition: background 0.5s;
+    }
+    .chain-entry.new {
+      animation: chainFadeIn 0.5s ease-out;
+    }
+    @keyframes chainFadeIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .chain-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      border: 2px solid;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .chain-hash { font-family: 'JetBrains Mono', monospace; color: #ccc; font-size: 10px; }
+    .chain-track { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .chain-time { font-size: 9px; color: #666; }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -242,6 +273,19 @@
     <div class="connected-sites">
       <div class="section-title">Verbundene Seiten</div>
       <div id="siteList"><div class="site-row"><div class="site-dot"></div>openos.space</div></div>
+    </div>
+
+    <!-- Live Signature Chain -->
+    <div class="section">
+      <div class="section-title" style="display:flex;align-items:center;gap:6px;">
+        <span style="width:6px;height:6px;border-radius:50%;background:#08D9D6;animation:pulse 2s infinite;"></span>
+        Live Signature Chain
+        <span id="sigCount" style="margin-left:auto;font-family:monospace;color:#888;">0</span>
+      </div>
+      <div id="chainContainer" style="max-height:180px;overflow-y:auto;scrollbar-width:thin;position:relative;">
+        <div id="chainLine" style="position:absolute;left:7px;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,rgba(255,255,255,0.06),transparent);"></div>
+        <div id="chainEntries" style="position:relative;"></div>
+      </div>
     </div>
 
     <div style="padding: 8px 16px;">

@@ -107,6 +107,20 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
+// ── Forward signature chain events from page to extension ──
+window.addEventListener("message", (event) => {
+  if (event.source !== window) return;
+  if (event.data?.type === "OPENOS_SIGNATURE") {
+    chrome.runtime.sendMessage({
+      type: "PUSH_SIGNATURE",
+      track: event.data.track,
+      timestamp: event.data.timestamp,
+      sigHash: event.data.sigHash,
+      dataPreview: event.data.dataPreview,
+    });
+  }
+});
+
 // ── Auto-detect OpenOS login buttons ──
 function attachLoginButtons() {
   const buttons = document.querySelectorAll('[data-openos-login], [data-login="openos"]');

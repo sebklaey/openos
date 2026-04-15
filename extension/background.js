@@ -28,10 +28,34 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 // ── Message handler ──
+let signatureChain = [];
+const MAX_CHAIN = 200;
+
+// Load chain from storage
+chrome.storage.local.get(["signature_chain"], (result) => {
+  if (result.signature_chain) signatureChain = result.signature_chain;
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   switch (msg.type) {
     case "GET_SESSION":
       sendResponse({ session: ednaSession });
+      break;
+
+    case "GET_CHAIN":
+      sendResponse({ chain: signatureChain });
+      break;
+
+    case "PUSH_SIGNATURE":
+      signatureChain.push({
+        track: msg.track,
+        timestamp: msg.timestamp || Date.now(),
+        sigHash: msg.sigHash,
+        dataPreview: msg.dataPreview || "",
+      });
+      if (signatureChain.length > MAX_CHAIN) signatureChain.splice(0, signatureChain.length - MAX_CHAIN);
+      chrome.storage.local.set({ signature_chain: signatureChain });
+      sendResponse({ ok: true, count: signatureChain.length });
       break;
 
     case "LOGIN":
