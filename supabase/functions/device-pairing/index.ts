@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Missing identity_hash, device_hash, or weighted_vector" }), { status: 400, headers: corsHeaders });
       }
 
-      // Verify device is actually paired to this identity
+      // Auto-register device if not yet paired (primary device bootstrap)
       const { data: pairing } = await supabase
         .from("device_pairings")
         .select("id")
@@ -183,7 +183,14 @@ Deno.serve(async (req) => {
         .single();
 
       if (!pairing) {
-        return new Response(JSON.stringify({ error: "Device not paired to this identity" }), { status: 403, headers: corsHeaders });
+        await supabase.from("device_pairings").upsert({
+          identity_hash,
+          device_hash,
+          device_name: "Auto-paired Device",
+          is_primary: true,
+          last_seen: new Date().toISOString(),
+        }, { onConflict: "identity_hash,device_hash" });
+        console.log("[device-pairing] Auto-registered device:", device_hash.slice(0, 8));
       }
 
       // Upsert the vector
