@@ -213,8 +213,20 @@
   </style>
 </head>
 <body>
+  <!-- Lock Screen (CNSA 2.0) -->
+  <div id="lockView">
+    <div style="text-align:center;padding:60px 24px 40px;">
+      <div style="width:64px;height:64px;margin:0 auto 16px;border-radius:50%;border:2px solid #FF2E63;display:flex;align-items:center;justify-content:center;font-size:28px;background:rgba(255,46,99,0.08);">🔒</div>
+      <h2 style="margin:0 0 8px;font-size:18px;font-weight:700;">Wallet gesperrt</h2>
+      <p style="color:#888;font-size:12px;margin:0 0 16px;">CNSA 2.0 · SHA-512 · AES-256-GCM</p>
+      <p style="color:#666;font-size:11px;margin:0 0 24px;">Melde dich mit deiner EDNA-Identität an, um die Wallet zu entsperren.</p>
+      <button class="login-btn" id="showLoginBtn" style="margin-bottom:8px;">Identität verbinden</button>
+      <p style="color:#555;font-size:9px;">Besuche <a href="https://openos.space" target="_blank" style="color:#08D9D6;">openos.space</a> für deine EDNA ID</p>
+    </div>
+  </div>
+
   <!-- Login View -->
-  <div id="loginView" class="login-view">
+  <div id="loginView" class="hidden">
     <div class="logo">◈</div>
     <h2>OpenOS Web4 Wallet</h2>
     <p>Login mit deiner EDNA Identität.<br>Gehe zu openos.space und verifiziere dich, dann hier verbinden.</p>
@@ -227,6 +239,7 @@
       <input type="text" id="addressInput" placeholder="0x…" />
     </div>
     <button class="login-btn" id="connectBtn">Mit EDNA verbinden</button>
+    <button style="background:none;border:none;color:#888;font-size:11px;cursor:pointer;margin-top:8px;" id="backToLockBtn">← Zurück</button>
   </div>
 
   <!-- Wallet View -->

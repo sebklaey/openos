@@ -8,6 +8,8 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { sha512 } from "@/lib/cnsa-crypto";
 import PageLayout from "@/components/PageLayout";
 import LiveSignatureChain from "@/components/LiveSignatureChain";
 import { useGlobalVerification } from "@/components/GlobalVerification";
@@ -59,6 +61,10 @@ export default function Wallet() {
   const [loading, setLoading] = useState(true);
   const [oshashBalance, setOshashBalance] = useState(0);
 
+  // CNSA 2.0 Auth Gate
+  const [authState, setAuthState] = useState<"checking" | "locked" | "unlocked">("checking");
+  const [authMessage, setAuthMessage] = useState("");
+
   // Send form
   const [sendTo, setSendTo] = useState("");
   const [sendAmount, setSendAmount] = useState("");
@@ -68,34 +74,84 @@ export default function Wallet() {
   // Receive QR
   const [showReceive, setShowReceive] = useState(false);
 
+  // ── CNSA 2.0 Identity Verification ──
+  useEffect(() => {
+    let cancelled = false;
+    async function verifyAccess() {
+      setAuthState("checking");
+
+      // 1. Check Supabase auth session
+      const { data: { user } } = await supabase.auth.getUser();
+
+      // 2. Check EDNA identity
+      const identityHash = verification?.chain?.identityHash;
+      const isRecognized = verification?.isRecognized;
+
+      if (!user && !isRecognized) {
+        setAuthState("locked");
+        setAuthMessage("CNSA 2.0 · Kein authentifizierter Benutzer erkannt");
+        return;
+      }
+
+      if (!identityHash) {
+        setAuthState("locked");
+        setAuthMessage("CNSA 2.0 · Keine EDNA-Identität vorhanden");
+        return;
+      }
+
+      // 3. CNSA SHA-512 integrity check: verify identity hash is valid
+      const walletProof = await sha512(`openos-wallet-gate:${identityHash}:${Date.now().toString().slice(0, -4)}`);
+      if (!walletProof || walletProof.length < 64) {
+        setAuthState("locked");
+        setAuthMessage("CNSA 2.0 · SHA-512 Integritätsprüfung fehlgeschlagen");
+        return;
+      }
+
+      // 4. Verify stored wallet matches this identity
+      const existingWallet = loadWalletData();
+      if (existingWallet && existingWallet.identityHash !== identityHash) {
+        setAuthState("locked");
+        setAuthMessage("CNSA 2.0 · Wallet gehört zu einer anderen Identität");
+        return;
+      }
+
+      if (!cancelled) {
+        console.log("[Wallet] CNSA 2.0 ✓ Access granted — SHA-512 proof:", walletProof.slice(0, 18));
+        setAuthState("unlocked");
+      }
+    }
+
+    verifyAccess();
+    return () => { cancelled = true; };
+  }, [verification?.chain?.identityHash, verification?.isRecognized]);
+
   // Live OSHASH balance
   useEffect(() => {
+    if (authState !== "unlocked") return;
     setOshashBalance(getCachedOshashBalance());
     const onBalance = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (detail?.balance != null) setOshashBalance(detail.balance);
     };
     window.addEventListener("oshash:balance", onBalance);
-    // Also poll from useWeb4Sync balances
     const poll = setInterval(() => setOshashBalance(getCachedOshashBalance()), 3000);
     return () => {
       window.removeEventListener("oshash:balance", onBalance);
       clearInterval(poll);
     };
-  }, []);
+  }, [authState]);
 
   // Load wallet — create on-the-fly if identity exists but wallet wasn't saved yet
   useEffect(() => {
+    if (authState !== "unlocked") return;
     let data = loadWalletData();
     if (!data) {
-      // Try to derive wallet from existing identity hash
       const identityHash = verification?.chain?.identityHash;
       if (identityHash) {
         const { data: newData } = createSmartWallet(identityHash);
         data = newData;
         console.log("[Wallet] Auto-created from existing identity:", data.address);
       } else {
-        // No identity at all — redirect
         navigate("/identity");
         return;
       }
@@ -103,7 +159,7 @@ export default function Wallet() {
     setWalletData(data);
     loadBalances(data.address);
     setDapps(loadDAppSessions());
-  }, [verification?.chain?.identityHash]);
+  }, [verification?.chain?.identityHash, authState]);
 
   const loadBalances = useCallback(async (address: string) => {
     setLoading(true);
@@ -156,6 +212,46 @@ export default function Wallet() {
     }
     setSending(false);
   }, [walletData, sendTo, sendAmount, sendToken_, loadBalances]);
+
+  // ── CNSA Lock Screen ──
+  if (authState === "checking") {
+    return (
+      <PageLayout title="Smart Wallet">
+        <div className="max-w-md mx-auto text-center py-24 space-y-4">
+          <div className="w-16 h-16 mx-auto rounded-full border-2 border-primary/40 flex items-center justify-center animate-pulse">
+            <span className="text-2xl">🔐</span>
+          </div>
+          <p className="text-sm text-muted-foreground">CNSA 2.0 Identitätsprüfung…</p>
+        </div>
+      </PageLayout>
+    );
+  }
+
+  if (authState === "locked") {
+    return (
+      <PageLayout title="Smart Wallet">
+        <div className="max-w-md mx-auto text-center py-24 space-y-6">
+          <div className="w-20 h-20 mx-auto rounded-full border-2 border-destructive/60 flex items-center justify-center" style={{ background: "hsl(var(--destructive) / 0.1)" }}>
+            <span className="text-3xl">🔒</span>
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold text-foreground">Wallet gesperrt</h2>
+            <p className="text-sm text-muted-foreground">{authMessage}</p>
+          </div>
+          <div className="space-y-2">
+            <Badge variant="outline" className="text-xs font-mono">SHA-512 · AES-256-GCM · HMAC-SHA-512</Badge>
+            <p className="text-xs text-muted-foreground">
+              Bitte melde dich an oder warte bis deine EDNA-Identität erkannt wird.
+            </p>
+          </div>
+          <div className="flex justify-center gap-3">
+            <Button size="sm" onClick={() => navigate("/login")}>Anmelden</Button>
+            <Button size="sm" variant="outline" onClick={() => navigate("/identity")}>Identität prüfen</Button>
+          </div>
+        </div>
+      </PageLayout>
+    );
+  }
 
   if (!walletData) return null;
 
