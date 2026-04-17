@@ -18,11 +18,32 @@ const P = ({ children }: { children: React.ReactNode }) => (
   <ProtectedRoute>{children}</ProtectedRoute>
 );
 
-const LoginRedirect = () => {
-  const verification = useGlobalVerification();
+const LoginRedirect = () => <Navigate to="/" replace />;
 
-  return <Navigate to={verification?.isRecognized ? "/dashboard" : "/developer"} replace />;
+const App = () => {
+  return (
+    <>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <ScrollToTop />
+            <GlobalVerificationProvider>
+              <Routes>
+                <Route path="/" element={<HumanProofHome />} />
+                {/* All other routes archived — redirect to home */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </GlobalVerificationProvider>
+          </BrowserRouter>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </>
+  );
 };
+
+export default App;
 
 const App = () => {
   return (
