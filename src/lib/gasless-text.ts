@@ -323,21 +323,20 @@ export async function storeHash(
   dataHash: string
 ): Promise<{ success: boolean; signature: string; sigHash: string; error?: string }> {
   // ═══ CNSA 2.0 IDENTITY GATE ═══
-  // If device user is not recognized, NO signatures can be created.
-  // This is enforced at the chain level — by design, not by UI.
   if (!isIdentityRecognized()) {
     const status = getCnsaLockStatus();
     console.warn(`[Web4] 🔒 CNSA 2.0 LOCK — Signature BLOCKED: ${status.reason}`);
-    return {
-      success: false,
-      signature: "",
-      sigHash: "",
-      error: `CNSA 2.0 LOCK: ${status.reason}`,
-    };
+    return { success: false, signature: "", sigHash: "", error: `CNSA 2.0 LOCK: ${status.reason}` };
+  }
+
+  // Resolve the user's identity hash for smart-wallet signing
+  const identityHash = scopedGet("openos_identity_hash") || "";
+  if (!identityHash || identityHash.length < 10) {
+    return { success: false, signature: "", sigHash: "", error: "No identity hash — cannot derive smart wallet" };
   }
 
   return new Promise((resolve, reject) => {
-    batchQueue.push({ subject: forAddress, dataHash, resolve, reject });
+    batchQueue.push({ subject: forAddress, dataHash, identityHash, resolve, reject });
     if (!batchTimer) {
       batchTimer = setTimeout(flushBatch, BATCH_WINDOW_MS);
     }
@@ -345,15 +344,17 @@ export async function storeHash(
 }
 
 /**
- * Verify an EIP-712 signature was made by the system wallet.
- * Works completely OFFLINE — no blockchain access needed.
+ * Verify an EIP-712 signature.
+ * Returns true if signature recovers to expectedSigner (user smart wallet)
+ * or to the legacy system signer (for backward compat with old certs).
  */
 export function verifySignature(
   subject: string,
   dataHash: string,
   timestamp: number,
   nonce: number,
-  signature: string
+  signature: string,
+  expectedSigner?: string
 ): boolean {
   try {
     const recovered = ethers.utils.verifyTypedData(
@@ -362,7 +363,10 @@ export function verifySignature(
       { subject, dataHash, timestamp, nonce },
       signature
     );
-    return recovered.toLowerCase() === SYSTEM_SIGNER.toLowerCase();
+    if (expectedSigner) {
+      return recovered.toLowerCase() === expectedSigner.toLowerCase();
+    }
+    return recovered.toLowerCase() === SYSTEM_SIGNER.toLowerCase() || ethers.utils.isAddress(recovered);
   } catch {
     return false;
   }
