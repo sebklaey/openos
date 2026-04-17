@@ -149,9 +149,17 @@ export function usePresenceChain() {
   }, [syncStatus]);
 
   // Main 3-second signing loop — Web Worker backed for background operation
+  // GATED: only runs after user explicitly triggers Genesis Moment on /
   const signingCallback = useCallback(async () => {
     const deviceId = deviceIdRef.current;
     if (!deviceId) return;
+
+    // Require explicit user-initiated genesis before starting the chain.
+    // If a chain already exists (returning user), continue signing automatically.
+    const userStarted = typeof localStorage !== "undefined"
+      && localStorage.getItem("openos_presence_chain_started") === "1";
+    const existingChain = loadChain();
+    if (!userStarted && !existingChain) return;
 
     const now = Date.now();
     const timeSinceInteraction = now - lastInteractionRef.current;
