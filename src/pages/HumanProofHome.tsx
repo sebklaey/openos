@@ -416,34 +416,6 @@ export default function HumanProofHome() {
           <p><strong>Signal corpus.</strong> 13 behavioral dimensions: timing distribution, entropy, autocorrelation, natural drift, path curvature, speed variation, scroll behavior, click duration, reading pauses, interaction map, corrections, typing bursts, event rate.</p>
           <p><strong>Chladni mapping.</strong> Signals are transformed into harmonic modes and evaluated as standing wave interference patterns — first described by Ernst Chladni (1787). Each human produces a unique nodal geometry.</p>
           <p><strong>Post-quantum anchor.</strong> CNSA 2.0 — SHA-512, AES-256-GCM, hash-based signatures. Submitted to Base via gasless relay.</p>
-          <div className="mt-4">
-            <a
-              href="/docs"
-              style={{
-                display: "inline-block",
-                padding: "10px 18px",
-                border: "1px solid #1a1a1a",
-                color: "#1a1a1a",
-                background: "transparent",
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: "12px",
-                textTransform: "uppercase",
-                letterSpacing: "0.1em",
-                textDecoration: "none",
-                fontWeight: 600,
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "#1a1a1a";
-                e.currentTarget.style.color = "#f5f1e8";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "transparent";
-                e.currentTarget.style.color = "#1a1a1a";
-              }}
-            >
-              → Docs
-            </a>
-          </div>
         </section>
 
         {/* § 6 License */}
