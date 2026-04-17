@@ -9,6 +9,7 @@ import { useGlobalVerification } from "@/components/GlobalVerification";
 import HamburgerMenu from "@/components/HamburgerMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
+import BilliardBall from "@/components/BilliardBall";
 
 const SIGNAL_LABELS: Record<string, string> = {
   timingDistribution: "timing dist.",
@@ -365,6 +366,15 @@ export default function HumanProofHome() {
             <div className="chladni-label">Chladni Resonance · Behavioral Fingerprint</div>
             <canvas ref={canvasRef} className="chladni-canvas" />
           </div>
+
+          {confidence < 1 && (
+            <div style={{ marginTop: 16 }}>
+              <div className="field-label">Flick the ball · generate entropy</div>
+              <div style={{ height: 220, border: "1px solid var(--rfc-rule)", background: "var(--rfc-white)" }}>
+                <BilliardBall active={true} />
+              </div>
+            </div>
+          )}
 
           <div className="btn-row" style={{ marginTop: 16 }}>
             <button
