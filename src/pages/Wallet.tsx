@@ -106,13 +106,29 @@ export default function Wallet() {
       const ctx: any = await sdk.context;
       const user = ctx?.user;
       const verified: string[] = user?.verifications || user?.verifiedAddresses?.ethAddresses || [];
-      const addr = verified[0] || user?.custodyAddress;
+      let addr: string | undefined = verified[0] || user?.custodyAddress;
+
+      // Fallback: ask the in-app wallet provider directly
+      if (!addr) {
+        try {
+          const w: any = (sdk as any)?.wallet;
+          const prov = w?.ethProvider || (typeof w?.getEthereumProvider === "function" ? await w.getEthereumProvider() : null);
+          if (prov) {
+            setWalletProvider(prov);
+            const accounts: string[] = await prov.request({ method: "eth_requestAccounts" });
+            if (accounts && accounts[0]) addr = accounts[0];
+          }
+        } catch (e) {
+          console.warn("[Wallet] eth_requestAccounts failed", e);
+        }
+      }
+
       if (addr) {
         setFcAddress(addr);
         if (user?.username) setFcUsername(user.username);
-        toast.success("Farcaster wallet connected");
+        toast.success("Wallet connected");
       } else {
-        toast.error("No verified address found on your Farcaster account");
+        toast.error("No wallet address available — open inside Farcaster and approve access");
       }
     } catch (err: any) {
       toast.error(err?.message || "Connection failed");
