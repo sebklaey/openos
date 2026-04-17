@@ -68,7 +68,17 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
   const loadEntries = useCallback(() => {
     const log = getSignLog();
     const latest = log.slice(-maxVisible).reverse();
-    
+
+    // Recognition: award Flower Score for any chladni sig that was previously valued
+    for (const e of latest) {
+      if (e.track === "chladni") {
+        const awarded = tryAwardFlowerScore(e.sigHash);
+        if (awarded) {
+          toast.success(`🌸 Flower recognized · +1 Flower Score`);
+        }
+      }
+    }
+
     if (log.length > prevCountRef.current && prevCountRef.current > 0) {
       const newEntries = log.slice(prevCountRef.current);
       const ids = new Set(newEntries.map(e => e.sigHash));
