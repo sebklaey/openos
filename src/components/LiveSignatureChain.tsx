@@ -207,7 +207,7 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
 
                 {/* Content */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span 
                       className="text-[10px] font-bold uppercase tracking-wider"
                       style={{ color }}
@@ -215,6 +215,14 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
                       {entry.track}
                     </span>
                     <span className="text-[10px] text-muted-foreground">{timeAgo(entry.timestamp)}</span>
+                    {entry.track === "chladni" && getFlowerValue(entry.sigHash) > 0 && (
+                      <span
+                        className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
+                        style={{ background: "hsl(var(--bloom-pink) / 0.15)", color: "hsl(var(--bloom-pink))" }}
+                      >
+                        ◈ {getFlowerValue(entry.sigHash).toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH
+                      </span>
+                    )}
                   </div>
                   <div className="font-mono text-[11px] text-foreground/80 truncate">
                     {entry.sigHash}
@@ -222,6 +230,32 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
                   {!compact && (
                     <div className="text-[9px] text-muted-foreground/60 truncate mt-0.5">
                       {entry.dataPreview.slice(0, 60)}…
+                    </div>
+                  )}
+
+                  {/* Give Value control — chladni only */}
+                  {entry.track === "chladni" && (
+                    <div className="flex items-center gap-1 mt-1.5">
+                      <input
+                        type="number"
+                        min="0.0001"
+                        step="any"
+                        placeholder="1"
+                        value={valueInputs[entry.sigHash] ?? ""}
+                        onChange={(e) => setValueInputs(prev => ({ ...prev, [entry.sigHash]: e.target.value }))}
+                        disabled={sendingFor === entry.sigHash}
+                        className="h-6 w-16 px-1.5 text-[10px] font-mono rounded border border-border/40 bg-background/60 focus:outline-none focus:border-border"
+                      />
+                      <span className="text-[9px] text-muted-foreground">OSHASH</span>
+                      <button
+                        type="button"
+                        onClick={() => handleGiveValue(entry.sigHash)}
+                        disabled={sendingFor === entry.sigHash || !walletProvider}
+                        className="h-6 px-2 text-[10px] font-semibold rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                        style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }}
+                      >
+                        {sendingFor === entry.sigHash ? "Sending…" : "Give Value"}
+                      </button>
                     </div>
                   )}
                 </div>
