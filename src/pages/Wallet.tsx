@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getTokenBalance } from "@/lib/smart-wallet";
 import { useFarcaster } from "@/hooks/useFarcaster";
-import { getTotalChainFlowerValue, FLOWER_VAULT_ADDRESS } from "@/lib/flower-values";
+import { getTotalChainFlowerValue, FLOWER_VAULT_ADDRESS, getFlowerScore } from "@/lib/flower-values";
 import { toast } from "sonner";
 
 const OSHASH_TOKEN = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
@@ -29,12 +29,20 @@ export default function Wallet() {
   const [connecting, setConnecting] = useState(false);
   const [walletProvider, setWalletProvider] = useState<any>(null);
   const [flowerStats, setFlowerStats] = useState(getTotalChainFlowerValue());
+  const [flowerScore, setFlowerScore] = useState(getFlowerScore());
 
-  // Subscribe to flower-value updates
+  // Subscribe to flower-value & score updates
   useEffect(() => {
-    const update = () => setFlowerStats(getTotalChainFlowerValue());
-    window.addEventListener("flower-values:updated", update);
-    return () => window.removeEventListener("flower-values:updated", update);
+    const updateValues = () => setFlowerStats(getTotalChainFlowerValue());
+    const updateScore = () => setFlowerScore(getFlowerScore());
+    window.addEventListener("flower-values:updated", updateValues);
+    window.addEventListener("flower-score:updated", updateScore);
+    const poll = setInterval(updateScore, 1500);
+    return () => {
+      window.removeEventListener("flower-values:updated", updateValues);
+      window.removeEventListener("flower-score:updated", updateScore);
+      clearInterval(poll);
+    };
   }, []);
 
   // Try to obtain Farcaster wallet EIP-1193 provider
@@ -266,7 +274,27 @@ export default function Wallet() {
           </CardContent>
         </Card>
 
-        {/* Signature Chain */}
+        {/* Flower Score (recognition) */}
+        <Card className="border-border/40 overflow-hidden relative">
+          <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-pink)))" }} />
+          <CardContent className="pt-5 pb-4 relative">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">FLOWER SCORE</p>
+                <p className="text-3xl font-bold mt-1" style={{ color: "hsl(var(--rfc-ink))" }}>
+                  {flowerScore.toLocaleString()}{" "}
+                  <span className="text-sm font-normal">point{flowerScore === 1 ? "" : "s"}</span>
+                </p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">
+                  +1 every time a previously valued Chladni flower is recognized again
+                </p>
+              </div>
+              <div className="text-3xl flex-shrink-0">✨</div>
+            </div>
+          </CardContent>
+        </Card>
+
+
         <Card>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">

@@ -10,6 +10,8 @@
 
 export const FLOWER_VAULT_ADDRESS = "0x86BB8fb4802cDCfAcD200fFBE654676C1d1deb3c";
 const STORAGE_KEY = "openos-flower-values";
+const SCORE_KEY = "openos-flower-score";
+const RECOGNIZED_KEY = "openos-flower-recognized";
 
 export interface FlowerValueEntry {
   sigHash: string;        // chladni signature this value belongs to
@@ -67,4 +69,53 @@ export function getTotalChainFlowerValue(): {
     for (const e of map[sig]) { total += e.amount; txCount++; }
   }
   return { total, flowerCount, txCount };
+}
+
+// ── Flower Score (recognition) ──
+
+/** Has this flower (sigHash) ever received OSHASH value? */
+export function isValuedFlower(sigHash: string): boolean {
+  const map = load();
+  return Array.isArray(map[sigHash]) && map[sigHash].length > 0;
+}
+
+function loadRecognized(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(RECOGNIZED_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch { return {}; }
+}
+
+function saveRecognized(r: Record<string, number>) {
+  try { localStorage.setItem(RECOGNIZED_KEY, JSON.stringify(r)); } catch {}
+}
+
+export function getFlowerScore(): number {
+  try { return Number(localStorage.getItem(SCORE_KEY)) || 0; } catch { return 0; }
+}
+
+function setFlowerScore(n: number) {
+  try { localStorage.setItem(SCORE_KEY, String(n)); } catch {}
+}
+
+/**
+ * Award a Flower Score point if this sigHash is a valued flower
+ * that we haven't already counted as "recognized".
+ * Returns true when a new point was awarded.
+ */
+export function tryAwardFlowerScore(sigHash: string): boolean {
+  if (!isValuedFlower(sigHash)) return false;
+  const recognized = loadRecognized();
+  if (recognized[sigHash]) return false;
+  recognized[sigHash] = Date.now();
+  saveRecognized(recognized);
+  const next = getFlowerScore() + 1;
+  setFlowerScore(next);
+  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: next, sigHash } }));
+  return true;
+}
+
+/** Was this flower already counted toward the score? */
+export function wasRecognized(sigHash: string): boolean {
+  return !!loadRecognized()[sigHash];
 }

@@ -9,7 +9,7 @@
  */
 import { useState, useEffect, useRef, useCallback } from "react";
 import { getSignLog, getCachedOshashBalance, type TrackName } from "@/lib/auto-sign";
-import { getFlowerValue, recordFlowerValue, FLOWER_VAULT_ADDRESS } from "@/lib/flower-values";
+import { getFlowerValue, recordFlowerValue, FLOWER_VAULT_ADDRESS, tryAwardFlowerScore, wasRecognized } from "@/lib/flower-values";
 import { transferOshash } from "@/lib/oshash-transfer";
 import { toast } from "sonner";
 
@@ -68,7 +68,17 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
   const loadEntries = useCallback(() => {
     const log = getSignLog();
     const latest = log.slice(-maxVisible).reverse();
-    
+
+    // Recognition: award Flower Score for any chladni sig that was previously valued
+    for (const e of latest) {
+      if (e.track === "chladni") {
+        const awarded = tryAwardFlowerScore(e.sigHash);
+        if (awarded) {
+          toast.success(`🌸 Flower recognized · +1 Flower Score`);
+        }
+      }
+    }
+
     if (log.length > prevCountRef.current && prevCountRef.current > 0) {
       const newEntries = log.slice(prevCountRef.current);
       const ids = new Set(newEntries.map(e => e.sigHash));
@@ -221,6 +231,14 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
                         style={{ background: "hsl(var(--bloom-pink) / 0.15)", color: "hsl(var(--bloom-pink))" }}
                       >
                         ◈ {getFlowerValue(entry.sigHash).toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH
+                      </span>
+                    )}
+                    {entry.track === "chladni" && wasRecognized(entry.sigHash) && (
+                      <span
+                        className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
+                        style={{ background: "hsl(var(--bloom-cyan) / 0.15)", color: "hsl(var(--bloom-cyan))" }}
+                      >
+                        ✓ Recognized
                       </span>
                     )}
                   </div>
