@@ -33,6 +33,7 @@ const App = () => {
               <Route path="/terms" element={<Terms />} />
               <Route path="/refund" element={<Refund />} />
               <Route path="/patent" element={<Patent />} />
+              <Route path="/docs" element={<Docs />} />
               {/* All other routes archived for later */}
               <Route path="*" element={<NotFound />} />
             </Routes>
