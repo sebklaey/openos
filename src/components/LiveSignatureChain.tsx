@@ -51,12 +51,17 @@ function timeAgo(ts: number): string {
 interface Props {
   maxVisible?: number;
   compact?: boolean;
+  walletProvider?: any;
+  walletAddress?: string | null;
 }
 
-export default function LiveSignatureChain({ maxVisible = 20, compact = false }: Props) {
+export default function LiveSignatureChain({ maxVisible = 20, compact = false, walletProvider, walletAddress }: Props) {
   const [entries, setEntries] = useState<ChainEntry[]>([]);
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
   const [oshash, setOshash] = useState(getCachedOshashBalance());
+  const [valueInputs, setValueInputs] = useState<Record<string, string>>({});
+  const [sendingFor, setSendingFor] = useState<string | null>(null);
+  const [valuesVersion, setValuesVersion] = useState(0);
   const prevCountRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
