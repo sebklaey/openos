@@ -331,6 +331,15 @@ export default function HumanProofHome() {
           <div className="rfc-section-num">§ 2</div>
           <h2>Human Proof — Live Status</h2>
 
+          {confidence < 1 && (
+            <div style={{ marginBottom: 16 }}>
+              <div className="field-label">Flick the ball · generate entropy</div>
+              <div style={{ height: 220, border: "1px solid var(--rfc-rule)", background: "var(--rfc-white)" }}>
+                <BilliardBall active={true} />
+              </div>
+            </div>
+          )}
+
           <div className={`status-panel ${status}`}>
             <div className="status-label">Confidence Score</div>
             <div className="status-value">{Math.round(confidence * 100)}%</div>
@@ -366,15 +375,6 @@ export default function HumanProofHome() {
             <div className="chladni-label">Chladni Resonance · Behavioral Fingerprint</div>
             <canvas ref={canvasRef} className="chladni-canvas" />
           </div>
-
-          {confidence < 1 && (
-            <div style={{ marginTop: 16 }}>
-              <div className="field-label">Flick the ball · generate entropy</div>
-              <div style={{ height: 220, border: "1px solid var(--rfc-rule)", background: "var(--rfc-white)" }}>
-                <BilliardBall active={true} />
-              </div>
-            </div>
-          )}
 
           <div className="btn-row" style={{ marginTop: 16 }}>
             <button
