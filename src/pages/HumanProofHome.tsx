@@ -143,8 +143,8 @@ export default function HumanProofHome() {
   const handleShareHuman = async () => {
     const text =
       "I just hit 100% HUMAN on OpenOS — verified by behavioral biometrics, anchored on Base. " +
-      "No CAPTCHA. No KYC. Just my Chladni resonance. ◈ HUMAN";
-    const embedUrl = "https://farcaster.xyz/miniapps/qL53-drlnmmn/love-mom-chain";
+      "No CAPTCHA. No KYC. Just my Chladni resonance. https://openos.space";
+    const embedUrl = "https://openos.space";
     try {
       const { default: sdk } = await import("@farcaster/frame-sdk");
       const composer = (sdk.actions as unknown as {
