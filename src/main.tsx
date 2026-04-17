@@ -3,6 +3,13 @@ import { clearAllLocalIdentities } from "./lib/clear-identities";
 import App from "./App.tsx";
 import "./index.css";
 
+// Farcaster Mini App: signal ready ASAP to dismiss native splash
+import("@farcaster/frame-sdk")
+  .then(({ default: sdk }) => {
+    sdk.actions.ready().catch(() => {});
+  })
+  .catch(() => {});
+
 const rootElement = document.documentElement;
 rootElement.classList.add("dark");
 rootElement.classList.remove("light");
