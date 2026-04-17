@@ -115,7 +115,16 @@ export default function Wallet() {
           const prov = w?.ethProvider || (typeof w?.getEthereumProvider === "function" ? await w.getEthereumProvider() : null);
           if (prov) {
             setWalletProvider(prov);
-            const accounts: string[] = await prov.request({ method: "eth_requestAccounts" });
+            let accounts: string[] = [];
+            // Try eth_accounts first (Farcaster), fall back to eth_requestAccounts
+            try {
+              accounts = await prov.request({ method: "eth_accounts" });
+            } catch {}
+            if (!accounts || !accounts[0]) {
+              try {
+                accounts = await prov.request({ method: "eth_requestAccounts" });
+              } catch {}
+            }
             if (accounts && accounts[0]) addr = accounts[0];
           }
         } catch (e) {
