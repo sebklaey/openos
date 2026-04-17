@@ -139,7 +139,29 @@ export default function HumanProofHome() {
     window.dispatchEvent(new CustomEvent("openos:genesis-started"));
   };
 
-  // ── Anchor statement to chain via existing infrastructure
+  // ── Share HUMAN badge to Farcaster (only when 100% confidence reached)
+  const handleShareHuman = async () => {
+    const text =
+      "I just hit 100% HUMAN on OpenOS — verified by behavioral biometrics, anchored on Base. " +
+      "No CAPTCHA. No KYC. Just my Chladni resonance. ◈ HUMAN";
+    const embedUrl = "https://farcaster.xyz/miniapps/qL53-drlnmmn/love-mom-chain";
+    try {
+      const { default: sdk } = await import("@farcaster/frame-sdk");
+      const composer = (sdk.actions as unknown as {
+        composeCast?: (opts: { text: string; embeds?: string[] }) => Promise<unknown>;
+      }).composeCast;
+      if (composer) {
+        await composer({ text, embeds: [embedUrl] });
+        return;
+      }
+      const intent = `https://warpcast.com/~/compose?text=${encodeURIComponent(text)}&embeds[]=${encodeURIComponent(embedUrl)}`;
+      await sdk.actions.openUrl(intent);
+    } catch {
+      const intent = `https://warpcast.com/~/compose?text=${encodeURIComponent(text)}&embeds[]=${encodeURIComponent(embedUrl)}`;
+      window.open(intent, "_blank");
+    }
+  };
+
   const handleAnchor = async () => {
     if (!statement.trim()) {
       setAnchorLog("Statement required.");
@@ -343,6 +365,14 @@ export default function HumanProofHome() {
             <div className="chladni-label">Chladni Resonance · Behavioral Fingerprint</div>
             <canvas ref={canvasRef} className="chladni-canvas" />
           </div>
+
+          {confidence >= 1 && (
+            <div className="btn-row" style={{ marginTop: 16 }}>
+              <button className="rfc-btn primary" onClick={handleShareHuman}>
+                ◈ Share HUMAN badge on Farcaster
+              </button>
+            </div>
+          )}
         </section>
 
         {/* § 3 Genesis Moment */}
