@@ -5,24 +5,27 @@
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import PageLayout from "@/components/PageLayout";
 import LiveSignatureChain from "@/components/LiveSignatureChain";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getCachedOshashBalance } from "@/lib/auto-sign";
-import { createSmartWallet, loadWalletData, type SmartWalletData } from "@/lib/smart-wallet";
-import { scopedGet } from "@/lib/scoped-storage";
+import { getTokenBalance } from "@/lib/smart-wallet";
 import { useFarcaster } from "@/hooks/useFarcaster";
 import { toast } from "sonner";
 
+const OSHASH_TOKEN = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
+
 export default function Wallet() {
   const verification = useGlobalVerification();
-  const { isInMiniApp, sdk } = useFarcaster();
-  const [oshashBalance, setOshashBalance] = useState(0);
-  const [wallet, setWallet] = useState<SmartWalletData | null>(null);
+  const { isInMiniApp, isReady, fid, sdk } = useFarcaster();
+  const [fcAddress, setFcAddress] = useState<string | null>(null);
+  const [fcUsername, setFcUsername] = useState<string | null>(null);
+  const [oshashBalance, setOshashBalance] = useState<number>(0);
+  const [loadingBalance, setLoadingBalance] = useState(false);
+  const [connecting, setConnecting] = useState(false);
 
   // Derive / load smart wallet from identity hash
   useEffect(() => {
