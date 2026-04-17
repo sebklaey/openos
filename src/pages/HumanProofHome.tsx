@@ -251,19 +251,10 @@ export default function HumanProofHome() {
         }
       `}</style>
 
-      {/* Top nav */}
+      {/* Top nav — minimal, no menu / theme / dashboard link on landing */}
       <nav className="rfc-nav">
         <div className="rfc-nav-inner">
           <span className="rfc-nav-brand">OpenOS · EDNA-1</span>
-          <div className="flex items-center gap-2">
-            {isRecognized && (
-              <button onClick={() => navigate("/dashboard")} className="rfc-btn" style={{ padding: "5px 10px", fontSize: 10 }}>
-                ◈ {displayId?.slice(0, 12) || "Recognized"}
-              </button>
-            )}
-            <HamburgerMenu />
-            <ThemeToggle />
-          </div>
         </div>
       </nav>
 
