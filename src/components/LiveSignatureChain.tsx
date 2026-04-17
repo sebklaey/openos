@@ -103,6 +103,42 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
     return () => { window.removeEventListener("oshash:balance", onBal); clearInterval(poll); };
   }, []);
 
+  useEffect(() => {
+    const onUpd = () => setValuesVersion(v => v + 1);
+    window.addEventListener("flower-values:updated", onUpd);
+    return () => window.removeEventListener("flower-values:updated", onUpd);
+  }, []);
+
+  const handleGiveValue = useCallback(async (sigHash: string) => {
+    const raw = (valueInputs[sigHash] ?? "1").trim();
+    const amount = parseFloat(raw);
+    if (!amount || amount <= 0) {
+      toast.error("Enter a valid OSHASH amount");
+      return;
+    }
+    if (!walletProvider) {
+      toast.error("Connect your Farcaster wallet first");
+      return;
+    }
+    setSendingFor(sigHash);
+    try {
+      const { txHash, from } = await transferOshash(FLOWER_VAULT_ADDRESS, amount, walletProvider);
+      recordFlowerValue({
+        sigHash,
+        amount,
+        txHash,
+        timestamp: Date.now(),
+        fromAddress: from || walletAddress || "",
+      });
+      toast.success(`Sent ${amount} OSHASH to flower • tx ${txHash.slice(0, 10)}…`);
+      setValueInputs(prev => ({ ...prev, [sigHash]: "" }));
+    } catch (err: any) {
+      toast.error(err?.shortMessage || err?.message || "Transfer failed");
+    } finally {
+      setSendingFor(null);
+    }
+  }, [valueInputs, walletProvider, walletAddress]);
+
   if (entries.length === 0) {
     return (
       <div className="text-center py-6 text-muted-foreground text-sm">
