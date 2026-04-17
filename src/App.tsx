@@ -31,6 +31,7 @@ import Web4Hub from "./pages/Web4Hub.tsx";
 import Recovery from "./pages/Recovery.tsx";
 import Docs from "./pages/Docs.tsx";
 import Wallet from "./pages/Wallet.tsx";
+import HumanProofHome from "./pages/HumanProofHome.tsx";
 
 const queryClient = new QueryClient();
 
@@ -65,7 +66,7 @@ const App = () => {
                 <Route path="/recovery" element={<Recovery />} />
 
                 {/* All pages public — no forced login */}
-                <Route path="/" element={<Enterprise />} />
+                <Route path="/" element={<HumanProofHome />} />
                 <Route path="/identity" element={<Index />} />
                 <Route path="/embed" element={<Embed />} />
                 <Route path="/chain" element={<HashChainExplorer />} />
