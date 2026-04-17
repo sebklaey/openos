@@ -5,60 +5,118 @@
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import PageLayout from "@/components/PageLayout";
 import LiveSignatureChain from "@/components/LiveSignatureChain";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getCachedOshashBalance } from "@/lib/auto-sign";
-import { createSmartWallet, loadWalletData, type SmartWalletData } from "@/lib/smart-wallet";
-import { scopedGet } from "@/lib/scoped-storage";
+import { getTokenBalance } from "@/lib/smart-wallet";
 import { useFarcaster } from "@/hooks/useFarcaster";
 import { toast } from "sonner";
 
+const OSHASH_TOKEN = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
+
 export default function Wallet() {
   const verification = useGlobalVerification();
-  const { isInMiniApp, sdk } = useFarcaster();
-  const [oshashBalance, setOshashBalance] = useState(0);
-  const [wallet, setWallet] = useState<SmartWalletData | null>(null);
+  const { isInMiniApp, isReady, fid, sdk } = useFarcaster();
+  const [fcAddress, setFcAddress] = useState<string | null>(null);
+  const [fcUsername, setFcUsername] = useState<string | null>(null);
+  const [oshashBalance, setOshashBalance] = useState<number>(0);
+  const [loadingBalance, setLoadingBalance] = useState(false);
+  const [connecting, setConnecting] = useState(false);
 
-  // Derive / load smart wallet from identity hash
+  // Auto-pick Farcaster verified address when in mini app
   useEffect(() => {
-    const identityHash = scopedGet("openos_identity_hash");
-    if (identityHash && identityHash.length >= 10) {
-      const existing = loadWalletData();
-      if (existing && existing.identityHash === identityHash) {
-        setWallet(existing);
-      } else {
-        const { data } = createSmartWallet(identityHash);
-        setWallet(data);
+    if (!isReady || !isInMiniApp) return;
+    (async () => {
+      try {
+        const ctx: any = await sdk.context;
+        const user = ctx?.user;
+        const verified: string[] = user?.verifications || user?.verifiedAddresses?.ethAddresses || [];
+        const custody: string | undefined = user?.custodyAddress;
+        const addr = verified[0] || custody || null;
+        if (addr) setFcAddress(addr);
+        if (user?.username) setFcUsername(user.username);
+      } catch (err) {
+        console.warn("[Wallet] Could not read Farcaster context", err);
       }
-    } else {
-      setWallet(loadWalletData());
-    }
-  }, [verification?.isRecognized]);
+    })();
+  }, [isReady, isInMiniApp, sdk]);
 
-  // Live OSHASH balance
-  useEffect(() => {
-    setOshashBalance(getCachedOshashBalance());
-    const onBalance = (e: Event) => {
-      const detail = (e as CustomEvent).detail;
-      if (detail?.balance != null) setOshashBalance(detail.balance);
-    };
-    window.addEventListener("oshash:balance", onBalance);
-    const poll = setInterval(() => setOshashBalance(getCachedOshashBalance()), 3000);
-    return () => {
-      window.removeEventListener("oshash:balance", onBalance);
-      clearInterval(poll);
-    };
+  // Fetch on-chain OSHASH balance for connected address
+  const fetchBalance = useCallback(async (addr: string) => {
+    setLoadingBalance(true);
+    try {
+      const { balance } = await getTokenBalance(OSHASH_TOKEN, addr);
+      setOshashBalance(parseFloat(balance) || 0);
+    } catch {
+      setOshashBalance(0);
+    } finally {
+      setLoadingBalance(false);
+    }
   }, []);
 
+  useEffect(() => {
+    if (fcAddress) fetchBalance(fcAddress);
+  }, [fcAddress, fetchBalance]);
+
+  const connectFarcaster = async () => {
+    setConnecting(true);
+    try {
+      // Outside mini app → deep link to Farcaster app
+      if (!isInMiniApp) {
+        window.open("https://farcaster.xyz/miniapps/qL53-drlnmmn/love-mom-chain", "_blank", "noopener,noreferrer");
+        toast.info("Open this page inside the Farcaster app to connect your wallet");
+        return;
+      }
+      const ctx: any = await sdk.context;
+      const user = ctx?.user;
+      const verified: string[] = user?.verifications || user?.verifiedAddresses?.ethAddresses || [];
+      const addr = verified[0] || user?.custodyAddress;
+      if (addr) {
+        setFcAddress(addr);
+        if (user?.username) setFcUsername(user.username);
+        toast.success("Farcaster wallet connected");
+      } else {
+        toast.error("No verified address found on your Farcaster account");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Connection failed");
+    } finally {
+      setConnecting(false);
+    }
+  };
+
+  const disconnectFarcaster = () => {
+    setFcAddress(null);
+    setFcUsername(null);
+    setOshashBalance(0);
+  };
+
   const copyAddress = () => {
-    if (!wallet?.address) return;
-    navigator.clipboard.writeText(wallet.address);
-    toast.success("Smart Wallet Adresse kopiert");
+    if (!fcAddress) return;
+    navigator.clipboard.writeText(fcAddress);
+    toast.success("Wallet address copied");
+  };
+
+  const openSwap = async () => {
+    const buyToken = `eip155:8453/erc20:${OSHASH_TOKEN}`;
+    const sellToken = `eip155:8453/native`;
+    if (isInMiniApp) {
+      try {
+        const swap = (sdk as any)?.actions?.swapToken;
+        if (swap) {
+          await swap({ sellToken, buyToken });
+          return;
+        }
+      } catch (err) {
+        console.warn("[Wallet] Farcaster swap failed", err);
+      }
+    }
+    const url = `https://app.uniswap.org/swap?chain=base&outputCurrency=${OSHASH_TOKEN}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -67,28 +125,30 @@ export default function Wallet() {
         {/* Header */}
         <div className="text-center space-y-2">
           <h1 className="text-2xl font-bold text-foreground">OSHASH</h1>
-          <div className="flex justify-center gap-2">
+          <div className="flex justify-center gap-2 flex-wrap">
             <Badge variant="outline" className="text-xs">Base L2</Badge>
+            <Badge variant="outline" className="text-xs">ERC-20 · On-Chain</Badge>
             <Badge variant="outline" className="text-xs">
               {verification?.isRecognized ? "✓ EDNA Verified" : "○ Open"}
             </Badge>
           </div>
         </div>
 
-        {/* Smart Wallet Signer Card */}
-        {wallet ? (
+        {/* Farcaster Wallet Card */}
+        {fcAddress ? (
           <Card className="border-border/40">
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
-                Smart Wallet · Signature Chain Signer
+                Farcaster Wallet {fcUsername ? `· @${fcUsername}` : ""} {fid ? `· FID ${fid}` : ""}
               </CardTitle>
+              <Button size="sm" variant="ghost" className="h-6 text-[10px]" onClick={disconnectFarcaster}>
+                Disconnect
+              </Button>
             </CardHeader>
             <CardContent className="space-y-2">
-              <p className="font-mono text-[11px] break-all text-foreground">{wallet.address}</p>
+              <p className="font-mono text-[11px] break-all text-foreground">{fcAddress}</p>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] text-muted-foreground">
-                  Deterministic from EDNA · Base chain {wallet.chainId}
-                </span>
+                <span className="text-[10px] text-muted-foreground">Connected via Farcaster</span>
                 <Button size="sm" variant="outline" className="h-7 text-[10px]" onClick={copyAddress}>
                   Copy
                 </Button>
@@ -97,77 +157,67 @@ export default function Wallet() {
           </Card>
         ) : (
           <Card className="border-border/40">
-            <CardContent className="pt-4 pb-4 text-center text-xs text-muted-foreground">
-              Smart Wallet wird erstellt sobald deine EDNA Identity erkannt ist.
+            <CardContent className="pt-5 pb-5 text-center space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Connect your Farcaster wallet to see your on-chain OSHASH balance on Base.
+              </p>
+              <Button
+                onClick={connectFarcaster}
+                disabled={connecting}
+                className="h-10 px-6 text-sm font-semibold"
+                style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", color: "white" }}
+              >
+                {connecting ? "Connecting…" : "◈ Connect Farcaster"}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* OSHASH On-Chain Balance */}
+        {fcAddress && (
+          <Card className="border-border/40 overflow-hidden relative">
+            <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
+            <CardContent className="pt-5 pb-4 relative">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">OSHASH ON BASE</p>
+                  <p className="text-3xl font-bold mt-1" style={{ color: "hsl(var(--rfc-ink))" }}>
+                    {loadingBalance ? "…" : oshashBalance.toLocaleString(undefined, { maximumFractionDigits: 4 })}{" "}
+                    <span className="text-sm font-normal" style={{ color: "hsl(var(--rfc-ink))" }}>OSHASH</span>
+                  </p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5 font-mono break-all">
+                    {OSHASH_TOKEN}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <div className="w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.2), hsl(var(--bloom-cyan) / 0.2))" }}>
+                    ◈
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 text-[10px] mt-1"
+                    onClick={() => fcAddress && fetchBalance(fcAddress)}
+                    disabled={loadingBalance}
+                  >
+                    Refresh
+                  </Button>
+                </div>
+              </div>
             </CardContent>
           </Card>
         )}
 
         {/* Get OSHASH Button */}
-        {oshashBalance > 0 && (
+        {fcAddress && (
           <Button
             className="w-full h-12 text-sm font-semibold"
             style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", color: "white" }}
-            onClick={async () => {
-              const tokenAddress = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
-              const amount = oshashBalance;
-              // CAIP-19 token IDs (Base = eip155:8453)
-              const buyToken = `eip155:8453/erc20:${tokenAddress}`;
-              const sellToken = `eip155:8453/native`; // ETH on Base
-
-              // Try native Farcaster in-app swap first
-              if (isInMiniApp) {
-                try {
-                  const swap = (sdk as any)?.actions?.swapToken;
-                  if (swap) {
-                    await swap({
-                      sellToken,
-                      buyToken,
-                      // amount in smallest unit of buyToken (OSHASH = 18 decimals)
-                      buyAmount: (BigInt(Math.floor(amount)) * 10n ** 18n).toString(),
-                    });
-                    toast.success(`Opening Farcaster swap for ${amount.toLocaleString()} OSHASH`);
-                    return;
-                  }
-                } catch (err) {
-                  console.warn("[Wallet] Farcaster swap failed, falling back to Uniswap", err);
-                }
-              }
-
-              // Fallback: Uniswap on Base
-              const url = `https://app.uniswap.org/swap?chain=base&outputCurrency=${tokenAddress}&exactAmount=${amount}&exactField=output`;
-              window.open(url, "_blank", "noopener,noreferrer");
-              toast.success(`Opening swap for ${amount.toLocaleString()} OSHASH`);
-            }}
+            onClick={openSwap}
           >
-            ◈ Get {oshashBalance.toLocaleString()} OSHASH on Base
+            ◈ Get OSHASH on Base
           </Button>
         )}
-
-        {/* OSHASH Balance Card */}
-        <Card className="border-border/40 overflow-hidden relative">
-          <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
-          <CardContent className="pt-5 pb-4 relative">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">OSHASH SCORE WEB4</p>
-                <p className="text-3xl font-bold mt-1" style={{ color: "hsl(var(--rfc-ink))" }}>
-                  {oshashBalance.toLocaleString()} <span className="text-sm font-normal" style={{ color: "hsl(var(--rfc-ink))" }}>OSHASH</span>
-                </p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">1 Signatur = 1 OSHASH · Live Interaction Mining</p>
-              </div>
-              <div className="text-right">
-                <div className="w-10 h-10 rounded-full flex items-center justify-center text-lg font-bold" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.2), hsl(var(--bloom-cyan) / 0.2))" }}>
-                  ◈
-                </div>
-                <div className="flex items-center gap-1 mt-1">
-                  <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "hsl(var(--bloom-cyan))" }} />
-                  <span className="text-[9px] text-muted-foreground">mining</span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
 
         {/* Signature Chain */}
         <Card>
