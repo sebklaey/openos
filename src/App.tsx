@@ -9,28 +9,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import FarcasterSplash from "@/components/FarcasterSplash";
 import ScrollToTop from "@/components/ScrollToTop";
 
-import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
-import Embed from "./pages/Embed.tsx";
-import HashChainExplorer from "./pages/HashChainExplorer.tsx";
-import EasterEggs from "./pages/EasterEggs.tsx";
-import Documentation from "./pages/Documentation.tsx";
-import Enterprise from "./pages/Enterprise.tsx";
-import Privacy from "./pages/Privacy.tsx";
-import Terms from "./pages/Terms.tsx";
-import Refund from "./pages/Refund.tsx";
-import Patent from "./pages/Patent.tsx";
-import Stats from "./pages/Stats.tsx";
-
-import Dashboard from "./pages/Dashboard.tsx";
-import Verify from "./pages/Verify.tsx";
-import Admin from "./pages/Admin.tsx";
-import HumanProof from "./pages/HumanProof.tsx";
-import ContractDeployer from "./pages/ContractDeployer.tsx";
-import Web4Hub from "./pages/Web4Hub.tsx";
-import Recovery from "./pages/Recovery.tsx";
-import Docs from "./pages/Docs.tsx";
-import Wallet from "./pages/Wallet.tsx";
 import HumanProofHome from "./pages/HumanProofHome.tsx";
 
 const queryClient = new QueryClient();
