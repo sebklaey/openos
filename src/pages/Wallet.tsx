@@ -108,8 +108,8 @@ export default function Wallet() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">OSHASH SCORE WEB4</p>
-                <p className="text-3xl font-bold text-foreground mt-1">
-                  {oshashBalance.toLocaleString()} <span className="text-sm font-normal text-muted-foreground">OSHASH</span>
+                <p className="text-3xl font-bold mt-1" style={{ color: "hsl(var(--rfc-ink))" }}>
+                  {oshashBalance.toLocaleString()} <span className="text-sm font-normal" style={{ color: "hsl(var(--rfc-ink))" }}>OSHASH</span>
                 </p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">1 Signatur = 1 OSHASH · Live Interaction Mining</p>
               </div>
