@@ -174,11 +174,11 @@ export default function RfcShell() {
 
       /* ── Footer ── */
       footer.glass, footer {
-        background: var(--rfc-paper) !important;
+        background: hsl(var(--rfc-paper) / 0.92) !important;
+        backdrop-filter: blur(12px);
         border-top: 1px solid var(--rfc-rule) !important;
         font-family: var(--rfc-mono) !important;
         color: var(--rfc-dim) !important;
-        backdrop-filter: none !important;
       }
     `}</style>
   );
