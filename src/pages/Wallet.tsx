@@ -15,10 +15,12 @@ import { Button } from "@/components/ui/button";
 import { getCachedOshashBalance } from "@/lib/auto-sign";
 import { createSmartWallet, loadWalletData, type SmartWalletData } from "@/lib/smart-wallet";
 import { scopedGet } from "@/lib/scoped-storage";
+import { useFarcaster } from "@/hooks/useFarcaster";
 import { toast } from "sonner";
 
 export default function Wallet() {
   const verification = useGlobalVerification();
+  const { isInMiniApp, sdk } = useFarcaster();
   const [oshashBalance, setOshashBalance] = useState(0);
   const [wallet, setWallet] = useState<SmartWalletData | null>(null);
 
@@ -106,10 +108,33 @@ export default function Wallet() {
           <Button
             className="w-full h-12 text-sm font-semibold"
             style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", color: "white" }}
-            onClick={() => {
+            onClick={async () => {
               const tokenAddress = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
               const amount = oshashBalance;
-              // Uniswap on Base — swap ETH → OSHASH with exact output amount matching score
+              // CAIP-19 token IDs (Base = eip155:8453)
+              const buyToken = `eip155:8453/erc20:${tokenAddress}`;
+              const sellToken = `eip155:8453/native`; // ETH on Base
+
+              // Try native Farcaster in-app swap first
+              if (isInMiniApp) {
+                try {
+                  const swap = (sdk as any)?.actions?.swapToken;
+                  if (swap) {
+                    await swap({
+                      sellToken,
+                      buyToken,
+                      // amount in smallest unit of buyToken (OSHASH = 18 decimals)
+                      buyAmount: (BigInt(Math.floor(amount)) * 10n ** 18n).toString(),
+                    });
+                    toast.success(`Opening Farcaster swap for ${amount.toLocaleString()} OSHASH`);
+                    return;
+                  }
+                } catch (err) {
+                  console.warn("[Wallet] Farcaster swap failed, falling back to Uniswap", err);
+                }
+              }
+
+              // Fallback: Uniswap on Base
               const url = `https://app.uniswap.org/swap?chain=base&outputCurrency=${tokenAddress}&exactAmount=${amount}&exactField=output`;
               window.open(url, "_blank", "noopener,noreferrer");
               toast.success(`Opening swap for ${amount.toLocaleString()} OSHASH`);
