@@ -343,6 +343,14 @@ export default function HumanProofHome() {
             <div className="chladni-label">Chladni Resonance · Behavioral Fingerprint</div>
             <canvas ref={canvasRef} className="chladni-canvas" />
           </div>
+
+          {confidence >= 1 && (
+            <div className="btn-row" style={{ marginTop: 16 }}>
+              <button className="rfc-btn primary" onClick={handleShareHuman}>
+                ◈ Share HUMAN badge on Farcaster
+              </button>
+            </div>
+          )}
         </section>
 
         {/* § 3 Genesis Moment */}
