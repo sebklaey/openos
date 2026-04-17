@@ -419,7 +419,27 @@ export default function HumanProofHome() {
           <div className="mt-4">
             <a
               href="/docs"
-              className="inline-block px-4 py-2 border border-foreground text-foreground font-mono text-xs uppercase tracking-wider hover:bg-foreground hover:text-background transition-colors"
+              style={{
+                display: "inline-block",
+                padding: "10px 18px",
+                border: "1px solid #1a1a1a",
+                color: "#1a1a1a",
+                background: "transparent",
+                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: "12px",
+                textTransform: "uppercase",
+                letterSpacing: "0.1em",
+                textDecoration: "none",
+                fontWeight: 600,
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "#1a1a1a";
+                e.currentTarget.style.color = "#f5f1e8";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "transparent";
+                e.currentTarget.style.color = "#1a1a1a";
+              }}
             >
               → Docs
             </a>
