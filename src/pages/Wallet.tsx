@@ -33,7 +33,7 @@ export default function Wallet() {
   }, []);
 
   return (
-    <PageLayout title="OSHASH">
+    <PageLayout title="OSHASH" hideMenu>
       <div className="max-w-2xl mx-auto space-y-6 py-8 px-4">
         {/* Header */}
         <div className="text-center space-y-2">

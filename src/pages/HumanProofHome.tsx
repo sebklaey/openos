@@ -364,9 +364,6 @@ export default function HumanProofHome() {
               {isRecognized ? "✓ Genesis Complete" : "⚡ Ignite Genesis Moment"}
             </button>
             <button className="rfc-btn" onClick={() => navigate("/wallet")}>View Signature Chain</button>
-            <button className="rfc-btn" onClick={() => navigate("/dashboard")} disabled={!isRecognized}>
-              Open Smart Wallet
-            </button>
           </div>
         </section>
 
