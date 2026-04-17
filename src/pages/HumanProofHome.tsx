@@ -145,20 +145,21 @@ export default function HumanProofHome() {
     const text =
       "I just hit 100% HUMAN on OpenOS — verified by behavioral biometrics, anchored on Base. " +
       "No CAPTCHA. No KYC. Just my Chladni resonance. https://openos.space";
-    const embedUrl = "https://openos.space";
+    const imageUrl = "https://openos.space/human-verified-share.jpg";
+    const siteUrl = "https://openos.space";
     try {
       const { default: sdk } = await import("@farcaster/frame-sdk");
       const composer = (sdk.actions as unknown as {
         composeCast?: (opts: { text: string; embeds?: string[] }) => Promise<unknown>;
       }).composeCast;
       if (composer) {
-        await composer({ text, embeds: [embedUrl] });
+        await composer({ text, embeds: [imageUrl, siteUrl] });
         return;
       }
-      const intent = `https://warpcast.com/~/compose?text=${encodeURIComponent(text)}&embeds[]=${encodeURIComponent(embedUrl)}`;
+      const intent = `https://warpcast.com/~/compose?text=${encodeURIComponent(text)}&embeds[]=${encodeURIComponent(imageUrl)}&embeds[]=${encodeURIComponent(siteUrl)}`;
       await sdk.actions.openUrl(intent);
     } catch {
-      const intent = `https://warpcast.com/~/compose?text=${encodeURIComponent(text)}&embeds[]=${encodeURIComponent(embedUrl)}`;
+      const intent = `https://warpcast.com/~/compose?text=${encodeURIComponent(text)}&embeds[]=${encodeURIComponent(imageUrl)}&embeds[]=${encodeURIComponent(siteUrl)}`;
       window.open(intent, "_blank");
     }
   };
