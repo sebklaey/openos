@@ -125,15 +125,13 @@ export default function HumanProofHome() {
     }
   }, [gv?.edna?.modes]);
 
-  // ── Genesis moment → start signature chain
-  const handleGenesis = async () => {
-    if (!gv?.chain) return;
-    setAnchorLog("Igniting Genesis Moment…");
-    try {
-      await gv.chain.requestIgnition?.();
-      setAnchorLog("✓ Genesis ignited. Signature chain started.");
-    } catch (e) {
-      setAnchorLog(`<span class="err">Genesis failed: ${(e as Error).message}</span>`);
+  // ── Genesis is automatic via EDNA — guide user instead
+  const handleGenesis = () => {
+    if (isRecognized) return;
+    if (confidence < 0.5) {
+      setAnchorLog("Keep interacting — move, scroll, type. Genesis fires automatically once your behavioral signal stabilizes.");
+    } else {
+      setAnchorLog("Almost there — Genesis ignites automatically when entropy reaches the threshold. Stay on the page.");
     }
   };
 
@@ -162,9 +160,14 @@ export default function HumanProofHome() {
         timestamp: Math.floor(Date.now() / 1000),
         signer: displayId,
       });
-      const result = await storeHashCnsa(payload);
-      setAnchorLog(`✓ Anchored. tx: ${typeof result === "string" ? result.slice(0, 24) + "…" : "stored"}`);
-      setStatement("");
+      const addr = gv?.chain?.identityHash || displayId || "0x0";
+      const result = await storeHashCnsa(addr, payload);
+      if (result.success) {
+        setAnchorLog(`✓ Anchored. sig: ${result.sigHash?.slice(0, 24) || "ok"}…`);
+        setStatement("");
+      } else {
+        setAnchorLog(`<span class="err">Anchor failed: ${result.error || "unknown"}</span>`);
+      }
     } catch (e) {
       setAnchorLog(`Error: ${(e as Error).message}`);
     } finally {
