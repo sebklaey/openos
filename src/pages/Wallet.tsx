@@ -101,6 +101,24 @@ export default function Wallet() {
           </Card>
         )}
 
+        {/* Get OSHASH Button */}
+        {oshashBalance > 0 && (
+          <Button
+            className="w-full h-12 text-sm font-semibold"
+            style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", color: "white" }}
+            onClick={() => {
+              const tokenAddress = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
+              const amount = oshashBalance;
+              // Uniswap on Base — swap ETH → OSHASH with exact output amount matching score
+              const url = `https://app.uniswap.org/swap?chain=base&outputCurrency=${tokenAddress}&exactAmount=${amount}&exactField=output`;
+              window.open(url, "_blank", "noopener,noreferrer");
+              toast.success(`Opening swap for ${amount.toLocaleString()} OSHASH`);
+            }}
+          >
+            ◈ Get {oshashBalance.toLocaleString()} OSHASH on Base
+          </Button>
+        )}
+
         {/* OSHASH Balance Card */}
         <Card className="border-border/40 overflow-hidden relative">
           <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
