@@ -243,6 +243,29 @@ export default function Wallet() {
           </Button>
         )}
 
+        {/* Value of my Chain Flowers */}
+        <Card className="border-border/40 overflow-hidden relative">
+          <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
+          <CardContent className="pt-5 pb-4 relative">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">VALUE OF MY CHAIN FLOWERS</p>
+                <p className="text-3xl font-bold mt-1" style={{ color: "hsl(var(--rfc-ink))" }}>
+                  {flowerStats.total.toLocaleString(undefined, { maximumFractionDigits: 4 })}{" "}
+                  <span className="text-sm font-normal">OSHASH</span>
+                </p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">
+                  {flowerStats.flowerCount} flower{flowerStats.flowerCount === 1 ? "" : "s"} · {flowerStats.txCount} transaction{flowerStats.txCount === 1 ? "" : "s"}
+                </p>
+                <p className="text-[9px] text-muted-foreground/70 mt-1 font-mono break-all">
+                  vault: {FLOWER_VAULT_ADDRESS}
+                </p>
+              </div>
+              <div className="text-3xl flex-shrink-0">🌸</div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Signature Chain */}
         <Card>
           <CardHeader>
@@ -252,7 +275,7 @@ export default function Wallet() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <LiveSignatureChain maxVisible={50} />
+            <LiveSignatureChain maxVisible={50} walletProvider={walletProvider} walletAddress={fcAddress} />
           </CardContent>
         </Card>
       </div>
