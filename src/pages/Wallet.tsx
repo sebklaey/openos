@@ -274,7 +274,27 @@ export default function Wallet() {
           </CardContent>
         </Card>
 
-        {/* Signature Chain */}
+        {/* Flower Score (recognition) */}
+        <Card className="border-border/40 overflow-hidden relative">
+          <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-pink)))" }} />
+          <CardContent className="pt-5 pb-4 relative">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">FLOWER SCORE</p>
+                <p className="text-3xl font-bold mt-1" style={{ color: "hsl(var(--rfc-ink))" }}>
+                  {flowerScore.toLocaleString()}{" "}
+                  <span className="text-sm font-normal">point{flowerScore === 1 ? "" : "s"}</span>
+                </p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">
+                  +1 every time a previously valued Chladni flower is recognized again
+                </p>
+              </div>
+              <div className="text-3xl flex-shrink-0">✨</div>
+            </div>
+          </CardContent>
+        </Card>
+
+
         <Card>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
