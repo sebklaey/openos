@@ -46,12 +46,8 @@ const LoginRedirect = () => {
 };
 
 const App = () => {
-  const [showSplash, setShowSplash] = useState(true);
-  const hideSplash = useCallback(() => setShowSplash(false), []);
-
   return (
     <>
-      {showSplash && <FarcasterSplash onComplete={hideSplash} />}
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <Toaster />
