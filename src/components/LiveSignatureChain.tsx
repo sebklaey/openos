@@ -233,6 +233,14 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
                         ◈ {getFlowerValue(entry.sigHash).toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH
                       </span>
                     )}
+                    {entry.track === "chladni" && wasRecognized(entry.sigHash) && (
+                      <span
+                        className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
+                        style={{ background: "hsl(var(--bloom-cyan) / 0.15)", color: "hsl(var(--bloom-cyan))" }}
+                      >
+                        ✓ Recognized
+                      </span>
+                    )}
                   </div>
                   <div className="font-mono text-[11px] text-foreground/80 truncate">
                     {entry.sigHash}
