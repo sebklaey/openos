@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import HamburgerMenu from "@/components/HamburgerMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
+import RfcShell from "@/components/RfcShell";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 
 interface PageLayoutProps {
@@ -21,9 +22,10 @@ export default function PageLayout({ title, children, hideBack, subtitle, maxWid
   const isRecognized = gv?.isRecognized;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="rfc-page min-h-screen bg-background flex flex-col">
+      <RfcShell />
       {/* Unified Header — FULL WIDTH */}
-      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl">
+      <header className="rfc-page-header sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl">
         <div className="w-full max-w-[1920px] mx-auto flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
             {!hideBack && (
