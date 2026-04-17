@@ -29,12 +29,20 @@ export default function Wallet() {
   const [connecting, setConnecting] = useState(false);
   const [walletProvider, setWalletProvider] = useState<any>(null);
   const [flowerStats, setFlowerStats] = useState(getTotalChainFlowerValue());
+  const [flowerScore, setFlowerScore] = useState(getFlowerScore());
 
-  // Subscribe to flower-value updates
+  // Subscribe to flower-value & score updates
   useEffect(() => {
-    const update = () => setFlowerStats(getTotalChainFlowerValue());
-    window.addEventListener("flower-values:updated", update);
-    return () => window.removeEventListener("flower-values:updated", update);
+    const updateValues = () => setFlowerStats(getTotalChainFlowerValue());
+    const updateScore = () => setFlowerScore(getFlowerScore());
+    window.addEventListener("flower-values:updated", updateValues);
+    window.addEventListener("flower-score:updated", updateScore);
+    const poll = setInterval(updateScore, 1500);
+    return () => {
+      window.removeEventListener("flower-values:updated", updateValues);
+      window.removeEventListener("flower-score:updated", updateScore);
+      clearInterval(poll);
+    };
   }, []);
 
   // Try to obtain Farcaster wallet EIP-1193 provider
