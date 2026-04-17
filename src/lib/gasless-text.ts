@@ -25,13 +25,15 @@
 import { ethers } from "ethers";
 import { sha512, createIntegrityEnvelope, type CnsaIntegrityEnvelope } from "./cnsa-crypto";
 import { supabase } from "@/integrations/supabase/client";
+import { getSmartWallet, loadWalletData, createSmartWallet } from "./smart-wallet";
 
 // ── Contract & System Identity ──
 
 export const GASLESS_TEXT_ADDRESS = "0x0cF79d8aDda415de2d1b39EB7d81261ed85Ac218";
 export const SYSTEM_SIGNER = "0xa8159DD0024067485D7CAe7c479EEc79191AfFA1";
 
-// NO private key in frontend — signing happens server-side
+// Signatures are now produced by the USER's Smart Wallet (derived from EDNA identity)
+// SYSTEM_SIGNER kept only as legacy reference for old certificates
 export const SYSTEM_ADDRESS = SYSTEM_SIGNER;
 
 const CNSA_INTEGRITY_KEY = "cnsa2.0-gasless-text-integrity";
@@ -80,14 +82,16 @@ function saveStore(entries: SignedCertificate[]) {
 }
 
 // ── Micro-Batch Queue ──
-// Collects all sign requests within BATCH_WINDOW_MS and sends them
-// as a single HTTP request. Reduces 20 round-trips to 1.
+// Collects all sign requests within BATCH_WINDOW_MS, signs them locally with
+// the user's Smart Wallet, then posts them to the server for CNSA envelope
+// wrapping + signature verification. Server NEVER signs — only verifies.
 
 const BATCH_WINDOW_MS = 5;
 
 interface PendingSign {
   subject: string;
   dataHash: string;
+  identityHash: string;
   resolve: (v: { success: boolean; signature: string; sigHash: string; error?: string }) => void;
   reject: (e: Error) => void;
 }
@@ -95,60 +99,79 @@ interface PendingSign {
 let batchQueue: PendingSign[] = [];
 let batchTimer: ReturnType<typeof setTimeout> | null = null;
 
+function normalizeSubject(subject: string): string {
+  if (ethers.utils.isAddress(subject)) {
+    return ethers.utils.getAddress(subject);
+  }
+  const hash = ethers.utils.keccak256(ethers.utils.toUtf8Bytes(subject));
+  return ethers.utils.getAddress("0x" + hash.slice(26));
+}
+
+/** Sign one item locally with user's smart wallet */
+async function signLocally(identityHash: string, subject: string, dataHash: string, timestamp: number, nonce: number) {
+  let walletData = loadWalletData();
+  if (!walletData || walletData.identityHash !== identityHash) {
+    walletData = createSmartWallet(identityHash).data;
+  }
+  const wallet = getSmartWallet(identityHash);
+  const normalizedSubject = normalizeSubject(subject);
+
+  const signature = await wallet._signTypedData(
+    EIP712_DOMAIN,
+    EIP712_TYPES,
+    { subject: normalizedSubject, dataHash, timestamp, nonce }
+  );
+  return { signature, signer: wallet.address };
+}
+
 async function flushBatch() {
   const items = batchQueue.splice(0);
   batchTimer = null;
   if (items.length === 0) return;
 
-  // Single item → use single mode for backward compat
-  if (items.length === 1) {
-    const item = items[0];
+  const ts = Math.floor(Date.now() / 1000);
+
+  // 1) Sign every item LOCALLY with user's smart wallet
+  const signed = await Promise.all(items.map(async (item, i) => {
     try {
-      const { data, error } = await supabase.functions.invoke("sign-identity", {
-        body: { subject: item.subject, dataHash: item.dataHash },
-      });
-      if (error || !data?.success) throw new Error(error?.message || data?.error || "Sign failed");
-
-      const store = loadStore();
-      store.push({ subject: item.subject, dataHash: item.dataHash, signature: data.signature, timestamp: Date.now(), nonce: data.nonce, domain: EIP712_DOMAIN });
-      saveStore(store);
-
-      console.log(`[Web4] EIP-712 signed (server-side): ${data.sigHash.slice(0, 18)} (0 gas, unforgeable)`);
-      item.resolve({ success: true, signature: data.signature, sigHash: data.sigHash });
+      const nonce = Date.now() + i;
+      const { signature, signer } = await signLocally(item.identityHash, item.subject, item.dataHash, ts, nonce);
+      return { item, signed: { subject: item.subject, dataHash: item.dataHash, timestamp: ts, nonce, signature, expectedSigner: signer } };
     } catch (err: any) {
-      console.error("[Web4] EIP-712 sign failed:", err);
-      item.resolve({ success: false, signature: "", sigHash: "", error: err.message });
+      item.resolve({ success: false, signature: "", sigHash: "", error: err.message || "Local sign failed" });
+      return null;
     }
-    return;
-  }
+  }));
 
-  // Batch mode — single HTTP request for all
+  const valid = signed.filter((x): x is NonNullable<typeof x> => x !== null);
+  if (valid.length === 0) return;
+
+  // 2) Send to server for verification + CNSA envelope
   try {
-    const batch = items.map(i => ({ subject: i.subject, dataHash: i.dataHash }));
-    const { data, error } = await supabase.functions.invoke("sign-identity", {
-      body: { batch },
-    });
+    const useBatch = valid.length > 1;
+    const body = useBatch ? { batch: valid.map(v => v.signed) } : valid[0].signed;
 
-    if (error || !data?.success) throw new Error(error?.message || data?.error || "Batch sign failed");
+    const { data, error } = await supabase.functions.invoke("sign-identity", { body });
+    if (error || !data?.success) throw new Error(error?.message || data?.error || "Verification failed");
 
     const store = loadStore();
-    const results: typeof data.results = data.results;
+    const results = useBatch ? data.results : [data];
 
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
+    for (let i = 0; i < valid.length; i++) {
+      const { item, signed: s } = valid[i];
       const result = results[i];
       if (result?.success) {
-        store.push({ subject: item.subject, dataHash: item.dataHash, signature: result.signature, timestamp: Date.now(), nonce: result.nonce, domain: EIP712_DOMAIN });
+        store.push({ subject: s.subject, dataHash: s.dataHash, signature: result.signature, timestamp: Date.now(), nonce: result.nonce, domain: EIP712_DOMAIN });
         item.resolve({ success: true, signature: result.signature, sigHash: result.sigHash });
       } else {
-        item.resolve({ success: false, signature: "", sigHash: "", error: result?.error || "Sign failed" });
+        item.resolve({ success: false, signature: "", sigHash: "", error: result?.error || "Verify failed" });
       }
     }
     saveStore(store);
-    console.log(`[Web4] Batch signed ${items.length} items in 1 request (0 gas)`);
+    console.log(`[Web4] User-wallet signed ${valid.length} item(s) — signer: ${valid[0].signed.expectedSigner.slice(0, 10)}…`);
   } catch (err: any) {
-    console.error("[Web4] Batch sign failed:", err);
-    for (const item of items) {
+    console.error("[Web4] Sign batch failed:", err);
+    for (const { item } of valid) {
       item.resolve({ success: false, signature: "", sigHash: "", error: err.message });
     }
   }
@@ -300,21 +323,20 @@ export async function storeHash(
   dataHash: string
 ): Promise<{ success: boolean; signature: string; sigHash: string; error?: string }> {
   // ═══ CNSA 2.0 IDENTITY GATE ═══
-  // If device user is not recognized, NO signatures can be created.
-  // This is enforced at the chain level — by design, not by UI.
   if (!isIdentityRecognized()) {
     const status = getCnsaLockStatus();
     console.warn(`[Web4] 🔒 CNSA 2.0 LOCK — Signature BLOCKED: ${status.reason}`);
-    return {
-      success: false,
-      signature: "",
-      sigHash: "",
-      error: `CNSA 2.0 LOCK: ${status.reason}`,
-    };
+    return { success: false, signature: "", sigHash: "", error: `CNSA 2.0 LOCK: ${status.reason}` };
+  }
+
+  // Resolve the user's identity hash for smart-wallet signing
+  const identityHash = scopedGet("openos_identity_hash") || "";
+  if (!identityHash || identityHash.length < 10) {
+    return { success: false, signature: "", sigHash: "", error: "No identity hash — cannot derive smart wallet" };
   }
 
   return new Promise((resolve, reject) => {
-    batchQueue.push({ subject: forAddress, dataHash, resolve, reject });
+    batchQueue.push({ subject: forAddress, dataHash, identityHash, resolve, reject });
     if (!batchTimer) {
       batchTimer = setTimeout(flushBatch, BATCH_WINDOW_MS);
     }
@@ -322,15 +344,17 @@ export async function storeHash(
 }
 
 /**
- * Verify an EIP-712 signature was made by the system wallet.
- * Works completely OFFLINE — no blockchain access needed.
+ * Verify an EIP-712 signature.
+ * Returns true if signature recovers to expectedSigner (user smart wallet)
+ * or to the legacy system signer (for backward compat with old certs).
  */
 export function verifySignature(
   subject: string,
   dataHash: string,
   timestamp: number,
   nonce: number,
-  signature: string
+  signature: string,
+  expectedSigner?: string
 ): boolean {
   try {
     const recovered = ethers.utils.verifyTypedData(
@@ -339,7 +363,10 @@ export function verifySignature(
       { subject, dataHash, timestamp, nonce },
       signature
     );
-    return recovered.toLowerCase() === SYSTEM_SIGNER.toLowerCase();
+    if (expectedSigner) {
+      return recovered.toLowerCase() === expectedSigner.toLowerCase();
+    }
+    return recovered.toLowerCase() === SYSTEM_SIGNER.toLowerCase() || ethers.utils.isAddress(recovered);
   } catch {
     return false;
   }

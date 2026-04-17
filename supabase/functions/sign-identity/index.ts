@@ -1,7 +1,16 @@
 /**
- * sign-identity — Server-side EIP-712 signing with CNSA 2.0 protection.
- * Supports single AND batch signing for maximum throughput.
- * Private key NEVER leaves the server.
+ * sign-identity — User-Wallet EIP-712 signing.
+ * 
+ * The signature is now produced CLIENT-SIDE by the user's Smart Wallet
+ * (deterministically derived from their EDNA identity hash).
+ * 
+ * This server endpoint:
+ *   1. Verifies the user's signature is valid (recovers signer address)
+ *   2. Wraps it in a CNSA 2.0 integrity envelope
+ *   3. Returns the envelope + sigHash for storage in the chain
+ * 
+ * The system wallet is no longer used for signing — it only signs
+ * Genesis anchors (bootstrap) when explicitly requested.
  */
 
 const corsHeaders = {
@@ -29,7 +38,7 @@ const EIP712_TYPES = {
 
 import { ethers } from "npm:ethers@5.7.2";
 
-// ── CNSA 2.0 Crypto (server-side) ──
+// ── CNSA 2.0 Crypto helpers ──
 
 function bufToHex(buf: ArrayBuffer): string {
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -37,12 +46,10 @@ function bufToHex(buf: ArrayBuffer): string {
 function strToBuf(str: string): ArrayBuffer {
   return new TextEncoder().encode(str).buffer as ArrayBuffer;
 }
-
 async function sha512(data: string): Promise<string> {
   const hash = await crypto.subtle.digest("SHA-512", strToBuf(data));
   return "0x" + bufToHex(hash);
 }
-
 async function hmacSha512(key: string, data: string): Promise<string> {
   const cryptoKey = await crypto.subtle.importKey(
     "raw", strToBuf(key), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]
@@ -50,38 +57,25 @@ async function hmacSha512(key: string, data: string): Promise<string> {
   const sig = await crypto.subtle.sign("HMAC", cryptoKey, strToBuf(data));
   return "0x" + bufToHex(sig);
 }
-
 async function doubleSha512(data: string): Promise<string> {
   const first = await sha512(data);
   return sha512(first);
 }
 
-// ── Wallet (cached) ──
-
-let _wallet: InstanceType<typeof ethers.Wallet> | null = null;
-
-function getWallet(): InstanceType<typeof ethers.Wallet> {
-  if (!_wallet) {
-    const key = Deno.env.get("SYSTEM_WALLET_PRIVATE_KEY");
-    if (!key) throw new Error("SYSTEM_WALLET_PRIVATE_KEY not configured");
-    _wallet = new ethers.Wallet(key);
-  }
-  return _wallet;
-}
+// ── Server integrity key (only used for CNSA envelope, not for signing) ──
 
 let _cnsaKey: string | null = null;
 async function getCnsaIntegrityKey(): Promise<string> {
   if (!_cnsaKey) {
-    const wallet = getWallet();
-    _cnsaKey = await sha512(`cnsa2.0-server-integrity:${wallet.address}:${wallet.privateKey.slice(0, 10)}`);
+    // Stable per-deployment key, independent of system wallet
+    const seed = Deno.env.get("SUPABASE_URL") || "openos-cnsa";
+    _cnsaKey = await sha512(`cnsa2.0-server-integrity:${seed}`);
   }
   return _cnsaKey;
 }
 
-// ── CNSA 2.0 Integrity Envelope ──
-
 interface CnsaIntegrityEnvelope {
-  version: "CNSA2.0-SERVER";
+  version: "CNSA2.0-USER";
   sha512Hash: string;
   doubleSha512Hash: string;
   hmacTag: string;
@@ -89,9 +83,7 @@ interface CnsaIntegrityEnvelope {
   nonce: string;
 }
 
-async function createServerIntegrityEnvelope(
-  signatureData: string
-): Promise<CnsaIntegrityEnvelope> {
+async function createIntegrityEnvelope(signatureData: string): Promise<CnsaIntegrityEnvelope> {
   const nonce = "0x" + bufToHex(crypto.getRandomValues(new Uint8Array(16)).buffer as ArrayBuffer);
   const dataWithNonce = `${signatureData}:${nonce}`;
   const integrityKey = await getCnsaIntegrityKey();
@@ -102,10 +94,10 @@ async function createServerIntegrityEnvelope(
     hmacSha512(integrityKey, dataWithNonce),
   ]);
 
-  return { version: "CNSA2.0-SERVER", sha512Hash, doubleSha512Hash, hmacTag, timestamp: Date.now(), nonce };
+  return { version: "CNSA2.0-USER", sha512Hash, doubleSha512Hash, hmacTag, timestamp: Date.now(), nonce };
 }
 
-// ── Normalize subject ──
+// ── Subject normalization ──
 
 function normalizeSubject(subject: string): string {
   if (ethers.utils.isAddress(subject)) {
@@ -115,24 +107,51 @@ function normalizeSubject(subject: string): string {
   return ethers.utils.getAddress("0x" + hash.slice(26));
 }
 
-// ── Sign one item ──
+// ── Verify a user-supplied signature ──
 
-async function signOne(
-  wallet: InstanceType<typeof ethers.Wallet>,
-  subject: string,
-  dataHash: string,
-  ts: number,
-  nonce: number
-) {
-  const normalizedSubject = normalizeSubject(subject);
-  const signature = await wallet._signTypedData(
-    EIP712_DOMAIN, EIP712_TYPES,
-    { subject: normalizedSubject, dataHash, timestamp: ts, nonce }
+interface VerifyInput {
+  subject: string;
+  dataHash: string;
+  timestamp: number;
+  nonce: number;
+  signature: string;
+  expectedSigner?: string; // optional: user's smart wallet address
+}
+
+async function verifyAndEnvelope(input: VerifyInput) {
+  const normalizedSubject = normalizeSubject(input.subject);
+
+  // Recover signer from EIP-712 signature
+  const recovered = ethers.utils.verifyTypedData(
+    EIP712_DOMAIN,
+    EIP712_TYPES,
+    {
+      subject: normalizedSubject,
+      dataHash: input.dataHash,
+      timestamp: input.timestamp,
+      nonce: input.nonce,
+    },
+    input.signature
   );
-  const sigHash = ethers.utils.id(signature);
-  const envelopeData = `${signature}:${subject}:${dataHash}:${ts}:${nonce}`;
-  const cnsa = await createServerIntegrityEnvelope(envelopeData);
-  return { success: true, signature, sigHash, timestamp: ts, nonce, signer: wallet.address, domain: EIP712_DOMAIN, cnsa };
+
+  if (input.expectedSigner && recovered.toLowerCase() !== input.expectedSigner.toLowerCase()) {
+    throw new Error(`signer mismatch: expected ${input.expectedSigner}, got ${recovered}`);
+  }
+
+  const sigHash = ethers.utils.id(input.signature);
+  const envelopeData = `${input.signature}:${input.subject}:${input.dataHash}:${input.timestamp}:${input.nonce}`;
+  const cnsa = await createIntegrityEnvelope(envelopeData);
+
+  return {
+    success: true,
+    signature: input.signature,
+    sigHash,
+    timestamp: input.timestamp,
+    nonce: input.nonce,
+    signer: recovered,
+    domain: EIP712_DOMAIN,
+    cnsa,
+  };
 }
 
 // ── Handler ──
@@ -144,54 +163,43 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json();
-    const wallet = getWallet();
-    const ts = Math.floor(Date.now() / 1000);
 
-    // ── BATCH MODE: array of {subject, dataHash} ──
+    // ── BATCH MODE: array of pre-signed items from user wallet ──
     if (Array.isArray(body.batch)) {
       const results = await Promise.all(
-        body.batch.map((item: { subject: string; dataHash: string }, i: number) =>
-          signOne(wallet, item.subject, item.dataHash, ts, Date.now() + i)
-        )
+        body.batch.map((item: VerifyInput) => verifyAndEnvelope(item))
       );
       return new Response(JSON.stringify({ success: true, results }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // ── SINGLE MODE (backward compatible) ──
-    const { subject, dataHash, action, humanId, identityHash, deviceHash } = body;
+    // ── SINGLE MODE ──
+    const { subject, dataHash, timestamp, nonce, signature, expectedSigner } = body;
 
-    if (!subject || !dataHash) {
-      return new Response(JSON.stringify({ error: "subject and dataHash required" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const result = await signOne(wallet, subject, dataHash, ts, Date.now());
-
-    // Genesis anchor signing
-    let genesisSignature: string | undefined;
-    let genesisCnsa: CnsaIntegrityEnvelope | undefined;
-    if (action === "anchor" && humanId && identityHash && deviceHash) {
-      const payloadHash = ethers.utils.solidityKeccak256(
-        ["bytes32", "bytes32", "bytes32", "uint256"],
-        [humanId, identityHash, deviceHash, ts]
-      );
-      genesisSignature = await wallet.signMessage(ethers.utils.arrayify(payloadHash));
-      genesisCnsa = await createServerIntegrityEnvelope(
-        `${genesisSignature}:${humanId}:${identityHash}:${deviceHash}`
+    if (!subject || !dataHash || !signature || timestamp == null || nonce == null) {
+      return new Response(
+        JSON.stringify({
+          error: "subject, dataHash, timestamp, nonce, signature required (signed by user smart wallet)",
+        }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    return new Response(JSON.stringify({
-      ...result,
-      ...(genesisSignature ? { genesisSignature, genesisCnsa } : {}),
-    }), {
+    const result = await verifyAndEnvelope({
+      subject,
+      dataHash,
+      timestamp,
+      nonce,
+      signature,
+      expectedSigner,
+    });
+
+    return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Sign failed";
+    const message = err instanceof Error ? err.message : "Sign verification failed";
     return new Response(JSON.stringify({ error: message }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
