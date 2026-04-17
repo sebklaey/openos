@@ -10,6 +10,8 @@
 
 export const FLOWER_VAULT_ADDRESS = "0x86BB8fb4802cDCfAcD200fFBE654676C1d1deb3c";
 const STORAGE_KEY = "openos-flower-values";
+const SCORE_KEY = "openos-flower-score";
+const RECOGNIZED_KEY = "openos-flower-recognized";
 
 export interface FlowerValueEntry {
   sigHash: string;        // chladni signature this value belongs to
