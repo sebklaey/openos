@@ -13,6 +13,7 @@ import Privacy from "./pages/Privacy.tsx";
 import Terms from "./pages/Terms.tsx";
 import Refund from "./pages/Refund.tsx";
 import Patent from "./pages/Patent.tsx";
+import Docs from "./pages/Docs.tsx";
 
 const queryClient = new QueryClient();
 
@@ -32,6 +33,7 @@ const App = () => {
               <Route path="/terms" element={<Terms />} />
               <Route path="/refund" element={<Refund />} />
               <Route path="/patent" element={<Patent />} />
+              <Route path="/docs" element={<Docs />} />
               {/* All other routes archived for later */}
               <Route path="*" element={<NotFound />} />
             </Routes>
