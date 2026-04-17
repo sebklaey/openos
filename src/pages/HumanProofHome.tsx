@@ -366,13 +366,18 @@ export default function HumanProofHome() {
             <canvas ref={canvasRef} className="chladni-canvas" />
           </div>
 
-          {confidence >= 1 && (
-            <div className="btn-row" style={{ marginTop: 16 }}>
-              <button className="rfc-btn primary" onClick={handleShareHuman}>
-                ◈ Share HUMAN badge on Farcaster
-              </button>
-            </div>
-          )}
+          <div className="btn-row" style={{ marginTop: 16 }}>
+            <button
+              className="rfc-btn primary"
+              onClick={handleShareHuman}
+              disabled={confidence < 0.95}
+              title={confidence < 0.95 ? `Reach 95% confidence to share (${Math.round(confidence * 100)}%)` : "Share on Farcaster"}
+            >
+              {confidence >= 0.95
+                ? "◈ Share HUMAN badge on Farcaster"
+                : `◈ Share unlocks at 95% (${Math.round(confidence * 100)}%)`}
+            </button>
+          </div>
         </section>
 
         {/* § 3 Genesis Moment */}
