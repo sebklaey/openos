@@ -27,6 +27,29 @@ export default function Wallet() {
   const [oshashBalance, setOshashBalance] = useState<number>(0);
   const [loadingBalance, setLoadingBalance] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [walletProvider, setWalletProvider] = useState<any>(null);
+  const [flowerStats, setFlowerStats] = useState(getTotalChainFlowerValue());
+
+  // Subscribe to flower-value updates
+  useEffect(() => {
+    const update = () => setFlowerStats(getTotalChainFlowerValue());
+    window.addEventListener("flower-values:updated", update);
+    return () => window.removeEventListener("flower-values:updated", update);
+  }, []);
+
+  // Try to obtain Farcaster wallet EIP-1193 provider
+  useEffect(() => {
+    if (!isReady || !isInMiniApp) return;
+    (async () => {
+      try {
+        const w: any = (sdk as any)?.wallet;
+        const prov = w?.ethProvider || (typeof w?.getEthereumProvider === "function" ? await w.getEthereumProvider() : null);
+        if (prov) setWalletProvider(prov);
+      } catch (err) {
+        console.warn("[Wallet] Could not get Farcaster ethProvider", err);
+      }
+    })();
+  }, [isReady, isInMiniApp, sdk]);
 
   // Auto-pick Farcaster verified address when in mini app
   useEffect(() => {
