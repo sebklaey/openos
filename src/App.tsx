@@ -9,6 +9,10 @@ import ScrollToTop from "@/components/ScrollToTop";
 import NotFound from "./pages/NotFound.tsx";
 import HumanProofHome from "./pages/HumanProofHome.tsx";
 import Wallet from "./pages/Wallet.tsx";
+import Privacy from "./pages/Privacy.tsx";
+import Terms from "./pages/Terms.tsx";
+import Refund from "./pages/Refund.tsx";
+import Patent from "./pages/Patent.tsx";
 
 const queryClient = new QueryClient();
 
@@ -24,6 +28,10 @@ const App = () => {
             <Routes>
               <Route path="/" element={<HumanProofHome />} />
               <Route path="/wallet" element={<Wallet />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/refund" element={<Refund />} />
+              <Route path="/patent" element={<Patent />} />
               {/* All other routes archived for later */}
               <Route path="*" element={<NotFound />} />
             </Routes>
