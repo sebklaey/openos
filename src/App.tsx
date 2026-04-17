@@ -8,6 +8,7 @@ import ScrollToTop from "@/components/ScrollToTop";
 
 import NotFound from "./pages/NotFound.tsx";
 import HumanProofHome from "./pages/HumanProofHome.tsx";
+import Wallet from "./pages/Wallet.tsx";
 
 const queryClient = new QueryClient();
 
@@ -22,6 +23,7 @@ const App = () => {
           <GlobalVerificationProvider>
             <Routes>
               <Route path="/" element={<HumanProofHome />} />
+              <Route path="/wallet" element={<Wallet />} />
               {/* All other routes archived for later */}
               <Route path="*" element={<NotFound />} />
             </Routes>

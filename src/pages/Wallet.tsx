@@ -11,11 +11,32 @@ import LiveSignatureChain from "@/components/LiveSignatureChain";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { getCachedOshashBalance } from "@/lib/auto-sign";
+import { createSmartWallet, loadWalletData, type SmartWalletData } from "@/lib/smart-wallet";
+import { scopedGet } from "@/lib/scoped-storage";
+import { toast } from "sonner";
 
 export default function Wallet() {
   const verification = useGlobalVerification();
   const [oshashBalance, setOshashBalance] = useState(0);
+  const [wallet, setWallet] = useState<SmartWalletData | null>(null);
+
+  // Derive / load smart wallet from identity hash
+  useEffect(() => {
+    const identityHash = scopedGet("openos_identity_hash");
+    if (identityHash && identityHash.length >= 10) {
+      const existing = loadWalletData();
+      if (existing && existing.identityHash === identityHash) {
+        setWallet(existing);
+      } else {
+        const { data } = createSmartWallet(identityHash);
+        setWallet(data);
+      }
+    } else {
+      setWallet(loadWalletData());
+    }
+  }, [verification?.isRecognized]);
 
   // Live OSHASH balance
   useEffect(() => {
@@ -32,6 +53,12 @@ export default function Wallet() {
     };
   }, []);
 
+  const copyAddress = () => {
+    if (!wallet?.address) return;
+    navigator.clipboard.writeText(wallet.address);
+    toast.success("Smart Wallet Adresse kopiert");
+  };
+
   return (
     <PageLayout title="OSHASH" hideMenu>
       <div className="max-w-2xl mx-auto space-y-6 py-8 px-4">
@@ -45,6 +72,34 @@ export default function Wallet() {
             </Badge>
           </div>
         </div>
+
+        {/* Smart Wallet Signer Card */}
+        {wallet ? (
+          <Card className="border-border/40">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xs uppercase tracking-wider text-muted-foreground font-medium">
+                Smart Wallet · Signature Chain Signer
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <p className="font-mono text-[11px] break-all text-foreground">{wallet.address}</p>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-muted-foreground">
+                  Deterministic from EDNA · Base chain {wallet.chainId}
+                </span>
+                <Button size="sm" variant="outline" className="h-7 text-[10px]" onClick={copyAddress}>
+                  Copy
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="border-border/40">
+            <CardContent className="pt-4 pb-4 text-center text-xs text-muted-foreground">
+              Smart Wallet wird erstellt sobald deine EDNA Identity erkannt ist.
+            </CardContent>
+          </Card>
+        )}
 
         {/* OSHASH Balance Card */}
         <Card className="border-border/40 overflow-hidden relative">
