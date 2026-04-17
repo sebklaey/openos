@@ -125,14 +125,18 @@ export default function HumanProofHome() {
     }
   }, [gv?.edna?.modes]);
 
-  // ── Genesis is automatic via EDNA — guide user instead
+  // ── Genesis Moment: user explicitly starts the Signature Chain
   const handleGenesis = () => {
     if (isRecognized) return;
-    if (confidence < 0.5) {
-      setAnchorLog("Keep interacting — move, scroll, type. Genesis fires automatically once your behavioral signal stabilizes.");
-    } else {
-      setAnchorLog("Almost there — Genesis ignites automatically when entropy reaches the threshold. Stay on the page.");
+    if (confidence < 0.3) {
+      setAnchorLog("Keep interacting — move, scroll, type. Build entropy before igniting Genesis.");
+      return;
     }
+    try {
+      localStorage.setItem("openos_presence_chain_started", "1");
+    } catch {}
+    setAnchorLog("⚡ Genesis ignited — Signature Chain der Smart Wallet startet jetzt.");
+    window.dispatchEvent(new CustomEvent("openos:genesis-started"));
   };
 
   // ── Anchor statement to chain via existing infrastructure
