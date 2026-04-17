@@ -243,6 +243,13 @@ export default function HumanProofHome() {
         .rfc-btn.primary:hover:not(:disabled) { background: var(--rfc-dim); }
         .anchor-log { margin-top: 16px; font-family: var(--rfc-mono); font-size: 11px; color: var(--rfc-dim); line-height: 1.9; min-height: 24px; }
         .anchor-log .err { color: var(--rfc-bot); }
+        footer, footer.glass {
+          background: hsl(48 25% 92% / 0.92) !important;
+          backdrop-filter: blur(12px);
+          border-top: 1px solid var(--rfc-rule) !important;
+          font-family: var(--rfc-mono) !important;
+          color: var(--rfc-dim) !important;
+        }
         @media (max-width: 480px) {
           .rfc-header { grid-template-columns: 1fr; }
           .rfc-header .right { text-align: left; }
