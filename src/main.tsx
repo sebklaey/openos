@@ -3,6 +3,15 @@ import { clearAllLocalIdentities } from "./lib/clear-identities";
 import App from "./App.tsx";
 import "./index.css";
 
+const rootElement = document.documentElement;
+rootElement.classList.add("dark");
+rootElement.classList.remove("light");
+try {
+  localStorage.removeItem("heartbloom-theme");
+} catch {
+  // ignore storage access issues
+}
+
 // Web4 v3 — clear all v1/v2 identity data on first load
 const WEB4_VERSION = "v3";
 if (localStorage.getItem("openos-web4-version") !== WEB4_VERSION) {

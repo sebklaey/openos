@@ -7,7 +7,9 @@ export type Theme = "dark";
  */
 export function useTheme() {
   useEffect(() => {
-    document.documentElement.classList.remove("light");
+    const root = document.documentElement;
+    root.classList.add("dark");
+    root.classList.remove("light");
     try { localStorage.removeItem("heartbloom-theme"); } catch {}
   }, []);
 

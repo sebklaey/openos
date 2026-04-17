@@ -8,6 +8,16 @@ import AppFooter from "@/components/AppFooter";
 import RfcShell from "@/components/RfcShell";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 
+if (typeof document !== "undefined") {
+  document.documentElement.classList.add("dark");
+  document.documentElement.classList.remove("light");
+  try {
+    localStorage.removeItem("heartbloom-theme");
+  } catch {
+    // ignore storage access issues
+  }
+}
+
 interface PageLayoutProps {
   title: string;
   children: React.ReactNode;
