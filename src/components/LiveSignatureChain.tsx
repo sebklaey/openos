@@ -115,9 +115,6 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
           <span className="text-xs font-medium text-foreground">Live Signature Chain</span>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs font-mono font-bold" style={{ color: "hsl(var(--bloom-pink))" }}>
-            ◈ {oshash.toLocaleString()} OSHASH
-          </span>
           <span className="text-xs font-mono text-muted-foreground">{totalSigs} sigs</span>
         </div>
       </div>
