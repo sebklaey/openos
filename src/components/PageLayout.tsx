@@ -14,9 +14,10 @@ interface PageLayoutProps {
   hideBack?: boolean;
   subtitle?: string;
   maxWidth?: string;
+  hideMenu?: boolean;
 }
 
-export default function PageLayout({ title, children, hideBack, subtitle, maxWidth = "max-w-5xl" }: PageLayoutProps) {
+export default function PageLayout({ title, children, hideBack, subtitle, maxWidth = "max-w-5xl", hideMenu }: PageLayoutProps) {
   const navigate = useNavigate();
   const gv = useGlobalVerification();
   const isRecognized = gv?.isRecognized;
@@ -55,8 +56,8 @@ export default function PageLayout({ title, children, hideBack, subtitle, maxWid
                 </span>
               </button>
             )}
-            <HamburgerMenu />
-            <ThemeToggle />
+            {!hideMenu && <HamburgerMenu />}
+            {!hideMenu && <ThemeToggle />}
           </div>
         </div>
       </header>
