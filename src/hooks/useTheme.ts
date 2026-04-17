@@ -1,27 +1,19 @@
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useCallback } from "react";
 
-const THEME_KEY = "heartbloom-theme";
+export type Theme = "dark";
 
-export type Theme = "dark" | "light";
-
+/**
+ * Theme is locked to dark (RFC paper look). Toggle is a no-op kept for backwards compat.
+ */
 export function useTheme() {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    return (localStorage.getItem(THEME_KEY) as Theme) || "dark";
-  });
-
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === "light") {
-      root.classList.add("light");
-    } else {
-      root.classList.remove("light");
-    }
-    localStorage.setItem(THEME_KEY, theme);
-  }, [theme]);
-
-  const toggle = useCallback(() => {
-    setThemeState(t => (t === "dark" ? "light" : "dark"));
+    document.documentElement.classList.remove("light");
+    try { localStorage.removeItem("heartbloom-theme"); } catch {}
   }, []);
 
-  return { theme, toggle };
+  const toggle = useCallback(() => {
+    // disabled — single theme only
+  }, []);
+
+  return { theme: "dark" as Theme, toggle };
 }
