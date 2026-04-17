@@ -9,6 +9,9 @@
  */
 import { useState, useEffect, useRef, useCallback } from "react";
 import { getSignLog, getCachedOshashBalance, type TrackName } from "@/lib/auto-sign";
+import { getFlowerValue, recordFlowerValue, FLOWER_VAULT_ADDRESS } from "@/lib/flower-values";
+import { transferOshash } from "@/lib/oshash-transfer";
+import { toast } from "sonner";
 
 interface ChainEntry {
   track: TrackName;
@@ -48,12 +51,17 @@ function timeAgo(ts: number): string {
 interface Props {
   maxVisible?: number;
   compact?: boolean;
+  walletProvider?: any;
+  walletAddress?: string | null;
 }
 
-export default function LiveSignatureChain({ maxVisible = 20, compact = false }: Props) {
+export default function LiveSignatureChain({ maxVisible = 20, compact = false, walletProvider, walletAddress }: Props) {
   const [entries, setEntries] = useState<ChainEntry[]>([]);
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
   const [oshash, setOshash] = useState(getCachedOshashBalance());
+  const [valueInputs, setValueInputs] = useState<Record<string, string>>({});
+  const [sendingFor, setSendingFor] = useState<string | null>(null);
+  const [valuesVersion, setValuesVersion] = useState(0);
   const prevCountRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -94,6 +102,42 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
     const poll = setInterval(() => setOshash(getCachedOshashBalance()), 3000);
     return () => { window.removeEventListener("oshash:balance", onBal); clearInterval(poll); };
   }, []);
+
+  useEffect(() => {
+    const onUpd = () => setValuesVersion(v => v + 1);
+    window.addEventListener("flower-values:updated", onUpd);
+    return () => window.removeEventListener("flower-values:updated", onUpd);
+  }, []);
+
+  const handleGiveValue = useCallback(async (sigHash: string) => {
+    const raw = (valueInputs[sigHash] ?? "1").trim();
+    const amount = parseFloat(raw);
+    if (!amount || amount <= 0) {
+      toast.error("Enter a valid OSHASH amount");
+      return;
+    }
+    if (!walletProvider) {
+      toast.error("Connect your Farcaster wallet first");
+      return;
+    }
+    setSendingFor(sigHash);
+    try {
+      const { txHash, from } = await transferOshash(FLOWER_VAULT_ADDRESS, amount, walletProvider);
+      recordFlowerValue({
+        sigHash,
+        amount,
+        txHash,
+        timestamp: Date.now(),
+        fromAddress: from || walletAddress || "",
+      });
+      toast.success(`Sent ${amount} OSHASH to flower • tx ${txHash.slice(0, 10)}…`);
+      setValueInputs(prev => ({ ...prev, [sigHash]: "" }));
+    } catch (err: any) {
+      toast.error(err?.shortMessage || err?.message || "Transfer failed");
+    } finally {
+      setSendingFor(null);
+    }
+  }, [valueInputs, walletProvider, walletAddress]);
 
   if (entries.length === 0) {
     return (
@@ -163,7 +207,7 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
 
                 {/* Content */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span 
                       className="text-[10px] font-bold uppercase tracking-wider"
                       style={{ color }}
@@ -171,6 +215,14 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
                       {entry.track}
                     </span>
                     <span className="text-[10px] text-muted-foreground">{timeAgo(entry.timestamp)}</span>
+                    {entry.track === "chladni" && getFlowerValue(entry.sigHash) > 0 && (
+                      <span
+                        className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
+                        style={{ background: "hsl(var(--bloom-pink) / 0.15)", color: "hsl(var(--bloom-pink))" }}
+                      >
+                        ◈ {getFlowerValue(entry.sigHash).toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH
+                      </span>
+                    )}
                   </div>
                   <div className="font-mono text-[11px] text-foreground/80 truncate">
                     {entry.sigHash}
@@ -178,6 +230,32 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false }:
                   {!compact && (
                     <div className="text-[9px] text-muted-foreground/60 truncate mt-0.5">
                       {entry.dataPreview.slice(0, 60)}…
+                    </div>
+                  )}
+
+                  {/* Give Value control — chladni only */}
+                  {entry.track === "chladni" && (
+                    <div className="flex items-center gap-1 mt-1.5">
+                      <input
+                        type="number"
+                        min="0.0001"
+                        step="any"
+                        placeholder="1"
+                        value={valueInputs[entry.sigHash] ?? ""}
+                        onChange={(e) => setValueInputs(prev => ({ ...prev, [entry.sigHash]: e.target.value }))}
+                        disabled={sendingFor === entry.sigHash}
+                        className="h-6 w-16 px-1.5 text-[10px] font-mono rounded border border-border/40 bg-background/60 focus:outline-none focus:border-border"
+                      />
+                      <span className="text-[9px] text-muted-foreground">OSHASH</span>
+                      <button
+                        type="button"
+                        onClick={() => handleGiveValue(entry.sigHash)}
+                        disabled={sendingFor === entry.sigHash || !walletProvider}
+                        className="h-6 px-2 text-[10px] font-semibold rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                        style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }}
+                      >
+                        {sendingFor === entry.sigHash ? "Sending…" : "Give Value"}
+                      </button>
                     </div>
                   )}
                 </div>

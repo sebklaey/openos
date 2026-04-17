@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getTokenBalance } from "@/lib/smart-wallet";
 import { useFarcaster } from "@/hooks/useFarcaster";
+import { getTotalChainFlowerValue, FLOWER_VAULT_ADDRESS } from "@/lib/flower-values";
 import { toast } from "sonner";
 
 const OSHASH_TOKEN = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
@@ -26,6 +27,29 @@ export default function Wallet() {
   const [oshashBalance, setOshashBalance] = useState<number>(0);
   const [loadingBalance, setLoadingBalance] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [walletProvider, setWalletProvider] = useState<any>(null);
+  const [flowerStats, setFlowerStats] = useState(getTotalChainFlowerValue());
+
+  // Subscribe to flower-value updates
+  useEffect(() => {
+    const update = () => setFlowerStats(getTotalChainFlowerValue());
+    window.addEventListener("flower-values:updated", update);
+    return () => window.removeEventListener("flower-values:updated", update);
+  }, []);
+
+  // Try to obtain Farcaster wallet EIP-1193 provider
+  useEffect(() => {
+    if (!isReady || !isInMiniApp) return;
+    (async () => {
+      try {
+        const w: any = (sdk as any)?.wallet;
+        const prov = w?.ethProvider || (typeof w?.getEthereumProvider === "function" ? await w.getEthereumProvider() : null);
+        if (prov) setWalletProvider(prov);
+      } catch (err) {
+        console.warn("[Wallet] Could not get Farcaster ethProvider", err);
+      }
+    })();
+  }, [isReady, isInMiniApp, sdk]);
 
   // Auto-pick Farcaster verified address when in mini app
   useEffect(() => {
@@ -219,6 +243,29 @@ export default function Wallet() {
           </Button>
         )}
 
+        {/* Value of my Chain Flowers */}
+        <Card className="border-border/40 overflow-hidden relative">
+          <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
+          <CardContent className="pt-5 pb-4 relative">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">VALUE OF MY CHAIN FLOWERS</p>
+                <p className="text-3xl font-bold mt-1" style={{ color: "hsl(var(--rfc-ink))" }}>
+                  {flowerStats.total.toLocaleString(undefined, { maximumFractionDigits: 4 })}{" "}
+                  <span className="text-sm font-normal">OSHASH</span>
+                </p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">
+                  {flowerStats.flowerCount} flower{flowerStats.flowerCount === 1 ? "" : "s"} · {flowerStats.txCount} transaction{flowerStats.txCount === 1 ? "" : "s"}
+                </p>
+                <p className="text-[9px] text-muted-foreground/70 mt-1 font-mono break-all">
+                  vault: {FLOWER_VAULT_ADDRESS}
+                </p>
+              </div>
+              <div className="text-3xl flex-shrink-0">🌸</div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Signature Chain */}
         <Card>
           <CardHeader>
@@ -228,7 +275,7 @@ export default function Wallet() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <LiveSignatureChain maxVisible={50} />
+            <LiveSignatureChain maxVisible={50} walletProvider={walletProvider} walletAddress={fcAddress} />
           </CardContent>
         </Card>
       </div>
