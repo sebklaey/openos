@@ -25,9 +25,10 @@ interface PageLayoutProps {
   subtitle?: string;
   maxWidth?: string;
   hideMenu?: boolean;
+  showChainButton?: boolean;
 }
 
-export default function PageLayout({ title, children, hideBack, subtitle, maxWidth = "max-w-5xl", hideMenu }: PageLayoutProps) {
+export default function PageLayout({ title, children, hideBack, subtitle, maxWidth = "max-w-5xl", hideMenu, showChainButton }: PageLayoutProps) {
   const navigate = useNavigate();
   const gv = useGlobalVerification();
   const isRecognized = gv?.isRecognized;
