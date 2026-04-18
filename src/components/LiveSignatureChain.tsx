@@ -146,12 +146,22 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
     setSendingFor(sigHash);
     try {
       const { txHash, from } = await transferOshash(FLOWER_VAULT_ADDRESS, amount, walletProvider);
+      // Look up fingerprint from vault for this signature → enables fuzzy match later
+      let fingerprint: number[] | undefined;
+      try {
+        const vaults = loadChladniVault();
+        for (const v of vaults) {
+          const f = v.flowers.find(fl => fl.signature === sigHash);
+          if (f) { fingerprint = f.fingerprint; break; }
+        }
+      } catch {}
       recordFlowerValue({
         sigHash,
         amount,
         txHash,
         timestamp: Date.now(),
         fromAddress: from || walletAddress || "",
+        fingerprint,
       });
       toast.success(`Sent ${amount} OSHASH to flower • tx ${txHash.slice(0, 10)}…`);
       setValueInputs(prev => ({ ...prev, [sigHash]: "" }));
