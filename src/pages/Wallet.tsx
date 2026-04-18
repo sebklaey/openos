@@ -228,8 +228,29 @@ export default function Wallet() {
                 className="h-10 px-6 text-sm font-semibold"
                 style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", color: "white" }}
               >
-                {connecting ? "Connecting…" : "◈ Connect Farcaster"}
+                {connecting ? "Connecting…" : isInMiniApp ? "◈ Connect Farcaster" : "◈ Sign in with Farcaster"}
               </Button>
+
+              {/* QR code login (outside mini app) */}
+              {!isInMiniApp && showQR && (
+                <div className="flex flex-col items-center gap-2 pt-3 border-t border-border/40">
+                  <div className="p-3 bg-white rounded-lg">
+                    <QRCodeSVG value={FARCASTER_MINIAPP_URL} size={180} level="M" />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Scan with your phone camera to open in Farcaster
+                  </p>
+                  <a
+                    href={FARCASTER_MINIAPP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] underline"
+                    style={{ color: "hsl(var(--bloom-cyan))" }}
+                  >
+                    Or open the Farcaster mini-app directly →
+                  </a>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
