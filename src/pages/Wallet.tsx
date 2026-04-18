@@ -43,8 +43,8 @@ function WalletInner() {
   const [walletProvider, setWalletProvider] = useState<any>(null);
   const [showQR, setShowQR] = useState(false);
   const [flowerStats, setFlowerStats] = useState(getTotalChainFlowerValue());
-  const [flowerScore, setFlowerScore] = useState(getFlowerScore());
-  const { isAuthenticated, profile } = useProfile();
+  const [flowerScore, setFlowerScore] = useState(getUnclaimedFlowerScore());
+  const [claiming, setClaiming] = useState(false);
 
   // SIWF: when user signs in with Farcaster on web, capture verified address
   useEffect(() => {
