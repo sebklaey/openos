@@ -288,8 +288,31 @@ export default function HumanProofHome() {
 
       {/* Top nav — minimal, no menu / theme / dashboard link on landing */}
       <nav className="rfc-nav">
-        <div className="rfc-nav-inner">
+        <div className="rfc-nav-inner" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <span className="rfc-nav-brand">OpenOS · EDNA-1</span>
+          <button
+            onClick={() => navigate("/wallet")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "6px 12px",
+              borderRadius: 8,
+              background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+              color: "white",
+              fontFamily: "var(--rfc-mono)",
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: "0.1em",
+              border: "none",
+              cursor: "pointer",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+            }}
+            title="Open OSHASH chain & wallet"
+          >
+            <span>⛓</span>
+            <span>CHAIN</span>
+          </button>
         </div>
       </nav>
 
