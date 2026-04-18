@@ -10,7 +10,7 @@
 // @ts-nocheck
 import { ethers } from "https://esm.sh/ethers@6.13.2";
 
-const POOL = "0xfC62C49Ab23B41aFADA8a0048313EC8687447783";
+const POOL = "0xF1EFA2a74a3f45eD29A2DD85e4775872380BCA5C";
 const CHAIN_ID = 8453; // Base mainnet
 
 const corsHeaders = {

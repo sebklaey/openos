@@ -1,6 +1,6 @@
 /**
  * OSHASH Pool — claim Flower-Score points for OSHASH tokens.
- * Pool: 0xfC62C49Ab23B41aFADA8a0048313EC8687447783 (Base)
+ * Pool: 0xF1EFA2a74a3f45eD29A2DD85e4775872380BCA5C (Base)
  *
  * Uses raw EIP-1193 calls (compatible with Farcaster mini-app provider).
  *
