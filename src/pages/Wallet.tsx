@@ -7,6 +7,8 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { AuthKitProvider, SignInButton, useProfile } from "@farcaster/auth-kit";
+import "@farcaster/auth-kit/styles.css";
 import PageLayout from "@/components/PageLayout";
 import LiveSignatureChain from "@/components/LiveSignatureChain";
 import { useGlobalVerification } from "@/components/GlobalVerification";
@@ -22,7 +24,14 @@ const FARCASTER_MINIAPP_URL = "https://farcaster.xyz/miniapps/qL53-drlnmmn/love-
 
 const OSHASH_TOKEN = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
 
-export default function Wallet() {
+const AUTHKIT_CONFIG = {
+  rpcUrl: "https://mainnet.optimism.io",
+  domain: typeof window !== "undefined" ? window.location.host : "openos.space",
+  siweUri: typeof window !== "undefined" ? window.location.origin : "https://openos.space",
+  relay: "https://relay.farcaster.xyz",
+};
+
+function WalletInner() {
   const verification = useGlobalVerification();
   const { isInMiniApp, isReady, fid, sdk } = useFarcaster();
   const [fcAddress, setFcAddress] = useState<string | null>(null);
@@ -34,6 +43,22 @@ export default function Wallet() {
   const [showQR, setShowQR] = useState(false);
   const [flowerStats, setFlowerStats] = useState(getTotalChainFlowerValue());
   const [flowerScore, setFlowerScore] = useState(getFlowerScore());
+  const { isAuthenticated, profile } = useProfile();
+
+  // SIWF: when user signs in with Farcaster on web, capture verified address
+  useEffect(() => {
+    if (!isAuthenticated || !profile) return;
+    const verified = (profile as any)?.verifications || [];
+    const custody = (profile as any)?.custody;
+    const addr = verified[0] || custody;
+    if (addr) {
+      setFcAddress(addr);
+      if (profile.username) setFcUsername(profile.username);
+      toast.success(`Signed in as @${profile.username || "farcaster"}`);
+    } else {
+      toast.error("No verified address on this Farcaster account");
+    }
+  }, [isAuthenticated, profile]);
 
   // Subscribe to flower-value & score updates
   useEffect(() => {
@@ -220,35 +245,27 @@ export default function Wallet() {
           <Card className="border-border/40">
             <CardContent className="pt-5 pb-5 text-center space-y-3">
               <p className="text-sm text-muted-foreground">
-                Connect your Farcaster wallet to see your on-chain OSHASH balance on Base.
+                {isInMiniApp
+                  ? "Connect your Farcaster wallet to see your on-chain OSHASH balance on Base."
+                  : "Sign in with Farcaster — scan the QR with the Farcaster app on your phone to approve."}
               </p>
-              <Button
-                onClick={connectFarcaster}
-                disabled={connecting}
-                className="h-10 px-6 text-sm font-semibold"
-                style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", color: "white" }}
-              >
-                {connecting ? "Connecting…" : isInMiniApp ? "◈ Connect Farcaster" : "◈ Sign in with Farcaster"}
-              </Button>
 
-              {/* QR code login (outside mini app) */}
-              {!isInMiniApp && showQR && (
-                <div className="flex flex-col items-center gap-2 pt-3 border-t border-border/40">
-                  <div className="p-3 bg-white rounded-lg">
-                    <QRCodeSVG value={FARCASTER_MINIAPP_URL} size={180} level="M" />
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Scan with your phone camera to open in Farcaster
+              {isInMiniApp ? (
+                <Button
+                  onClick={connectFarcaster}
+                  disabled={connecting}
+                  className="h-10 px-6 text-sm font-semibold"
+                  style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", color: "white" }}
+                >
+                  {connecting ? "Connecting…" : "◈ Connect Farcaster"}
+                </Button>
+              ) : (
+                <div className="flex flex-col items-center gap-2">
+                  {/* Real Sign In With Farcaster — opens farcaster:// deep link & shows QR */}
+                  <SignInButton />
+                  <p className="text-[10px] text-muted-foreground mt-1">
+                    Opens the Farcaster app on mobile · scannable QR on desktop
                   </p>
-                  <a
-                    href={FARCASTER_MINIAPP_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[11px] underline"
-                    style={{ color: "hsl(var(--bloom-cyan))" }}
-                  >
-                    Or open the Farcaster mini-app directly →
-                  </a>
                 </div>
               )}
             </CardContent>
@@ -358,5 +375,13 @@ export default function Wallet() {
         </Card>
       </div>
     </PageLayout>
+  );
+}
+
+export default function Wallet() {
+  return (
+    <AuthKitProvider config={AUTHKIT_CONFIG}>
+      <WalletInner />
+    </AuthKitProvider>
   );
 }
