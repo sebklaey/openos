@@ -377,3 +377,11 @@ function WalletInner() {
     </PageLayout>
   );
 }
+
+export default function Wallet() {
+  return (
+    <AuthKitProvider config={AUTHKIT_CONFIG}>
+      <WalletInner />
+    </AuthKitProvider>
+  );
+}
