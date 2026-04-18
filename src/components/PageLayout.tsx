@@ -54,13 +54,15 @@ export default function PageLayout({ title, children, hideBack, subtitle, maxWid
             {showChainButton && (
               <button
                 onClick={() => navigate("/wallet")}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border/60 hover:bg-muted/50 active:scale-95 transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-[11px] active:scale-95 transition-all shadow-md"
+                style={{
+                  background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                  color: "white",
+                }}
                 title="Open OSHASH chain & wallet"
               >
-                <span className="text-[11px]">⛓</span>
-                <span className="text-[10px] font-mono font-semibold hidden sm:inline text-foreground">
-                  Chain
-                </span>
+                <span>⛓</span>
+                <span className="font-mono tracking-wider">CHAIN</span>
               </button>
             )}
             {/* Login status indicator */}
