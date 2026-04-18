@@ -19,6 +19,16 @@ export interface FlowerValueEntry {
   txHash: string;         // base tx hash
   timestamp: number;
   fromAddress: string;
+  fingerprint?: number[]; // chladni fingerprint for fuzzy matching
+}
+
+const FUZZY_THRESHOLD = 0.95; // cosine similarity for flower-score recognition
+
+function cosSim(a: number[], b: number[]): number {
+  if (!a || !b || a.length !== b.length || a.length === 0) return 0;
+  let dot = 0, mA = 0, mB = 0;
+  for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; mA += a[i] * a[i]; mB += b[i] * b[i]; }
+  return (mA && mB) ? dot / (Math.sqrt(mA) * Math.sqrt(mB)) : 0;
 }
 
 interface FlowerValueMap {
