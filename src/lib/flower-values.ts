@@ -172,6 +172,28 @@ function setFlowerScore(n: number) {
   try { localStorage.setItem(SCORE_KEY, String(n)); } catch {}
 }
 
+/** Total points already redeemed/claimed (hidden from UI). */
+export function getClaimedPoints(): number {
+  try { return Number(localStorage.getItem(CLAIMED_KEY)) || 0; } catch { return 0; }
+}
+
+function setClaimedPoints(n: number) {
+  try { localStorage.setItem(CLAIMED_KEY, String(n)); } catch {}
+}
+
+/** Points still available to claim (total earned − already claimed). */
+export function getUnclaimedFlowerScore(): number {
+  return Math.max(0, getFlowerScore() - getClaimedPoints());
+}
+
+/** Mark `points` as claimed after a successful pool redemption. */
+export function markPointsClaimed(points: number): void {
+  if (!points || points <= 0) return;
+  const next = getClaimedPoints() + points;
+  setClaimedPoints(next);
+  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: getFlowerScore(), claimed: next } }));
+}
+
 /**
  * Award a Flower Score point if this sigHash (or fuzzy-matching fingerprint)
  * matches a valued flower we haven't already counted.
