@@ -200,11 +200,23 @@ export function tryAwardFlowerScore(sigHash: string, fingerprint?: number[]): bo
   if (!matchedSig) return false;
   if (recognized[matchedSig]) return false;
 
+  // Compute multiplier with daily-boost + streak
+  const streakDays = bumpStreak();
+  const daily = loadDaily();
+  const dailyLeft = Math.max(0, DAILY_BOOST_LIMIT - daily.count);
+  let points = 1;
+  if (dailyLeft > 0) {
+    points *= DAILY_BOOST_MULT;
+    daily.count += 1;
+    saveDaily(daily);
+  }
+  if (streakDays >= 2) points *= STREAK_MULT;
+
   recognized[matchedSig] = Date.now();
   saveRecognized(recognized);
-  const next = getFlowerScore() + 1;
+  const next = getFlowerScore() + points;
   setFlowerScore(next);
-  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: next, sigHash: matchedSig } }));
+  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: next, sigHash: matchedSig, points, streakDays } }));
   return true;
 }
 
