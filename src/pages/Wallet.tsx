@@ -31,6 +31,7 @@ export default function Wallet() {
   const [loadingBalance, setLoadingBalance] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [walletProvider, setWalletProvider] = useState<any>(null);
+  const [showQR, setShowQR] = useState(false);
   const [flowerStats, setFlowerStats] = useState(getTotalChainFlowerValue());
   const [flowerScore, setFlowerScore] = useState(getFlowerScore());
 
