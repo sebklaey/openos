@@ -101,10 +101,10 @@ export default function Wallet() {
   const connectFarcaster = async () => {
     setConnecting(true);
     try {
-      // Outside mini app → deep link to Farcaster app
+      // Outside mini app → show QR for the user to scan with their phone
       if (!isInMiniApp) {
-        window.open("https://farcaster.xyz/miniapps/qL53-drlnmmn/love-mom-chain", "_blank", "noopener,noreferrer");
-        toast.info("Open this page inside the Farcaster app to connect your wallet");
+        setShowQR(true);
+        toast.info("Scan the QR code with your phone to open in Farcaster");
         return;
       }
       const ctx: any = await sdk.context;
