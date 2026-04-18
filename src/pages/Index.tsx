@@ -66,7 +66,7 @@ export default function Index() {
   }
 
   return (
-    <PageLayout title="Human Identity Protocol" subtitle="OpenOS · Beta" hideBack maxWidth="max-w-7xl">
+    <PageLayout title="Human Identity Protocol" subtitle="OpenOS · Beta" hideBack maxWidth="max-w-7xl" showChainButton>
 
       {/* Phase progress bar */}
       <div className="mx-auto max-w-7xl px-4">

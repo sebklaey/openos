@@ -25,9 +25,10 @@ interface PageLayoutProps {
   subtitle?: string;
   maxWidth?: string;
   hideMenu?: boolean;
+  showChainButton?: boolean;
 }
 
-export default function PageLayout({ title, children, hideBack, subtitle, maxWidth = "max-w-5xl", hideMenu }: PageLayoutProps) {
+export default function PageLayout({ title, children, hideBack, subtitle, maxWidth = "max-w-5xl", hideMenu, showChainButton }: PageLayoutProps) {
   const navigate = useNavigate();
   const gv = useGlobalVerification();
   const isRecognized = gv?.isRecognized;
@@ -50,17 +51,18 @@ export default function PageLayout({ title, children, hideBack, subtitle, maxWid
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {/* Chain → /wallet shortcut */}
-            <button
-              onClick={() => navigate("/wallet")}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border/60 hover:bg-muted/50 active:scale-95 transition-all"
-              title="Open OSHASH chain & wallet"
-            >
-              <span className="text-[11px]">⛓</span>
-              <span className="text-[10px] font-mono font-semibold hidden sm:inline text-foreground">
-                Chain
-              </span>
-            </button>
+            {showChainButton && (
+              <button
+                onClick={() => navigate("/wallet")}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border/60 hover:bg-muted/50 active:scale-95 transition-all"
+                title="Open OSHASH chain & wallet"
+              >
+                <span className="text-[11px]">⛓</span>
+                <span className="text-[10px] font-mono font-semibold hidden sm:inline text-foreground">
+                  Chain
+                </span>
+              </button>
+            )}
             {/* Login status indicator */}
             {isRecognized && (
               <button
