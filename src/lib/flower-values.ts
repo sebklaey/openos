@@ -9,8 +9,10 @@
  */
 
 export const FLOWER_VAULT_ADDRESS = "0x86BB8fb4802cDCfAcD200fFBE654676C1d1deb3c";
+export const OSHASH_POOL_ADDRESS = "0xfC62C49Ab23B41aFADA8a0048313EC8687447783";
 const STORAGE_KEY = "openos-flower-values";
 const SCORE_KEY = "openos-flower-score";
+const CLAIMED_KEY = "openos-flower-claimed-points";
 const RECOGNIZED_KEY = "openos-flower-recognized";
 
 export interface FlowerValueEntry {
