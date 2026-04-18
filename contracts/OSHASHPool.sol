@@ -13,7 +13,7 @@ pragma solidity ^0.8.20;
  * Reward formula:
  *     reward = points * rewardPerPoint
  *
- * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
+ * License: BSL-1.1 | (c) 2024-2026 Sebastian Kläy
  */
 
 interface IERC20 {
