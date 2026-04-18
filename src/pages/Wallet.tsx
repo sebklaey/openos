@@ -24,7 +24,14 @@ const FARCASTER_MINIAPP_URL = "https://farcaster.xyz/miniapps/qL53-drlnmmn/love-
 
 const OSHASH_TOKEN = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
 
-export default function Wallet() {
+const AUTHKIT_CONFIG = {
+  rpcUrl: "https://mainnet.optimism.io",
+  domain: typeof window !== "undefined" ? window.location.host : "openos.space",
+  siweUri: typeof window !== "undefined" ? window.location.origin : "https://openos.space",
+  relay: "https://relay.farcaster.xyz",
+};
+
+function WalletInner() {
   const verification = useGlobalVerification();
   const { isInMiniApp, isReady, fid, sdk } = useFarcaster();
   const [fcAddress, setFcAddress] = useState<string | null>(null);
