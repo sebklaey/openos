@@ -11,6 +11,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { getSignLog, getCachedOshashBalance, type TrackName } from "@/lib/auto-sign";
 import { getFlowerValue, recordFlowerValue, FLOWER_VAULT_ADDRESS, tryAwardFlowerScore, wasRecognized } from "@/lib/flower-values";
 import { transferOshash } from "@/lib/oshash-transfer";
+import { loadChladniVault } from "@/lib/chladni-recognition";
 import { toast } from "sonner";
 
 interface ChainEntry {
