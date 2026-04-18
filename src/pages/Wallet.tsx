@@ -65,7 +65,7 @@ function WalletInner() {
   // Subscribe to flower-value & score updates
   useEffect(() => {
     const updateValues = () => setFlowerStats(getTotalChainFlowerValue());
-    const updateScore = () => setFlowerScore(getFlowerScore());
+    const updateScore = () => setFlowerScore(getUnclaimedFlowerScore());
     window.addEventListener("flower-values:updated", updateValues);
     window.addEventListener("flower-score:updated", updateScore);
     const poll = setInterval(updateScore, 1500);
