@@ -17,7 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getTokenBalance } from "@/lib/smart-wallet";
 import { useFarcaster } from "@/hooks/useFarcaster";
-import { getTotalChainFlowerValue, FLOWER_VAULT_ADDRESS, getFlowerScore } from "@/lib/flower-values";
+import { getTotalChainFlowerValue, FLOWER_VAULT_ADDRESS, getUnclaimedFlowerScore, OSHASH_POOL_ADDRESS } from "@/lib/flower-values";
+import { claimFlowerScore } from "@/lib/oshash-pool";
 import { toast } from "sonner";
 
 const FARCASTER_MINIAPP_URL = "https://farcaster.xyz/miniapps/qL53-drlnmmn/love-mom-chain";
