@@ -245,35 +245,27 @@ function WalletInner() {
           <Card className="border-border/40">
             <CardContent className="pt-5 pb-5 text-center space-y-3">
               <p className="text-sm text-muted-foreground">
-                Connect your Farcaster wallet to see your on-chain OSHASH balance on Base.
+                {isInMiniApp
+                  ? "Connect your Farcaster wallet to see your on-chain OSHASH balance on Base."
+                  : "Sign in with Farcaster — scan the QR with the Farcaster app on your phone to approve."}
               </p>
-              <Button
-                onClick={connectFarcaster}
-                disabled={connecting}
-                className="h-10 px-6 text-sm font-semibold"
-                style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", color: "white" }}
-              >
-                {connecting ? "Connecting…" : isInMiniApp ? "◈ Connect Farcaster" : "◈ Sign in with Farcaster"}
-              </Button>
 
-              {/* QR code login (outside mini app) */}
-              {!isInMiniApp && showQR && (
-                <div className="flex flex-col items-center gap-2 pt-3 border-t border-border/40">
-                  <div className="p-3 bg-white rounded-lg">
-                    <QRCodeSVG value={FARCASTER_MINIAPP_URL} size={180} level="M" />
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Scan with your phone camera to open in Farcaster
+              {isInMiniApp ? (
+                <Button
+                  onClick={connectFarcaster}
+                  disabled={connecting}
+                  className="h-10 px-6 text-sm font-semibold"
+                  style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", color: "white" }}
+                >
+                  {connecting ? "Connecting…" : "◈ Connect Farcaster"}
+                </Button>
+              ) : (
+                <div className="flex flex-col items-center gap-2">
+                  {/* Real Sign In With Farcaster — opens farcaster:// deep link & shows QR */}
+                  <SignInButton />
+                  <p className="text-[10px] text-muted-foreground mt-1">
+                    Opens the Farcaster app on mobile · scannable QR on desktop
                   </p>
-                  <a
-                    href={FARCASTER_MINIAPP_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[11px] underline"
-                    style={{ color: "hsl(var(--bloom-cyan))" }}
-                  >
-                    Or open the Farcaster mini-app directly →
-                  </a>
                 </div>
               )}
             </CardContent>
