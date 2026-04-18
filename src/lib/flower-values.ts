@@ -22,7 +22,69 @@ export interface FlowerValueEntry {
   fingerprint?: number[]; // chladni fingerprint for fuzzy matching
 }
 
-const FUZZY_THRESHOLD = 0.95; // cosine similarity for flower-score recognition
+const FUZZY_THRESHOLD = 0.85; // cosine similarity for flower-score recognition (lowered for faster scoring)
+const DAILY_BOOST_KEY = "openos-flower-daily";
+const STREAK_KEY = "openos-flower-streak";
+const DAILY_BOOST_LIMIT = 10; // first 10 flowers/day get x2
+const DAILY_BOOST_MULT = 2;
+const STREAK_MULT = 3;
+
+interface DailyState { date: string; count: number; }
+interface StreakState { lastDate: string; days: number; }
+
+function todayStr(): string { return new Date().toISOString().slice(0, 10); }
+function yesterdayStr(): string {
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function loadDaily(): DailyState {
+  try {
+    const raw = localStorage.getItem(DAILY_BOOST_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && parsed.date === todayStr()) return parsed;
+  } catch {}
+  return { date: todayStr(), count: 0 };
+}
+function saveDaily(s: DailyState) {
+  try { localStorage.setItem(DAILY_BOOST_KEY, JSON.stringify(s)); } catch {}
+}
+function loadStreak(): StreakState {
+  try {
+    const raw = localStorage.getItem(STREAK_KEY);
+    return raw ? JSON.parse(raw) : { lastDate: "", days: 0 };
+  } catch { return { lastDate: "", days: 0 }; }
+}
+function saveStreak(s: StreakState) {
+  try { localStorage.setItem(STREAK_KEY, JSON.stringify(s)); } catch {}
+}
+
+/** Update streak based on today's activity. Returns current streak day count. */
+function bumpStreak(): number {
+  const s = loadStreak();
+  const today = todayStr();
+  if (s.lastDate === today) return s.days;
+  if (s.lastDate === yesterdayStr()) {
+    s.days += 1;
+  } else {
+    s.days = 1;
+  }
+  s.lastDate = today;
+  saveStreak(s);
+  return s.days;
+}
+
+/** Compute current point multiplier (combined daily-boost + streak). */
+export function getCurrentMultiplier(): { mult: number; dailyLeft: number; streakDays: number } {
+  const daily = loadDaily();
+  const streak = loadStreak();
+  const isStreakActive = streak.lastDate === todayStr() && streak.days >= 2;
+  const dailyLeft = Math.max(0, DAILY_BOOST_LIMIT - daily.count);
+  let mult = 1;
+  if (dailyLeft > 0) mult *= DAILY_BOOST_MULT;
+  if (isStreakActive) mult *= STREAK_MULT;
+  return { mult, dailyLeft, streakDays: isStreakActive ? streak.days : 0 };
+}
 
 function cosSim(a: number[], b: number[]): number {
   if (!a || !b || a.length !== b.length || a.length === 0) return 0;
@@ -138,11 +200,23 @@ export function tryAwardFlowerScore(sigHash: string, fingerprint?: number[]): bo
   if (!matchedSig) return false;
   if (recognized[matchedSig]) return false;
 
+  // Compute multiplier with daily-boost + streak
+  const streakDays = bumpStreak();
+  const daily = loadDaily();
+  const dailyLeft = Math.max(0, DAILY_BOOST_LIMIT - daily.count);
+  let points = 1;
+  if (dailyLeft > 0) {
+    points *= DAILY_BOOST_MULT;
+    daily.count += 1;
+    saveDaily(daily);
+  }
+  if (streakDays >= 2) points *= STREAK_MULT;
+
   recognized[matchedSig] = Date.now();
   saveRecognized(recognized);
-  const next = getFlowerScore() + 1;
+  const next = getFlowerScore() + points;
   setFlowerScore(next);
-  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: next, sigHash: matchedSig } }));
+  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: next, sigHash: matchedSig, points, streakDays } }));
   return true;
 }
 
