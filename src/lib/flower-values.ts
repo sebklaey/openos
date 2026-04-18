@@ -109,19 +109,40 @@ function setFlowerScore(n: number) {
 }
 
 /**
- * Award a Flower Score point if this sigHash is a valued flower
- * that we haven't already counted as "recognized".
+ * Award a Flower Score point if this sigHash (or fuzzy-matching fingerprint)
+ * matches a valued flower we haven't already counted.
+ *
+ * fingerprint: optional 64-element Chladni pattern for fuzzy match (cos sim ≥ 0.95).
  * Returns true when a new point was awarded.
  */
-export function tryAwardFlowerScore(sigHash: string): boolean {
-  if (!isValuedFlower(sigHash)) return false;
+export function tryAwardFlowerScore(sigHash: string, fingerprint?: number[]): boolean {
+  const map = load();
   const recognized = loadRecognized();
-  if (recognized[sigHash]) return false;
-  recognized[sigHash] = Date.now();
+
+  // 1. Direct sigHash match against valued flowers
+  let matchedSig: string | null = null;
+  if (Array.isArray(map[sigHash]) && map[sigHash].length > 0) {
+    matchedSig = sigHash;
+  } else if (fingerprint && fingerprint.length > 0) {
+    // 2. Fuzzy fingerprint match: any valued flower with similar fingerprint
+    for (const sig in map) {
+      const entries = map[sig];
+      const stored = entries.find(e => Array.isArray(e.fingerprint) && e.fingerprint!.length === fingerprint.length);
+      if (stored && cosSim(stored.fingerprint!, fingerprint) >= FUZZY_THRESHOLD) {
+        matchedSig = sig;
+        break;
+      }
+    }
+  }
+
+  if (!matchedSig) return false;
+  if (recognized[matchedSig]) return false;
+
+  recognized[matchedSig] = Date.now();
   saveRecognized(recognized);
   const next = getFlowerScore() + 1;
   setFlowerScore(next);
-  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: next, sigHash } }));
+  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: next, sigHash: matchedSig } }));
   return true;
 }
 
