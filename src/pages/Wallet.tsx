@@ -17,7 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getTokenBalance } from "@/lib/smart-wallet";
 import { useFarcaster } from "@/hooks/useFarcaster";
-import { getTotalChainFlowerValue, FLOWER_VAULT_ADDRESS, getFlowerScore } from "@/lib/flower-values";
+import { getTotalChainFlowerValue, FLOWER_VAULT_ADDRESS, getUnclaimedFlowerScore, OSHASH_POOL_ADDRESS } from "@/lib/flower-values";
+import { claimFlowerScore } from "@/lib/oshash-pool";
 import { toast } from "sonner";
 
 const FARCASTER_MINIAPP_URL = "https://farcaster.xyz/miniapps/qL53-drlnmmn/love-mom-chain";
@@ -42,7 +43,8 @@ function WalletInner() {
   const [walletProvider, setWalletProvider] = useState<any>(null);
   const [showQR, setShowQR] = useState(false);
   const [flowerStats, setFlowerStats] = useState(getTotalChainFlowerValue());
-  const [flowerScore, setFlowerScore] = useState(getFlowerScore());
+  const [flowerScore, setFlowerScore] = useState(getUnclaimedFlowerScore());
+  const [claiming, setClaiming] = useState(false);
   const { isAuthenticated, profile } = useProfile();
 
   // SIWF: when user signs in with Farcaster on web, capture verified address
@@ -63,7 +65,7 @@ function WalletInner() {
   // Subscribe to flower-value & score updates
   useEffect(() => {
     const updateValues = () => setFlowerStats(getTotalChainFlowerValue());
-    const updateScore = () => setFlowerScore(getFlowerScore());
+    const updateScore = () => setFlowerScore(getUnclaimedFlowerScore());
     window.addEventListener("flower-values:updated", updateValues);
     window.addEventListener("flower-score:updated", updateScore);
     const poll = setInterval(updateScore, 1500);
@@ -341,23 +343,49 @@ function WalletInner() {
           </CardContent>
         </Card>
 
-        {/* Flower Score (recognition) */}
+        {/* Flower Score (recognition) — claimable for OSHASH */}
         <Card className="border-border/40 overflow-hidden relative">
           <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-pink)))" }} />
           <CardContent className="pt-5 pb-4 relative">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">FLOWER SCORE</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">FLOWER SCORE · CLAIMABLE</p>
                 <p className="text-3xl font-bold mt-1" style={{ color: "hsl(var(--rfc-ink))" }}>
                   {flowerScore.toLocaleString()}{" "}
                   <span className="text-sm font-normal">point{flowerScore === 1 ? "" : "s"}</span>
                 </p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">
-                  +1 every time a previously valued Chladni flower is recognized again
+                  Claim → exchange points for OSHASH from the pool
+                </p>
+                <p className="text-[9px] text-muted-foreground/70 mt-1 font-mono break-all">
+                  pool: {OSHASH_POOL_ADDRESS}
                 </p>
               </div>
               <div className="text-3xl flex-shrink-0">✨</div>
             </div>
+            <Button
+              className="w-full mt-3"
+              size="sm"
+              disabled={claiming || flowerScore <= 0 || !walletProvider}
+              onClick={async () => {
+                setClaiming(true);
+                try {
+                  const { txHash, points } = await claimFlowerScore(walletProvider);
+                  toast.success(`Claimed ${points} points → tx ${txHash.slice(0, 10)}…`);
+                  setFlowerScore(getUnclaimedFlowerScore());
+                } catch (e: any) {
+                  toast.error(e?.shortMessage || e?.message || "Claim failed");
+                } finally {
+                  setClaiming(false);
+                }
+              }}
+              style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", color: "white" }}
+            >
+              {claiming ? "Claiming…" : flowerScore > 0 ? `Claim ${flowerScore} points → OSHASH` : "No points to claim"}
+            </Button>
+            {!walletProvider && flowerScore > 0 && (
+              <p className="text-[9px] text-muted-foreground mt-1 text-center">Connect your wallet to claim</p>
+            )}
           </CardContent>
         </Card>
 

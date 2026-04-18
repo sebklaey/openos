@@ -9,8 +9,10 @@
  */
 
 export const FLOWER_VAULT_ADDRESS = "0x86BB8fb4802cDCfAcD200fFBE654676C1d1deb3c";
+export const OSHASH_POOL_ADDRESS = "0xfC62C49Ab23B41aFADA8a0048313EC8687447783";
 const STORAGE_KEY = "openos-flower-values";
 const SCORE_KEY = "openos-flower-score";
+const CLAIMED_KEY = "openos-flower-claimed-points";
 const RECOGNIZED_KEY = "openos-flower-recognized";
 
 export interface FlowerValueEntry {
@@ -168,6 +170,28 @@ export function getFlowerScore(): number {
 
 function setFlowerScore(n: number) {
   try { localStorage.setItem(SCORE_KEY, String(n)); } catch {}
+}
+
+/** Total points already redeemed/claimed (hidden from UI). */
+export function getClaimedPoints(): number {
+  try { return Number(localStorage.getItem(CLAIMED_KEY)) || 0; } catch { return 0; }
+}
+
+function setClaimedPoints(n: number) {
+  try { localStorage.setItem(CLAIMED_KEY, String(n)); } catch {}
+}
+
+/** Points still available to claim (total earned − already claimed). */
+export function getUnclaimedFlowerScore(): number {
+  return Math.max(0, getFlowerScore() - getClaimedPoints());
+}
+
+/** Mark `points` as claimed after a successful pool redemption. */
+export function markPointsClaimed(points: number): void {
+  if (!points || points <= 0) return;
+  const next = getClaimedPoints() + points;
+  setClaimedPoints(next);
+  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: getFlowerScore(), claimed: next } }));
 }
 
 /**
