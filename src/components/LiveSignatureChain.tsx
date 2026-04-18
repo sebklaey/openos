@@ -70,22 +70,28 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
     const log = getSignLog();
     const latest = log.slice(-maxVisible).reverse();
 
-    // Build sigHash → fingerprint map from chladni vault for fuzzy recognition
+    // Build sigHash → fingerprint map AND vault fingerprint list
+    // for both direct lookup and fuzzy match against the user's Chladni chain.
     const fpMap: Record<string, number[]> = {};
+    const vaultFps: number[][] = [];
     try {
       const vaults = loadChladniVault();
       for (const v of vaults) {
         for (const f of v.flowers) {
-          if (f.signature) fpMap[f.signature] = f.fingerprint;
+          if (Array.isArray(f.fingerprint) && f.fingerprint.length > 0) {
+            vaultFps.push(f.fingerprint);
+            if (f.signature) fpMap[f.signature] = f.fingerprint;
+          }
         }
       }
     } catch {}
 
-    // Recognition: award Flower Score if chladni sig fuzzy-matches a valued flower
+    // Recognition: award Flower Score if chladni sig matches the user's
+    // Chladni vault (touchscreen-produced) OR a previously valued flower.
     for (const e of latest) {
       if (e.track === "chladni") {
         const fp = fpMap[e.sigHash];
-        const awarded = tryAwardFlowerScore(e.sigHash, fp);
+        const awarded = tryAwardFlowerScore(e.sigHash, fp, vaultFps);
         if (awarded) {
           toast.success(`🌸 Flower recognized · +1 Flower Score`);
         }

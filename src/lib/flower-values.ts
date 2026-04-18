@@ -196,33 +196,60 @@ export function markPointsClaimed(points: number): void {
 
 /**
  * Award a Flower Score point if this sigHash (or fuzzy-matching fingerprint)
- * matches a valued flower we haven't already counted.
+ * matches:
+ *   1. a flower in the user's Chladni vault (touchscreen-produced patterns), OR
+ *   2. a previously OSHASH-valued flower in flower-values storage
  *
- * fingerprint: optional 64-element Chladni pattern for fuzzy match (cos sim ≥ 0.95).
+ * Either match counts: jeder Treffer einer neuen Blume gegen die EDNA/Chladni-Chain
+ * gibt Punkte (auch ohne vorherige OSHASH-Bewässerung).
+ *
+ * fingerprint: 64-element Chladni pattern for fuzzy match (cos sim ≥ FUZZY_THRESHOLD).
+ * vaultFingerprints: optional list of existing vault fingerprints to match against.
  * Returns true when a new point was awarded.
  */
-export function tryAwardFlowerScore(sigHash: string, fingerprint?: number[]): boolean {
+export function tryAwardFlowerScore(
+  sigHash: string,
+  fingerprint?: number[],
+  vaultFingerprints?: number[][],
+): boolean {
   const map = load();
   const recognized = loadRecognized();
 
+  if (recognized[sigHash]) return false;
+
+  let matched = false;
+  let matchedKey = sigHash;
+
   // 1. Direct sigHash match against valued flowers
-  let matchedSig: string | null = null;
   if (Array.isArray(map[sigHash]) && map[sigHash].length > 0) {
-    matchedSig = sigHash;
-  } else if (fingerprint && fingerprint.length > 0) {
-    // 2. Fuzzy fingerprint match: any valued flower with similar fingerprint
+    matched = true;
+  }
+
+  // 2. Fuzzy fingerprint match against valued flowers
+  if (!matched && fingerprint && fingerprint.length > 0) {
     for (const sig in map) {
       const entries = map[sig];
       const stored = entries.find(e => Array.isArray(e.fingerprint) && e.fingerprint!.length === fingerprint.length);
       if (stored && cosSim(stored.fingerprint!, fingerprint) >= FUZZY_THRESHOLD) {
-        matchedSig = sig;
+        matched = true;
+        matchedKey = sig;
         break;
       }
     }
   }
 
-  if (!matchedSig) return false;
-  if (recognized[matchedSig]) return false;
+  // 3. Match against Chladni vault — touchscreen-produced patterns
+  //    Any new flower similar to an existing one in the user's chain → reward.
+  if (!matched && fingerprint && fingerprint.length > 0 && Array.isArray(vaultFingerprints)) {
+    for (const fp of vaultFingerprints) {
+      if (Array.isArray(fp) && fp.length === fingerprint.length && cosSim(fp, fingerprint) >= FUZZY_THRESHOLD) {
+        matched = true;
+        break;
+      }
+    }
+  }
+
+  if (!matched) return false;
 
   // Compute multiplier with daily-boost + streak
   const streakDays = bumpStreak();
@@ -236,11 +263,12 @@ export function tryAwardFlowerScore(sigHash: string, fingerprint?: number[]): bo
   }
   if (streakDays >= 2) points *= STREAK_MULT;
 
-  recognized[matchedSig] = Date.now();
+  recognized[sigHash] = Date.now();
+  if (matchedKey !== sigHash) recognized[matchedKey] = Date.now();
   saveRecognized(recognized);
   const next = getFlowerScore() + points;
   setFlowerScore(next);
-  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: next, sigHash: matchedSig, points, streakDays } }));
+  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: next, sigHash, points, streakDays } }));
   return true;
 }
 
