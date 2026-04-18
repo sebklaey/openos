@@ -6,6 +6,7 @@
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 import { useState, useEffect, useCallback } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import PageLayout from "@/components/PageLayout";
 import LiveSignatureChain from "@/components/LiveSignatureChain";
 import { useGlobalVerification } from "@/components/GlobalVerification";
@@ -16,6 +17,8 @@ import { getTokenBalance } from "@/lib/smart-wallet";
 import { useFarcaster } from "@/hooks/useFarcaster";
 import { getTotalChainFlowerValue, FLOWER_VAULT_ADDRESS, getFlowerScore } from "@/lib/flower-values";
 import { toast } from "sonner";
+
+const FARCASTER_MINIAPP_URL = "https://farcaster.xyz/miniapps/qL53-drlnmmn/love-mom-chain";
 
 const OSHASH_TOKEN = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
 
