@@ -6,6 +6,7 @@
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 import { useState, useEffect, useCallback } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import PageLayout from "@/components/PageLayout";
 import LiveSignatureChain from "@/components/LiveSignatureChain";
 import { useGlobalVerification } from "@/components/GlobalVerification";
@@ -16,6 +17,8 @@ import { getTokenBalance } from "@/lib/smart-wallet";
 import { useFarcaster } from "@/hooks/useFarcaster";
 import { getTotalChainFlowerValue, FLOWER_VAULT_ADDRESS, getFlowerScore } from "@/lib/flower-values";
 import { toast } from "sonner";
+
+const FARCASTER_MINIAPP_URL = "https://farcaster.xyz/miniapps/qL53-drlnmmn/love-mom-chain";
 
 const OSHASH_TOKEN = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
 
@@ -28,6 +31,7 @@ export default function Wallet() {
   const [loadingBalance, setLoadingBalance] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [walletProvider, setWalletProvider] = useState<any>(null);
+  const [showQR, setShowQR] = useState(false);
   const [flowerStats, setFlowerStats] = useState(getTotalChainFlowerValue());
   const [flowerScore, setFlowerScore] = useState(getFlowerScore());
 
@@ -97,10 +101,10 @@ export default function Wallet() {
   const connectFarcaster = async () => {
     setConnecting(true);
     try {
-      // Outside mini app → deep link to Farcaster app
+      // Outside mini app → show QR for the user to scan with their phone
       if (!isInMiniApp) {
-        window.open("https://farcaster.xyz/miniapps/qL53-drlnmmn/love-mom-chain", "_blank", "noopener,noreferrer");
-        toast.info("Open this page inside the Farcaster app to connect your wallet");
+        setShowQR(true);
+        toast.info("Scan the QR code with your phone to open in Farcaster");
         return;
       }
       const ctx: any = await sdk.context;
@@ -224,8 +228,29 @@ export default function Wallet() {
                 className="h-10 px-6 text-sm font-semibold"
                 style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))", color: "white" }}
               >
-                {connecting ? "Connecting…" : "◈ Connect Farcaster"}
+                {connecting ? "Connecting…" : isInMiniApp ? "◈ Connect Farcaster" : "◈ Sign in with Farcaster"}
               </Button>
+
+              {/* QR code login (outside mini app) */}
+              {!isInMiniApp && showQR && (
+                <div className="flex flex-col items-center gap-2 pt-3 border-t border-border/40">
+                  <div className="p-3 bg-white rounded-lg">
+                    <QRCodeSVG value={FARCASTER_MINIAPP_URL} size={180} level="M" />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Scan with your phone camera to open in Farcaster
+                  </p>
+                  <a
+                    href={FARCASTER_MINIAPP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] underline"
+                    style={{ color: "hsl(var(--bloom-cyan))" }}
+                  >
+                    Or open the Farcaster mini-app directly →
+                  </a>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}

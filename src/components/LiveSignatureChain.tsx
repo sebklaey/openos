@@ -11,6 +11,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { getSignLog, getCachedOshashBalance, type TrackName } from "@/lib/auto-sign";
 import { getFlowerValue, recordFlowerValue, FLOWER_VAULT_ADDRESS, tryAwardFlowerScore, wasRecognized } from "@/lib/flower-values";
 import { transferOshash } from "@/lib/oshash-transfer";
+import { loadChladniVault } from "@/lib/chladni-recognition";
 import { toast } from "sonner";
 
 interface ChainEntry {
@@ -69,10 +70,22 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
     const log = getSignLog();
     const latest = log.slice(-maxVisible).reverse();
 
-    // Recognition: award Flower Score for any chladni sig that was previously valued
+    // Build sigHash → fingerprint map from chladni vault for fuzzy recognition
+    const fpMap: Record<string, number[]> = {};
+    try {
+      const vaults = loadChladniVault();
+      for (const v of vaults) {
+        for (const f of v.flowers) {
+          if (f.signature) fpMap[f.signature] = f.fingerprint;
+        }
+      }
+    } catch {}
+
+    // Recognition: award Flower Score if chladni sig fuzzy-matches a valued flower
     for (const e of latest) {
       if (e.track === "chladni") {
-        const awarded = tryAwardFlowerScore(e.sigHash);
+        const fp = fpMap[e.sigHash];
+        const awarded = tryAwardFlowerScore(e.sigHash, fp);
         if (awarded) {
           toast.success(`🌸 Flower recognized · +1 Flower Score`);
         }
@@ -133,12 +146,22 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
     setSendingFor(sigHash);
     try {
       const { txHash, from } = await transferOshash(FLOWER_VAULT_ADDRESS, amount, walletProvider);
+      // Look up fingerprint from vault for this signature → enables fuzzy match later
+      let fingerprint: number[] | undefined;
+      try {
+        const vaults = loadChladniVault();
+        for (const v of vaults) {
+          const f = v.flowers.find(fl => fl.signature === sigHash);
+          if (f) { fingerprint = f.fingerprint; break; }
+        }
+      } catch {}
       recordFlowerValue({
         sigHash,
         amount,
         txHash,
         timestamp: Date.now(),
         fromAddress: from || walletAddress || "",
+        fingerprint,
       });
       toast.success(`Sent ${amount} OSHASH to flower • tx ${txHash.slice(0, 10)}…`);
       setValueInputs(prev => ({ ...prev, [sigHash]: "" }));
