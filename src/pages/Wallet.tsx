@@ -43,6 +43,22 @@ function WalletInner() {
   const [showQR, setShowQR] = useState(false);
   const [flowerStats, setFlowerStats] = useState(getTotalChainFlowerValue());
   const [flowerScore, setFlowerScore] = useState(getFlowerScore());
+  const { isAuthenticated, profile } = useProfile();
+
+  // SIWF: when user signs in with Farcaster on web, capture verified address
+  useEffect(() => {
+    if (!isAuthenticated || !profile) return;
+    const verified = (profile as any)?.verifications || [];
+    const custody = (profile as any)?.custody;
+    const addr = verified[0] || custody;
+    if (addr) {
+      setFcAddress(addr);
+      if (profile.username) setFcUsername(profile.username);
+      toast.success(`Signed in as @${profile.username || "farcaster"}`);
+    } else {
+      toast.error("No verified address on this Farcaster account");
+    }
+  }, [isAuthenticated, profile]);
 
   // Subscribe to flower-value & score updates
   useEffect(() => {
