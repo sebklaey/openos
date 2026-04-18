@@ -7,6 +7,8 @@
  */
 import { useState, useEffect, useCallback } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { AuthKitProvider, SignInButton, useProfile } from "@farcaster/auth-kit";
+import "@farcaster/auth-kit/styles.css";
 import PageLayout from "@/components/PageLayout";
 import LiveSignatureChain from "@/components/LiveSignatureChain";
 import { useGlobalVerification } from "@/components/GlobalVerification";
