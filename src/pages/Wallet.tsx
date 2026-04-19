@@ -268,6 +268,7 @@ function WalletInner() {
               <li><strong>Move & touch</strong> — your gestures grow unique <span className="whitespace-nowrap">🌸 Chladni flowers</span> on the chain — your behavioral fingerprint.</li>
               <li><strong>Re-grow to earn</strong> — every time your movements re-create one of your flowers, you unlock <strong>+1 Flower Score</strong> point from your stake budget.</li>
               <li><strong>Cash out</strong> — claim your points and exchange them back for <strong>OSHASH</strong> from the pool.</li>
+              <li><strong>Keep the mini App open to earning Live</strong> — your chain only grows while the app is open. Leave it running to keep accruing flower points in real time.</li>
             </ol>
           </CardContent>
         </Card>
