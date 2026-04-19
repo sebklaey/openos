@@ -195,22 +195,18 @@ export function markPointsClaimed(points: number): void {
 }
 
 /**
- * Award a Flower Score point if this sigHash (or fuzzy-matching fingerprint)
- * matches:
- *   1. a flower in the user's Chladni vault (touchscreen-produced patterns), OR
- *   2. a previously OSHASH-valued flower in flower-values storage
+ * Award a Flower Score point ONLY for flowers that have received an
+ * OSHASH-value transaction (direct sigHash match, or fuzzy fingerprint
+ * match against a previously valued flower).
  *
- * Either match counts: jeder Treffer einer neuen Blume gegen die EDNA/Chladni-Chain
- * gibt Punkte (auch ohne vorherige OSHASH-Bewässerung).
+ * Touch-vault-only flowers (without OSHASH transfer) do NOT score.
  *
- * fingerprint: 64-element Chladni pattern for fuzzy match (cos sim ≥ FUZZY_THRESHOLD).
- * vaultFingerprints: optional list of existing vault fingerprints to match against.
  * Returns true when a new point was awarded.
  */
 export function tryAwardFlowerScore(
   sigHash: string,
   fingerprint?: number[],
-  vaultFingerprints?: number[][],
+  _vaultFingerprints?: number[][], // kept for signature compat, unused
 ): boolean {
   const map = load();
   const recognized = loadRecognized();
@@ -236,24 +232,6 @@ export function tryAwardFlowerScore(
         break;
       }
     }
-  }
-
-  // 3. Match against Chladni vault — touchscreen-produced patterns
-  //    Any new flower similar to an existing one in the user's chain → reward.
-  if (!matched && fingerprint && fingerprint.length > 0 && Array.isArray(vaultFingerprints)) {
-    for (const fp of vaultFingerprints) {
-      if (Array.isArray(fp) && fp.length === fingerprint.length && cosSim(fp, fingerprint) >= FUZZY_THRESHOLD) {
-        matched = true;
-        break;
-      }
-    }
-  }
-
-  // 4. Touchscreen-produced flower in the user's own chain — always counts.
-  //    If this sigHash exists as a fingerprint in the vault, the user just
-  //    produced it by touching the device → award a point even on first run.
-  if (!matched && Array.isArray(vaultFingerprints) && vaultFingerprints.length > 0) {
-    matched = true;
   }
 
   if (!matched) return false;
