@@ -449,7 +449,7 @@ export default function Enterprise() {
                 OpenOS Human Proof API
               </h3>
               <p className="font-mono text-[11px] text-muted-foreground">
-                Pay-as-you-grow · 30-day periods · OSHASH on Base
+                Pay-as-you-grow · 30-day periods · Priced in USD, paid in OSHASH on Base
               </p>
             </div>
 
@@ -473,14 +473,14 @@ export default function Enterprise() {
                         <span className="font-orbitron text-lg font-black" style={{
                           color: i === 0 ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))",
                         }}>
-                          {tier.priceUsd === 0
-                            ? "Free"
-                            : oshash
-                              ? `${oshash.toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH`
-                              : `$${tier.priceUsd}`}
+                          {tier.priceUsd === 0 ? "Free" : `$${tier.priceUsd.toLocaleString()}`}
                         </span>
                         <div className="font-mono text-[9px] text-muted-foreground">
-                          {tier.priceUsd === 0 ? tier.note : `≈ $${tier.priceUsd.toLocaleString()} @ live price`}
+                          {tier.priceUsd === 0
+                            ? tier.note
+                            : oshash
+                              ? `paid in ${oshash.toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH @ live price`
+                              : "paid in OSHASH @ live price"}
                         </div>
                       </div>
                       {tier.priceUsd > 0 && (
