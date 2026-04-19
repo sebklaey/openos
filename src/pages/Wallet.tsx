@@ -262,12 +262,12 @@ function WalletInner() {
         <Card className="border-border/40 overflow-hidden relative">
           <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
           <CardContent className="pt-5 pb-4 relative space-y-2">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">How the game works</p>
+            <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">Behavioral Staking — how it works</p>
             <ol className="text-sm text-foreground/90 space-y-1.5 list-decimal list-inside leading-relaxed">
-              <li><strong>Move & touch</strong> — your gestures grow unique <span className="whitespace-nowrap">🌸 Chladni flowers</span> on the chain.</li>
-              <li><strong>Give them value</strong> — send <strong>OSHASH</strong> to a flower (single or <em>Bulk · 1 OSHASH each</em>) to mark it as yours.</li>
-              <li><strong>Re-grow it</strong> — every time your movements re-create the same valued flower, you earn <strong>+1 Flower Score</strong> point.</li>
-              <li><strong>Cash out</strong> — claim your points and exchange them for <strong>OSHASH</strong> from the pool.</li>
+              <li><strong>Stake once</strong> — send <strong>OSHASH</strong> to the chain vault. Your stake covers your <em>entire</em> signature chain (1 OSHASH = 1 unlockable point). Top up anytime to raise the cap.</li>
+              <li><strong>Move & touch</strong> — your gestures grow unique <span className="whitespace-nowrap">🌸 Chladni flowers</span> on the chain — your behavioral fingerprint.</li>
+              <li><strong>Re-grow to earn</strong> — every time your movements re-create one of your flowers, you unlock <strong>+1 Flower Score</strong> point from your stake budget.</li>
+              <li><strong>Cash out</strong> — claim your points and exchange them back for <strong>OSHASH</strong> from the pool.</li>
             </ol>
           </CardContent>
         </Card>
