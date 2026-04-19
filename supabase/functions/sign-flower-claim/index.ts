@@ -70,7 +70,15 @@ Deno.serve(async (req) => {
       .eq("identity_hash", userKey);
 
     const alreadyClaimed = (priorClaims || []).reduce(
-      (sum: number, row: any) => sum + (Number(row?.payload?.points) || 0),
+      (maxClaimed: number, row: any) => {
+        const claimedTotal = Number(row?.payload?.totalPoints);
+        const claimedDelta = Number(row?.payload?.points);
+        return Math.max(
+          maxClaimed,
+          Number.isFinite(claimedTotal) ? claimedTotal : 0,
+          Number.isFinite(claimedDelta) ? claimedDelta : 0,
+        );
+      },
       0
     );
     const newPoints = pts - alreadyClaimed;
