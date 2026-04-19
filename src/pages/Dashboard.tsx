@@ -144,257 +144,33 @@ export default function Dashboard() {
     `px-4 py-2 text-xs font-mono font-semibold rounded-lg transition-all ${tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"}`;
 
   return (
-    <>
-      <PaymentTestModeBanner />
-      <PageLayout title="Developer Dashboard" maxWidth="max-w-4xl" backTo="/developer" backLabel="← Developer">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <div className="font-mono text-[10px] px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
-              {balance} Credits
-            </div>
-            {isActive && (
-              <div className="font-mono text-[10px] px-2 py-1 rounded-lg flex items-center gap-1.5" style={{
-                background: "hsl(var(--bloom-cyan) / 0.1)",
-                color: "hsl(var(--bloom-cyan))",
-                border: "1px solid hsl(var(--bloom-cyan) / 0.3)",
-              }}>
-                <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-                {tierLabel}
-              </div>
-            )}
+    <PageLayout title="Developer Dashboard" maxWidth="max-w-4xl" backTo="/developer" backLabel="← Developer">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className="font-mono text-[10px] px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
+            {balance} Credits
           </div>
-          <button onClick={signOut} className="text-muted-foreground hover:text-foreground transition-colors">
-            <LogOut size={14} />
-          </button>
+          <div className="font-mono text-[10px] px-2 py-1 rounded-lg flex items-center gap-1.5" style={{
+            background: "hsl(var(--bloom-cyan) / 0.1)",
+            color: "hsl(var(--bloom-cyan))",
+            border: "1px solid hsl(var(--bloom-cyan) / 0.3)",
+          }}>
+            <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+            🌱 Free Forever · Unlimited
+          </div>
         </div>
+        <button onClick={signOut} className="text-muted-foreground hover:text-foreground transition-colors">
+          <LogOut size={14} />
+        </button>
+      </div>
 
-        <div>
-          {/* Tabs */}
-          <div className="flex gap-2 mb-6 flex-wrap">
-            <button className={tabStyle("keys")} onClick={() => setTab("keys")}>API Keys</button>
-            <button className={tabStyle("usage")} onClick={() => setTab("usage")}>Usage Logs</button>
-            <button className={tabStyle("credits")} onClick={() => setTab("credits")}>Usage & Credits</button>
-            <button className={tabStyle("subscription")} onClick={() => setTab("subscription")}>
-              <span className="flex items-center gap-1.5">
-                <CreditCard size={12} /> Subscription
-              </span>
-            </button>
-          </div>
-
-          {/* ═══ SUBSCRIPTION TAB ═══ */}
-          {tab === "subscription" && (
-            <div className="space-y-4">
-              {/* Current Plan */}
-              <div className="rounded-xl border p-6" style={{
-                background: "hsl(var(--card))",
-                borderColor: isActive ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
-              }}>
-                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Current Plan</h3>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="font-orbitron text-2xl font-bold" style={{ color: "hsl(var(--foreground))" }}>
-                      {tierLabel}
-                    </div>
-                    <div className="font-mono text-[11px] text-muted-foreground mt-1">
-                      {verificationLimit === Infinity ? "Unlimited" : verificationLimit.toLocaleString()} verifications/month
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    {status && (
-                      <span className={`font-mono text-[9px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider ${
-                        ["active", "trialing"].includes(status)
-                          ? "bg-accent/20 text-accent"
-                          : status === "past_due"
-                            ? "bg-orange-500/20 text-orange-400"
-                            : "bg-destructive/20 text-destructive"
-                      }`}>{status}</span>
-                    )}
-                    {!isActive && !subLoading && (
-                      <span className="font-mono text-[9px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider bg-secondary text-muted-foreground">
-                        No active plan
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {periodEnd && isActive && (
-                  <div className="mt-4 pt-4 border-t flex items-center justify-between" style={{ borderColor: "hsl(var(--border))" }}>
-                    <div className="font-mono text-[10px] text-muted-foreground">
-                      {cancelAtPeriodEnd ? (
-                        <span className="text-orange-400">Cancels on {new Date(periodEnd).toLocaleDateString()}</span>
-                      ) : (
-                        <span>Renews on {new Date(periodEnd).toLocaleDateString()}</span>
-                      )}
-                    </div>
-                    <button
-                      onClick={handleManageSubscription}
-                      className="font-mono text-[9px] font-bold px-3 py-1.5 rounded-lg border transition-all hover:bg-secondary/50"
-                      style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }}
-                    >
-                      Manage Subscription
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* OSHASH wallet pay (same flow as /developer & /enterprise) */}
-              <div className="rounded-xl border p-6 space-y-4" style={{
-                background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
-              }}>
-                <div className="text-center space-y-2">
-                  <h3 className="font-orbitron text-lg font-bold" style={{ color: "hsl(var(--foreground))" }}>One Plan. Scales With You.</h3>
-                  <p className="font-mono text-[11px] text-muted-foreground">
-                    Start free. Pay only what you need. All payments in USDC on Base — stable, instant, on-chain.
-                  </p>
-                  <p className="font-mono text-[11px] font-semibold" style={{ color: "hsl(var(--bloom-pink))" }}>🌱 1,000 Verifications/Month FREE</p>
-                  <div className="inline-flex items-center gap-2 mt-1 px-3 py-1.5 rounded-full" style={{
-                    background: "hsl(var(--bloom-cyan) / 0.08)",
-                    border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
-                  }}>
-                    <span className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                      ◈ USDC · 1 USDC = $1.00 · Base Mainnet
-                    </span>
-                  </div>
-                </div>
-
-                {/* Wallet connect bar */}
-                <div className="rounded-xl border p-4 flex items-center justify-between gap-3 flex-wrap" style={{
-                  background: "hsl(var(--background))",
-                  borderColor: walletAddress ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
-                }}>
-                  <div className="flex items-center gap-3">
-                    <WalletIcon className="w-5 h-5" style={{ color: walletAddress ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))" }} />
-                    <div>
-                      <div className="font-mono text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>
-                        {walletAddress ? "Wallet connected" : "Connect wallet to pay"}
-                      </div>
-                      {walletAddress && (
-                        <div className="font-mono text-[10px] text-muted-foreground break-all">
-                          {walletAddress.slice(0, 10)}…{walletAddress.slice(-8)}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  {walletAddress ? (
-                    <button onClick={disconnectWallet} className="px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold border" style={{
-                      borderColor: "hsl(var(--border))", color: "hsl(var(--muted-foreground))",
-                    }}>
-                      Disconnect
-                    </button>
-                  ) : (
-                    <button onClick={connectWallet} className="px-4 py-2 rounded-lg font-mono text-[11px] font-bold transition-all hover:scale-105" style={{
-                      background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                      color: "hsl(var(--bloom-dark))",
-                    }}>
-                      Connect Wallet
-                    </button>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  {TIERS.map((t, i) => {
-                    const isCurrentTier = isActive && t.productId && (
-                      (t.productId === "starter_api" && tier === "starter") ||
-                      (t.productId === "business_api" && tier === "business") ||
-                      (t.productId === "enterprise_growth" && tier === "enterprise_growth") ||
-                      (t.productId === "enterprise_scale" && tier === "enterprise_scale") ||
-                      (t.productId === "enterprise_unlimited" && tier === "enterprise_unlimited")
-                    );
-                    const isFree = t.priceUsd === 0;
-                    const isFreeActive = !isActive && isFree;
-                    const receipt = receipts[t.id];
-                    return (
-                      <div key={t.id} className="flex items-center justify-between p-3 rounded-lg border gap-3 flex-wrap" style={{
-                        borderColor: isCurrentTier ? "hsl(var(--bloom-cyan) / 0.5)" : isFree ? "hsl(var(--bloom-pink) / 0.4)" : "hsl(var(--border))",
-                        background: isCurrentTier ? "hsl(var(--bloom-cyan) / 0.08)" : isFree ? "hsl(var(--bloom-pink) / 0.05)" : "transparent",
-                      }}>
-                        <div className="min-w-0">
-                          <span className="font-orbitron text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>{t.calls}</span>
-                          <span className="font-mono text-[9px] text-muted-foreground ml-1.5">Calls/Month</span>
-                          <div className="font-mono text-[9px] text-muted-foreground">{t.note}</div>
-                          {receipt && (
-                            <div className="font-mono text-[9px] mt-0.5" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                              ✓ Active · tx {receipt.txHash.slice(0, 10)}…
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <div className="text-right">
-                            <span className="font-orbitron text-sm font-black" style={{
-                              color: isFree ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))",
-                            }}>
-                              {isFree ? "Free" : `$${t.priceUsd.toLocaleString()}`}
-                            </span>
-                            {!isFree && (
-                              <div className="font-mono text-[9px] text-muted-foreground">
-                                {t.priceUsd.toLocaleString()} USDC on Base
-                              </div>
-                            )}
-                          </div>
-                          {isCurrentTier ? (
-                            <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Current</span>
-                          ) : isFreeActive ? (
-                            <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Active</span>
-                          ) : !isFree ? (
-                            <button
-                              onClick={() => handlePayUsdc(t.id, t.priceUsd)}
-                              disabled={payingTier !== null || !walletAddress}
-                              className="px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 whitespace-nowrap"
-                              style={{
-                                background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                                color: "hsl(var(--bloom-dark))",
-                              }}
-                            >
-                              {payingTier === t.id ? (
-                                <span className="flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Paying…</span>
-                              ) : !walletAddress ? "Connect Wallet" : "Pay USDC"}
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Treasury info */}
-                <div className="p-3 rounded-lg border text-center" style={{
-                  borderColor: "hsl(var(--border))",
-                  background: "hsl(var(--bloom-cyan) / 0.03)",
-                }}>
-                  <p className="font-mono text-[9px] text-muted-foreground">
-                    Treasury: <span className="font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>{TREASURY_ADDRESS}</span>
-                  </p>
-                  <p className="font-mono text-[9px] text-muted-foreground mt-0.5">
-                    Token: <span className="font-bold">USDC · {USDC_CONTRACT}</span>
-                  </p>
-                  <a
-                    href={`https://basescan.org/address/${TREASURY_ADDRESS}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-[9px] mt-1 hover:underline"
-                    style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}
-                  >
-                    Verify on BaseScan <ExternalLink className="w-2.5 h-2.5" />
-                  </a>
-                </div>
-
-                <div className="pt-4 border-t" style={{ borderColor: "hsl(var(--border))" }}>
-                  <p className="font-mono text-[9px] font-semibold text-center text-muted-foreground mb-3">All features included in every tier</p>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {["EDNA SDK included", "Verify-Chain API", "Human Proof Seal", "On-Chain Anchoring", "Analytics Dashboard", "Sandbox Environment", "Unlimited Domains", "REST API", "Webhooks (coming)"].map((f) => (
-                      <div key={f} className="flex items-center gap-1">
-                        <Check size={10} className="text-accent shrink-0" />
-                        <span className="font-mono text-[8px] text-muted-foreground">{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="font-mono text-[8px] text-center text-muted-foreground mt-3">
-                    You only pay for volume — not for functionality.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
+      <div>
+        {/* Tabs */}
+        <div className="flex gap-2 mb-6 flex-wrap">
+          <button className={tabStyle("keys")} onClick={() => setTab("keys")}>API Keys</button>
+          <button className={tabStyle("usage")} onClick={() => setTab("usage")}>Usage Logs</button>
+          <button className={tabStyle("credits")} onClick={() => setTab("credits")}>Usage</button>
+        </div>
 
           {/* API Keys Tab */}
           {tab === "keys" && (
