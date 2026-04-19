@@ -374,183 +374,54 @@ export default function Enterprise() {
         </div>
       </section>
 
-      {/* Pricing — USDC on Base */}
+      {/* Free Forever Banner */}
       <section id="pricing" className="py-20" style={{
         background: "linear-gradient(180deg, transparent, hsl(var(--bloom-cyan) / 0.03), transparent)",
       }}>
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="text-center mb-10">
-            <h2 className="font-orbitron text-2xl lg:text-3xl font-bold mb-3" style={{ color: "hsl(var(--foreground))" }}>
-              One Plan. Scales With You.
-            </h2>
-            <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              Start free. Pay only what you need. All payments in USDC on Base — stable, instant, on-chain.
-            </p>
-            <div className="inline-flex items-center gap-2 mt-4 px-3 py-1.5 rounded-full" style={{
-              background: "hsl(var(--bloom-cyan) / 0.08)",
-              border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
-            }}>
-              <span className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                ◈ USDC · 1 USDC = $1.00 · Base Mainnet
-              </span>
-            </div>
-          </div>
-
-          {/* Wallet connect bar */}
-          <div className="mb-6 rounded-xl border p-4 flex items-center justify-between gap-3 flex-wrap" style={{
-            background: "hsl(var(--card))",
-            borderColor: walletAddress ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
+        <div className="max-w-3xl mx-auto px-6 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-6" style={{
+            background: "hsl(var(--bloom-cyan) / 0.1)",
+            border: "1px solid hsl(var(--bloom-cyan) / 0.3)",
           }}>
-            <div className="flex items-center gap-3">
-              <WalletIcon className="w-5 h-5" style={{ color: walletAddress ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))" }} />
-              <div>
-                <div className="font-mono text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>
-                  {walletAddress ? "Wallet connected" : "Connect wallet to pay"}
-                </div>
-                {walletAddress && (
-                  <div className="font-mono text-[10px] text-muted-foreground break-all">
-                    {walletAddress.slice(0, 10)}…{walletAddress.slice(-8)}
-                  </div>
-                )}
-              </div>
-            </div>
-            {walletAddress ? (
-              <button onClick={disconnectWallet} className="px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold border" style={{
-                borderColor: "hsl(var(--border))", color: "hsl(var(--muted-foreground))",
-              }}>
-                Disconnect
-              </button>
-            ) : (
-              <button onClick={connectWallet} className="px-4 py-2 rounded-lg font-mono text-[11px] font-bold transition-all hover:scale-105" style={{
-                background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                color: "hsl(var(--bloom-dark))",
-              }}>
-                Connect Wallet
-              </button>
-            )}
+            <span className="font-mono text-xs font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
+              🌱 FREE FOREVER · NO SUBSCRIPTION · NO PAYMENT
+            </span>
           </div>
-
-          <div className="rounded-2xl border overflow-hidden" style={{
+          <h2 className="font-orbitron text-3xl lg:text-4xl font-bold mb-4" style={{ color: "hsl(var(--foreground))" }}>
+            Free for Everyone. Forever.
+          </h2>
+          <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto mb-8">
+            OpenOS Human Identity Infrastructure is 100% free. Unlimited API calls. Unlimited verifications. No credit card. No tiers. No upgrade pressure.
+          </p>
+          <div className="rounded-2xl border p-8" style={{
             background: "hsl(var(--card))",
             borderColor: "hsl(var(--bloom-cyan) / 0.3)",
             boxShadow: "0 0 60px hsl(var(--bloom-cyan) / 0.06)",
           }}>
-            <div className="p-6 border-b text-center" style={{ borderColor: "hsl(var(--border))" }}>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-4" style={{
-                background: "hsl(var(--bloom-cyan) / 0.1)",
-                border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
-              }}>
-                <span className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                  🌱 1,000 Verifications/Month FREE
-                </span>
-              </div>
-              <h3 className="font-orbitron text-xl font-bold mb-1" style={{ color: "hsl(var(--foreground))" }}>
-                OpenOS Human Proof API
-              </h3>
-              <p className="font-mono text-[11px] text-muted-foreground">
-                Pay-as-you-grow · 30-day periods · Priced in USD, paid in USDC on Base
-              </p>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-left">
+              {[
+                "EDNA SDK included",
+                "Verify-Chain API",
+                "Human Proof Seal",
+                "On-Chain Anchoring",
+                "Analytics Dashboard",
+                "Sandbox Environment",
+                "Unlimited Domains",
+                "Unlimited API Calls",
+                "Embed PWA (zero infra)",
+              ].map((f) => (
+                <div key={f} className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 shrink-0" style={{ color: "hsl(var(--bloom-cyan))" }} />
+                  <span className="font-mono text-[11px] text-muted-foreground">{f}</span>
+                </div>
+              ))}
             </div>
-
-            <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
-              {TIERS.map((tier, i) => {
-                const receipt = receipts[tier.id];
-                return (
-                  <div key={tier.id} className="flex items-center justify-between px-6 py-4 transition-all hover:bg-secondary/20 gap-3 flex-wrap">
-                    <div className="min-w-0">
-                      <span className="font-mono text-sm font-bold" style={{ color: "hsl(var(--foreground))" }}>{tier.calls}</span>
-                      <span className="font-mono text-[10px] text-muted-foreground ml-2">Calls/Month</span>
-                      {receipt && (
-                        <div className="font-mono text-[9px] mt-0.5" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                          ✓ Active · tx {receipt.txHash.slice(0, 10)}…
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <div className="text-right">
-                        <span className="font-orbitron text-lg font-black" style={{
-                          color: i === 0 ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))",
-                        }}>
-                          {tier.priceUsd === 0 ? "Free" : `$${tier.priceUsd.toLocaleString()}`}
-                        </span>
-                        <div className="font-mono text-[9px] text-muted-foreground">
-                          {tier.priceUsd === 0
-                            ? tier.note
-                            : `${tier.priceUsd.toLocaleString()} USDC on Base`}
-                        </div>
-                      </div>
-                      {tier.priceUsd > 0 && (
-                        <button
-                          onClick={() => handlePayUsdc(tier.id, tier.priceUsd)}
-                          disabled={payingTier !== null || !walletAddress}
-                          className="px-4 py-2 rounded-lg font-mono text-[10px] font-bold transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 whitespace-nowrap"
-                          style={{
-                            background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                            color: "hsl(var(--bloom-dark))",
-                          }}
-                        >
-                          {payingTier === tier.id ? (
-                            <span className="flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Paying…</span>
-                          ) : !walletAddress ? (
-                            "Connect Wallet"
-                          ) : (
-                            "Pay USDC"
-                          )}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Treasury Info */}
-            <div className="p-4 border-t text-center" style={{
-              borderColor: "hsl(var(--border))",
-              background: "hsl(var(--bloom-cyan) / 0.03)",
-            }}>
-              <p className="font-mono text-[9px] text-muted-foreground">
-                Treasury: <span className="font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>{TREASURY_ADDRESS}</span>
-              </p>
-              <p className="font-mono text-[9px] text-muted-foreground mt-0.5">
-                Token: <span className="font-bold">USDC · {USDC_CONTRACT}</span>
-              </p>
-              <a
-                href={`https://basescan.org/address/${TREASURY_ADDRESS}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-mono text-[9px] mt-1 hover:underline"
-                style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}
-              >
-                Verify on BaseScan <ExternalLink className="w-2.5 h-2.5" />
-              </a>
-            </div>
-
-            {/* Features */}
-            <div className="p-6 border-t" style={{ borderColor: "hsl(var(--border))" }}>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {[
-                  "EDNA SDK included",
-                  "Verify-Chain API",
-                  "Human Proof Seal",
-                  "On-Chain Anchoring",
-                  "Analytics Dashboard",
-                  "Sandbox Environment",
-                  "Unlimited Domains",
-                  "REST API",
-                  "Webhooks (coming)",
-                ].map((f) => (
-                  <div key={f} className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 shrink-0" style={{ color: "hsl(var(--bloom-cyan))" }} />
-                    <span className="font-mono text-[10px] text-muted-foreground">{f}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <p className="text-center font-mono text-[10px] text-muted-foreground mt-6 pt-6 border-t" style={{ borderColor: "hsl(var(--border))" }}>
+              No volume limits. No paywalls. No "Pro" plan. The protocol is the product — and it belongs to humanity.
+            </p>
           </div>
-
           <p className="text-center font-mono text-[10px] text-muted-foreground mt-6">
-            All features in every tier. You only pay for volume — not for functionality.
+            Want to see it in action? Try the <a href="/verify-demo" className="underline" style={{ color: "hsl(var(--bloom-cyan))" }}>embed demo</a> →
           </p>
         </div>
       </section>
