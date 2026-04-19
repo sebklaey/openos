@@ -15,6 +15,7 @@ import ChladniVisualizer from "@/components/ChladniVisualizer";
 import CnsaEnvelopeDisplay from "@/components/CnsaEnvelopeDisplay";
 import HeartBloom from "@/components/HeartBloom";
 import GenesisButton from "@/components/GenesisButton";
+import GenesisIgnition from "@/components/GenesisIgnition";
 import SignalGrid from "@/components/SignalGrid";
 import CrystallizationStatus from "@/components/CrystallizationStatus";
 import GenesisCalendar from "@/components/GenesisCalendar";
@@ -183,10 +184,16 @@ export default function Index() {
                 )}
               </div>
 
-              {/* Genesis button — only when all 3 cycles complete AND cross-verified */}
+              {/* Genesis ignition + button — only when all 3 cycles complete AND cross-verified */}
               {bgVerified && !isRecognized && gv!.edna.genesisProtocol.isGenesisReady && (
                 <div className="bank-card p-3">
-                  {!linkMode ? (
+                  {isGenesisPending ? (
+                    <GenesisIgnition
+                      phase={chain.phase}
+                      displayId={chain.displayId}
+                      identityHash={chain.identityHash}
+                    />
+                  ) : !linkMode ? (
                     <>
                       <GenesisButton
                         onGenesis={chain.startGenesis}
