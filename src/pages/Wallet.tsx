@@ -244,11 +244,11 @@ function WalletInner() {
   };
 
   return (
-    <PageLayout title="OSHASH" hideMenu>
+    <PageLayout title="Chladni Flowers" hideMenu>
       <div className="max-w-2xl mx-auto space-y-6 py-8 px-4">
         {/* Header */}
         <div className="text-center space-y-2">
-          <h1 className="text-2xl font-bold text-foreground">OSHASH</h1>
+          <h1 className="text-2xl font-bold text-foreground">Chladni Flowers</h1>
           <div className="flex justify-center gap-2 flex-wrap">
             <Badge variant="outline" className="text-xs">Base L2</Badge>
             <Badge variant="outline" className="text-xs">ERC-20 · On-Chain</Badge>
