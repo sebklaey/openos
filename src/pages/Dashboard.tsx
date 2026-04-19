@@ -173,15 +173,6 @@ export default function Dashboard() {
     navigate("/developer");
   };
 
-  // Live OSHASH price (refresh every 60s)
-  useEffect(() => {
-    let alive = true;
-    const load = () => getOshashPriceUsd(true).then((p) => alive && setOshashPrice(p)).catch(() => {});
-    load();
-    const t = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(t); };
-  }, []);
-
   // Auto-detect injected wallet
   useEffect(() => {
     const eth: any = (window as any).ethereum;
@@ -216,32 +207,30 @@ export default function Dashboard() {
     setWalletProvider(null);
   };
 
-  const handlePayOshash = async (tierId: string, priceUsd: number) => {
+  const handlePayUsdc = async (tierId: string, priceUsd: number) => {
     if (!walletProvider || !walletAddress) {
       sonnerToast.error("Connect your wallet first");
       return;
     }
     setPayingTier(tierId);
     try {
-      const quote = await getOshashQuote();
-      const oshashAmount = quote.oshashFor(priceUsd);
-      sonnerToast.info(`Paying ${oshashAmount} OSHASH ≈ $${priceUsd}`, { description: "Approve the transaction in your wallet…" });
-      const { txHash } = await transferOshash(TREASURY_ADDRESS, oshashAmount, walletProvider);
+      sonnerToast.info(`Paying ${priceUsd} USDC`, { description: "Approve the transaction in your wallet…" });
+      const txHash = await requestUSDCPayment(priceUsd);
       sonnerToast.info("Transaction sent", { description: `${txHash.slice(0, 10)}… · verifying on Base…` });
       let result: any = null;
       for (let i = 0; i < 6; i++) {
         await new Promise((r) => setTimeout(r, 4000));
-        const { data, error } = await supabase.functions.invoke("verify-oshash-payment", {
-          body: { txHash, tierId },
+        const { data, error } = await supabase.functions.invoke("verify-usdc-payment", {
+          body: { txHash, userId: user?.id, tierId },
         });
         if (error) { result = { success: false, error: error.message }; break; }
         if (data?.success) { result = data; break; }
         if (data?.error && !String(data.error).includes("not found")) { result = data; break; }
       }
       if (result?.success) {
-        setReceipts((r) => ({ ...r, [tierId]: { txHash, oshash: result.oshashAmount, expiresAt: result.expiresAt } }));
+        setReceipts((r) => ({ ...r, [tierId]: { txHash, usdc: result.amount, expiresAt: result.expiresAt } }));
         sonnerToast.success("Payment confirmed ✓", {
-          description: `${result.oshashAmount.toFixed(4)} OSHASH ≈ $${result.paidUsd.toFixed(2)} · plan active for 30 days`,
+          description: `${Number(result.amount).toFixed(2)} USDC · plan active for 30 days`,
           duration: 10000,
         });
       } else {
@@ -256,8 +245,6 @@ export default function Dashboard() {
       setPayingTier(null);
     }
   };
-
-  const oshashFor = (usd: number) => oshashPrice ? Math.ceil((usd / oshashPrice) * 10000) / 10000 : null;
 
   const handleManageSubscription = async () => {
     if (!user) return;
