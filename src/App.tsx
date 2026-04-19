@@ -30,25 +30,32 @@ const App = () => {
           <ScrollToTop />
           <Routes>
             {/* Standalone client-side verify PWA — no provider, embeddable as iframe */}
-            <Route path="/verify" element={<VerifyEmbed />} />
+            <Route
+              path="/verify"
+              element={<VerifyEmbed />}
+            />
+            <Route
+              path="*"
+              element={
+                <GlobalVerificationProvider>
+                  <Routes>
+                    <Route path="/" element={<HumanProofHome />} />
+                    <Route path="/wallet" element={<Wallet />} />
+                    <Route path="/privacy" element={<Privacy />} />
+                    <Route path="/terms" element={<Terms />} />
+                    <Route path="/refund" element={<Refund />} />
+                    <Route path="/patent" element={<Patent />} />
+                    <Route path="/docs" element={<Docs />} />
+                    <Route path="/enterprise" element={<Enterprise />} />
+                    <Route path="/developer" element={<Docs />} />
+                    <Route path="/developers" element={<Docs />} />
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </GlobalVerificationProvider>
+              }
+            />
           </Routes>
-          <GlobalVerificationProvider>
-            <Routes>
-              <Route path="/" element={<HumanProofHome />} />
-              <Route path="/wallet" element={<Wallet />} />
-              <Route path="/privacy" element={<Privacy />} />
-              <Route path="/terms" element={<Terms />} />
-              <Route path="/refund" element={<Refund />} />
-              <Route path="/patent" element={<Patent />} />
-              <Route path="/docs" element={<Docs />} />
-              <Route path="/enterprise" element={<Enterprise />} />
-              <Route path="/developer" element={<Docs />} />
-              <Route path="/developers" element={<Docs />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              {/* All other routes archived for later */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </GlobalVerificationProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
