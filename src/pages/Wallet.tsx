@@ -271,11 +271,20 @@ function WalletInner() {
             </CardHeader>
             <CardContent className="space-y-2">
               <p className="font-mono text-[11px] break-all text-foreground">{fcAddress}</p>
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-muted-foreground">Connected via Farcaster</span>
-                <Button size="sm" variant="outline" className="h-7 text-[10px]" onClick={copyAddress}>
-                  Copy
-                </Button>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <span className="text-[10px] text-muted-foreground">
+                  {walletProvider ? "✓ Wallet ready · can sign & send" : "Read-only · connect a browser wallet to send"}
+                </span>
+                <div className="flex gap-1">
+                  {!walletProvider && (
+                    <Button size="sm" variant="outline" className="h-7 text-[10px]" onClick={connectBrowserWallet}>
+                      Connect Wallet
+                    </Button>
+                  )}
+                  <Button size="sm" variant="outline" className="h-7 text-[10px]" onClick={copyAddress}>
+                    Copy
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
