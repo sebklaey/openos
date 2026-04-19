@@ -551,8 +551,11 @@ export default function HumanProofHome() {
           <div className="rfc-section-num">§ 6</div>
           <h2>License &amp; Attribution</h2>
           <p>
-            EDNA is released under <strong>BSL-1.1</strong>. Free for non-commercial use. Commercial deployment
-            requires written permission from Sebastian Kläy. The "EDNA Seal" and associated branding must remain unmodified.
+            <strong>Dual-Licensing.</strong> The OpenOS SDKs (<code>verify-embed.js</code>, <code>edna-sdk.js</code>) and the
+            Protocol Specification are released under <strong>Apache-2.0</strong> — free for any use (commercial + non-commercial),
+            with an explicit patent grant. Plattformen können den Standard bedenkenlos einbauen.
+            The OpenOS application, dashboard, edge functions and contracts remain under <strong>BSL-1.1</strong>.
+            The "EDNA Seal" and associated branding must remain unmodified. Attribution requested: "Powered by OpenOS · openos.space".
           </p>
           <p>This PWA is a standalone client. Zero infrastructure. Zero telemetry. Zero trust required — verify the source.</p>
         </section>
