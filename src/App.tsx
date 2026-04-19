@@ -16,6 +16,7 @@ import Patent from "./pages/Patent.tsx";
 import Docs from "./pages/Docs.tsx";
 import Enterprise from "./pages/Enterprise.tsx";
 import Dashboard from "./pages/Dashboard.tsx";
+import VerifyEmbed from "./pages/VerifyEmbed.tsx";
 
 const queryClient = new QueryClient();
 
@@ -27,23 +28,34 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <ScrollToTop />
-          <GlobalVerificationProvider>
-            <Routes>
-              <Route path="/" element={<HumanProofHome />} />
-              <Route path="/wallet" element={<Wallet />} />
-              <Route path="/privacy" element={<Privacy />} />
-              <Route path="/terms" element={<Terms />} />
-              <Route path="/refund" element={<Refund />} />
-              <Route path="/patent" element={<Patent />} />
-              <Route path="/docs" element={<Docs />} />
-              <Route path="/enterprise" element={<Enterprise />} />
-              <Route path="/developer" element={<Docs />} />
-              <Route path="/developers" element={<Docs />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              {/* All other routes archived for later */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </GlobalVerificationProvider>
+          <Routes>
+            {/* Standalone client-side verify PWA — no provider, embeddable as iframe */}
+            <Route
+              path="/verify"
+              element={<VerifyEmbed />}
+            />
+            <Route
+              path="*"
+              element={
+                <GlobalVerificationProvider>
+                  <Routes>
+                    <Route path="/" element={<HumanProofHome />} />
+                    <Route path="/wallet" element={<Wallet />} />
+                    <Route path="/privacy" element={<Privacy />} />
+                    <Route path="/terms" element={<Terms />} />
+                    <Route path="/refund" element={<Refund />} />
+                    <Route path="/patent" element={<Patent />} />
+                    <Route path="/docs" element={<Docs />} />
+                    <Route path="/enterprise" element={<Enterprise />} />
+                    <Route path="/developer" element={<Docs />} />
+                    <Route path="/developers" element={<Docs />} />
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </GlobalVerificationProvider>
+              }
+            />
+          </Routes>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
