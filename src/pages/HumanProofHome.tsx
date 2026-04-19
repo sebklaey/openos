@@ -39,6 +39,37 @@ export default function HumanProofHome() {
   const [statement, setStatement] = useState("");
   const [anchorLog, setAnchorLog] = useState<string>("Awaiting interaction…");
   const [anchorBusy, setAnchorBusy] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  useEffect(() => {
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+    setIsInstalled(standalone);
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    const installed = () => { setIsInstalled(true); setInstallPrompt(null); };
+    window.addEventListener("appinstalled", installed);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener("appinstalled", installed);
+    };
+  }, []);
+
+  const handleInstall = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      if (outcome === "accepted") setInstallPrompt(null);
+    } else {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+      alert(isIOS
+        ? "Auf iOS: Teilen-Symbol → 'Zum Home-Bildschirm' tippen."
+        : "Im Browser-Menü → 'App installieren' oder 'Zum Startbildschirm hinzufügen' wählen.");
+    }
+  };
   const SZ = 512;
   const RES = 64;
   const N = 2400;
@@ -292,26 +323,28 @@ export default function HumanProofHome() {
           <span className="rfc-nav-brand">OpenOS · EDNA-1</span>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button
-              onClick={() => navigate("/enterprise")}
+              onClick={handleInstall}
+              disabled={isInstalled}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 6,
                 padding: "6px 12px",
                 borderRadius: 8,
-                background: "transparent",
+                background: isInstalled ? "transparent" : "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.15), hsl(var(--bloom-cyan) / 0.15))",
                 color: "hsl(var(--bloom-cyan))",
                 fontFamily: "var(--rfc-mono)",
                 fontSize: 11,
                 fontWeight: 700,
                 letterSpacing: "0.1em",
                 border: "1px solid hsl(var(--bloom-cyan) / 0.5)",
-                cursor: "pointer",
+                cursor: isInstalled ? "default" : "pointer",
+                opacity: isInstalled ? 0.5 : 1,
               }}
-              title="API & Developer Infrastructure"
+              title={isInstalled ? "Already installed" : "Install OpenOS as PWA"}
             >
-              <span>⚡</span>
-              <span>API</span>
+              <span>⬇</span>
+              <span>{isInstalled ? "INSTALLED" : "INSTALL APP"}</span>
             </button>
             <button
               onClick={() => navigate("/wallet")}
