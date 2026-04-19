@@ -304,42 +304,28 @@ export default function Dashboard() {
             <div className="space-y-4">
               {/* Monthly Usage Meter */}
               <div className="rounded-xl border border-border/60 p-6" style={{ background: "hsl(var(--card))" }}>
-                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Monthly API Usage</h3>
+                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">API Usage (this month)</h3>
                 <div className="flex items-end justify-between mb-2">
                   <div className="font-orbitron text-3xl font-bold text-foreground">
                     {logs.length.toLocaleString()}
                   </div>
                   <div className="font-mono text-[10px] text-muted-foreground text-right">
-                    of {verificationLimit === Infinity ? "∞" : verificationLimit.toLocaleString()} calls
+                    of ∞ calls
                   </div>
                 </div>
                 <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ background: "hsl(var(--border))" }}>
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${verificationLimit === Infinity ? 5 : Math.min(100, (logs.length / verificationLimit) * 100)}%`,
-                      background: verificationLimit !== Infinity && logs.length / verificationLimit > 0.9
-                        ? "hsl(var(--destructive))"
-                        : "linear-gradient(90deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-pink)))",
-                    }}
-                  />
+                  <div className="h-full rounded-full transition-all duration-500" style={{
+                    width: "5%",
+                    background: "linear-gradient(90deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-pink)))",
+                  }} />
                 </div>
                 <div className="flex items-center justify-between mt-3">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full" style={{ background: "hsl(var(--accent) / 0.15)" }}>
                     <div className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
                     <span className="font-mono text-[9px] font-bold text-accent uppercase tracking-wider">
-                      {tierLabel} — {verificationLimit === Infinity ? "Unlimited" : verificationLimit.toLocaleString()}/mo
+                      🌱 Free Forever — Unlimited
                     </span>
                   </div>
-                  {!isActive && (
-                    <button
-                      onClick={() => setTab("subscription")}
-                      className="font-mono text-[9px] font-bold px-3 py-1 rounded-lg transition-all hover:opacity-90"
-                      style={{ background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }}
-                    >
-                      Upgrade
-                    </button>
-                  )}
                 </div>
               </div>
 
