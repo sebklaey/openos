@@ -10,6 +10,7 @@ import HamburgerMenu from "@/components/HamburgerMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 import AppFooter from "@/components/AppFooter";
 import BilliardBall from "@/components/BilliardBall";
+import LiveSignatureChain from "@/components/LiveSignatureChain";
 
 const SIGNAL_LABELS: Record<string, string> = {
   timingDistribution: "timing dist.",
@@ -317,55 +318,50 @@ export default function HumanProofHome() {
         }
       `}</style>
 
-      {/* Top nav — minimal, no menu / theme / dashboard link on landing */}
+      {/* Top nav — standard-style: brand + spec link only */}
       <nav className="rfc-nav">
         <div className="rfc-nav-inner" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <span className="rfc-nav-brand">OpenOS · EDNA-1</span>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <button
-              onClick={() => navigate("/enterprise")}
+              onClick={() => navigate("/spec")}
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "6px 12px",
-                borderRadius: 8,
-                background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.15), hsl(var(--bloom-cyan) / 0.15))",
-                color: "hsl(var(--bloom-cyan))",
+                background: "none",
+                border: "none",
+                padding: 0,
                 fontFamily: "var(--rfc-mono)",
                 fontSize: 11,
-                fontWeight: 700,
+                fontWeight: 600,
                 letterSpacing: "0.1em",
-                border: "1px solid hsl(var(--bloom-cyan) / 0.5)",
+                color: "var(--rfc-ink)",
                 cursor: "pointer",
+                textTransform: "uppercase",
+                textDecoration: "underline",
+                textUnderlineOffset: 4,
               }}
-              title="API & Integration"
+              title="OpenOS Specification"
             >
-              <span>⚡</span>
-              <span>API</span>
+              Spec
             </button>
             <button
-              onClick={() => navigate("/wallet")}
+              onClick={() => navigate("/verify-demo")}
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "6px 12px",
-                borderRadius: 8,
-                background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                color: "white",
+                background: "none",
+                border: "none",
+                padding: 0,
                 fontFamily: "var(--rfc-mono)",
                 fontSize: 11,
-                fontWeight: 700,
+                fontWeight: 600,
                 letterSpacing: "0.1em",
-                border: "none",
+                color: "var(--rfc-ink)",
                 cursor: "pointer",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                textTransform: "uppercase",
+                textDecoration: "underline",
+                textUnderlineOffset: 4,
               }}
-              title="Open OSHASH chain & wallet"
+              title="Live integration demo"
             >
-              <span>⛓</span>
-              <span>CHAIN</span>
+              Demo
             </button>
           </div>
         </div>
@@ -499,7 +495,12 @@ export default function HumanProofHome() {
             >
               {isRecognized ? "✓ Genesis Complete" : "⚡ Ignite Genesis Moment"}
             </button>
-            <button className="rfc-btn" onClick={() => navigate("/wallet")}>View Signature Chain</button>
+          </div>
+
+          {/* Inline live signature chain */}
+          <div style={{ marginTop: 24, border: "1px solid var(--rfc-rule)", background: "var(--rfc-white)", padding: 16 }}>
+            <div className="field-label" style={{ marginBottom: 12 }}>Live Signature Chain</div>
+            <LiveSignatureChain maxVisible={20} />
           </div>
         </section>
 
