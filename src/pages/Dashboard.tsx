@@ -2,30 +2,9 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, Plus, Trash2, Eye, EyeOff, LogOut, CreditCard, Check, Wallet as WalletIcon, Loader2, ExternalLink } from "lucide-react";
+import { Copy, Plus, Trash2, Eye, EyeOff, LogOut } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
-import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
-import { useSubscription } from "@/hooks/useSubscription";
 import { clearDeveloperSession } from "@/lib/gasless-text";
-import { TREASURY_ADDRESS, USDC_CONTRACT, requestUSDCPayment } from "@/lib/usdc-payments";
-import { toast as sonnerToast } from "sonner";
-
-interface Tier {
-  id: string;
-  calls: string;
-  priceUsd: number;
-  productId: string | null;
-  note: string;
-}
-
-const TIERS: Tier[] = [
-  { id: "free",                  calls: "0 – 1,000",         priceUsd: 0,     productId: null,                    note: "Perfect for testing & getting started" },
-  { id: "starter",               calls: "Up to 10,000",      priceUsd: 99,    productId: "starter_api",           note: "Starter API" },
-  { id: "business",              calls: "Up to 100,000",     priceUsd: 799,   productId: "business_api",          note: "Business API" },
-  { id: "enterprise_growth",     calls: "Up to 1,000,000",   priceUsd: 3999,  productId: "enterprise_growth",     note: "Enterprise Growth" },
-  { id: "enterprise_scale",      calls: "Up to 10,000,000", priceUsd: 15999, productId: "enterprise_scale",      note: "Enterprise Scale" },
-  { id: "enterprise_unlimited",  calls: "Unlimited",         priceUsd: 79999, productId: "enterprise_unlimited",  note: "Enterprise Unlimited · Dedicated cluster" },
-];
 
 interface ApiKey {
   id: string;
