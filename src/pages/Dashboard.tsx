@@ -423,7 +423,6 @@ export default function Dashboard() {
                     );
                     const isFree = t.priceUsd === 0;
                     const isFreeActive = !isActive && isFree;
-                    const oshash = !isFree ? oshashFor(t.priceUsd) : 0;
                     const receipt = receipts[t.id];
                     return (
                       <div key={t.id} className="flex items-center justify-between p-3 rounded-lg border gap-3 flex-wrap" style={{
@@ -449,9 +448,7 @@ export default function Dashboard() {
                             </span>
                             {!isFree && (
                               <div className="font-mono text-[9px] text-muted-foreground">
-                                {oshash
-                                  ? `${oshash.toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH @ live`
-                                  : "paid in OSHASH @ live"}
+                                {t.priceUsd.toLocaleString()} USDC on Base
                               </div>
                             )}
                           </div>
@@ -461,8 +458,8 @@ export default function Dashboard() {
                             <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Active</span>
                           ) : !isFree ? (
                             <button
-                              onClick={() => handlePayOshash(t.id, t.priceUsd)}
-                              disabled={payingTier !== null || !walletAddress || !oshashPrice}
+                              onClick={() => handlePayUsdc(t.id, t.priceUsd)}
+                              disabled={payingTier !== null || !walletAddress}
                               className="px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 whitespace-nowrap"
                               style={{
                                 background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
@@ -471,7 +468,7 @@ export default function Dashboard() {
                             >
                               {payingTier === t.id ? (
                                 <span className="flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Paying…</span>
-                              ) : !walletAddress ? "Connect Wallet" : "Pay OSHASH"}
+                              ) : !walletAddress ? "Connect Wallet" : "Pay USDC"}
                             </button>
                           ) : null}
                         </div>
