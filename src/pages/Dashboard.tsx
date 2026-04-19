@@ -486,7 +486,7 @@ export default function Dashboard() {
                     Treasury: <span className="font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>{TREASURY_ADDRESS}</span>
                   </p>
                   <p className="font-mono text-[9px] text-muted-foreground mt-0.5">
-                    Token: <span className="font-bold">{OSHASH_TOKEN}</span>
+                    Token: <span className="font-bold">USDC · {USDC_CONTRACT}</span>
                   </p>
                   <a
                     href={`https://basescan.org/address/${TREASURY_ADDRESS}`}
