@@ -1,17 +1,25 @@
 /**
  * LiveSignatureChain — Real-time animated display of the user's
  * actual EDNA signature chain as it's being produced.
- * 
- * Reads from the auto-sign log (localStorage) and listens for
- * new signatures via console intercept + polling.
- * 
+ *
+ * Game model: ONE chain-wide OSHASH stake unlocks recognition points
+ * proportionally (1 OSHASH = 1 unlockable point). When flowers are
+ * re-grown by movement, points are awarded against the stake budget.
+ *
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
 import { useState, useEffect, useRef, useCallback } from "react";
 import { getSignLog, getCachedOshashBalance, type TrackName } from "@/lib/auto-sign";
-import { getFlowerValue, recordFlowerValue, FLOWER_VAULT_ADDRESS, tryAwardFlowerScore, wasRecognized } from "@/lib/flower-values";
+import { tryAwardFlowerScore, wasRecognized, FLOWER_VAULT_ADDRESS } from "@/lib/flower-values";
 import { transferOshash } from "@/lib/oshash-transfer";
 import { loadChladniVault } from "@/lib/chladni-recognition";
+import {
+  getChainStake,
+  getMaxPointsFromStake,
+  getAwardedFromStake,
+  getRemainingStakeBudget,
+  addStakeDeposit,
+} from "@/lib/chain-stake";
 import { toast } from "sonner";
 
 interface ChainEntry {
@@ -60,9 +68,9 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
   const [entries, setEntries] = useState<ChainEntry[]>([]);
   const [newIds, setNewIds] = useState<Set<string>>(new Set());
   const [oshash, setOshash] = useState(getCachedOshashBalance());
-  const [valueInputs, setValueInputs] = useState<Record<string, string>>({});
-  const [sendingFor, setSendingFor] = useState<string | null>(null);
-  const [valuesVersion, setValuesVersion] = useState(0);
+  const [stakeInput, setStakeInput] = useState("1");
+  const [staking, setStaking] = useState(false);
+  const [stakeVersion, setStakeVersion] = useState(0);
   const prevCountRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -70,8 +78,6 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
     const log = getSignLog();
     const latest = log.slice(-maxVisible).reverse();
 
-    // Build sigHash → fingerprint map AND vault fingerprint list
-    // for both direct lookup and fuzzy match against the user's Chladni chain.
     const fpMap: Record<string, number[]> = {};
     const vaultFps: number[][] = [];
     try {
@@ -86,15 +92,13 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
       }
     } catch {}
 
-    // Recognition: award Flower Score if chladni sig matches the user's
-    // Chladni vault (touchscreen-produced) OR a previously valued flower.
+    // Recognition: stake-gated. Each chladni signature can claim 1 point
+    // as long as the stake budget has remaining capacity.
     for (const e of latest) {
       if (e.track === "chladni") {
         const fp = fpMap[e.sigHash];
         const awarded = tryAwardFlowerScore(e.sigHash, fp, vaultFps);
-        if (awarded) {
-          toast.success(`🌸 Flower recognized · +1 Flower Score`);
-        }
+        if (awarded) toast.success(`🌸 Flower recognized · +1 Flower Score`);
       }
     }
 
@@ -133,95 +137,42 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
   }, []);
 
   useEffect(() => {
-    const onUpd = () => setValuesVersion(v => v + 1);
-    window.addEventListener("flower-values:updated", onUpd);
-    return () => window.removeEventListener("flower-values:updated", onUpd);
+    const onUpd = () => setStakeVersion(v => v + 1);
+    window.addEventListener("chain-stake:updated", onUpd);
+    window.addEventListener("flower-score:updated", onUpd);
+    return () => {
+      window.removeEventListener("chain-stake:updated", onUpd);
+      window.removeEventListener("flower-score:updated", onUpd);
+    };
   }, []);
 
-  const handleGiveValue = useCallback(async (sigHash: string) => {
-    const raw = (valueInputs[sigHash] ?? "1").trim();
-    const amount = parseFloat(raw) || 1;
+  const handleStake = useCallback(async () => {
+    const amount = parseFloat(stakeInput) || 0;
     if (!amount || amount <= 0) {
       toast.error("Enter a valid OSHASH amount");
       return;
     }
     if (!walletProvider) {
-      toast.error("Connect your Farcaster wallet first");
+      toast.error("Connect your wallet first");
       return;
     }
-    setSendingFor(sigHash);
+    setStaking(true);
     try {
       const { txHash, from } = await transferOshash(FLOWER_VAULT_ADDRESS, amount, walletProvider);
-      let fingerprint: number[] | undefined;
-      try {
-        const vaults = loadChladniVault();
-        for (const v of vaults) {
-          const f = v.flowers.find(fl => fl.signature === sigHash);
-          if (f) { fingerprint = f.fingerprint; break; }
-        }
-      } catch {}
-      recordFlowerValue({
-        sigHash,
+      addStakeDeposit({
         amount,
         txHash,
         timestamp: Date.now(),
         fromAddress: from || walletAddress || "",
-        fingerprint,
       });
-      toast.success(`Sent ${amount} OSHASH to flower • tx ${txHash.slice(0, 10)}…`);
-      setValueInputs(prev => ({ ...prev, [sigHash]: "" }));
+      toast.success(`Staked ${amount} OSHASH · +${Math.floor(amount)} unlockable points`);
+      setStakeInput("1");
     } catch (err: any) {
-      toast.error(err?.shortMessage || err?.message || "Transfer failed");
+      toast.error(err?.shortMessage || err?.message || "Stake failed");
     } finally {
-      setSendingFor(null);
+      setStaking(false);
     }
-  }, [valueInputs, walletProvider, walletAddress]);
-
-  const [bulkRunning, setBulkRunning] = useState(false);
-  const handleBulkGiveValue = useCallback(async () => {
-    if (!walletProvider) {
-      toast.error("Connect your Farcaster wallet first");
-      return;
-    }
-    const targets = entries.filter(e => e.track === "chladni" && getFlowerValue(e.sigHash) <= 0);
-    if (targets.length === 0) {
-      toast.info("All visible flowers already have value");
-      return;
-    }
-    setBulkRunning(true);
-    let ok = 0, fail = 0;
-    const vaults = (() => { try { return loadChladniVault(); } catch { return []; } })();
-    for (const e of targets) {
-      setSendingFor(e.sigHash);
-      try {
-        const { txHash, from } = await transferOshash(FLOWER_VAULT_ADDRESS, 1, walletProvider);
-        let fingerprint: number[] | undefined;
-        for (const v of vaults) {
-          const f = v.flowers.find(fl => fl.signature === e.sigHash);
-          if (f) { fingerprint = f.fingerprint; break; }
-        }
-        recordFlowerValue({
-          sigHash: e.sigHash,
-          amount: 1,
-          txHash,
-          timestamp: Date.now(),
-          fromAddress: from || walletAddress || "",
-          fingerprint,
-        });
-        ok++;
-      } catch (err: any) {
-        fail++;
-        const msg = (err?.message || "").toLowerCase();
-        if (msg.includes("reject") || msg.includes("denied") || msg.includes("cancel")) {
-          toast.error("Bulk cancelled");
-          break;
-        }
-      }
-    }
-    setSendingFor(null);
-    setBulkRunning(false);
-    toast.success(`Bulk done · ${ok} sent${fail ? ` · ${fail} failed` : ""}`);
-  }, [entries, walletProvider, walletAddress]);
+  }, [stakeInput, walletProvider, walletAddress]);
 
   if (entries.length === 0) {
     return (
@@ -233,6 +184,11 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
   }
 
   const totalSigs = prevCountRef.current;
+  const stake = getChainStake();
+  const maxPts = getMaxPointsFromStake();
+  const awarded = getAwardedFromStake();
+  const remaining = getRemainingStakeBudget();
+  const pct = maxPts > 0 ? Math.min(100, (awarded / maxPts) * 100) : 0;
 
   return (
     <div className="space-y-2">
@@ -242,28 +198,76 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
           <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: "hsl(var(--bloom-cyan))" }} />
           <span className="text-xs font-medium text-foreground">Live Signature Chain</span>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-mono text-muted-foreground">{totalSigs} sigs</span>
+        <span className="text-xs font-mono text-muted-foreground">{totalSigs} sigs</span>
+      </div>
+
+      {/* Chain Stake control */}
+      <div
+        className="rounded-xl border border-border/40 p-3 space-y-2"
+        style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.06), hsl(var(--bloom-cyan) / 0.06))" }}
+      >
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex flex-col">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Chain Stake</span>
+            <span className="text-sm font-mono font-bold text-foreground">
+              ◈ {stake.toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH
+            </span>
+          </div>
+          <div className="flex flex-col items-end">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Points unlocked</span>
+            <span className="text-sm font-mono font-bold" style={{ color: "hsl(var(--bloom-pink))" }}>
+              {awarded} / {maxPts}
+              <span className="ml-1 text-[10px] text-muted-foreground">({remaining} left)</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Progress bar */}
+        <div className="h-1.5 rounded-full overflow-hidden bg-border/40">
+          <div
+            className="h-full transition-all duration-500"
+            style={{
+              width: `${pct}%`,
+              background: "linear-gradient(90deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+            }}
+          />
+        </div>
+
+        {/* Add to stake */}
+        <div className="flex items-center gap-1.5">
+          <input
+            type="number"
+            min="1"
+            step="any"
+            placeholder="1"
+            value={stakeInput}
+            onChange={(e) => setStakeInput(e.target.value)}
+            disabled={staking}
+            className="h-7 flex-1 px-2 text-xs font-mono rounded border border-border/40 bg-background/60 focus:outline-none focus:border-border"
+          />
+          <span className="text-[10px] text-muted-foreground">OSHASH</span>
           <button
             type="button"
-            onClick={handleBulkGiveValue}
-            disabled={bulkRunning || !walletProvider}
-            className="h-6 px-2 text-[10px] font-semibold rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={handleStake}
+            disabled={staking || !walletProvider}
+            className="h-7 px-3 text-[11px] font-semibold rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }}
-            title="Send 1 OSHASH to every visible chladni flower without value"
+            title="Stake OSHASH on your whole chain — proportionally earns points as flowers are recognized"
           >
-            {bulkRunning ? "Bulk sending…" : "◈ Bulk Give Value (1 OSHASH each)"}
+            {staking ? "Staking…" : stake > 0 ? "+ Increase Stake" : "◈ Stake on Chain"}
           </button>
         </div>
+        <p className="text-[10px] text-muted-foreground leading-snug">
+          One stake covers your whole chain. Each 1 OSHASH staked unlocks 1 point that gets awarded as your flowers re-grow through movement.
+        </p>
       </div>
 
       {/* Chain visualization */}
-      <div 
+      <div
         ref={containerRef}
         className={`relative overflow-hidden rounded-xl border border-border/40 bg-card/50 ${compact ? "max-h-[200px]" : "max-h-[400px]"} overflow-y-auto`}
         style={{ scrollbarWidth: "thin" }}
       >
-        {/* Chain line */}
         <div className="absolute left-5 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-border/60 to-transparent" />
 
         <div className="py-2 space-y-0">
@@ -275,20 +279,13 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
             return (
               <div
                 key={entry.sigHash + entry.timestamp}
-                className={`relative flex items-start gap-3 px-3 py-1.5 transition-all duration-500 ${
-                  isNew ? "animate-fade-in" : ""
-                }`}
-                style={isNew ? { 
-                  background: `linear-gradient(90deg, ${color}10 0%, transparent 60%)`,
-                } : undefined}
+                className={`relative flex items-start gap-3 px-3 py-1.5 transition-all duration-500 ${isNew ? "animate-fade-in" : ""}`}
+                style={isNew ? { background: `linear-gradient(90deg, ${color}10 0%, transparent 60%)` } : undefined}
               >
-                {/* Node dot */}
                 <div className="relative z-10 mt-1 flex-shrink-0">
                   <div
-                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center text-[8px] ${
-                      isNew ? "scale-125" : ""
-                    }`}
-                    style={{ 
+                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center text-[8px] ${isNew ? "scale-125" : ""}`}
+                    style={{
                       borderColor: color,
                       background: isNew ? color : "transparent",
                       transition: "all 0.3s ease",
@@ -299,70 +296,29 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
                   </div>
                 </div>
 
-                {/* Content */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span 
-                      className="text-[10px] font-bold uppercase tracking-wider"
-                      style={{ color }}
-                    >
+                    <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color }}>
                       {entry.track}
                     </span>
                     <span className="text-[10px] text-muted-foreground">{timeAgo(entry.timestamp)}</span>
-                    {entry.track === "chladni" && getFlowerValue(entry.sigHash) > 0 && (
-                      <span
-                        className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
-                        style={{ background: "hsl(var(--bloom-pink) / 0.15)", color: "hsl(var(--bloom-pink))" }}
-                      >
-                        ◈ {getFlowerValue(entry.sigHash).toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH
-                      </span>
-                    )}
                     {entry.track === "chladni" && wasRecognized(entry.sigHash) && (
                       <span
                         className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
                         style={{ background: "hsl(var(--bloom-cyan) / 0.15)", color: "hsl(var(--bloom-cyan))" }}
                       >
-                        ✓ Recognized
+                        ✓ +1 pt
                       </span>
                     )}
                   </div>
-                  <div className="font-mono text-[11px] text-foreground/80 truncate">
-                    {entry.sigHash}
-                  </div>
+                  <div className="font-mono text-[11px] text-foreground/80 truncate">{entry.sigHash}</div>
                   {!compact && (
                     <div className="text-[9px] text-muted-foreground/60 truncate mt-0.5">
                       {entry.dataPreview.slice(0, 60)}…
                     </div>
                   )}
-
-                  {/* Give Value control — chladni only */}
-                  {entry.track === "chladni" && (
-                    <div className="flex items-center gap-1 mt-1.5">
-                      <input
-                        type="number"
-                        min="0.0001"
-                        step="any"
-                        placeholder="1"
-                        value={valueInputs[entry.sigHash] ?? ""}
-                        onChange={(e) => setValueInputs(prev => ({ ...prev, [entry.sigHash]: e.target.value }))}
-                        disabled={sendingFor === entry.sigHash}
-                        className="h-6 w-16 px-1.5 text-[10px] font-mono rounded border border-border/40 bg-background/60 focus:outline-none focus:border-border"
-                      />
-                      <span className="text-[9px] text-muted-foreground">OSHASH</span>
-                      <button
-                        type="button"
-                        onClick={() => handleGiveValue(entry.sigHash)}
-                        disabled={sendingFor === entry.sigHash || !walletProvider}
-                        className="h-6 px-2 text-[10px] font-semibold rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                        style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }}
-                      >
-                        {sendingFor === entry.sigHash ? "Sending…" : "Give Value"}
-                      </button>
-                    </div>
-                  )}
                 </div>
 
-                {/* Chain link indicator */}
                 {i < entries.length - 1 && (
                   <div className="absolute left-[19px] top-7 w-px h-full" style={{ background: `${color}30` }} />
                 )}
@@ -372,7 +328,6 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
         </div>
       </div>
 
-      {/* Track breakdown */}
       {!compact && (
         <div className="flex flex-wrap gap-1.5 px-1">
           {Object.entries(TRACK_COLORS).map(([track, color]) => {

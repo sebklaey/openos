@@ -7,6 +7,7 @@
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
+import { getRemainingStakeBudget, consumeStakePoint } from "./chain-stake";
 
 export const FLOWER_VAULT_ADDRESS = "0x86BB8fb4802cDCfAcD200fFBE654676C1d1deb3c";
 export const OSHASH_POOL_ADDRESS = "0xF1EFA2a74a3f45eD29A2DD85e4775872380BCA5C";
@@ -208,33 +209,16 @@ export function tryAwardFlowerScore(
   fingerprint?: number[],
   _vaultFingerprints?: number[][], // kept for signature compat, unused
 ): boolean {
-  const map = load();
   const recognized = loadRecognized();
-
   if (recognized[sigHash]) return false;
 
-  let matched = false;
-  let matchedKey = sigHash;
-
-  // 1. Direct sigHash match against valued flowers
-  if (Array.isArray(map[sigHash]) && map[sigHash].length > 0) {
-    matched = true;
-  }
-
-  // 2. Fuzzy fingerprint match against valued flowers
-  if (!matched && fingerprint && fingerprint.length > 0) {
-    for (const sig in map) {
-      const entries = map[sig];
-      const stored = entries.find(e => Array.isArray(e.fingerprint) && e.fingerprint!.length === fingerprint.length);
-      if (stored && cosSim(stored.fingerprint!, fingerprint) >= FUZZY_THRESHOLD) {
-        matched = true;
-        matchedKey = sig;
-        break;
-      }
-    }
-  }
-
-  if (!matched) return false;
+  // New rule: a single chain-wide OSHASH stake unlocks recognition points.
+  // Any chladni flower in the chain can earn a point as long as the stake
+  // budget has remaining capacity. Fingerprint similarity to previously
+  // observed flowers is no longer required — the stake itself is the bet.
+  if (getRemainingStakeBudget() <= 0) return false;
+  if (!consumeStakePoint()) return false;
+  const matchedKey = sigHash;
 
   // Compute multiplier with daily-boost + streak
   const streakDays = bumpStreak();
