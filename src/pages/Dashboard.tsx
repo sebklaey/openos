@@ -7,9 +7,7 @@ import PageLayout from "@/components/PageLayout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { useSubscription } from "@/hooks/useSubscription";
 import { clearDeveloperSession } from "@/lib/gasless-text";
-import { TREASURY_ADDRESS } from "@/lib/usdc-payments";
-import { transferOshash, OSHASH_TOKEN } from "@/lib/oshash-transfer";
-import { getOshashQuote, getOshashPriceUsd } from "@/lib/oshash-pricing";
+import { TREASURY_ADDRESS, USDC_CONTRACT, requestUSDCPayment } from "@/lib/usdc-payments";
 import { toast as sonnerToast } from "sonner";
 
 interface Tier {
@@ -70,9 +68,8 @@ export default function Dashboard() {
   const { isActive, tier, tierLabel, verificationLimit, status, periodEnd, cancelAtPeriodEnd, loading: subLoading } = useSubscription();
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [walletProvider, setWalletProvider] = useState<any>(null);
-  const [oshashPrice, setOshashPrice] = useState<number | null>(null);
   const [payingTier, setPayingTier] = useState<string | null>(null);
-  const [receipts, setReceipts] = useState<Record<string, { txHash: string; oshash: number; expiresAt: string }>>({});
+  const [receipts, setReceipts] = useState<Record<string, { txHash: string; usdc: number; expiresAt: string }>>({});
 
   const resetDeveloperData = useCallback(() => {
     setApiKeys([]);
@@ -176,15 +173,6 @@ export default function Dashboard() {
     navigate("/developer");
   };
 
-  // Live OSHASH price (refresh every 60s)
-  useEffect(() => {
-    let alive = true;
-    const load = () => getOshashPriceUsd(true).then((p) => alive && setOshashPrice(p)).catch(() => {});
-    load();
-    const t = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(t); };
-  }, []);
-
   // Auto-detect injected wallet
   useEffect(() => {
     const eth: any = (window as any).ethereum;
@@ -219,32 +207,30 @@ export default function Dashboard() {
     setWalletProvider(null);
   };
 
-  const handlePayOshash = async (tierId: string, priceUsd: number) => {
+  const handlePayUsdc = async (tierId: string, priceUsd: number) => {
     if (!walletProvider || !walletAddress) {
       sonnerToast.error("Connect your wallet first");
       return;
     }
     setPayingTier(tierId);
     try {
-      const quote = await getOshashQuote();
-      const oshashAmount = quote.oshashFor(priceUsd);
-      sonnerToast.info(`Paying ${oshashAmount} OSHASH ≈ $${priceUsd}`, { description: "Approve the transaction in your wallet…" });
-      const { txHash } = await transferOshash(TREASURY_ADDRESS, oshashAmount, walletProvider);
+      sonnerToast.info(`Paying ${priceUsd} USDC`, { description: "Approve the transaction in your wallet…" });
+      const txHash = await requestUSDCPayment(priceUsd);
       sonnerToast.info("Transaction sent", { description: `${txHash.slice(0, 10)}… · verifying on Base…` });
       let result: any = null;
       for (let i = 0; i < 6; i++) {
         await new Promise((r) => setTimeout(r, 4000));
-        const { data, error } = await supabase.functions.invoke("verify-oshash-payment", {
-          body: { txHash, tierId },
+        const { data, error } = await supabase.functions.invoke("verify-usdc-payment", {
+          body: { txHash, userId: user?.id, tierId },
         });
         if (error) { result = { success: false, error: error.message }; break; }
         if (data?.success) { result = data; break; }
         if (data?.error && !String(data.error).includes("not found")) { result = data; break; }
       }
       if (result?.success) {
-        setReceipts((r) => ({ ...r, [tierId]: { txHash, oshash: result.oshashAmount, expiresAt: result.expiresAt } }));
+        setReceipts((r) => ({ ...r, [tierId]: { txHash, usdc: result.amount, expiresAt: result.expiresAt } }));
         sonnerToast.success("Payment confirmed ✓", {
-          description: `${result.oshashAmount.toFixed(4)} OSHASH ≈ $${result.paidUsd.toFixed(2)} · plan active for 30 days`,
+          description: `${Number(result.amount).toFixed(2)} USDC · plan active for 30 days`,
           duration: 10000,
         });
       } else {
@@ -259,8 +245,6 @@ export default function Dashboard() {
       setPayingTier(null);
     }
   };
-
-  const oshashFor = (usd: number) => oshashPrice ? Math.ceil((usd / oshashPrice) * 10000) / 10000 : null;
 
   const handleManageSubscription = async () => {
     if (!user) return;
@@ -381,7 +365,7 @@ export default function Dashboard() {
                 <div className="text-center space-y-2">
                   <h3 className="font-orbitron text-lg font-bold" style={{ color: "hsl(var(--foreground))" }}>One Plan. Scales With You.</h3>
                   <p className="font-mono text-[11px] text-muted-foreground">
-                    Start free. Pay only what you need. All payments in OSHASH on Base — at the live market price.
+                    Start free. Pay only what you need. All payments in USDC on Base — stable, instant, on-chain.
                   </p>
                   <p className="font-mono text-[11px] font-semibold" style={{ color: "hsl(var(--bloom-pink))" }}>🌱 1,000 Verifications/Month FREE</p>
                   <div className="inline-flex items-center gap-2 mt-1 px-3 py-1.5 rounded-full" style={{
@@ -389,7 +373,7 @@ export default function Dashboard() {
                     border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
                   }}>
                     <span className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                      ◈ Live OSHASH price: {oshashPrice ? `$${oshashPrice.toFixed(6)}` : "loading…"} · DexScreener · Base
+                      ◈ USDC · 1 USDC = $1.00 · Base Mainnet
                     </span>
                   </div>
                 </div>
@@ -439,7 +423,6 @@ export default function Dashboard() {
                     );
                     const isFree = t.priceUsd === 0;
                     const isFreeActive = !isActive && isFree;
-                    const oshash = !isFree ? oshashFor(t.priceUsd) : 0;
                     const receipt = receipts[t.id];
                     return (
                       <div key={t.id} className="flex items-center justify-between p-3 rounded-lg border gap-3 flex-wrap" style={{
@@ -465,9 +448,7 @@ export default function Dashboard() {
                             </span>
                             {!isFree && (
                               <div className="font-mono text-[9px] text-muted-foreground">
-                                {oshash
-                                  ? `${oshash.toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH @ live`
-                                  : "paid in OSHASH @ live"}
+                                {t.priceUsd.toLocaleString()} USDC on Base
                               </div>
                             )}
                           </div>
@@ -477,8 +458,8 @@ export default function Dashboard() {
                             <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Active</span>
                           ) : !isFree ? (
                             <button
-                              onClick={() => handlePayOshash(t.id, t.priceUsd)}
-                              disabled={payingTier !== null || !walletAddress || !oshashPrice}
+                              onClick={() => handlePayUsdc(t.id, t.priceUsd)}
+                              disabled={payingTier !== null || !walletAddress}
                               className="px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 whitespace-nowrap"
                               style={{
                                 background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
@@ -487,7 +468,7 @@ export default function Dashboard() {
                             >
                               {payingTier === t.id ? (
                                 <span className="flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Paying…</span>
-                              ) : !walletAddress ? "Connect Wallet" : "Pay OSHASH"}
+                              ) : !walletAddress ? "Connect Wallet" : "Pay USDC"}
                             </button>
                           ) : null}
                         </div>
@@ -505,7 +486,7 @@ export default function Dashboard() {
                     Treasury: <span className="font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>{TREASURY_ADDRESS}</span>
                   </p>
                   <p className="font-mono text-[9px] text-muted-foreground mt-0.5">
-                    Token: <span className="font-bold">{OSHASH_TOKEN}</span>
+                    Token: <span className="font-bold">USDC · {USDC_CONTRACT}</span>
                   </p>
                   <a
                     href={`https://basescan.org/address/${TREASURY_ADDRESS}`}
