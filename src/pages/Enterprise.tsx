@@ -217,7 +217,7 @@ export default function Enterprise() {
                 color: "hsl(var(--bloom-dark))",
                 boxShadow: "0 0 30px hsl(var(--bloom-pink) / 0.3)",
               }}>
-                Pay with OSHASH <ArrowRight className="w-4 h-4" />
+                Pay with USDC <ArrowRight className="w-4 h-4" />
               </a>
               <a href="#integration" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-semibold border transition-all hover:scale-105" style={{
                 borderColor: "hsl(var(--border))",
