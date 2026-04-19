@@ -75,107 +75,11 @@ const useCases = [
   { icon: BarChart3, title: "Continuous Auth", desc: "Not just at login — every second of the session is verified." },
 ];
 
-interface Tier {
-  id: string;
-  calls: string;
-  priceUsd: number;
-  note: string;
-}
-
-const TIERS: Tier[] = [
-  { id: "free",                  calls: "0 – 1,000",         priceUsd: 0,     note: "Free · perfect for testing" },
-  { id: "starter",               calls: "Up to 10,000",      priceUsd: 99,    note: "Starter API" },
-  { id: "business",              calls: "Up to 100,000",     priceUsd: 799,   note: "Business API" },
-  { id: "enterprise_growth",     calls: "Up to 1,000,000",   priceUsd: 3999,  note: "Enterprise Growth" },
-  { id: "enterprise_scale",      calls: "Up to 10,000,000",  priceUsd: 15999, note: "Enterprise Scale" },
-  { id: "enterprise_unlimited",  calls: "Unlimited",         priceUsd: 79999, note: "Enterprise Unlimited · Dedicated cluster" },
-];
-
 export default function Enterprise() {
   const gv = useGlobalVerification();
   const chain = gv?.chain;
   const isRecognized = chain?.phase === "recognized";
   const [activeTab, setActiveTab] = useState<"sdk" | "api">("sdk");
-  const [walletAddress, setWalletAddress] = useState<string | null>(null);
-  const [walletProvider, setWalletProvider] = useState<any>(null);
-  const [payingTier, setPayingTier] = useState<string | null>(null);
-  const [receipts, setReceipts] = useState<Record<string, { txHash: string; usdc: number; expiresAt: string }>>({});
-
-  // Auto-detect injected wallet
-  useEffect(() => {
-    const eth: any = (window as any).ethereum;
-    if (!eth) return;
-    eth.request({ method: "eth_accounts" }).then((accs: string[]) => {
-      if (accs?.[0]) {
-        setWalletAddress(accs[0]);
-        setWalletProvider(eth);
-      }
-    }).catch(() => {});
-  }, []);
-
-  const connectWallet = useCallback(async () => {
-    const eth: any = (window as any).ethereum;
-    if (!eth) {
-      toast.error("No wallet detected", { description: "Install Rabby, MetaMask or Coinbase Wallet — or use a wallet browser." });
-      return;
-    }
-    try {
-      const accs: string[] = await eth.request({ method: "eth_requestAccounts" });
-      if (!accs?.[0]) throw new Error("No account returned");
-      setWalletAddress(accs[0]);
-      setWalletProvider(eth);
-      toast.success("Wallet connected", { description: accs[0].slice(0, 6) + "…" + accs[0].slice(-4) });
-    } catch (e: any) {
-      toast.error(e?.message || "Connection failed");
-    }
-  }, []);
-
-  const disconnectWallet = () => {
-    setWalletAddress(null);
-    setWalletProvider(null);
-  };
-
-  const handlePayUsdc = async (tierId: string, priceUsd: number) => {
-    if (!walletProvider || !walletAddress) {
-      toast.error("Connect your wallet first");
-      return;
-    }
-    setPayingTier(tierId);
-    try {
-      toast.info(`Paying ${priceUsd} USDC`, { description: "Approve the transaction in your wallet…" });
-
-      const txHash = await requestUSDCPayment(priceUsd);
-      toast.info("Transaction sent", { description: `${txHash.slice(0, 10)}… · verifying on Base…` });
-
-      let result: any = null;
-      for (let i = 0; i < 6; i++) {
-        await new Promise((r) => setTimeout(r, 4000));
-        const { data, error } = await supabase.functions.invoke("verify-usdc-payment", {
-          body: { txHash, tierId },
-        });
-        if (error) { result = { success: false, error: error.message }; break; }
-        if (data?.success) { result = data; break; }
-        if (data?.error && !String(data.error).includes("not found")) { result = data; break; }
-      }
-
-      if (result?.success) {
-        setReceipts((r) => ({ ...r, [tierId]: { txHash, usdc: result.amount, expiresAt: result.expiresAt } }));
-        toast.success("Payment confirmed ✓", {
-          description: `${Number(result.amount).toFixed(2)} USDC · plan active for 30 days`,
-          duration: 10000,
-        });
-      } else {
-        toast.error("Verification failed", {
-          description: `${result?.error || "Unknown"} · TxHash: ${txHash.slice(0, 12)}…`,
-          duration: 15000,
-        });
-      }
-    } catch (err: any) {
-      toast.error("Payment failed", { description: err?.shortMessage || err?.message || "Unknown error" });
-    } finally {
-      setPayingTier(null);
-    }
-  };
 
   return (
     <PageLayout title="OpenOS" subtitle="Human Identity Infrastructure" maxWidth="max-w-7xl">
