@@ -221,7 +221,7 @@ export default function Docs() {
   const oshashFor = (usd: number) => oshashPrice ? Math.ceil((usd / oshashPrice) * 10000) / 10000 : null;
 
   return (
-    <PageLayout title="Developer Docs" subtitle="OpenOS EDNA Infrastructure Integration Guide">
+    <PageLayout title="Developer Docs" subtitle="OpenOS EDNA Infrastructure Integration Guide" backTo="/enterprise" backLabel="← Enterprise">
       <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
         {/* Header */}
         <div className="space-y-3 flex items-start justify-between">
