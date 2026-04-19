@@ -216,9 +216,8 @@ export function tryAwardFlowerScore(
   // Any chladni flower in the chain can earn a point as long as the stake
   // budget has remaining capacity. Fingerprint similarity to previously
   // observed flowers is no longer required — the stake itself is the bet.
-  const { getRemainingStakeBudget: _r, consumeStakePoint: _c } = { getRemainingStakeBudget, consumeStakePoint };
-  if (_r() <= 0) return false;
-  if (!_c()) return false;
+  if (getRemainingStakeBudget() <= 0) return false;
+  if (!consumeStakePoint()) return false;
   const matchedKey = sigHash;
 
   // Compute multiplier with daily-boost + streak
