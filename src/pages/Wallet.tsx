@@ -258,6 +258,20 @@ function WalletInner() {
           </div>
         </div>
 
+        {/* How the game works */}
+        <Card className="border-border/40 overflow-hidden relative">
+          <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
+          <CardContent className="pt-5 pb-4 relative space-y-2">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">How the game works</p>
+            <ol className="text-sm text-foreground/90 space-y-1.5 list-decimal list-inside leading-relaxed">
+              <li><strong>Move & touch</strong> — your gestures grow unique <span className="whitespace-nowrap">🌸 Chladni flowers</span> on the chain.</li>
+              <li><strong>Give them value</strong> — send <strong>OSHASH</strong> to a flower (single or <em>Bulk · 1 OSHASH each</em>) to mark it as yours.</li>
+              <li><strong>Re-grow it</strong> — every time your movements re-create the same valued flower, you earn <strong>+1 Flower Score</strong> point.</li>
+              <li><strong>Cash out</strong> — claim your points and exchange them for <strong>OSHASH</strong> from the pool.</li>
+            </ol>
+          </CardContent>
+        </Card>
+
         {/* Farcaster Wallet Card */}
         {fcAddress ? (
           <Card className="border-border/40">
