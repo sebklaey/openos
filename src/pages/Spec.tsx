@@ -62,7 +62,7 @@ export default function Spec() {
       </nav>
 
       <main className="spec-inner">
-        <p className="spec-sub">EDNA-1 / EAL-1.0 · April 2026 · Status: Public Beta · Draft-04</p>
+        <p className="spec-sub">EDNA-1 / EAL-1.0 · April 2026 · Status: Public Beta · Draft-05</p>
         <h1 className="spec-title">OpenOS Specification</h1>
         <p style={{ fontSize: 17, lineHeight: 1.6, color: "hsl(220 10% 35%)", margin: 0 }}>
           An open, implementable behavioral human-presence protocol. Self-attested EIP-712 proofs
@@ -230,8 +230,8 @@ field(x, y)       = Σ amp[i] · basis(MODES[i], x, y)
 
 // Pre-conditions for hashing (degenerate-session guard):
 require present_signals ≥ 6                     // else: NO hash, return GATHERING
-require max|field|     ≥ EPSILON_FLOOR          // EPSILON_FLOOR = 0.10
-epsilon = max(0.05 · max|field|, EPSILON_FLOOR · 0.05)
+require max|field|     ≥ 0.10                   // gate: degenerate field → no hash
+epsilon = 0.05 · max|field|                     // relative threshold
 
 // Sample on a 64×64 grid (deterministic order: y outer, x inner, both 0..63):
 nodal_mask = concat over (y, x) of bit(|field(x/63, y/63)| < epsilon)
@@ -276,6 +276,14 @@ session_addr = secp256k1_pub(priv_key) → eth_address`}</code></pre>
             a conventional key. The phrase "behavior is your wallet" elsewhere in marketing
             refers to this short-lived session key only.
           </div>
+          <p>
+            <strong>Key rotation caveat:</strong> <code>stable_hash</code> is recomputed at each
+            new finalized observation. If a later observation produces a hash that is
+            lexicographically smaller than the current canonical hash (and still matches the
+            cluster), the canonical hash — and therefore the derived <code>priv_key</code> —
+            rotates. Consumers MUST treat the session key as a moving target: re-derive on
+            each <code>finalize()</code>, never persist.
+          </p>
         </section>
 
         <section className="spec-section" id="eip712">
@@ -391,12 +399,25 @@ const TYPES  = {
 
 const SUPPORTED_VERSIONS = new Set([1]);
 const FRESHNESS_SEC      = 300;
-const seenNonces         = new Map<string, number>();   // nonce → expires_at
+
+// In-process LRU. Production note: replace with a shared store (Redis SETEX,
+// or DB with UNIQUE constraint on nonce) when running multi-instance — otherwise
+// the same nonce can be accepted on two pods and replay protection breaks.
+const seenNonces = new Map<string, number>();   // nonce → expires_at
 
 setInterval(() => {
   const now = Math.floor(Date.now() / 1000);
   for (const [n, exp] of seenNonces) if (exp < now) seenNonces.delete(n);
 }, 60_000);
+
+/** Issue a fresh nonce for a verifier challenge. Symmetric to verifyProof. */
+export function issueNonce(): string {
+  const nonce = ethers.hexlify(ethers.randomBytes(32));   // 256-bit CSPRNG
+  // Pre-register so a stolen-then-replayed nonce is rejected immediately:
+  const now = Math.floor(Date.now() / 1000);
+  seenNonces.set(nonce, now + FRESHNESS_SEC);
+  return nonce;
+}
 
 export type Trust = "SELF" | "ISSUER" | "UNKNOWN";
 
@@ -414,8 +435,15 @@ export function verifyProof(opts: {
   const now = Math.floor(Date.now() / 1000);
   if (now - Number(proof.issued_at) > FRESHNESS_SEC) throw new Error("stale proof");
 
-  if (seenNonces.has(proof.nonce)) throw new Error("nonce replay");
-  seenNonces.set(proof.nonce, now + FRESHNESS_SEC);
+  if (seenNonces.has(proof.nonce) && seenNonces.get(proof.nonce)! < 0) {
+    // sentinel branch unused; real check below:
+  }
+  // Nonce must have been issued by us AND not yet consumed.
+  // We mark consumption by setting expires_at to a negative sentinel.
+  const exp = seenNonces.get(proof.nonce);
+  if (exp === undefined)            throw new Error("unknown nonce");
+  if (exp < 0)                      throw new Error("nonce replay");
+  seenNonces.set(proof.nonce, -1);  // consume
 
   if (proof.level < requiredLevel) throw new Error("insufficient level");
 
