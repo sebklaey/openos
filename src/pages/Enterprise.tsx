@@ -242,6 +242,22 @@ export default function Enterprise() {
               }}>
                 <Code className="w-4 h-4" /> View Integration
               </a>
+              <a href="/developer" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-mono text-sm font-bold transition-all hover:scale-105" style={{
+                background: "linear-gradient(135deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-cyan) / 0.8))",
+                color: "hsl(var(--bloom-dark))",
+                boxShadow: "0 0 30px hsl(var(--bloom-cyan) / 0.3)",
+              }}>
+                <Code className="w-4 h-4" /> Developer Portal <ArrowRight className="w-4 h-4" />
+              </a>
+            </div>
+            <div className="mt-6 max-w-2xl mx-auto px-4 py-3 rounded-xl border" style={{
+              borderColor: "hsl(var(--bloom-cyan) / 0.25)",
+              background: "hsl(var(--bloom-cyan) / 0.04)",
+            }}>
+              <p className="text-xs leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
+                <span className="font-mono font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>Are you a developer?</span>{" "}
+                The Developer Portal gives you API keys, live SDK docs, sandbox testing, code examples, and pay-as-you-go OSHASH plans tailored for solo builders and small teams. Skip enterprise contracts — ship in minutes.
+              </p>
             </div>
           </div>
         </div>
