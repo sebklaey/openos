@@ -43,27 +43,7 @@ export default function Dashboard() {
   const [newKeyName, setNewKeyName] = useState("");
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [showKey, setShowKey] = useState(false);
-  const [tab, setTab] = useState<"keys" | "usage" | "credits" | "subscription">("keys");
-  const { isActive, tier, tierLabel, verificationLimit, status, periodEnd, cancelAtPeriodEnd, loading: subLoading } = useSubscription();
-  const [walletAddress, setWalletAddress] = useState<string | null>(null);
-  const [walletProvider, setWalletProvider] = useState<any>(null);
-  const [payingTier, setPayingTier] = useState<string | null>(null);
-  const [receipts, setReceipts] = useState<Record<string, { txHash: string; usdc: number; expiresAt: string }>>({});
-
-  const resetDeveloperData = useCallback(() => {
-    setApiKeys([]);
-    setBalance(0);
-    setTransactions([]);
-    setLogs([]);
-  }, []);
-
-  // Show subscription tab on checkout success
-  useEffect(() => {
-    if (searchParams.get("checkout") === "success") {
-      setTab("subscription");
-      toast({ title: "Checkout complete!", description: "Your subscription is being activated." });
-    }
-  }, [searchParams, toast]);
+  const [tab, setTab] = useState<"keys" | "usage" | "credits">("keys");
 
   const loadData = useCallback(async () => {
     const { data: keys } = await supabase.from("api_keys").select("*").order("created_at", { ascending: false });
