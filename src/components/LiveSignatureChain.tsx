@@ -237,13 +237,23 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
   return (
     <div className="space-y-2">
       {/* Header stats */}
-      <div className="flex items-center justify-between px-1">
+      <div className="flex items-center justify-between px-1 gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: "hsl(var(--bloom-cyan))" }} />
           <span className="text-xs font-medium text-foreground">Live Signature Chain</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <span className="text-xs font-mono text-muted-foreground">{totalSigs} sigs</span>
+          <button
+            type="button"
+            onClick={handleBulkGiveValue}
+            disabled={bulkRunning || !walletProvider}
+            className="h-6 px-2 text-[10px] font-semibold rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }}
+            title="Send 1 OSHASH to every visible chladni flower without value"
+          >
+            {bulkRunning ? "Bulk sending…" : "◈ Bulk Give Value (1 OSHASH each)"}
+          </button>
         </div>
       </div>
 
