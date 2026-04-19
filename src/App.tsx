@@ -15,6 +15,7 @@ import Refund from "./pages/Refund.tsx";
 import Patent from "./pages/Patent.tsx";
 import Docs from "./pages/Docs.tsx";
 import Enterprise from "./pages/Enterprise.tsx";
+import Dashboard from "./pages/Dashboard.tsx";
 
 const queryClient = new QueryClient();
 
