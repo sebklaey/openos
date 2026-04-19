@@ -100,11 +100,6 @@ export default function Docs() {
   const gv = useGlobalVerification();
   const isRecognized = gv?.isRecognized;
   const [user, setUser] = useState<any>(null);
-  const [walletAddress, setWalletAddress] = useState<string | null>(null);
-  const [walletProvider, setWalletProvider] = useState<any>(null);
-  const [oshashPrice, setOshashPrice] = useState<number | null>(null);
-  const [payingTier, setPayingTier] = useState<string | null>(null);
-  const [receipts, setReceipts] = useState<Record<string, { txHash: string; oshash: number; expiresAt: string }>>({});
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => setUser(user));
@@ -113,92 +108,6 @@ export default function Docs() {
     });
     return () => subscription.unsubscribe();
   }, []);
-
-  // Live OSHASH price (refresh every 60s)
-  useEffect(() => {
-    let alive = true;
-    const load = () => getOshashPriceUsd(true).then((p) => alive && setOshashPrice(p)).catch(() => {});
-    load();
-    const t = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(t); };
-  }, []);
-
-  // Auto-detect injected wallet
-  useEffect(() => {
-    const eth: any = (window as any).ethereum;
-    if (!eth) return;
-    eth.request({ method: "eth_accounts" }).then((accs: string[]) => {
-      if (accs?.[0]) {
-        setWalletAddress(accs[0]);
-        setWalletProvider(eth);
-      }
-    }).catch(() => {});
-  }, []);
-
-  const connectWallet = useCallback(async () => {
-    const eth: any = (window as any).ethereum;
-    if (!eth) {
-      toast.error("No wallet detected", { description: "Install Rabby, MetaMask or Coinbase Wallet — or use a wallet browser." });
-      return;
-    }
-    try {
-      const accs: string[] = await eth.request({ method: "eth_requestAccounts" });
-      if (!accs?.[0]) throw new Error("No account returned");
-      setWalletAddress(accs[0]);
-      setWalletProvider(eth);
-      toast.success("Wallet connected", { description: accs[0].slice(0, 6) + "…" + accs[0].slice(-4) });
-    } catch (e: any) {
-      toast.error(e?.message || "Connection failed");
-    }
-  }, []);
-
-  const disconnectWallet = () => {
-    setWalletAddress(null);
-    setWalletProvider(null);
-  };
-
-  const handlePayOshash = async (tierId: string, priceUsd: number) => {
-    if (!walletProvider || !walletAddress) {
-      toast.error("Connect your wallet first");
-      return;
-    }
-    setPayingTier(tierId);
-    try {
-      const quote = await getOshashQuote();
-      const oshashAmount = quote.oshashFor(priceUsd);
-      toast.info(`Paying ${oshashAmount} OSHASH ≈ $${priceUsd}`, { description: "Approve the transaction in your wallet…" });
-      const { txHash } = await transferOshash(TREASURY_ADDRESS, oshashAmount, walletProvider);
-      toast.info("Transaction sent", { description: `${txHash.slice(0, 10)}… · verifying on Base…` });
-      let result: any = null;
-      for (let i = 0; i < 6; i++) {
-        await new Promise((r) => setTimeout(r, 4000));
-        const { data, error } = await supabase.functions.invoke("verify-oshash-payment", {
-          body: { txHash, tierId },
-        });
-        if (error) { result = { success: false, error: error.message }; break; }
-        if (data?.success) { result = data; break; }
-        if (data?.error && !String(data.error).includes("not found")) { result = data; break; }
-      }
-      if (result?.success) {
-        setReceipts((r) => ({ ...r, [tierId]: { txHash, oshash: result.oshashAmount, expiresAt: result.expiresAt } }));
-        toast.success("Payment confirmed ✓", {
-          description: `${result.oshashAmount.toFixed(4)} OSHASH ≈ $${result.paidUsd.toFixed(2)} · plan active for 30 days`,
-          duration: 10000,
-        });
-      } else {
-        toast.error("Verification failed", {
-          description: `${result?.error || "Unknown"} · TxHash: ${txHash.slice(0, 12)}…`,
-          duration: 15000,
-        });
-      }
-    } catch (err: any) {
-      toast.error("Payment failed", { description: err?.shortMessage || err?.message || "Unknown error" });
-    } finally {
-      setPayingTier(null);
-    }
-  };
-
-  const oshashFor = (usd: number) => oshashPrice ? Math.ceil((usd / oshashPrice) * 10000) / 10000 : null;
 
   return (
     <PageLayout title="Developer Docs" subtitle="OpenOS EDNA Infrastructure Integration Guide" backTo="/enterprise" backLabel="← Enterprise">
