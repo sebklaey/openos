@@ -10,9 +10,7 @@ import { Check, Shield, Zap, Globe, Code, Key, ArrowRight, Layers, Server, BarCh
 import PageLayout from "@/components/PageLayout";
 import ShieldHero from "@/components/ShieldHero";
 import SandboxEnvironment from "@/components/SandboxEnvironment";
-import { TREASURY_ADDRESS } from "@/lib/usdc-payments";
-import { transferOshash, OSHASH_TOKEN } from "@/lib/oshash-transfer";
-import { getOshashQuote, getOshashPriceUsd } from "@/lib/oshash-pricing";
+import { TREASURY_ADDRESS, USDC_CONTRACT, requestUSDCPayment } from "@/lib/usdc-payments";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
