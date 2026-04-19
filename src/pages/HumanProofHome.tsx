@@ -486,6 +486,28 @@ export default function HumanProofHome() {
           <p><strong>Signal corpus.</strong> 13 behavioral dimensions: timing distribution, entropy, autocorrelation, natural drift, path curvature, speed variation, scroll behavior, click duration, reading pauses, interaction map, corrections, typing bursts, event rate.</p>
           <p><strong>Chladni mapping.</strong> Signals are transformed into harmonic modes and evaluated as standing wave interference patterns — first described by Ernst Chladni (1787). Each human produces a unique nodal geometry.</p>
           <p><strong>Post-quantum anchor.</strong> CNSA 2.0 — SHA-512, AES-256-GCM, hash-based signatures. Submitted to Base via gasless relay.</p>
+          <p style={{ marginTop: "1.5rem", textAlign: "center" }}>
+            <a
+              href="/enterprise"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.5rem",
+                padding: "0.75rem 1.5rem",
+                borderRadius: "0.75rem",
+                fontFamily: "var(--font-mono, monospace)",
+                fontSize: "0.8rem",
+                fontWeight: 700,
+                letterSpacing: "0.05em",
+                background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                color: "hsl(var(--bloom-dark))",
+                textDecoration: "none",
+                boxShadow: "0 0 25px hsl(var(--bloom-pink) / 0.25)",
+              }}
+            >
+              Enterprise · Human Identity Infrastructure →
+            </a>
+          </p>
         </section>
 
         {/* § 6 License */}
