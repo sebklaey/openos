@@ -39,7 +39,6 @@ const App = () => {
               <Route path="/enterprise" element={<Enterprise />} />
               <Route path="/developer" element={<Docs />} />
               <Route path="/developers" element={<Docs />} />
-              <Route path="/docs" element={<Docs />} />
               <Route path="/dashboard" element={<Dashboard />} />
               {/* All other routes archived for later */}
               <Route path="*" element={<NotFound />} />
