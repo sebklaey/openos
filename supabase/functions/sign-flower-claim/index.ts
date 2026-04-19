@@ -36,9 +36,9 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-function json(data: unknown, status = 200) {
+function json(data: unknown) {
   return new Response(JSON.stringify(data), {
-    status,
+    status: 200,
     headers: { ...corsHeaders, "content-type": "application/json" },
   });
 }
@@ -49,10 +49,10 @@ Deno.serve(async (req) => {
   try {
     const { user, totalPoints } = await req.json();
     if (!user || !/^0x[0-9a-fA-F]{40}$/.test(user)) {
-      return json({ error: "invalid user address" }, 400);
+      return json({ success: false, error: "invalid user address" });
     }
     const pts = Math.max(0, Math.floor(Number(totalPoints) || 0));
-    if (pts <= 0) return json({ error: "no points to claim" }, 400);
+    if (pts <= 0) return json({ success: false, error: "no points to claim" });
 
     const pk = Deno.env.get("SYSTEM_WALLET_PRIVATE_KEY");
     if (!pk) throw new Error("missing SYSTEM_WALLET_PRIVATE_KEY");
@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
       0
     );
     const newPoints = pts - alreadyClaimed;
-    if (newPoints <= 0) return json({ error: "nothing new to claim" }, 400);
+    if (newPoints <= 0) return json({ success: false, error: "nothing new to claim" });
 
     const amountWei = BigInt(newPoints) * REWARD_PER_POINT_WEI;
 
@@ -86,11 +86,12 @@ Deno.serve(async (req) => {
     const bal: bigint = await token.balanceOf(wallet.address);
     if (bal < amountWei) {
       return json({
+        success: false,
         error: "treasury underfunded",
         treasury: wallet.address,
         have: bal.toString(),
         need: amountWei.toString(),
-      }, 503);
+      });
     }
 
     const tx = await token.transfer(user, amountWei);
@@ -115,6 +116,6 @@ Deno.serve(async (req) => {
     });
   } catch (e: any) {
     console.error("[sign-flower-claim]", e);
-    return json({ error: e?.message || "claim failed" }, 500);
+    return json({ success: false, error: e?.message || "claim failed" });
   }
 });
