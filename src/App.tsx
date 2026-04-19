@@ -17,6 +17,7 @@ import Docs from "./pages/Docs.tsx";
 import Enterprise from "./pages/Enterprise.tsx";
 import Dashboard from "./pages/Dashboard.tsx";
 import VerifyEmbed from "./pages/VerifyEmbed.tsx";
+import VerifyDemo from "./pages/VerifyDemo.tsx";
 
 const queryClient = new QueryClient();
 
@@ -50,6 +51,7 @@ const App = () => {
                     <Route path="/developer" element={<Docs />} />
                     <Route path="/developers" element={<Docs />} />
                     <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/verify-demo" element={<VerifyDemo />} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </GlobalVerificationProvider>

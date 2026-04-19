@@ -2,30 +2,9 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, Plus, Trash2, Eye, EyeOff, LogOut, CreditCard, Check, Wallet as WalletIcon, Loader2, ExternalLink } from "lucide-react";
+import { Copy, Plus, Trash2, Eye, EyeOff, LogOut } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
-import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
-import { useSubscription } from "@/hooks/useSubscription";
 import { clearDeveloperSession } from "@/lib/gasless-text";
-import { TREASURY_ADDRESS, USDC_CONTRACT, requestUSDCPayment } from "@/lib/usdc-payments";
-import { toast as sonnerToast } from "sonner";
-
-interface Tier {
-  id: string;
-  calls: string;
-  priceUsd: number;
-  productId: string | null;
-  note: string;
-}
-
-const TIERS: Tier[] = [
-  { id: "free",                  calls: "0 – 1,000",         priceUsd: 0,     productId: null,                    note: "Perfect for testing & getting started" },
-  { id: "starter",               calls: "Up to 10,000",      priceUsd: 99,    productId: "starter_api",           note: "Starter API" },
-  { id: "business",              calls: "Up to 100,000",     priceUsd: 799,   productId: "business_api",          note: "Business API" },
-  { id: "enterprise_growth",     calls: "Up to 1,000,000",   priceUsd: 3999,  productId: "enterprise_growth",     note: "Enterprise Growth" },
-  { id: "enterprise_scale",      calls: "Up to 10,000,000", priceUsd: 15999, productId: "enterprise_scale",      note: "Enterprise Scale" },
-  { id: "enterprise_unlimited",  calls: "Unlimited",         priceUsd: 79999, productId: "enterprise_unlimited",  note: "Enterprise Unlimited · Dedicated cluster" },
-];
 
 interface ApiKey {
   id: string;
@@ -64,12 +43,7 @@ export default function Dashboard() {
   const [newKeyName, setNewKeyName] = useState("");
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [showKey, setShowKey] = useState(false);
-  const [tab, setTab] = useState<"keys" | "usage" | "credits" | "subscription">("keys");
-  const { isActive, tier, tierLabel, verificationLimit, status, periodEnd, cancelAtPeriodEnd, loading: subLoading } = useSubscription();
-  const [walletAddress, setWalletAddress] = useState<string | null>(null);
-  const [walletProvider, setWalletProvider] = useState<any>(null);
-  const [payingTier, setPayingTier] = useState<string | null>(null);
-  const [receipts, setReceipts] = useState<Record<string, { txHash: string; usdc: number; expiresAt: string }>>({});
+  const [tab, setTab] = useState<"keys" | "usage" | "credits">("keys");
 
   const resetDeveloperData = useCallback(() => {
     setApiKeys([]);
@@ -77,14 +51,6 @@ export default function Dashboard() {
     setTransactions([]);
     setLogs([]);
   }, []);
-
-  // Show subscription tab on checkout success
-  useEffect(() => {
-    if (searchParams.get("checkout") === "success") {
-      setTab("subscription");
-      toast({ title: "Checkout complete!", description: "Your subscription is being activated." });
-    }
-  }, [searchParams, toast]);
 
   const loadData = useCallback(async () => {
     const { data: keys } = await supabase.from("api_keys").select("*").order("created_at", { ascending: false });
@@ -173,349 +139,38 @@ export default function Dashboard() {
     navigate("/developer");
   };
 
-  // Auto-detect injected wallet
-  useEffect(() => {
-    const eth: any = (window as any).ethereum;
-    if (!eth) return;
-    eth.request({ method: "eth_accounts" }).then((accs: string[]) => {
-      if (accs?.[0]) {
-        setWalletAddress(accs[0]);
-        setWalletProvider(eth);
-      }
-    }).catch(() => {});
-  }, []);
-
-  const connectWallet = useCallback(async () => {
-    const eth: any = (window as any).ethereum;
-    if (!eth) {
-      sonnerToast.error("No wallet detected", { description: "Install Rabby, MetaMask or Coinbase Wallet — or use a wallet browser." });
-      return;
-    }
-    try {
-      const accs: string[] = await eth.request({ method: "eth_requestAccounts" });
-      if (!accs?.[0]) throw new Error("No account returned");
-      setWalletAddress(accs[0]);
-      setWalletProvider(eth);
-      sonnerToast.success("Wallet connected", { description: accs[0].slice(0, 6) + "…" + accs[0].slice(-4) });
-    } catch (e: any) {
-      sonnerToast.error(e?.message || "Connection failed");
-    }
-  }, []);
-
-  const disconnectWallet = () => {
-    setWalletAddress(null);
-    setWalletProvider(null);
-  };
-
-  const handlePayUsdc = async (tierId: string, priceUsd: number) => {
-    if (!walletProvider || !walletAddress) {
-      sonnerToast.error("Connect your wallet first");
-      return;
-    }
-    setPayingTier(tierId);
-    try {
-      sonnerToast.info(`Paying ${priceUsd} USDC`, { description: "Approve the transaction in your wallet…" });
-      const txHash = await requestUSDCPayment(priceUsd);
-      sonnerToast.info("Transaction sent", { description: `${txHash.slice(0, 10)}… · verifying on Base…` });
-      let result: any = null;
-      for (let i = 0; i < 6; i++) {
-        await new Promise((r) => setTimeout(r, 4000));
-        const { data, error } = await supabase.functions.invoke("verify-usdc-payment", {
-          body: { txHash, userId: user?.id, tierId },
-        });
-        if (error) { result = { success: false, error: error.message }; break; }
-        if (data?.success) { result = data; break; }
-        if (data?.error && !String(data.error).includes("not found")) { result = data; break; }
-      }
-      if (result?.success) {
-        setReceipts((r) => ({ ...r, [tierId]: { txHash, usdc: result.amount, expiresAt: result.expiresAt } }));
-        sonnerToast.success("Payment confirmed ✓", {
-          description: `${Number(result.amount).toFixed(2)} USDC · plan active for 30 days`,
-          duration: 10000,
-        });
-      } else {
-        sonnerToast.error("Verification failed", {
-          description: `${result?.error || "Unknown"} · TxHash: ${txHash.slice(0, 12)}…`,
-          duration: 15000,
-        });
-      }
-    } catch (err: any) {
-      sonnerToast.error("Payment failed", { description: err?.shortMessage || err?.message || "Unknown error" });
-    } finally {
-      setPayingTier(null);
-    }
-  };
-
-  const handleManageSubscription = async () => {
-    if (!user) return;
-    try {
-      const { data, error } = await supabase.functions.invoke("customer-portal", {
-        body: { environment: "live" },
-      });
-      if (error) throw error;
-      if (data?.url) {
-        window.open(data.url, "_blank");
-      }
-    } catch (err: any) {
-      toast({ title: "Error", description: err.message || "Could not open portal", variant: "destructive" });
-    }
-  };
 
   const tabStyle = (t: string) =>
     `px-4 py-2 text-xs font-mono font-semibold rounded-lg transition-all ${tab === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"}`;
 
   return (
-    <>
-      <PaymentTestModeBanner />
-      <PageLayout title="Developer Dashboard" maxWidth="max-w-4xl" backTo="/developer" backLabel="← Developer">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <div className="font-mono text-[10px] px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
-              {balance} Credits
-            </div>
-            {isActive && (
-              <div className="font-mono text-[10px] px-2 py-1 rounded-lg flex items-center gap-1.5" style={{
-                background: "hsl(var(--bloom-cyan) / 0.1)",
-                color: "hsl(var(--bloom-cyan))",
-                border: "1px solid hsl(var(--bloom-cyan) / 0.3)",
-              }}>
-                <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-                {tierLabel}
-              </div>
-            )}
+    <PageLayout title="Developer Dashboard" maxWidth="max-w-4xl" backTo="/developer" backLabel="← Developer">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className="font-mono text-[10px] px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
+            {balance} Credits
           </div>
-          <button onClick={signOut} className="text-muted-foreground hover:text-foreground transition-colors">
-            <LogOut size={14} />
-          </button>
+          <div className="font-mono text-[10px] px-2 py-1 rounded-lg flex items-center gap-1.5" style={{
+            background: "hsl(var(--bloom-cyan) / 0.1)",
+            color: "hsl(var(--bloom-cyan))",
+            border: "1px solid hsl(var(--bloom-cyan) / 0.3)",
+          }}>
+            <div className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+            🌱 Free Forever · Unlimited
+          </div>
         </div>
+        <button onClick={signOut} className="text-muted-foreground hover:text-foreground transition-colors">
+          <LogOut size={14} />
+        </button>
+      </div>
 
-        <div>
-          {/* Tabs */}
-          <div className="flex gap-2 mb-6 flex-wrap">
-            <button className={tabStyle("keys")} onClick={() => setTab("keys")}>API Keys</button>
-            <button className={tabStyle("usage")} onClick={() => setTab("usage")}>Usage Logs</button>
-            <button className={tabStyle("credits")} onClick={() => setTab("credits")}>Usage & Credits</button>
-            <button className={tabStyle("subscription")} onClick={() => setTab("subscription")}>
-              <span className="flex items-center gap-1.5">
-                <CreditCard size={12} /> Subscription
-              </span>
-            </button>
-          </div>
-
-          {/* ═══ SUBSCRIPTION TAB ═══ */}
-          {tab === "subscription" && (
-            <div className="space-y-4">
-              {/* Current Plan */}
-              <div className="rounded-xl border p-6" style={{
-                background: "hsl(var(--card))",
-                borderColor: isActive ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
-              }}>
-                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Current Plan</h3>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="font-orbitron text-2xl font-bold" style={{ color: "hsl(var(--foreground))" }}>
-                      {tierLabel}
-                    </div>
-                    <div className="font-mono text-[11px] text-muted-foreground mt-1">
-                      {verificationLimit === Infinity ? "Unlimited" : verificationLimit.toLocaleString()} verifications/month
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    {status && (
-                      <span className={`font-mono text-[9px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider ${
-                        ["active", "trialing"].includes(status)
-                          ? "bg-accent/20 text-accent"
-                          : status === "past_due"
-                            ? "bg-orange-500/20 text-orange-400"
-                            : "bg-destructive/20 text-destructive"
-                      }`}>{status}</span>
-                    )}
-                    {!isActive && !subLoading && (
-                      <span className="font-mono text-[9px] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider bg-secondary text-muted-foreground">
-                        No active plan
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {periodEnd && isActive && (
-                  <div className="mt-4 pt-4 border-t flex items-center justify-between" style={{ borderColor: "hsl(var(--border))" }}>
-                    <div className="font-mono text-[10px] text-muted-foreground">
-                      {cancelAtPeriodEnd ? (
-                        <span className="text-orange-400">Cancels on {new Date(periodEnd).toLocaleDateString()}</span>
-                      ) : (
-                        <span>Renews on {new Date(periodEnd).toLocaleDateString()}</span>
-                      )}
-                    </div>
-                    <button
-                      onClick={handleManageSubscription}
-                      className="font-mono text-[9px] font-bold px-3 py-1.5 rounded-lg border transition-all hover:bg-secondary/50"
-                      style={{ borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))" }}
-                    >
-                      Manage Subscription
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* OSHASH wallet pay (same flow as /developer & /enterprise) */}
-              <div className="rounded-xl border p-6 space-y-4" style={{
-                background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
-              }}>
-                <div className="text-center space-y-2">
-                  <h3 className="font-orbitron text-lg font-bold" style={{ color: "hsl(var(--foreground))" }}>One Plan. Scales With You.</h3>
-                  <p className="font-mono text-[11px] text-muted-foreground">
-                    Start free. Pay only what you need. All payments in USDC on Base — stable, instant, on-chain.
-                  </p>
-                  <p className="font-mono text-[11px] font-semibold" style={{ color: "hsl(var(--bloom-pink))" }}>🌱 1,000 Verifications/Month FREE</p>
-                  <div className="inline-flex items-center gap-2 mt-1 px-3 py-1.5 rounded-full" style={{
-                    background: "hsl(var(--bloom-cyan) / 0.08)",
-                    border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
-                  }}>
-                    <span className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                      ◈ USDC · 1 USDC = $1.00 · Base Mainnet
-                    </span>
-                  </div>
-                </div>
-
-                {/* Wallet connect bar */}
-                <div className="rounded-xl border p-4 flex items-center justify-between gap-3 flex-wrap" style={{
-                  background: "hsl(var(--background))",
-                  borderColor: walletAddress ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
-                }}>
-                  <div className="flex items-center gap-3">
-                    <WalletIcon className="w-5 h-5" style={{ color: walletAddress ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))" }} />
-                    <div>
-                      <div className="font-mono text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>
-                        {walletAddress ? "Wallet connected" : "Connect wallet to pay"}
-                      </div>
-                      {walletAddress && (
-                        <div className="font-mono text-[10px] text-muted-foreground break-all">
-                          {walletAddress.slice(0, 10)}…{walletAddress.slice(-8)}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  {walletAddress ? (
-                    <button onClick={disconnectWallet} className="px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold border" style={{
-                      borderColor: "hsl(var(--border))", color: "hsl(var(--muted-foreground))",
-                    }}>
-                      Disconnect
-                    </button>
-                  ) : (
-                    <button onClick={connectWallet} className="px-4 py-2 rounded-lg font-mono text-[11px] font-bold transition-all hover:scale-105" style={{
-                      background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                      color: "hsl(var(--bloom-dark))",
-                    }}>
-                      Connect Wallet
-                    </button>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  {TIERS.map((t, i) => {
-                    const isCurrentTier = isActive && t.productId && (
-                      (t.productId === "starter_api" && tier === "starter") ||
-                      (t.productId === "business_api" && tier === "business") ||
-                      (t.productId === "enterprise_growth" && tier === "enterprise_growth") ||
-                      (t.productId === "enterprise_scale" && tier === "enterprise_scale") ||
-                      (t.productId === "enterprise_unlimited" && tier === "enterprise_unlimited")
-                    );
-                    const isFree = t.priceUsd === 0;
-                    const isFreeActive = !isActive && isFree;
-                    const receipt = receipts[t.id];
-                    return (
-                      <div key={t.id} className="flex items-center justify-between p-3 rounded-lg border gap-3 flex-wrap" style={{
-                        borderColor: isCurrentTier ? "hsl(var(--bloom-cyan) / 0.5)" : isFree ? "hsl(var(--bloom-pink) / 0.4)" : "hsl(var(--border))",
-                        background: isCurrentTier ? "hsl(var(--bloom-cyan) / 0.08)" : isFree ? "hsl(var(--bloom-pink) / 0.05)" : "transparent",
-                      }}>
-                        <div className="min-w-0">
-                          <span className="font-orbitron text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>{t.calls}</span>
-                          <span className="font-mono text-[9px] text-muted-foreground ml-1.5">Calls/Month</span>
-                          <div className="font-mono text-[9px] text-muted-foreground">{t.note}</div>
-                          {receipt && (
-                            <div className="font-mono text-[9px] mt-0.5" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                              ✓ Active · tx {receipt.txHash.slice(0, 10)}…
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <div className="text-right">
-                            <span className="font-orbitron text-sm font-black" style={{
-                              color: isFree ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))",
-                            }}>
-                              {isFree ? "Free" : `$${t.priceUsd.toLocaleString()}`}
-                            </span>
-                            {!isFree && (
-                              <div className="font-mono text-[9px] text-muted-foreground">
-                                {t.priceUsd.toLocaleString()} USDC on Base
-                              </div>
-                            )}
-                          </div>
-                          {isCurrentTier ? (
-                            <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Current</span>
-                          ) : isFreeActive ? (
-                            <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Active</span>
-                          ) : !isFree ? (
-                            <button
-                              onClick={() => handlePayUsdc(t.id, t.priceUsd)}
-                              disabled={payingTier !== null || !walletAddress}
-                              className="px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 whitespace-nowrap"
-                              style={{
-                                background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-                                color: "hsl(var(--bloom-dark))",
-                              }}
-                            >
-                              {payingTier === t.id ? (
-                                <span className="flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Paying…</span>
-                              ) : !walletAddress ? "Connect Wallet" : "Pay USDC"}
-                            </button>
-                          ) : null}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Treasury info */}
-                <div className="p-3 rounded-lg border text-center" style={{
-                  borderColor: "hsl(var(--border))",
-                  background: "hsl(var(--bloom-cyan) / 0.03)",
-                }}>
-                  <p className="font-mono text-[9px] text-muted-foreground">
-                    Treasury: <span className="font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>{TREASURY_ADDRESS}</span>
-                  </p>
-                  <p className="font-mono text-[9px] text-muted-foreground mt-0.5">
-                    Token: <span className="font-bold">USDC · {USDC_CONTRACT}</span>
-                  </p>
-                  <a
-                    href={`https://basescan.org/address/${TREASURY_ADDRESS}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-[9px] mt-1 hover:underline"
-                    style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}
-                  >
-                    Verify on BaseScan <ExternalLink className="w-2.5 h-2.5" />
-                  </a>
-                </div>
-
-                <div className="pt-4 border-t" style={{ borderColor: "hsl(var(--border))" }}>
-                  <p className="font-mono text-[9px] font-semibold text-center text-muted-foreground mb-3">All features included in every tier</p>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {["EDNA SDK included", "Verify-Chain API", "Human Proof Seal", "On-Chain Anchoring", "Analytics Dashboard", "Sandbox Environment", "Unlimited Domains", "REST API", "Webhooks (coming)"].map((f) => (
-                      <div key={f} className="flex items-center gap-1">
-                        <Check size={10} className="text-accent shrink-0" />
-                        <span className="font-mono text-[8px] text-muted-foreground">{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="font-mono text-[8px] text-center text-muted-foreground mt-3">
-                    You only pay for volume — not for functionality.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
+      <div>
+        {/* Tabs */}
+        <div className="flex gap-2 mb-6 flex-wrap">
+          <button className={tabStyle("keys")} onClick={() => setTab("keys")}>API Keys</button>
+          <button className={tabStyle("usage")} onClick={() => setTab("usage")}>Usage Logs</button>
+          <button className={tabStyle("credits")} onClick={() => setTab("credits")}>Usage</button>
+        </div>
 
           {/* API Keys Tab */}
           {tab === "keys" && (
@@ -649,42 +304,28 @@ export default function Dashboard() {
             <div className="space-y-4">
               {/* Monthly Usage Meter */}
               <div className="rounded-xl border border-border/60 p-6" style={{ background: "hsl(var(--card))" }}>
-                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">Monthly API Usage</h3>
+                <h3 className="font-mono text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-4">API Usage (this month)</h3>
                 <div className="flex items-end justify-between mb-2">
                   <div className="font-orbitron text-3xl font-bold text-foreground">
                     {logs.length.toLocaleString()}
                   </div>
                   <div className="font-mono text-[10px] text-muted-foreground text-right">
-                    of {verificationLimit === Infinity ? "∞" : verificationLimit.toLocaleString()} calls
+                    of ∞ calls
                   </div>
                 </div>
                 <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ background: "hsl(var(--border))" }}>
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${verificationLimit === Infinity ? 5 : Math.min(100, (logs.length / verificationLimit) * 100)}%`,
-                      background: verificationLimit !== Infinity && logs.length / verificationLimit > 0.9
-                        ? "hsl(var(--destructive))"
-                        : "linear-gradient(90deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-pink)))",
-                    }}
-                  />
+                  <div className="h-full rounded-full transition-all duration-500" style={{
+                    width: "5%",
+                    background: "linear-gradient(90deg, hsl(var(--bloom-cyan)), hsl(var(--bloom-pink)))",
+                  }} />
                 </div>
                 <div className="flex items-center justify-between mt-3">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full" style={{ background: "hsl(var(--accent) / 0.15)" }}>
                     <div className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
                     <span className="font-mono text-[9px] font-bold text-accent uppercase tracking-wider">
-                      {tierLabel} — {verificationLimit === Infinity ? "Unlimited" : verificationLimit.toLocaleString()}/mo
+                      🌱 Free Forever — Unlimited
                     </span>
                   </div>
-                  {!isActive && (
-                    <button
-                      onClick={() => setTab("subscription")}
-                      className="font-mono text-[9px] font-bold px-3 py-1 rounded-lg transition-all hover:opacity-90"
-                      style={{ background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }}
-                    >
-                      Upgrade
-                    </button>
-                  )}
                 </div>
               </div>
 
@@ -723,8 +364,7 @@ export default function Dashboard() {
               </div>
             </div>
           )}
-        </div>
-      </PageLayout>
-    </>
+      </div>
+    </PageLayout>
   );
 }
