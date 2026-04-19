@@ -208,13 +208,13 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
       >
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Chain Stake</span>
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">CHAIN Value</span>
             <span className="text-sm font-mono font-bold text-foreground">
               ◈ {stake.toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH
             </span>
           </div>
           <div className="flex flex-col items-end">
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Points unlocked</span>
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">POINTS UNLOCKED</span>
             <span className="text-sm font-mono font-bold" style={{ color: "hsl(var(--bloom-pink))" }}>
               {awarded} / {maxPts}
               <span className="ml-1 text-[10px] text-muted-foreground">({remaining} left)</span>
