@@ -4,15 +4,12 @@
  *
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { useGlobalVerification } from "@/components/GlobalVerification";
-import { Check, Shield, Zap, Globe, Code, Key, ArrowRight, Layers, Server, BarChart3, Loader2, ExternalLink, Wallet as WalletIcon } from "lucide-react";
+import { Check, Shield, Globe, Code, ArrowRight, Layers, BarChart3 } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
 import ShieldHero from "@/components/ShieldHero";
 import SandboxEnvironment from "@/components/SandboxEnvironment";
-import { TREASURY_ADDRESS, USDC_CONTRACT, requestUSDCPayment } from "@/lib/usdc-payments";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 
 const sdkExample = `<!-- 1. Add the SDK -->
 <script src="https://openos.space/edna-sdk.js"></script>
