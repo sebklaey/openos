@@ -32,5 +32,11 @@ serve(async (req) => {
     });
   }
 
-  return new Response(JSON.stringify({ paddleId: data.data[0].id }), responseHeaders);
+  return new Response(JSON.stringify({ paddleId: data.data[0].id }), {
+    headers: {
+      ...responseHeaders.headers,
+      // Skalierung: Preise ändern sich selten → Edge 5min, CDN 1h, stale 24h
+      "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+    },
+  });
 });
