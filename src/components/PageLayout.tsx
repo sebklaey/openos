@@ -26,9 +26,11 @@ interface PageLayoutProps {
   maxWidth?: string;
   hideMenu?: boolean;
   showChainButton?: boolean;
+  backTo?: string;
+  backLabel?: string;
 }
 
-export default function PageLayout({ title, children, hideBack, subtitle, maxWidth = "max-w-5xl", hideMenu, showChainButton }: PageLayoutProps) {
+export default function PageLayout({ title, children, hideBack, subtitle, maxWidth = "max-w-5xl", hideMenu, showChainButton, backTo = "/", backLabel = "← Home" }: PageLayoutProps) {
   const navigate = useNavigate();
   const gv = useGlobalVerification();
   const isRecognized = gv?.isRecognized;
@@ -41,8 +43,8 @@ export default function PageLayout({ title, children, hideBack, subtitle, maxWid
         <div className="w-full max-w-[1920px] mx-auto flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-3">
             {!hideBack && (
-              <button onClick={() => navigate("/")} className="text-xs font-medium px-2.5 py-1.5 rounded-xl border border-border/60 hover:bg-muted/50 active:scale-95 transition-all">
-                ← Home
+              <button onClick={() => navigate(backTo)} className="text-xs font-medium px-2.5 py-1.5 rounded-xl border border-border/60 hover:bg-muted/50 active:scale-95 transition-all">
+                {backLabel}
               </button>
             )}
             <div>
