@@ -28,7 +28,12 @@ serve(async (req) => {
     }
 
     return new Response(JSON.stringify({ stripeId: prices.data[0].id }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: {
+        ...corsHeaders,
+        "Content-Type": "application/json",
+        // Skalierung: Preise ändern sich selten → Edge 5min, CDN 1h, stale 24h
+        "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+      },
     });
   } catch (error) {
     return new Response(JSON.stringify({ error: error.message }), {
