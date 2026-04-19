@@ -283,7 +283,7 @@ export default function Dashboard() {
   return (
     <>
       <PaymentTestModeBanner />
-      <PageLayout title="Developer Dashboard" maxWidth="max-w-4xl">
+      <PageLayout title="Developer Dashboard" maxWidth="max-w-4xl" backTo="/developer" backLabel="← Developer">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
             <div className="font-mono text-[10px] px-2 py-1 rounded-lg bg-secondary text-secondary-foreground">
