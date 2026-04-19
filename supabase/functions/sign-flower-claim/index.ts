@@ -50,6 +50,16 @@ Deno.serve(async (req) => {
     );
     const signature = await signer.signMessage(ethers.getBytes(packed));
 
+    // Contract bug workaround:
+    // OSHASHPool._recover calls ecrecover(hash, v, s, r) instead of (hash, v, r, s).
+    // To make claims pass without redeploying the pool, return a signature with r/s swapped.
+    const sig = ethers.Signature.from(signature);
+    const signatureForPool = ethers.Signature.from({
+      r: sig.s,
+      s: sig.r,
+      v: sig.v,
+    }).serialized;
+
     return new Response(
       JSON.stringify({
         pool: POOL,
@@ -57,7 +67,7 @@ Deno.serve(async (req) => {
         totalPoints: pts.toString(),
         nonce,
         deadline: deadline.toString(),
-        signature,
+        signature: signatureForPool,
         signer: signer.address,
       }),
       { headers: { ...corsHeaders, "content-type": "application/json" } }
