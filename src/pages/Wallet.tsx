@@ -47,7 +47,7 @@ function WalletInner() {
   const [claiming, setClaiming] = useState(false);
   const { isAuthenticated, profile } = useProfile();
 
-  // SIWF: when user signs in with Farcaster on web, capture verified address
+  // SIWF: capture verified address; auto-attach browser EIP-1193 wallet on desktop
   useEffect(() => {
     if (!isAuthenticated || !profile) return;
     const verified = (profile as any)?.verifications || [];
@@ -57,10 +57,46 @@ function WalletInner() {
       setFcAddress(addr);
       if (profile.username) setFcUsername(profile.username);
       toast.success(`Signed in as @${profile.username || "farcaster"}`);
+      const eth: any = (window as any).ethereum;
+      if (eth && !walletProvider) {
+        (async () => {
+          try {
+            let accs: string[] = await eth.request({ method: "eth_accounts" });
+            if (!accs?.[0]) {
+              try { accs = await eth.request({ method: "eth_requestAccounts" }); } catch {}
+            }
+            if (accs?.[0]?.toLowerCase() === String(addr).toLowerCase()) {
+              setWalletProvider(eth);
+              toast.success("Browser wallet connected");
+            }
+          } catch {}
+        })();
+      }
     } else {
       toast.error("No verified address on this Farcaster account");
     }
-  }, [isAuthenticated, profile]);
+  }, [isAuthenticated, profile, walletProvider]);
+
+  // Manual connect for desktop browser wallet (Rabby/MetaMask/Coinbase)
+  const connectBrowserWallet = useCallback(async () => {
+    const eth: any = (window as any).ethereum;
+    if (!eth) {
+      toast.error("No browser wallet found — install Rabby, MetaMask or Coinbase Wallet");
+      return;
+    }
+    try {
+      const accs: string[] = await eth.request({ method: "eth_requestAccounts" });
+      if (!accs?.[0]) { toast.error("No account returned"); return; }
+      setWalletProvider(eth);
+      if (!fcAddress) setFcAddress(accs[0]);
+      else if (accs[0].toLowerCase() !== fcAddress.toLowerCase()) {
+        toast.warning(`Wallet ${accs[0].slice(0, 6)}… differs from Farcaster verified address`);
+      }
+      toast.success("Browser wallet connected");
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to connect browser wallet");
+    }
+  }, [fcAddress]);
 
   // Subscribe to flower-value & score updates
   useEffect(() => {
