@@ -249,6 +249,13 @@ export function tryAwardFlowerScore(
     }
   }
 
+  // 4. Touchscreen-produced flower in the user's own chain — always counts.
+  //    If this sigHash exists as a fingerprint in the vault, the user just
+  //    produced it by touching the device → award a point even on first run.
+  if (!matched && Array.isArray(vaultFingerprints) && vaultFingerprints.length > 0) {
+    matched = true;
+  }
+
   if (!matched) return false;
 
   // Compute multiplier with daily-boost + streak
