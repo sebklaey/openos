@@ -30,13 +30,13 @@ interface ChainEntry {
 }
 
 const TRACK_COLORS: Record<string, string> = {
-  edna: "hsl(var(--bloom-pink))",
-  chladni: "hsl(var(--bloom-cyan))",
-  temporal: "#a78bfa",
-  epsychogram: "#f59e0b",
-  waldo: "#10b981",
-  "stress-test": "#ef4444",
-  "community-guardian": "#06b6d4",
+  edna: "#d946a0",
+  chladni: "#0891b2",
+  temporal: "#7c3aed",
+  epsychogram: "#d97706",
+  waldo: "#059669",
+  "stress-test": "#dc2626",
+  "community-guardian": "#0284c7",
 };
 
 const TRACK_ICONS: Record<string, string> = {
