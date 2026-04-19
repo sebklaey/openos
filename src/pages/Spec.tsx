@@ -435,15 +435,12 @@ export function verifyProof(opts: {
   const now = Math.floor(Date.now() / 1000);
   if (now - Number(proof.issued_at) > FRESHNESS_SEC) throw new Error("stale proof");
 
-  if (seenNonces.has(proof.nonce) && seenNonces.get(proof.nonce)! < 0) {
-    // sentinel branch unused; real check below:
-  }
   // Nonce must have been issued by us AND not yet consumed.
-  // We mark consumption by setting expires_at to a negative sentinel.
+  // Consumption is marked by setting expires_at to a negative sentinel.
   const exp = seenNonces.get(proof.nonce);
-  if (exp === undefined)            throw new Error("unknown nonce");
-  if (exp < 0)                      throw new Error("nonce replay");
-  seenNonces.set(proof.nonce, -1);  // consume
+  if (exp === undefined)  throw new Error("unknown nonce");
+  if (exp < 0)            throw new Error("nonce replay");
+  seenNonces.set(proof.nonce, -1);   // consume
 
   if (proof.level < requiredLevel) throw new Error("insufficient level");
 
