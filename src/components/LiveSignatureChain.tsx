@@ -201,66 +201,6 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
         <span className="text-xs font-mono text-muted-foreground">{totalSigs} sigs</span>
       </div>
 
-      {/* Chain Stake control */}
-      <div
-        className="rounded-xl border border-border/40 p-3 space-y-2"
-        style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.06), hsl(var(--bloom-cyan) / 0.06))" }}
-      >
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">CHAIN Value</span>
-            <span className="text-sm font-mono font-bold text-foreground">
-              ◈ {stake.toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH
-            </span>
-          </div>
-          <div className="flex flex-col items-end">
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">POINTS UNLOCKED</span>
-            <span className="text-sm font-mono font-bold" style={{ color: "hsl(var(--bloom-pink))" }}>
-              {awarded} / {maxPts}
-              <span className="ml-1 text-[10px] text-muted-foreground">({remaining} left)</span>
-            </span>
-          </div>
-        </div>
-
-        {/* Progress bar */}
-        <div className="h-1.5 rounded-full overflow-hidden bg-border/40">
-          <div
-            className="h-full transition-all duration-500"
-            style={{
-              width: `${pct}%`,
-              background: "linear-gradient(90deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-            }}
-          />
-        </div>
-
-        {/* Add to stake */}
-        <div className="flex items-center gap-1.5">
-          <input
-            type="number"
-            min="1"
-            step="any"
-            placeholder="1"
-            value={stakeInput}
-            onChange={(e) => setStakeInput(e.target.value)}
-            disabled={staking}
-            className="h-7 flex-1 px-2 text-xs font-mono rounded border border-border/40 bg-background/60 focus:outline-none focus:border-border"
-          />
-          <span className="text-[10px] text-muted-foreground">OSHASH</span>
-          <button
-            type="button"
-            onClick={handleStake}
-            disabled={staking || !walletProvider}
-            className="h-7 px-3 text-[11px] font-semibold rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }}
-            title="Add OSHASH value to your whole chain — proportionally unlocks points as flowers are recognized"
-          >
-            {staking ? "Adding…" : "OSHASH+ Increase Stake"}
-          </button>
-        </div>
-        <p className="text-[10px] text-muted-foreground leading-snug">
-          One value covers your whole chain. Each 1 OSHASH unlocks 1 point that gets awarded as your flowers re-grow through movement.
-        </p>
-      </div>
 
       {/* Chain visualization */}
       <div
