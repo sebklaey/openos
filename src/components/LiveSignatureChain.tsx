@@ -30,13 +30,13 @@ interface ChainEntry {
 }
 
 const TRACK_COLORS: Record<string, string> = {
-  edna: "hsl(var(--bloom-pink))",
-  chladni: "hsl(var(--bloom-cyan))",
-  temporal: "#a78bfa",
-  epsychogram: "#f59e0b",
-  waldo: "#10b981",
-  "stress-test": "#ef4444",
-  "community-guardian": "#06b6d4",
+  edna: "#d946a0",
+  chladni: "#0891b2",
+  temporal: "#7c3aed",
+  epsychogram: "#d97706",
+  waldo: "#059669",
+  "stress-test": "#dc2626",
+  "community-guardian": "#0284c7",
 };
 
 const TRACK_ICONS: Record<string, string> = {
@@ -205,10 +205,10 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
       {/* Chain visualization */}
       <div
         ref={containerRef}
-        className={`relative overflow-hidden rounded-xl border border-border/40 bg-card/50 ${compact ? "max-h-[200px]" : "max-h-[400px]"} overflow-y-auto`}
+        className={`relative overflow-hidden rounded-xl border border-border bg-background ${compact ? "max-h-[200px]" : "max-h-[400px]"} overflow-y-auto`}
         style={{ scrollbarWidth: "thin" }}
       >
-        <div className="absolute left-5 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-border/60 to-transparent" />
+        <div className="absolute left-5 top-0 bottom-0 w-px bg-border" />
 
         <div className="py-2 space-y-0">
           {entries.map((entry, i) => {
@@ -220,16 +220,16 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
               <div
                 key={entry.sigHash + entry.timestamp}
                 className={`relative flex items-start gap-3 px-3 py-1.5 transition-all duration-500 ${isNew ? "animate-fade-in" : ""}`}
-                style={isNew ? { background: `linear-gradient(90deg, ${color}10 0%, transparent 60%)` } : undefined}
+                style={isNew ? { background: `linear-gradient(90deg, ${color}18 0%, transparent 60%)` } : undefined}
               >
                 <div className="relative z-10 mt-1 flex-shrink-0">
                   <div
                     className={`w-4 h-4 rounded-full border-2 flex items-center justify-center text-[8px] ${isNew ? "scale-125" : ""}`}
                     style={{
                       borderColor: color,
-                      background: isNew ? color : "transparent",
+                      background: isNew ? color : "hsl(var(--background))",
                       transition: "all 0.3s ease",
-                      boxShadow: isNew ? `0 0 8px ${color}60` : "none",
+                      boxShadow: isNew ? `0 0 8px ${color}80` : "none",
                     }}
                   >
                     {i === 0 && <span className="text-[6px]">{icon}</span>}
@@ -245,15 +245,15 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
                     {entry.track === "chladni" && wasRecognized(entry.sigHash) && (
                       <span
                         className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
-                        style={{ background: "hsl(var(--bloom-cyan) / 0.15)", color: "hsl(var(--bloom-cyan))" }}
+                        style={{ background: `${TRACK_COLORS.chladni}20`, color: TRACK_COLORS.chladni }}
                       >
                         ✓ +1 pt
                       </span>
                     )}
                   </div>
-                  <div className="font-mono text-[11px] text-foreground/80 truncate">{entry.sigHash}</div>
+                  <div className="font-mono text-[11px] text-foreground truncate">{entry.sigHash}</div>
                   {!compact && (
-                    <div className="text-[9px] text-muted-foreground/60 truncate mt-0.5">
+                    <div className="text-[9px] text-muted-foreground truncate mt-0.5">
                       {entry.dataPreview.slice(0, 60)}…
                     </div>
                   )}
