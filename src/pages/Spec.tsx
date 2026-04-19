@@ -62,7 +62,7 @@ export default function Spec() {
       </nav>
 
       <main className="spec-inner">
-        <p className="spec-sub">EDNA-1 / EAL-1.0 · April 2026 · Status: Public Beta · Draft-03</p>
+        <p className="spec-sub">EDNA-1 / EAL-1.0 · April 2026 · Status: Public Beta · Draft-04</p>
         <h1 className="spec-title">OpenOS Specification</h1>
         <p style={{ fontSize: 17, lineHeight: 1.6, color: "hsl(220 10% 35%)", margin: 0 }}>
           An open, implementable behavioral human-presence protocol. Self-attested EIP-712 proofs
@@ -90,7 +90,8 @@ export default function Spec() {
           <a href="#verify">9. Verify Algorithm & Trust Roots</a>
           <a href="#crypto">10. Cryptographic Primitives</a>
           <a href="#integration">11. Integration</a>
-          <a href="#license">12. License</a>
+          <a href="#reference-verifier">12. Reference Verifier</a>
+          <a href="#license">13. License</a>
         </div>
 
         <section className="spec-section" id="overview">
@@ -203,24 +204,51 @@ confidence = score * gate`}</code></pre>
             The "Chladni" name is a visual analogy, not a physics claim. The fingerprint is a
             deterministic projection of the 13 normalized signals onto a fixed basis of 2D
             sinusoidal modes on the unit square <code>[0,1]²</code> with Dirichlet (zero-edge)
-            boundaries:
+            boundaries.
           </p>
-          <pre><code>{`basis(n, m, x, y) = sin(nπx) · sin(mπy)        for (n, m) ∈ MODES
-MODES = [(1,1),(1,2),(2,1),(2,2),(1,3),(3,1),(2,3),(3,2),(3,3),
-         (1,4),(4,1),(2,4),(4,2),(3,4)]            // 14 modes, fixed
+          <h3>Fixed signal → mode mapping (versioned with spec)</h3>
+          <pre><code>{`IDENTITY_KEYS[i]          MODES[i] = (n, m)
+─────────────────────────  ────────────────
+ 0  timing_distribution    (1, 1)
+ 1  timing_entropy         (1, 2)
+ 2  autocorrelation        (2, 1)
+ 3  natural_drift          (2, 2)
+ 4  path_curvature         (1, 3)
+ 5  speed_variation        (3, 1)
+ 6  scroll_behavior        (2, 3)
+ 7  click_duration         (3, 2)
+ 8  reading_pauses         (3, 3)
+ 9  interaction_map        (1, 4)
+10  corrections            (4, 1)
+11  typing_bursts          (2, 4)
+12  event_rate             (4, 2)
+                           (3, 4)  ← reserved, always 0-padded`}</code></pre>
+          <h3>Field & hash construction</h3>
+          <pre><code>{`basis(n, m, x, y) = sin(nπx) · sin(mπy)
+amp[i]            = signals[IDENTITY_KEYS[i]]   // missing → 0
+field(x, y)       = Σ amp[i] · basis(MODES[i], x, y)
 
-amp[i]  = signals[IDENTITY_KEYS[i]]                // i ∈ [0,12], pad with 0
-field(x,y) = Σ amp[i] · basis(MODES[i], x, y)
+// Pre-conditions for hashing (degenerate-session guard):
+require present_signals ≥ 6                     // else: NO hash, return GATHERING
+require max|field|     ≥ EPSILON_FLOOR          // EPSILON_FLOOR = 0.10
+epsilon = max(0.05 · max|field|, EPSILON_FLOOR · 0.05)
 
-// Sample on a 64×64 grid, threshold at |field| < ε (ε = 0.05 · max|field|)
-nodal_mask = bits where |field(x,y)| < ε          // 64×64 = 4096 bits
-edna_hash  = SHA-512(nodal_mask)[0:32]            // bytes32`}</code></pre>
+// Sample on a 64×64 grid (deterministic order: y outer, x inner, both 0..63):
+nodal_mask = concat over (y, x) of bit(|field(x/63, y/63)| < epsilon)
+           // 4096 bits, packed MSB-first into 512 bytes
+edna_hash  = SHA-512(nodal_mask)[0:32]          // bytes32`}</code></pre>
+          <p>
+            <strong>Session-final, not streaming:</strong> the hash is computed once at the end
+            of the observation window (or on explicit <code>finalize()</code>). Adding signals
+            mid-stream would change the field and therefore the hash; implementations MUST NOT
+            emit a proof until <code>finalize()</code>.
+          </p>
           <p>
             <strong>Properties (honest):</strong> the hash is stable under small signal
-            perturbations (the nodal mask is topologically robust) and varies sharply across
-            distinct behavioral patterns. It is <em>not</em> claimed to be globally unique
-            across billions of humans — collisions are expected and acceptable because the
-            hash is used as a session fingerprint, not a global ID.
+            perturbations (the nodal mask is topologically robust above the ε-floor) and
+            varies sharply across distinct behavioral patterns. It is <em>not</em> claimed to
+            be globally unique across billions of humans — collisions are expected and
+            acceptable because the hash is used as a session fingerprint, not a global ID.
           </p>
         </section>
 
@@ -228,10 +256,19 @@ edna_hash  = SHA-512(nodal_mask)[0:32]            // bytes32`}</code></pre>
           <h2>7. Behavior-Derived Key (Optional)</h2>
           <p>
             An optional ephemeral key MAY be derived deterministically from a stabilized
-            fingerprint. This is opt-in and only useful for short-lived session keys:
+            fingerprint. This is opt-in and only useful for short-lived session keys.
           </p>
-          <pre><code>{`stable_hash = edna_hash after ≥ N matching observations  // N ≥ 3 recommended
-priv_key    = keccak256("openos-session-v1" || stable_hash)
+          <h3>"Matching" defined</h3>
+          <p>Two finalized hashes <code>h₁</code>, <code>h₂</code> are considered <em>matching</em>
+            iff their bit-level Hamming distance over the 256-bit hash is below a threshold:</p>
+          <pre><code>{`matching(h1, h2) := popcount(h1 XOR h2) ≤ HAMMING_MAX
+HAMMING_MAX = 24      // ≈ 9.4% of 256 bits
+
+stable_hash = h such that ∃ ≥ N hashes in the window matching h
+              (canonicalize: pick the lexicographically smallest matching hash)
+N = 3                  // recommended minimum
+
+priv_key     = keccak256("openos-session-v1" || stable_hash)
 session_addr = secp256k1_pub(priv_key) → eth_address`}</code></pre>
           <div className="spec-callout">
             <strong>Limits:</strong> behavior drifts over time, so this key is ephemeral by
@@ -245,18 +282,26 @@ session_addr = secp256k1_pub(priv_key) → eth_address`}</code></pre>
           <h2>8. EIP-712 Envelope</h2>
           <pre><code>{`Domain {
   name:    "OpenOS"
-  version: "1"
-  chainId: 8453   // Base mainnet
+  version: "1"           // EIP-712 domain version (signature compatibility)
+  chainId: 8453          // Base mainnet
 }
 
 Types.HumanProof {
-  edna_hash:   bytes32
-  confidence:  uint16   // 0..10000  (= confidence * 10000)
-  level:       uint8    // 0=GATHERING 1=UNCERTAIN 2=HUMAN 3=HUMAN_HIGH
-  issued_at:   uint64   // unix seconds
-  nonce:       bytes32  // verifier-issued, single-use
-  audience:    address  // verifier identifier (binds proof to verifier)
+  spec_version: uint16   // EDNA spec profile (1 = this document, 2 = future PQ profile)
+  edna_hash:    bytes32
+  confidence:   uint16   // 0..10000  (= confidence * 10000)
+  level:        uint8    // 0=GATHERING 1=UNCERTAIN 2=HUMAN 3=HUMAN_HIGH
+  issued_at:    uint64   // unix seconds
+  nonce:        bytes32  // verifier-issued, single-use
+  audience:     address  // verifier identifier (binds proof to verifier)
 }`}</code></pre>
+          <p>
+            <code>spec_version</code> tells the verifier which <code>SIGNAL_BOUNDS</code>, mode
+            mapping, and confidence formula were used to produce the proof. Verifiers MUST
+            reject proofs whose <code>spec_version</code> they do not implement. The EIP-712
+            domain <code>version</code> stays at <code>"1"</code> until the signature scheme
+            itself changes (e.g. EDNA-2 with PQ signatures).
+          </p>
           <p>The <code>audience</code> field binds the proof to a specific verifier and prevents
             cross-verifier replay.</p>
         </section>
@@ -264,16 +309,19 @@ Types.HumanProof {
         <section className="spec-section" id="verify">
           <h2>9. Verify Algorithm & Trust Roots</h2>
           <pre><code>{`function verify(proof, signature, ctx):
-  1. recovered = ecrecover(EIP712_DIGEST(proof), signature)
-  2. assert proof.audience == ctx.verifier_address
-  3. assert now - proof.issued_at <= 300                  // 5 min freshness
-  4. assert ctx.nonce_store.consume(proof.nonce)          // single-use
-  5. assert proof.level >= ctx.required_level
-  6. trust = classify(recovered, ctx.trust_roots)
-       // SELF      — recovered is the user's own ephemeral key (§7)
-       // ISSUER    — recovered ∈ ctx.trust_roots (allow-listed issuer)
-       // UNKNOWN   — neither
-  7. return { ok: true, trust, recovered }`}</code></pre>
+  1. assert ctx.supports(proof.spec_version)              // unknown profile → reject
+  2. recovered = ecrecover(EIP712_DIGEST(proof), signature)
+  3. assert proof.audience == ctx.verifier_address
+  4. assert now - proof.issued_at <= 300                  // 5 min freshness
+  5. assert ctx.nonce_store.consume(proof.nonce)          // single-use
+  6. assert proof.level >= ctx.required_level
+  7. trust = classify(recovered, ctx)
+  8. return { ok: true, trust, recovered }
+
+function classify(addr, ctx):
+  if addr ∈ ctx.trust_roots:                  return ISSUER
+  if addr == ctx.expected_self_addr (from §7): return SELF
+  return UNKNOWN`}</code></pre>
           <p>The signer in a proof is one of:</p>
           <ul>
             <li><strong>Self-attestation</strong> — the user's ephemeral key from §7. Useful as a low-cost
@@ -322,8 +370,67 @@ Types.HumanProof {
             dependency on openos.space.</p>
         </section>
 
+        <section className="spec-section" id="reference-verifier">
+          <h2>12. Reference Verifier</h2>
+          <p>~50 lines of TypeScript. Drop-in, no dependencies beyond <code>ethers</code>.
+            Implements §9 verbatim.</p>
+          <pre><code>{`import { ethers } from "ethers";
+
+const DOMAIN = { name: "OpenOS", version: "1", chainId: 8453 };
+const TYPES  = {
+  HumanProof: [
+    { name: "spec_version", type: "uint16" },
+    { name: "edna_hash",    type: "bytes32" },
+    { name: "confidence",   type: "uint16" },
+    { name: "level",        type: "uint8"  },
+    { name: "issued_at",    type: "uint64" },
+    { name: "nonce",        type: "bytes32" },
+    { name: "audience",     type: "address" },
+  ],
+};
+
+const SUPPORTED_VERSIONS = new Set([1]);
+const FRESHNESS_SEC      = 300;
+const seenNonces         = new Map<string, number>();   // nonce → expires_at
+
+setInterval(() => {
+  const now = Math.floor(Date.now() / 1000);
+  for (const [n, exp] of seenNonces) if (exp < now) seenNonces.delete(n);
+}, 60_000);
+
+export type Trust = "SELF" | "ISSUER" | "UNKNOWN";
+
+export function verifyProof(opts: {
+  proof: any; signature: string;
+  verifierAddress: string; requiredLevel: number;
+  trustRoots: Set<string>;        // lowercase 0x… issuer addresses
+  expectedSelfAddr?: string;      // optional, from §7
+}): { ok: true; trust: Trust; recovered: string } {
+  const { proof, signature, verifierAddress, requiredLevel, trustRoots, expectedSelfAddr } = opts;
+
+  if (!SUPPORTED_VERSIONS.has(proof.spec_version)) throw new Error("unsupported spec_version");
+  if (proof.audience.toLowerCase() !== verifierAddress.toLowerCase()) throw new Error("audience mismatch");
+
+  const now = Math.floor(Date.now() / 1000);
+  if (now - Number(proof.issued_at) > FRESHNESS_SEC) throw new Error("stale proof");
+
+  if (seenNonces.has(proof.nonce)) throw new Error("nonce replay");
+  seenNonces.set(proof.nonce, now + FRESHNESS_SEC);
+
+  if (proof.level < requiredLevel) throw new Error("insufficient level");
+
+  const recovered = ethers.verifyTypedData(DOMAIN, TYPES, proof, signature).toLowerCase();
+
+  let trust: Trust = "UNKNOWN";
+  if (trustRoots.has(recovered)) trust = "ISSUER";
+  else if (expectedSelfAddr && recovered === expectedSelfAddr.toLowerCase()) trust = "SELF";
+
+  return { ok: true, trust, recovered };
+}`}</code></pre>
+        </section>
+
         <section className="spec-section" id="license">
-          <h2>12. License</h2>
+          <h2>13. License</h2>
           <p>
             <strong>Specification:</strong> CC0 1.0 (public domain) — implement freely.<br />
             <strong>Reference SDK</strong> (<code>verify-embed.js</code>, <code>edna-sdk.js</code>):
