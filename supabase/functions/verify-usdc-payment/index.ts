@@ -42,7 +42,7 @@ serve(async (req) => {
   try {
     const { txHash, userId, tierId } = await req.json();
 
-    if (!txHash || !userId || !tierId) {
+    if (!txHash || !tierId) {
       return new Response(JSON.stringify({ success: false, error: "Missing parameters" }), {
         status: 400, headers: corsHeaders,
       });
@@ -80,25 +80,21 @@ serve(async (req) => {
       });
     }
 
-    // Check success
     if (receipt.status !== "0x1") {
       return new Response(JSON.stringify({ success: false, error: "Transaction failed on-chain" }), {
         status: 400, headers: corsHeaders,
       });
     }
 
-    // Check it's to USDC contract
     if (receipt.to?.toLowerCase() !== USDC_CONTRACT) {
       return new Response(JSON.stringify({ success: false, error: "Transaction is not a USDC transfer" }), {
         status: 400, headers: corsHeaders,
       });
     }
 
-    // Find the Transfer event log to treasury
     const transferLog = receipt.logs?.find((log: any) => {
       if (log.address?.toLowerCase() !== USDC_CONTRACT) return false;
       if (log.topics?.[0] !== TRANSFER_TOPIC) return false;
-      // topics[2] = to address (padded)
       const toAddr = "0x" + log.topics[2]?.slice(26);
       return toAddr.toLowerCase() === TREASURY;
     });
@@ -109,43 +105,44 @@ serve(async (req) => {
       });
     }
 
-    // Decode amount (USDC has 6 decimals)
     const rawAmount = BigInt(transferLog.data);
     const usdcAmount = Number(rawAmount) / 1_000_000;
 
     if (usdcAmount < expectedPrice) {
-      return new Response(JSON.stringify({ 
-        success: false, 
-        error: `Insufficient payment: ${usdcAmount} USDC sent, ${expectedPrice} USDC required` 
+      return new Response(JSON.stringify({
+        success: false,
+        error: `Insufficient payment: ${usdcAmount} USDC sent, ${expectedPrice} USDC required`
       }), {
         status: 400, headers: corsHeaders,
       });
     }
 
-    // All checks passed — credit the user
     const now = new Date();
     const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
     const fromAddr = "0x" + transferLog.topics[1]?.slice(26);
 
-    // Upsert subscription
-    await supabase.from("subscriptions").upsert({
-      user_id: userId,
-      paddle_subscription_id: txHash, // reuse column for tx hash
-      paddle_customer_id: fromAddr,    // reuse column for wallet
-      product_id: tierId,
-      price_id: `usdc_${tierId}`,
-      status: "active",
-      environment: "live",
-      current_period_start: now.toISOString(),
-      current_period_end: periodEnd.toISOString(),
-      updated_at: now.toISOString(),
-    }, { onConflict: "paddle_subscription_id" });
+    // Only upsert a subscription if we have an authenticated user
+    if (userId) {
+      await supabase.from("subscriptions").upsert({
+        user_id: userId,
+        paddle_subscription_id: txHash,
+        paddle_customer_id: fromAddr,
+        product_id: tierId,
+        price_id: `usdc_${tierId}`,
+        status: "active",
+        environment: "live",
+        current_period_start: now.toISOString(),
+        current_period_end: periodEnd.toISOString(),
+        updated_at: now.toISOString(),
+      }, { onConflict: "paddle_subscription_id" });
+    }
 
-    console.log(`[USDC] Payment verified: ${usdcAmount} USDC from ${fromAddr}, tier=${tierId}, user=${userId}`);
+    console.log(`[USDC] Payment verified: ${usdcAmount} USDC from ${fromAddr}, tier=${tierId}, user=${userId || "anonymous"}`);
 
-    return new Response(JSON.stringify({ 
-      success: true, 
+    return new Response(JSON.stringify({
+      success: true,
       amount: usdcAmount,
+      paidUsd: usdcAmount,
       tier: tierId,
       expiresAt: periodEnd.toISOString(),
     }), { headers: corsHeaders });
