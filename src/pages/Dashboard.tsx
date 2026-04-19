@@ -2,12 +2,32 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Copy, Plus, Trash2, Eye, EyeOff, LogOut, CreditCard, ArrowUpRight, Check } from "lucide-react";
+import { Copy, Plus, Trash2, Eye, EyeOff, LogOut, CreditCard, Check, Wallet as WalletIcon, Loader2, ExternalLink } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { useSubscription } from "@/hooks/useSubscription";
-import { requestUSDCPayment, verifyAndCreditPayment, PAYMENT_TIERS } from "@/lib/usdc-payments";
 import { clearDeveloperSession } from "@/lib/gasless-text";
+import { TREASURY_ADDRESS } from "@/lib/usdc-payments";
+import { transferOshash, OSHASH_TOKEN } from "@/lib/oshash-transfer";
+import { getOshashQuote, getOshashPriceUsd } from "@/lib/oshash-pricing";
+import { toast as sonnerToast } from "sonner";
+
+interface Tier {
+  id: string;
+  calls: string;
+  priceUsd: number;
+  productId: string | null;
+  note: string;
+}
+
+const TIERS: Tier[] = [
+  { id: "free",                  calls: "0 – 1,000",         priceUsd: 0,     productId: null,                    note: "Perfect for testing & getting started" },
+  { id: "starter",               calls: "Up to 10,000",      priceUsd: 99,    productId: "starter_api",           note: "Starter API" },
+  { id: "business",              calls: "Up to 100,000",     priceUsd: 799,   productId: "business_api",          note: "Business API" },
+  { id: "enterprise_growth",     calls: "Up to 1,000,000",   priceUsd: 3999,  productId: "enterprise_growth",     note: "Enterprise Growth" },
+  { id: "enterprise_scale",      calls: "Up to 10,000,000", priceUsd: 15999, productId: "enterprise_scale",      note: "Enterprise Scale" },
+  { id: "enterprise_unlimited",  calls: "Unlimited",         priceUsd: 79999, productId: "enterprise_unlimited",  note: "Enterprise Unlimited · Dedicated cluster" },
+];
 
 interface ApiKey {
   id: string;
@@ -48,7 +68,11 @@ export default function Dashboard() {
   const [showKey, setShowKey] = useState(false);
   const [tab, setTab] = useState<"keys" | "usage" | "credits" | "subscription">("keys");
   const { isActive, tier, tierLabel, verificationLimit, status, periodEnd, cancelAtPeriodEnd, loading: subLoading } = useSubscription();
-  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const [walletProvider, setWalletProvider] = useState<any>(null);
+  const [oshashPrice, setOshashPrice] = useState<number | null>(null);
+  const [payingTier, setPayingTier] = useState<string | null>(null);
+  const [receipts, setReceipts] = useState<Record<string, { txHash: string; oshash: number; expiresAt: string }>>({});
 
   const resetDeveloperData = useCallback(() => {
     setApiKeys([]);
@@ -152,37 +176,91 @@ export default function Dashboard() {
     navigate("/developer");
   };
 
-  const handleUpgrade = async (tierId: string) => {
-    if (!user) return;
-    const tierInfo = PAYMENT_TIERS.find(t => t.id === tierId);
-    if (!tierInfo || tierInfo.priceUSDC === 0) return;
+  // Live OSHASH price (refresh every 60s)
+  useEffect(() => {
+    let alive = true;
+    const load = () => getOshashPriceUsd(true).then((p) => alive && setOshashPrice(p)).catch(() => {});
+    load();
+    const t = setInterval(load, 60_000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
 
-    setCheckoutLoading(true);
-    try {
-      const txHash = await requestUSDCPayment(tierInfo.priceUSDC);
-      toast({ title: "Transaction sent", description: "Verifying on-chain payment..." });
-      
-      // Poll for confirmation
-      let verified = false;
-      for (let i = 0; i < 15; i++) {
-        await new Promise(r => setTimeout(r, 3000));
-        const result = await verifyAndCreditPayment(txHash, user.id, tierId);
-        if (result.success) { verified = true; break; }
-        if (result.error && !result.error.includes("not found")) {
-          throw new Error(result.error);
-        }
+  // Auto-detect injected wallet
+  useEffect(() => {
+    const eth: any = (window as any).ethereum;
+    if (!eth) return;
+    eth.request({ method: "eth_accounts" }).then((accs: string[]) => {
+      if (accs?.[0]) {
+        setWalletAddress(accs[0]);
+        setWalletProvider(eth);
       }
-      if (verified) {
-        toast({ title: "Payment verified!", description: `${tierInfo.name} plan activated for 30 days.` });
+    }).catch(() => {});
+  }, []);
+
+  const connectWallet = useCallback(async () => {
+    const eth: any = (window as any).ethereum;
+    if (!eth) {
+      sonnerToast.error("No wallet detected", { description: "Install Rabby, MetaMask or Coinbase Wallet — or use a wallet browser." });
+      return;
+    }
+    try {
+      const accs: string[] = await eth.request({ method: "eth_requestAccounts" });
+      if (!accs?.[0]) throw new Error("No account returned");
+      setWalletAddress(accs[0]);
+      setWalletProvider(eth);
+      sonnerToast.success("Wallet connected", { description: accs[0].slice(0, 6) + "…" + accs[0].slice(-4) });
+    } catch (e: any) {
+      sonnerToast.error(e?.message || "Connection failed");
+    }
+  }, []);
+
+  const disconnectWallet = () => {
+    setWalletAddress(null);
+    setWalletProvider(null);
+  };
+
+  const handlePayOshash = async (tierId: string, priceUsd: number) => {
+    if (!walletProvider || !walletAddress) {
+      sonnerToast.error("Connect your wallet first");
+      return;
+    }
+    setPayingTier(tierId);
+    try {
+      const quote = await getOshashQuote();
+      const oshashAmount = quote.oshashFor(priceUsd);
+      sonnerToast.info(`Paying ${oshashAmount} OSHASH ≈ $${priceUsd}`, { description: "Approve the transaction in your wallet…" });
+      const { txHash } = await transferOshash(TREASURY_ADDRESS, oshashAmount, walletProvider);
+      sonnerToast.info("Transaction sent", { description: `${txHash.slice(0, 10)}… · verifying on Base…` });
+      let result: any = null;
+      for (let i = 0; i < 6; i++) {
+        await new Promise((r) => setTimeout(r, 4000));
+        const { data, error } = await supabase.functions.invoke("verify-oshash-payment", {
+          body: { txHash, tierId },
+        });
+        if (error) { result = { success: false, error: error.message }; break; }
+        if (data?.success) { result = data; break; }
+        if (data?.error && !String(data.error).includes("not found")) { result = data; break; }
+      }
+      if (result?.success) {
+        setReceipts((r) => ({ ...r, [tierId]: { txHash, oshash: result.oshashAmount, expiresAt: result.expiresAt } }));
+        sonnerToast.success("Payment confirmed ✓", {
+          description: `${result.oshashAmount.toFixed(4)} OSHASH ≈ $${result.paidUsd.toFixed(2)} · plan active for 30 days`,
+          duration: 10000,
+        });
       } else {
-        toast({ title: "Verification pending", description: "Your payment is being confirmed. Please refresh in a minute.", variant: "destructive" });
+        sonnerToast.error("Verification failed", {
+          description: `${result?.error || "Unknown"} · TxHash: ${txHash.slice(0, 12)}…`,
+          duration: 15000,
+        });
       }
     } catch (err: any) {
-      toast({ title: "Payment failed", description: err.message, variant: "destructive" });
+      sonnerToast.error("Payment failed", { description: err?.shortMessage || err?.message || "Unknown error" });
     } finally {
-      setCheckoutLoading(false);
+      setPayingTier(null);
     }
   };
+
+  const oshashFor = (usd: number) => oshashPrice ? Math.ceil((usd / oshashPrice) * 10000) / 10000 : null;
 
   const handleManageSubscription = async () => {
     if (!user) return;
@@ -296,30 +374,62 @@ export default function Dashboard() {
                 )}
               </div>
 
-              {/* Pay-as-you-grow pricing */}
-              <div className="rounded-xl border p-6" style={{
+              {/* OSHASH wallet pay (same flow as /developer & /enterprise) */}
+              <div className="rounded-xl border p-6 space-y-4" style={{
                 background: "hsl(var(--card))", borderColor: "hsl(var(--border))",
               }}>
-                <div className="text-center space-y-2 mb-6">
+                <div className="text-center space-y-2">
                   <h3 className="font-orbitron text-lg font-bold" style={{ color: "hsl(var(--foreground))" }}>One Plan. Scales With You.</h3>
                   <p className="font-mono text-[11px] text-muted-foreground">
-                    Start free. Pay only what you need. No tiers, no tricks.
+                    Start free. Pay only what you need. All payments in OSHASH on Base — at the live market price.
                   </p>
                   <p className="font-mono text-[11px] font-semibold" style={{ color: "hsl(var(--bloom-pink))" }}>🌱 1,000 Verifications/Month FREE</p>
-                  <p className="font-mono text-[9px] text-muted-foreground">
-                    OpenOS Human Proof API · Pay-as-you-grow · No minimum term · Cancel anytime
-                  </p>
+                  <div className="inline-flex items-center gap-2 mt-1 px-3 py-1.5 rounded-full" style={{
+                    background: "hsl(var(--bloom-cyan) / 0.08)",
+                    border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
+                  }}>
+                    <span className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                      ◈ Live OSHASH price: {oshashPrice ? `$${oshashPrice.toFixed(6)}` : "loading…"} · DexScreener · Base
+                    </span>
+                  </div>
+                </div>
+
+                {/* Wallet connect bar */}
+                <div className="rounded-xl border p-4 flex items-center justify-between gap-3 flex-wrap" style={{
+                  background: "hsl(var(--background))",
+                  borderColor: walletAddress ? "hsl(var(--bloom-cyan) / 0.4)" : "hsl(var(--border))",
+                }}>
+                  <div className="flex items-center gap-3">
+                    <WalletIcon className="w-5 h-5" style={{ color: walletAddress ? "hsl(var(--bloom-cyan))" : "hsl(var(--muted-foreground))" }} />
+                    <div>
+                      <div className="font-mono text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>
+                        {walletAddress ? "Wallet connected" : "Connect wallet to pay"}
+                      </div>
+                      {walletAddress && (
+                        <div className="font-mono text-[10px] text-muted-foreground break-all">
+                          {walletAddress.slice(0, 10)}…{walletAddress.slice(-8)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  {walletAddress ? (
+                    <button onClick={disconnectWallet} className="px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold border" style={{
+                      borderColor: "hsl(var(--border))", color: "hsl(var(--muted-foreground))",
+                    }}>
+                      Disconnect
+                    </button>
+                  ) : (
+                    <button onClick={connectWallet} className="px-4 py-2 rounded-lg font-mono text-[11px] font-bold transition-all hover:scale-105" style={{
+                      background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                      color: "hsl(var(--bloom-dark))",
+                    }}>
+                      Connect Wallet
+                    </button>
+                  )}
                 </div>
 
                 <div className="space-y-2">
-                {[
-                    { range: "0 – 1,000", unit: "Calls/Month", price: "Free", label: "Perfect for testing & getting started", highlight: true, tierId: null, productId: null },
-                    { range: "Up to 10,000", unit: "Calls/Month", price: "99 USDC/mo", label: "Starter API", highlight: false, tierId: "starter", productId: "starter_api" },
-                    { range: "Up to 100,000", unit: "Calls/Month", price: "799 USDC/mo", label: "Business API", highlight: false, tierId: "business", productId: "business_api" },
-                    { range: "Up to 1,000,000", unit: "Calls/Month", price: "3,999 USDC/mo", label: "Enterprise Growth", highlight: false, tierId: "enterprise_growth", productId: "enterprise_growth" },
-                    { range: "Up to 10,000,000", unit: "Calls/Month", price: "15,999 USDC/mo", label: "Enterprise Scale", highlight: false, tierId: "enterprise_scale", productId: "enterprise_scale" },
-                    { range: "Unlimited", unit: "Calls/Month", price: "79,999 USDC/mo", label: "Enterprise Unlimited · Dedicated cluster", highlight: false, tierId: "enterprise_unlimited", productId: "enterprise_unlimited" },
-                  ].map((t, i) => {
+                  {TIERS.map((t, i) => {
                     const isCurrentTier = isActive && t.productId && (
                       (t.productId === "starter_api" && tier === "starter") ||
                       (t.productId === "business_api" && tier === "business") ||
@@ -327,40 +437,88 @@ export default function Dashboard() {
                       (t.productId === "enterprise_scale" && tier === "enterprise_scale") ||
                       (t.productId === "enterprise_unlimited" && tier === "enterprise_unlimited")
                     );
-                    const isFreeActive = !isActive && t.highlight;
+                    const isFree = t.priceUsd === 0;
+                    const isFreeActive = !isActive && isFree;
+                    const oshash = !isFree ? oshashFor(t.priceUsd) : 0;
+                    const receipt = receipts[t.id];
                     return (
-                    <div key={i} className="flex items-center justify-between p-3 rounded-lg border" style={{
-                      borderColor: isCurrentTier ? "hsl(var(--bloom-cyan) / 0.5)" : t.highlight ? "hsl(var(--bloom-pink) / 0.4)" : "hsl(var(--border))",
-                      background: isCurrentTier ? "hsl(var(--bloom-cyan) / 0.08)" : t.highlight ? "hsl(var(--bloom-pink) / 0.05)" : "transparent",
-                    }}>
-                      <div>
-                        <span className="font-orbitron text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>{t.range}</span>
-                        <span className="font-mono text-[9px] text-muted-foreground ml-1.5">{t.unit}</span>
-                        <div className="font-mono text-[9px] text-muted-foreground">{t.label}</div>
+                      <div key={t.id} className="flex items-center justify-between p-3 rounded-lg border gap-3 flex-wrap" style={{
+                        borderColor: isCurrentTier ? "hsl(var(--bloom-cyan) / 0.5)" : isFree ? "hsl(var(--bloom-pink) / 0.4)" : "hsl(var(--border))",
+                        background: isCurrentTier ? "hsl(var(--bloom-cyan) / 0.08)" : isFree ? "hsl(var(--bloom-pink) / 0.05)" : "transparent",
+                      }}>
+                        <div className="min-w-0">
+                          <span className="font-orbitron text-xs font-bold" style={{ color: "hsl(var(--foreground))" }}>{t.calls}</span>
+                          <span className="font-mono text-[9px] text-muted-foreground ml-1.5">Calls/Month</span>
+                          <div className="font-mono text-[9px] text-muted-foreground">{t.note}</div>
+                          {receipt && (
+                            <div className="font-mono text-[9px] mt-0.5" style={{ color: "hsl(var(--bloom-cyan))" }}>
+                              ✓ Active · tx {receipt.txHash.slice(0, 10)}…
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="text-right">
+                            <span className="font-orbitron text-sm font-black" style={{
+                              color: isFree ? "hsl(var(--bloom-cyan))" : "hsl(var(--bloom-pink))",
+                            }}>
+                              {isFree ? "Free" : `$${t.priceUsd.toLocaleString()}`}
+                            </span>
+                            {!isFree && (
+                              <div className="font-mono text-[9px] text-muted-foreground">
+                                {oshash
+                                  ? `${oshash.toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH @ live`
+                                  : "paid in OSHASH @ live"}
+                              </div>
+                            )}
+                          </div>
+                          {isCurrentTier ? (
+                            <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Current</span>
+                          ) : isFreeActive ? (
+                            <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Active</span>
+                          ) : !isFree ? (
+                            <button
+                              onClick={() => handlePayOshash(t.id, t.priceUsd)}
+                              disabled={payingTier !== null || !walletAddress || !oshashPrice}
+                              className="px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 whitespace-nowrap"
+                              style={{
+                                background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                                color: "hsl(var(--bloom-dark))",
+                              }}
+                            >
+                              {payingTier === t.id ? (
+                                <span className="flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Paying…</span>
+                              ) : !walletAddress ? "Connect Wallet" : "Pay OSHASH"}
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <span className="font-orbitron text-sm font-black" style={{ color: t.highlight ? "hsl(var(--bloom-pink))" : "hsl(var(--foreground))" }}>{t.price}</span>
-                        {isCurrentTier ? (
-                          <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Current</span>
-                        ) : isFreeActive ? (
-                          <span className="font-mono text-[8px] px-2 py-1 rounded-full font-bold uppercase tracking-wider bg-accent/20 text-accent">Active</span>
-                        ) : t.tierId ? (
-                          <button
-                            onClick={() => handleUpgrade(t.tierId!)}
-                            disabled={checkoutLoading}
-                            className="font-mono text-[9px] font-bold px-3 py-1.5 rounded-lg transition-all hover:opacity-90 disabled:opacity-50"
-                            style={{ background: "hsl(var(--primary))", color: "hsl(var(--primary-foreground))" }}
-                          >
-                            {checkoutLoading ? "..." : "Pay USDC"}
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
                     );
                   })}
                 </div>
 
-                <div className="mt-5 pt-4 border-t" style={{ borderColor: "hsl(var(--border))" }}>
+                {/* Treasury info */}
+                <div className="p-3 rounded-lg border text-center" style={{
+                  borderColor: "hsl(var(--border))",
+                  background: "hsl(var(--bloom-cyan) / 0.03)",
+                }}>
+                  <p className="font-mono text-[9px] text-muted-foreground">
+                    Treasury: <span className="font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>{TREASURY_ADDRESS}</span>
+                  </p>
+                  <p className="font-mono text-[9px] text-muted-foreground mt-0.5">
+                    Token: <span className="font-bold">{OSHASH_TOKEN}</span>
+                  </p>
+                  <a
+                    href={`https://basescan.org/address/${TREASURY_ADDRESS}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-mono text-[9px] mt-1 hover:underline"
+                    style={{ color: "hsl(var(--bloom-cyan) / 0.7)" }}
+                  >
+                    Verify on BaseScan <ExternalLink className="w-2.5 h-2.5" />
+                  </a>
+                </div>
+
+                <div className="pt-4 border-t" style={{ borderColor: "hsl(var(--border))" }}>
                   <p className="font-mono text-[9px] font-semibold text-center text-muted-foreground mb-3">All features included in every tier</p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {["EDNA SDK included", "Verify-Chain API", "Human Proof Seal", "On-Chain Anchoring", "Analytics Dashboard", "Sandbox Environment", "Unlimited Domains", "REST API", "Webhooks (coming)"].map((f) => (
