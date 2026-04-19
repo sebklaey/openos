@@ -102,13 +102,16 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
       }
     } catch {}
 
-    // Recognition: stake-gated. Each chladni signature can claim 1 point
-    // as long as the stake budget has remaining capacity.
-    for (const e of latest) {
-      if (e.track === "chladni") {
-        const fp = fpMap[e.sigHash];
-        const awarded = tryAwardFlowerScore(e.sigHash, fp, vaultFps);
-        if (awarded) toast.success(`🌸 Flower recognized · +1 Flower Score`);
+    // Recognition: stake-gated AND activity-gated. Only award when the
+    // user has actually interacted (touch/move/type) in the last 4s.
+    const isActive = Date.now() - lastActivityRef.current < 4000;
+    if (isActive) {
+      for (const e of latest) {
+        if (e.track === "chladni") {
+          const fp = fpMap[e.sigHash];
+          const awarded = tryAwardFlowerScore(e.sigHash, fp, vaultFps);
+          if (awarded) toast.success(`🌸 Flower recognized · +1 Flower Score`);
+        }
       }
     }
 
