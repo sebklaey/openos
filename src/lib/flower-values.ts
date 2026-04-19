@@ -208,33 +208,17 @@ export function tryAwardFlowerScore(
   fingerprint?: number[],
   _vaultFingerprints?: number[][], // kept for signature compat, unused
 ): boolean {
-  const map = load();
   const recognized = loadRecognized();
-
   if (recognized[sigHash]) return false;
 
-  let matched = false;
-  let matchedKey = sigHash;
-
-  // 1. Direct sigHash match against valued flowers
-  if (Array.isArray(map[sigHash]) && map[sigHash].length > 0) {
-    matched = true;
-  }
-
-  // 2. Fuzzy fingerprint match against valued flowers
-  if (!matched && fingerprint && fingerprint.length > 0) {
-    for (const sig in map) {
-      const entries = map[sig];
-      const stored = entries.find(e => Array.isArray(e.fingerprint) && e.fingerprint!.length === fingerprint.length);
-      if (stored && cosSim(stored.fingerprint!, fingerprint) >= FUZZY_THRESHOLD) {
-        matched = true;
-        matchedKey = sig;
-        break;
-      }
-    }
-  }
-
-  if (!matched) return false;
+  // New rule: a single chain-wide OSHASH stake unlocks recognition points.
+  // Any chladni flower in the chain can earn a point as long as the stake
+  // budget has remaining capacity. Fingerprint similarity to previously
+  // observed flowers is no longer required — the stake itself is the bet.
+  const { getRemainingStakeBudget, consumeStakePoint } = require("./chain-stake") as typeof import("./chain-stake");
+  if (getRemainingStakeBudget() <= 0) return false;
+  if (!consumeStakePoint()) return false;
+  const matchedKey = sigHash;
 
   // Compute multiplier with daily-boost + streak
   const streakDays = bumpStreak();
