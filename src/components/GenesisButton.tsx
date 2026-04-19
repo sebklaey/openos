@@ -16,8 +16,10 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
   const genesisAllowed = isGenesisAllowed();
   const genesisLock = getDeviceGenesisLock();
 
-  const startHold = useCallback(() => {
-    if (phase === "genesis-pending" || phase === "anchoring" || !genesisAllowed) return;
+  const startHold = useCallback((e?: React.SyntheticEvent) => {
+    if (e) e.preventDefault();
+    if (phase === "genesis-pending" || phase === "genesis-verified" || phase === "anchoring" || !genesisAllowed) return;
+    if (holdTimer.current) clearInterval(holdTimer.current);
     setHolding(true);
     startTime.current = Date.now();
     
@@ -27,12 +29,16 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
       setProgress(pct);
       
       if (pct >= 1) {
-        if (holdTimer.current) clearInterval(holdTimer.current);
+        if (holdTimer.current) {
+          clearInterval(holdTimer.current);
+          holdTimer.current = null;
+        }
         setHolding(false);
-        onGenesis();
+        setProgress(0);
+        try { onGenesis(); } catch (err) { console.error("[GenesisButton] onGenesis error:", err); }
       }
     }, 50);
-  }, [onGenesis, phase]);
+  }, [onGenesis, phase, genesisAllowed]);
 
   const endHold = useCallback(() => {
     if (holdTimer.current) clearInterval(holdTimer.current);
@@ -64,13 +70,12 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
     <div className="flex flex-col items-center gap-4">
       {/* Genesis Button */}
       <button
-        onMouseDown={startHold}
-        onMouseUp={endHold}
-        onMouseLeave={endHold}
-        onTouchStart={startHold}
-        onTouchEnd={endHold}
+        onPointerDown={startHold}
+        onPointerUp={endHold}
+        onPointerLeave={endHold}
+        onPointerCancel={endHold}
         disabled={isPending || isLocked}
-        className={`relative w-44 h-44 rounded-full border-2 flex items-center justify-center cursor-pointer select-none transition-all duration-500 group ${isLocked ? "opacity-40 cursor-not-allowed" : ""}`}
+        className={`relative w-44 h-44 rounded-full border-2 flex items-center justify-center cursor-pointer select-none transition-all duration-500 group touch-none ${isLocked ? "opacity-40 cursor-not-allowed" : ""}`}
         style={{
           borderColor: isPending
             ? "hsl(var(--bloom-cyan))"
@@ -89,7 +94,7 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
         }}
       >
         {/* Progress ring */}
-        <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 176 176">
+        <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 176 176">
           <circle
             cx="88" cy="88" r="84"
             fill="none"
