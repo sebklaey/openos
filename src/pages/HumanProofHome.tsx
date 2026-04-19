@@ -290,29 +290,53 @@ export default function HumanProofHome() {
       <nav className="rfc-nav">
         <div className="rfc-nav-inner" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <span className="rfc-nav-brand">OpenOS · EDNA-1</span>
-          <button
-            onClick={() => navigate("/wallet")}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "6px 12px",
-              borderRadius: 8,
-              background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
-              color: "white",
-              fontFamily: "var(--rfc-mono)",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.1em",
-              border: "none",
-              cursor: "pointer",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-            }}
-            title="Open OSHASH chain & wallet"
-          >
-            <span>⛓</span>
-            <span>CHAIN</span>
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              onClick={() => navigate("/enterprise")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "6px 12px",
+                borderRadius: 8,
+                background: "transparent",
+                color: "hsl(var(--bloom-cyan))",
+                fontFamily: "var(--rfc-mono)",
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: "0.1em",
+                border: "1px solid hsl(var(--bloom-cyan) / 0.5)",
+                cursor: "pointer",
+              }}
+              title="API & Developer Infrastructure"
+            >
+              <span>⚡</span>
+              <span>API</span>
+            </button>
+            <button
+              onClick={() => navigate("/wallet")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "6px 12px",
+                borderRadius: 8,
+                background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
+                color: "white",
+                fontFamily: "var(--rfc-mono)",
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: "0.1em",
+                border: "none",
+                cursor: "pointer",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+              }}
+              title="Open OSHASH chain & wallet"
+            >
+              <span>⛓</span>
+              <span>CHAIN</span>
+            </button>
+          </div>
         </div>
       </nav>
 
