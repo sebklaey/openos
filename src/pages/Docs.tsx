@@ -2,33 +2,13 @@
  * Developer Documentation — OpenOS EDNA Infrastructure
  * Integration guide for third-party developers.
  */
-import { useState, useEffect, useCallback } from "react";
-import { Copy, Check, ExternalLink, Shield, Zap, Globe, CreditCard, LayoutDashboard, Wallet as WalletIcon, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Copy, Check, Shield, Zap, Globe, LayoutDashboard } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PageLayout from "@/components/PageLayout";
 import { useGlobalVerification } from "@/components/GlobalVerification";
 import { supabase } from "@/integrations/supabase/client";
 import DeveloperAuth from "@/components/DeveloperAuth";
-import { TREASURY_ADDRESS } from "@/lib/usdc-payments";
-import { transferOshash, OSHASH_TOKEN } from "@/lib/oshash-transfer";
-import { getOshashQuote, getOshashPriceUsd } from "@/lib/oshash-pricing";
-import { toast } from "sonner";
-
-interface Tier {
-  id: string;
-  calls: string;
-  priceUsd: number;
-  note: string;
-}
-
-const TIERS: Tier[] = [
-  { id: "free",                  calls: "0 – 1,000",         priceUsd: 0,     note: "Free · perfect for testing" },
-  { id: "starter",               calls: "Up to 10,000",      priceUsd: 99,    note: "Starter API" },
-  { id: "business",              calls: "Up to 100,000",     priceUsd: 799,   note: "Business API" },
-  { id: "enterprise_growth",     calls: "Up to 1,000,000",   priceUsd: 3999,  note: "Enterprise Growth" },
-  { id: "enterprise_scale",      calls: "Up to 10,000,000",  priceUsd: 15999, note: "Enterprise Scale" },
-  { id: "enterprise_unlimited",  calls: "Unlimited",         priceUsd: 79999, note: "Enterprise Unlimited · Dedicated cluster" },
-];
 
 
 const CODE_SCRIPT_TAG = `<!-- Add to your HTML -->
