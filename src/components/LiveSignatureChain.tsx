@@ -73,6 +73,16 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
   const [stakeVersion, setStakeVersion] = useState(0);
   const prevCountRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const lastActivityRef = useRef(0);
+
+  // Track real user interaction — recognition only counts when the
+  // user is actively touching/moving/typing within the last 4 seconds.
+  useEffect(() => {
+    const mark = () => { lastActivityRef.current = Date.now(); };
+    const events = ["pointerdown", "pointermove", "touchstart", "touchmove", "keydown", "wheel"];
+    for (const ev of events) window.addEventListener(ev, mark, { passive: true });
+    return () => { for (const ev of events) window.removeEventListener(ev, mark); };
+  }, []);
 
   const loadEntries = useCallback(() => {
     const log = getSignLog();
