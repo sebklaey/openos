@@ -374,7 +374,7 @@ export default function Enterprise() {
         </div>
       </section>
 
-      {/* Pricing — OSHASH @ live market price */}
+      {/* Pricing — USDC on Base */}
       <section id="pricing" className="py-20" style={{
         background: "linear-gradient(180deg, transparent, hsl(var(--bloom-cyan) / 0.03), transparent)",
       }}>
@@ -384,14 +384,14 @@ export default function Enterprise() {
               One Plan. Scales With You.
             </h2>
             <p className="font-mono text-sm text-muted-foreground max-w-xl mx-auto">
-              Start free. Pay only what you need. All payments in OSHASH on Base — at the live market price.
+              Start free. Pay only what you need. All payments in USDC on Base — stable, instant, on-chain.
             </p>
             <div className="inline-flex items-center gap-2 mt-4 px-3 py-1.5 rounded-full" style={{
               background: "hsl(var(--bloom-cyan) / 0.08)",
               border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
             }}>
               <span className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                ◈ Live OSHASH price: {oshashPrice ? `$${oshashPrice.toFixed(6)}` : "loading…"} · DexScreener · Base
+                ◈ USDC · 1 USDC = $1.00 · Base Mainnet
               </span>
             </div>
           </div>
@@ -448,13 +448,12 @@ export default function Enterprise() {
                 OpenOS Human Proof API
               </h3>
               <p className="font-mono text-[11px] text-muted-foreground">
-                Pay-as-you-grow · 30-day periods · Priced in USD, paid in OSHASH on Base
+                Pay-as-you-grow · 30-day periods · Priced in USD, paid in USDC on Base
               </p>
             </div>
 
             <div className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
               {TIERS.map((tier, i) => {
-                const oshash = tier.priceUsd > 0 ? oshashFor(tier.priceUsd) : 0;
                 const receipt = receipts[tier.id];
                 return (
                   <div key={tier.id} className="flex items-center justify-between px-6 py-4 transition-all hover:bg-secondary/20 gap-3 flex-wrap">
@@ -477,15 +476,13 @@ export default function Enterprise() {
                         <div className="font-mono text-[9px] text-muted-foreground">
                           {tier.priceUsd === 0
                             ? tier.note
-                            : oshash
-                              ? `paid in ${oshash.toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH @ live price`
-                              : "paid in OSHASH @ live price"}
+                            : `${tier.priceUsd.toLocaleString()} USDC on Base`}
                         </div>
                       </div>
                       {tier.priceUsd > 0 && (
                         <button
-                          onClick={() => handlePayOshash(tier.id, tier.priceUsd)}
-                          disabled={payingTier !== null || !walletAddress || !oshashPrice}
+                          onClick={() => handlePayUsdc(tier.id, tier.priceUsd)}
+                          disabled={payingTier !== null || !walletAddress}
                           className="px-4 py-2 rounded-lg font-mono text-[10px] font-bold transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 whitespace-nowrap"
                           style={{
                             background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))",
@@ -497,7 +494,7 @@ export default function Enterprise() {
                           ) : !walletAddress ? (
                             "Connect Wallet"
                           ) : (
-                            "Pay OSHASH"
+                            "Pay USDC"
                           )}
                         </button>
                       )}
@@ -516,7 +513,7 @@ export default function Enterprise() {
                 Treasury: <span className="font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>{TREASURY_ADDRESS}</span>
               </p>
               <p className="font-mono text-[9px] text-muted-foreground mt-0.5">
-                Token: <span className="font-bold">{OSHASH_TOKEN}</span>
+                Token: <span className="font-bold">USDC · {USDC_CONTRACT}</span>
               </p>
               <a
                 href={`https://basescan.org/address/${TREASURY_ADDRESS}`}
