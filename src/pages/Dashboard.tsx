@@ -45,6 +45,13 @@ export default function Dashboard() {
   const [showKey, setShowKey] = useState(false);
   const [tab, setTab] = useState<"keys" | "usage" | "credits">("keys");
 
+  const resetDeveloperData = useCallback(() => {
+    setApiKeys([]);
+    setBalance(0);
+    setTransactions([]);
+    setLogs([]);
+  }, []);
+
   const loadData = useCallback(async () => {
     const { data: keys } = await supabase.from("api_keys").select("*").order("created_at", { ascending: false });
     if (keys) setApiKeys(keys as ApiKey[]);
