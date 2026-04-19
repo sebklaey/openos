@@ -140,7 +140,7 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
 
   const handleGiveValue = useCallback(async (sigHash: string) => {
     const raw = (valueInputs[sigHash] ?? "1").trim();
-    const amount = parseFloat(raw);
+    const amount = parseFloat(raw) || 1;
     if (!amount || amount <= 0) {
       toast.error("Enter a valid OSHASH amount");
       return;
@@ -152,7 +152,6 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
     setSendingFor(sigHash);
     try {
       const { txHash, from } = await transferOshash(FLOWER_VAULT_ADDRESS, amount, walletProvider);
-      // Look up fingerprint from vault for this signature → enables fuzzy match later
       let fingerprint: number[] | undefined;
       try {
         const vaults = loadChladniVault();
@@ -177,6 +176,52 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
       setSendingFor(null);
     }
   }, [valueInputs, walletProvider, walletAddress]);
+
+  const [bulkRunning, setBulkRunning] = useState(false);
+  const handleBulkGiveValue = useCallback(async () => {
+    if (!walletProvider) {
+      toast.error("Connect your Farcaster wallet first");
+      return;
+    }
+    const targets = entries.filter(e => e.track === "chladni" && getFlowerValue(e.sigHash) <= 0);
+    if (targets.length === 0) {
+      toast.info("All visible flowers already have value");
+      return;
+    }
+    setBulkRunning(true);
+    let ok = 0, fail = 0;
+    const vaults = (() => { try { return loadChladniVault(); } catch { return []; } })();
+    for (const e of targets) {
+      setSendingFor(e.sigHash);
+      try {
+        const { txHash, from } = await transferOshash(FLOWER_VAULT_ADDRESS, 1, walletProvider);
+        let fingerprint: number[] | undefined;
+        for (const v of vaults) {
+          const f = v.flowers.find(fl => fl.signature === e.sigHash);
+          if (f) { fingerprint = f.fingerprint; break; }
+        }
+        recordFlowerValue({
+          sigHash: e.sigHash,
+          amount: 1,
+          txHash,
+          timestamp: Date.now(),
+          fromAddress: from || walletAddress || "",
+          fingerprint,
+        });
+        ok++;
+      } catch (err: any) {
+        fail++;
+        const msg = (err?.message || "").toLowerCase();
+        if (msg.includes("reject") || msg.includes("denied") || msg.includes("cancel")) {
+          toast.error("Bulk cancelled");
+          break;
+        }
+      }
+    }
+    setSendingFor(null);
+    setBulkRunning(false);
+    toast.success(`Bulk done · ${ok} sent${fail ? ` · ${fail} failed` : ""}`);
+  }, [entries, walletProvider, walletAddress]);
 
   if (entries.length === 0) {
     return (
