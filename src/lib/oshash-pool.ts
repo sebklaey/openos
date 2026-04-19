@@ -43,15 +43,32 @@ export async function claimFlowerScore(
   const { data, error } = await supabase.functions.invoke("sign-flower-claim", {
     body: { user: recipient, totalPoints: total },
   });
-  if (error) throw new Error(error.message || "Claim request failed");
-  if (!data?.success || !data?.txHash) {
-    throw new Error(data?.error || "Claim failed");
+  const payload = data as {
+    success?: boolean;
+    txHash?: string;
+    points?: number;
+    error?: string;
+    have?: string;
+    need?: string;
+    treasury?: string;
+  } | null;
+
+  if (error && !payload) {
+    throw new Error(error.message || "Claim request failed");
+  }
+  if (!payload?.success || !payload?.txHash) {
+    if (payload?.error === "treasury underfunded") {
+      const have = payload.have ? Number(payload.have) / 1e18 : 0;
+      const need = payload.need ? Number(payload.need) / 1e18 : 0;
+      throw new Error(`Treasury underfunded: ${have.toLocaleString(undefined, { maximumFractionDigits: 4 })} / ${need.toLocaleString(undefined, { maximumFractionDigits: 4 })} OSHASH available`);
+    }
+    throw new Error(payload?.error || error?.message || "Claim failed");
   }
 
   // Mirror server-side bookkeeping locally.
-  markPointsClaimed(Number(data.points) || total);
+  markPointsClaimed(Number(payload.points) || total);
   resetRecognitionMemory();
   resetStakeBudget();
 
-  return { txHash: data.txHash as string, points: Number(data.points) || total };
+  return { txHash: payload.txHash as string, points: Number(payload.points) || total };
 }
