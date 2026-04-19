@@ -205,10 +205,10 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
       {/* Chain visualization */}
       <div
         ref={containerRef}
-        className={`relative overflow-hidden rounded-xl border border-border/40 bg-card/50 ${compact ? "max-h-[200px]" : "max-h-[400px]"} overflow-y-auto`}
+        className={`relative overflow-hidden rounded-xl border border-border bg-background ${compact ? "max-h-[200px]" : "max-h-[400px]"} overflow-y-auto`}
         style={{ scrollbarWidth: "thin" }}
       >
-        <div className="absolute left-5 top-0 bottom-0 w-px bg-gradient-to-b from-transparent via-border/60 to-transparent" />
+        <div className="absolute left-5 top-0 bottom-0 w-px bg-border" />
 
         <div className="py-2 space-y-0">
           {entries.map((entry, i) => {
