@@ -101,18 +101,8 @@ export default function Enterprise() {
   const [activeTab, setActiveTab] = useState<"sdk" | "api">("sdk");
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [walletProvider, setWalletProvider] = useState<any>(null);
-  const [oshashPrice, setOshashPrice] = useState<number | null>(null);
   const [payingTier, setPayingTier] = useState<string | null>(null);
-  const [receipts, setReceipts] = useState<Record<string, { txHash: string; oshash: number; expiresAt: string }>>({});
-
-  // Fetch live OSHASH price (refresh every 60s)
-  useEffect(() => {
-    let alive = true;
-    const load = () => getOshashPriceUsd(true).then((p) => alive && setOshashPrice(p)).catch(() => {});
-    load();
-    const t = setInterval(load, 60_000);
-    return () => { alive = false; clearInterval(t); };
-  }, []);
+  const [receipts, setReceipts] = useState<Record<string, { txHash: string; usdc: number; expiresAt: string }>>({});
 
   // Auto-detect injected wallet
   useEffect(() => {
@@ -148,25 +138,22 @@ export default function Enterprise() {
     setWalletProvider(null);
   };
 
-  const handlePayOshash = async (tierId: string, priceUsd: number) => {
+  const handlePayUsdc = async (tierId: string, priceUsd: number) => {
     if (!walletProvider || !walletAddress) {
       toast.error("Connect your wallet first");
       return;
     }
     setPayingTier(tierId);
     try {
-      const quote = await getOshashQuote();
-      const oshashAmount = quote.oshashFor(priceUsd);
-      toast.info(`Paying ${oshashAmount} OSHASH ≈ $${priceUsd}`, { description: "Approve the transaction in your wallet…" });
+      toast.info(`Paying ${priceUsd} USDC`, { description: "Approve the transaction in your wallet…" });
 
-      const { txHash } = await transferOshash(TREASURY_ADDRESS, oshashAmount, walletProvider);
+      const txHash = await requestUSDCPayment(priceUsd);
       toast.info("Transaction sent", { description: `${txHash.slice(0, 10)}… · verifying on Base…` });
 
-      // Wait briefly for the receipt to be available, then verify
       let result: any = null;
       for (let i = 0; i < 6; i++) {
         await new Promise((r) => setTimeout(r, 4000));
-        const { data, error } = await supabase.functions.invoke("verify-oshash-payment", {
+        const { data, error } = await supabase.functions.invoke("verify-usdc-payment", {
           body: { txHash, tierId },
         });
         if (error) { result = { success: false, error: error.message }; break; }
@@ -175,9 +162,9 @@ export default function Enterprise() {
       }
 
       if (result?.success) {
-        setReceipts((r) => ({ ...r, [tierId]: { txHash, oshash: result.oshashAmount, expiresAt: result.expiresAt } }));
+        setReceipts((r) => ({ ...r, [tierId]: { txHash, usdc: result.amount, expiresAt: result.expiresAt } }));
         toast.success("Payment confirmed ✓", {
-          description: `${result.oshashAmount.toFixed(4)} OSHASH ≈ $${result.paidUsd.toFixed(2)} · plan active for 30 days`,
+          description: `${Number(result.amount).toFixed(2)} USDC · plan active for 30 days`,
           duration: 10000,
         });
       } else {
@@ -192,8 +179,6 @@ export default function Enterprise() {
       setPayingTier(null);
     }
   };
-
-  const oshashFor = (usd: number) => oshashPrice ? Math.ceil((usd / oshashPrice) * 10000) / 10000 : null;
 
   return (
     <PageLayout title="OpenOS" subtitle="Human Identity Infrastructure" maxWidth="max-w-7xl">
