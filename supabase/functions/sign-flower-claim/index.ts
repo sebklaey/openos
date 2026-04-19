@@ -1,17 +1,34 @@
 /**
- * sign-flower-claim — signs an OSHASHPool claim attestation.
+ * sign-flower-claim — pays out OSHASH directly from the system wallet.
  *
- * Body: { user: 0x..., totalPoints: number }
- * Returns: { user, totalPoints, nonce, deadline, signature, pool }
+ * Background:
+ *   The deployed OSHASHPool contract has a bug in _recover (calls
+ *   ecrecover(hash, v, s, r) instead of v, r, s). Trying to compensate
+ *   client-side by swapping r/s breaks low-s enforcement, so claims fail.
  *
- * The frontend then calls OSHASHPool.claim(totalPoints, nonce, deadline, signature)
- * from the user's own wallet.
+ * Workaround:
+ *   The system wallet holds the OSHASH supply and sends tokens directly
+ *   to the claiming user. The frontend submits the user address +
+ *   total points; the function computes the unclaimed delta, broadcasts
+ *   an ERC-20 transfer on Base, and returns the tx hash.
+ *
+ * Body:    { user: 0x..., totalPoints: number }
+ * Returns: { txHash, amount, points, user }
  */
 // @ts-nocheck
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { ethers } from "https://esm.sh/ethers@6.13.2";
 
-const POOL = "0xF1EFA2a74a3f45eD29A2DD85e4775872380BCA5C";
-const CHAIN_ID = 8453; // Base mainnet
+const OSHASH_TOKEN = "0x5e13e1a0a1517dd552a4984509cefab7cbbfdb07";
+const BASE_RPC = "https://mainnet.base.org";
+// 1 point = 1 OSHASH (whole-token, since OSHASH has 18 decimals)
+const REWARD_PER_POINT_WEI = 10n ** 18n;
+
+const ERC20_ABI = [
+  "function transfer(address to, uint256 amount) returns (bool)",
+  "function balanceOf(address) view returns (uint256)",
+  "function decimals() view returns (uint8)",
+];
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,62 +36,85 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "content-type": "application/json" },
+  });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
     const { user, totalPoints } = await req.json();
     if (!user || !/^0x[0-9a-fA-F]{40}$/.test(user)) {
-      return new Response(JSON.stringify({ error: "invalid user address" }), {
-        status: 400, headers: { ...corsHeaders, "content-type": "application/json" },
-      });
+      return json({ error: "invalid user address" }, 400);
     }
-    const pts = BigInt(Math.max(0, Math.floor(Number(totalPoints) || 0)));
-    if (pts <= 0n) {
-      return new Response(JSON.stringify({ error: "no points to claim" }), {
-        status: 400, headers: { ...corsHeaders, "content-type": "application/json" },
-      });
-    }
+    const pts = Math.max(0, Math.floor(Number(totalPoints) || 0));
+    if (pts <= 0) return json({ error: "no points to claim" }, 400);
 
     const pk = Deno.env.get("SYSTEM_WALLET_PRIVATE_KEY");
     if (!pk) throw new Error("missing SYSTEM_WALLET_PRIVATE_KEY");
-    const signer = new ethers.Wallet(pk.startsWith("0x") ? pk : "0x" + pk);
 
-    const nonce = ethers.hexlify(ethers.randomBytes(32));
-    const deadline = BigInt(Math.floor(Date.now() / 1000) + 60 * 30); // 30 min
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const db = createClient(supabaseUrl, serviceKey);
 
-    // matches contract: keccak256(abi.encodePacked(pool, chainid, user, totalPoints, nonce, deadline))
-    const packed = ethers.solidityPackedKeccak256(
-      ["address", "uint256", "address", "uint256", "bytes32", "uint256"],
-      [POOL, CHAIN_ID, user, pts, nonce, deadline]
+    // Track claimed points per user in web4_state_log to prevent double-claims
+    const userKey = user.toLowerCase();
+    const { data: priorClaims } = await db
+      .from("web4_state_log")
+      .select("payload")
+      .eq("mutation_type", "flower-claim-paid")
+      .eq("identity_hash", userKey);
+
+    const alreadyClaimed = (priorClaims || []).reduce(
+      (sum: number, row: any) => sum + (Number(row?.payload?.points) || 0),
+      0
     );
-    const signature = await signer.signMessage(ethers.getBytes(packed));
+    const newPoints = pts - alreadyClaimed;
+    if (newPoints <= 0) return json({ error: "nothing new to claim" }, 400);
 
-    // Contract bug workaround:
-    // OSHASHPool._recover calls ecrecover(hash, v, s, r) instead of (hash, v, r, s).
-    // To make claims pass without redeploying the pool, return a signature with r/s swapped.
-    const sig = ethers.Signature.from(signature);
-    const signatureForPool = ethers.Signature.from({
-      r: sig.s,
-      s: sig.r,
-      v: sig.v,
-    }).serialized;
+    const amountWei = BigInt(newPoints) * REWARD_PER_POINT_WEI;
 
-    return new Response(
-      JSON.stringify({
-        pool: POOL,
-        user,
-        totalPoints: pts.toString(),
-        nonce,
-        deadline: deadline.toString(),
-        signature: signatureForPool,
-        signer: signer.address,
-      }),
-      { headers: { ...corsHeaders, "content-type": "application/json" } }
-    );
-  } catch (e: any) {
-    return new Response(JSON.stringify({ error: e?.message || "sign failed" }), {
-      status: 500, headers: { ...corsHeaders, "content-type": "application/json" },
+    // Send the ERC-20 transfer from the system wallet.
+    const provider = new ethers.JsonRpcProvider(BASE_RPC, 8453);
+    const wallet = new ethers.Wallet(pk.startsWith("0x") ? pk : "0x" + pk, provider);
+    const token = new ethers.Contract(OSHASH_TOKEN, ERC20_ABI, wallet);
+
+    const bal: bigint = await token.balanceOf(wallet.address);
+    if (bal < amountWei) {
+      return json({
+        error: "treasury underfunded",
+        treasury: wallet.address,
+        have: bal.toString(),
+        need: amountWei.toString(),
+      }, 503);
+    }
+
+    const tx = await token.transfer(user, amountWei);
+    const receipt = await tx.wait(1);
+
+    await db.from("web4_state_log").insert({
+      mutation_type: "flower-claim-paid",
+      identity_hash: userKey,
+      payload: { points: newPoints, totalPoints: pts, amountWei: amountWei.toString(), txHash: tx.hash },
+      signature: tx.hash,
+      sig_hash: tx.hash.slice(0, 18),
     });
+
+    return json({
+      success: true,
+      txHash: tx.hash,
+      blockNumber: receipt?.blockNumber ?? null,
+      points: newPoints,
+      totalPoints: pts,
+      amountWei: amountWei.toString(),
+      treasury: wallet.address,
+    });
+  } catch (e: any) {
+    console.error("[sign-flower-claim]", e);
+    return json({ error: e?.message || "claim failed" }, 500);
   }
 });
