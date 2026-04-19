@@ -28,8 +28,9 @@
  *     });
  *   </script>
  *
- * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
+ * @license Apache-2.0 | © 2024-2026 Sebastian Kläy
  * @version 1.0.0
+ * @see LICENSE-SDK · Free for any use (commercial + non-commercial)
  */
 (function (root) {
   "use strict";

@@ -1,5 +1,8 @@
 /**
  * EDNA SDK — Embeddable Human Identity Infrastructure
+ * @license Apache-2.0 | © 2024-2026 Sebastian Kläy · See LICENSE-SDK
+ * Free for any use (commercial + non-commercial). Includes patent grant.
+ *
  * Zero dependencies. One script tag. Use OpenOS as your login layer.
  *
  * === LOGIN PROVIDER MODE ===
