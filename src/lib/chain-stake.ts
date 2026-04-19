@@ -85,3 +85,15 @@ export function consumeStakePoint(): boolean {
   window.dispatchEvent(new CustomEvent("chain-stake:updated", { detail: { total: getChainStake() } }));
   return true;
 }
+
+/**
+ * Reset the stake-awarded counter so the full stake budget becomes
+ * available again. Call after a successful on-chain points claim — the
+ * stake itself is NOT refunded (it stays in the vault), but the user can
+ * earn the same point budget again from new recognitions.
+ */
+export function resetStakeBudget(): void {
+  setAwardedFromStake(0);
+  window.dispatchEvent(new CustomEvent("chain-stake:updated", { detail: { total: getChainStake() } }));
+}
+

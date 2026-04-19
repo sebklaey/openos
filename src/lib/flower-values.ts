@@ -196,6 +196,17 @@ export function markPointsClaimed(points: number): void {
 }
 
 /**
+ * Clear the per-flower recognition memory so already-seen flowers can
+ * earn points again in the next cycle. Called after a successful claim.
+ * Does NOT touch the lifetime score/claimed counters.
+ */
+export function resetRecognitionMemory(): void {
+  try { localStorage.removeItem(RECOGNIZED_KEY); } catch {}
+  window.dispatchEvent(new CustomEvent("flower-score:updated", { detail: { score: getFlowerScore(), claimed: getClaimedPoints() } }));
+}
+
+
+/**
  * Award a Flower Score point ONLY for flowers that have received an
  * OSHASH-value transaction (direct sigHash match, or fuzzy fingerprint
  * match against a previously valued flower).
