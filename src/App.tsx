@@ -16,6 +16,7 @@ import Patent from "./pages/Patent.tsx";
 import Docs from "./pages/Docs.tsx";
 import Enterprise from "./pages/Enterprise.tsx";
 import Dashboard from "./pages/Dashboard.tsx";
+import VerifyEmbed from "./pages/VerifyEmbed.tsx";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +28,10 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <ScrollToTop />
+          <Routes>
+            {/* Standalone client-side verify PWA — no provider, embeddable as iframe */}
+            <Route path="/verify" element={<VerifyEmbed />} />
+          </Routes>
           <GlobalVerificationProvider>
             <Routes>
               <Route path="/" element={<HumanProofHome />} />
