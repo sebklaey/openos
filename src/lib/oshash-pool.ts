@@ -8,7 +8,8 @@
  */
 import { ethers } from "ethers";
 import { supabase } from "@/integrations/supabase/client";
-import { OSHASH_POOL_ADDRESS, getFlowerScore, markPointsClaimed } from "@/lib/flower-values";
+import { OSHASH_POOL_ADDRESS, getFlowerScore, markPointsClaimed, resetRecognitionMemory } from "@/lib/flower-values";
+import { resetStakeBudget } from "@/lib/chain-stake";
 
 const BASE_CHAIN_ID = "0x2105"; // 8453
 
@@ -72,6 +73,9 @@ export async function claimFlowerScore(walletProvider: any): Promise<{ txHash: s
 
   // Mark all currently-earned points as claimed (mirrors contract: claimedPoints[user] = totalPoints)
   markPointsClaimed(total);
+  // Start a fresh cycle: same flowers can score again, full stake budget refills.
+  resetRecognitionMemory();
+  resetStakeBudget();
 
   return { txHash, points: total };
 }
