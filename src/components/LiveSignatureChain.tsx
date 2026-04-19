@@ -220,16 +220,16 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
               <div
                 key={entry.sigHash + entry.timestamp}
                 className={`relative flex items-start gap-3 px-3 py-1.5 transition-all duration-500 ${isNew ? "animate-fade-in" : ""}`}
-                style={isNew ? { background: `linear-gradient(90deg, ${color}10 0%, transparent 60%)` } : undefined}
+                style={isNew ? { background: `linear-gradient(90deg, ${color}18 0%, transparent 60%)` } : undefined}
               >
                 <div className="relative z-10 mt-1 flex-shrink-0">
                   <div
                     className={`w-4 h-4 rounded-full border-2 flex items-center justify-center text-[8px] ${isNew ? "scale-125" : ""}`}
                     style={{
                       borderColor: color,
-                      background: isNew ? color : "transparent",
+                      background: isNew ? color : "hsl(var(--background))",
                       transition: "all 0.3s ease",
-                      boxShadow: isNew ? `0 0 8px ${color}60` : "none",
+                      boxShadow: isNew ? `0 0 8px ${color}80` : "none",
                     }}
                   >
                     {i === 0 && <span className="text-[6px]">{icon}</span>}
@@ -245,15 +245,15 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
                     {entry.track === "chladni" && wasRecognized(entry.sigHash) && (
                       <span
                         className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
-                        style={{ background: "hsl(var(--bloom-cyan) / 0.15)", color: "hsl(var(--bloom-cyan))" }}
+                        style={{ background: `${TRACK_COLORS.chladni}20`, color: TRACK_COLORS.chladni }}
                       >
                         ✓ +1 pt
                       </span>
                     )}
                   </div>
-                  <div className="font-mono text-[11px] text-foreground/80 truncate">{entry.sigHash}</div>
+                  <div className="font-mono text-[11px] text-foreground truncate">{entry.sigHash}</div>
                   {!compact && (
-                    <div className="text-[9px] text-muted-foreground/60 truncate mt-0.5">
+                    <div className="text-[9px] text-muted-foreground truncate mt-0.5">
                       {entry.dataPreview.slice(0, 60)}…
                     </div>
                   )}
