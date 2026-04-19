@@ -39,6 +39,37 @@ export default function HumanProofHome() {
   const [statement, setStatement] = useState("");
   const [anchorLog, setAnchorLog] = useState<string>("Awaiting interaction…");
   const [anchorBusy, setAnchorBusy] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+
+  useEffect(() => {
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+    setIsInstalled(standalone);
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    const installed = () => { setIsInstalled(true); setInstallPrompt(null); };
+    window.addEventListener("appinstalled", installed);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener("appinstalled", installed);
+    };
+  }, []);
+
+  const handleInstall = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const { outcome } = await installPrompt.userChoice;
+      if (outcome === "accepted") setInstallPrompt(null);
+    } else {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+      alert(isIOS
+        ? "Auf iOS: Teilen-Symbol → 'Zum Home-Bildschirm' tippen."
+        : "Im Browser-Menü → 'App installieren' oder 'Zum Startbildschirm hinzufügen' wählen.");
+    }
+  };
   const SZ = 512;
   const RES = 64;
   const N = 2400;
