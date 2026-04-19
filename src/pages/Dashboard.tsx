@@ -7,9 +7,7 @@ import PageLayout from "@/components/PageLayout";
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 import { useSubscription } from "@/hooks/useSubscription";
 import { clearDeveloperSession } from "@/lib/gasless-text";
-import { TREASURY_ADDRESS } from "@/lib/usdc-payments";
-import { transferOshash, OSHASH_TOKEN } from "@/lib/oshash-transfer";
-import { getOshashQuote, getOshashPriceUsd } from "@/lib/oshash-pricing";
+import { TREASURY_ADDRESS, USDC_CONTRACT, requestUSDCPayment } from "@/lib/usdc-payments";
 import { toast as sonnerToast } from "sonner";
 
 interface Tier {
