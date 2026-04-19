@@ -68,9 +68,8 @@ export default function Dashboard() {
   const { isActive, tier, tierLabel, verificationLimit, status, periodEnd, cancelAtPeriodEnd, loading: subLoading } = useSubscription();
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [walletProvider, setWalletProvider] = useState<any>(null);
-  const [oshashPrice, setOshashPrice] = useState<number | null>(null);
   const [payingTier, setPayingTier] = useState<string | null>(null);
-  const [receipts, setReceipts] = useState<Record<string, { txHash: string; oshash: number; expiresAt: string }>>({});
+  const [receipts, setReceipts] = useState<Record<string, { txHash: string; usdc: number; expiresAt: string }>>({});
 
   const resetDeveloperData = useCallback(() => {
     setApiKeys([]);
