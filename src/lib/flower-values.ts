@@ -7,6 +7,7 @@
  * 
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
+import { getRemainingStakeBudget, consumeStakePoint } from "./chain-stake";
 
 export const FLOWER_VAULT_ADDRESS = "0x86BB8fb4802cDCfAcD200fFBE654676C1d1deb3c";
 export const OSHASH_POOL_ADDRESS = "0xF1EFA2a74a3f45eD29A2DD85e4775872380BCA5C";
