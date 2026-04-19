@@ -543,7 +543,7 @@ export default function HumanProofHome() {
           <p><strong>Chladni mapping.</strong> Signals are transformed into harmonic modes and evaluated as standing wave interference patterns — first described by Ernst Chladni (1787). Each human produces a unique nodal geometry.</p>
           <p><strong>Post-quantum anchor.</strong> CNSA 2.0 — SHA-512, AES-256-GCM, hash-based signatures. Submitted to Base via gasless relay.</p>
           <p style={{ marginTop: "1.5rem", textAlign: "center", fontFamily: "var(--font-mono, monospace)", fontSize: "0.75rem", color: "hsl(var(--muted-foreground))" }}>
-            🌱 <strong style={{ color: "hsl(var(--bloom-cyan))" }}>Free Forever</strong> · Unlimited API calls · No subscription · No payment ever
+            🌱 <strong style={{ color: "hsl(var(--bloom-cyan))" }}>Free Forever</strong> · No subscription · No payment ever
           </p>
         </section>
 
