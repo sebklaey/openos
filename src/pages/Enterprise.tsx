@@ -239,7 +239,7 @@ export default function Enterprise() {
             }}>
               <p className="text-xs leading-relaxed" style={{ color: "hsl(var(--muted-foreground))" }}>
                 <span className="font-mono font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>Are you a developer?</span>{" "}
-                The Developer Portal gives you API keys, live SDK docs, sandbox testing, code examples, and pay-as-you-go OSHASH plans tailored for solo builders and small teams. Skip enterprise contracts — ship in minutes.
+                The Developer Portal gives you API keys, live SDK docs, sandbox testing, code examples — all free, forever. Ship in minutes.
               </p>
             </div>
           </div>
