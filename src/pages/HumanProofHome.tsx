@@ -323,26 +323,28 @@ export default function HumanProofHome() {
           <span className="rfc-nav-brand">OpenOS · EDNA-1</span>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <button
-              onClick={() => navigate("/enterprise")}
+              onClick={handleInstall}
+              disabled={isInstalled}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 6,
                 padding: "6px 12px",
                 borderRadius: 8,
-                background: "transparent",
+                background: isInstalled ? "transparent" : "linear-gradient(135deg, hsl(var(--bloom-pink) / 0.15), hsl(var(--bloom-cyan) / 0.15))",
                 color: "hsl(var(--bloom-cyan))",
                 fontFamily: "var(--rfc-mono)",
                 fontSize: 11,
                 fontWeight: 700,
                 letterSpacing: "0.1em",
                 border: "1px solid hsl(var(--bloom-cyan) / 0.5)",
-                cursor: "pointer",
+                cursor: isInstalled ? "default" : "pointer",
+                opacity: isInstalled ? 0.5 : 1,
               }}
-              title="API & Developer Infrastructure"
+              title={isInstalled ? "Already installed" : "Install OpenOS as PWA"}
             >
-              <span>⚡</span>
-              <span>API</span>
+              <span>⬇</span>
+              <span>{isInstalled ? "INSTALLED" : "INSTALL APP"}</span>
             </button>
             <button
               onClick={() => navigate("/wallet")}
