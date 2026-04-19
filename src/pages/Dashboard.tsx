@@ -365,7 +365,7 @@ export default function Dashboard() {
                 <div className="text-center space-y-2">
                   <h3 className="font-orbitron text-lg font-bold" style={{ color: "hsl(var(--foreground))" }}>One Plan. Scales With You.</h3>
                   <p className="font-mono text-[11px] text-muted-foreground">
-                    Start free. Pay only what you need. All payments in OSHASH on Base — at the live market price.
+                    Start free. Pay only what you need. All payments in USDC on Base — stable, instant, on-chain.
                   </p>
                   <p className="font-mono text-[11px] font-semibold" style={{ color: "hsl(var(--bloom-pink))" }}>🌱 1,000 Verifications/Month FREE</p>
                   <div className="inline-flex items-center gap-2 mt-1 px-3 py-1.5 rounded-full" style={{
@@ -373,7 +373,7 @@ export default function Dashboard() {
                     border: "1px solid hsl(var(--bloom-cyan) / 0.2)",
                   }}>
                     <span className="font-mono text-[10px] font-bold" style={{ color: "hsl(var(--bloom-cyan))" }}>
-                      ◈ Live OSHASH price: {oshashPrice ? `$${oshashPrice.toFixed(6)}` : "loading…"} · DexScreener · Base
+                      ◈ USDC · 1 USDC = $1.00 · Base Mainnet
                     </span>
                   </div>
                 </div>
