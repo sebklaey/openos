@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { useGlobalVerification } from "@/components/GlobalVerification";
-import { Check, Shield, Globe, Code, ArrowRight, Layers, BarChart3 } from "lucide-react";
+import { Check, Shield, Zap, Globe, Code, ArrowRight, Layers, Server, BarChart3 } from "lucide-react";
 import PageLayout from "@/components/PageLayout";
 import ShieldHero from "@/components/ShieldHero";
 import SandboxEnvironment from "@/components/SandboxEnvironment";
