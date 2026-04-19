@@ -252,13 +252,13 @@ export default function LiveSignatureChain({ maxVisible = 20, compact = false, w
             disabled={staking || !walletProvider}
             className="h-7 px-3 text-[11px] font-semibold rounded text-white disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }}
-            title="Stake OSHASH on your whole chain — proportionally earns points as flowers are recognized"
+            title="Add OSHASH value to your whole chain — proportionally unlocks points as flowers are recognized"
           >
-            {staking ? "Staking…" : stake > 0 ? "+ Increase Stake" : "◈ Stake on Chain"}
+            {staking ? "Adding…" : "OSHASH+ Increase Stake"}
           </button>
         </div>
         <p className="text-[10px] text-muted-foreground leading-snug">
-          One stake covers your whole chain. Each 1 OSHASH staked unlocks 1 point that gets awarded as your flowers re-grow through movement.
+          One value covers your whole chain. Each 1 OSHASH unlocks 1 point that gets awarded as your flowers re-grow through movement.
         </p>
       </div>
 
