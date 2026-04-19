@@ -16,8 +16,10 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
   const genesisAllowed = isGenesisAllowed();
   const genesisLock = getDeviceGenesisLock();
 
-  const startHold = useCallback(() => {
-    if (phase === "genesis-pending" || phase === "anchoring" || !genesisAllowed) return;
+  const startHold = useCallback((e?: React.SyntheticEvent) => {
+    if (e) e.preventDefault();
+    if (phase === "genesis-pending" || phase === "genesis-verified" || phase === "anchoring" || !genesisAllowed) return;
+    if (holdTimer.current) clearInterval(holdTimer.current);
     setHolding(true);
     startTime.current = Date.now();
     
@@ -27,12 +29,16 @@ export default function GenesisButton({ onGenesis, phase, error }: Props) {
       setProgress(pct);
       
       if (pct >= 1) {
-        if (holdTimer.current) clearInterval(holdTimer.current);
+        if (holdTimer.current) {
+          clearInterval(holdTimer.current);
+          holdTimer.current = null;
+        }
         setHolding(false);
-        onGenesis();
+        setProgress(0);
+        try { onGenesis(); } catch (err) { console.error("[GenesisButton] onGenesis error:", err); }
       }
     }, 50);
-  }, [onGenesis, phase]);
+  }, [onGenesis, phase, genesisAllowed]);
 
   const endHold = useCallback(() => {
     if (holdTimer.current) clearInterval(holdTimer.current);
