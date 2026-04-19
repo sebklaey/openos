@@ -262,13 +262,12 @@ function WalletInner() {
         <Card className="border-border/40 overflow-hidden relative">
           <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ background: "linear-gradient(135deg, hsl(var(--bloom-pink)), hsl(var(--bloom-cyan)))" }} />
           <CardContent className="pt-5 pb-4 relative space-y-2">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">Behavioral Staking — how it works</p>
+            <p className="text-xs uppercase tracking-wider text-muted-foreground font-medium">Behavioral Points — how it works</p>
             <ol className="text-sm text-foreground/90 space-y-1.5 list-decimal list-inside leading-relaxed">
-              <li><strong>Stake once</strong> — send <strong>OSHASH</strong> to the chain vault. Your stake covers your <em>entire</em> signature chain (1 OSHASH = 1 unlockable point). Top up anytime to raise the cap.</li>
-              <li><strong>Move & touch</strong> — your gestures grow unique <span className="whitespace-nowrap">🌸 Chladni flowers</span> on the chain — your behavioral fingerprint.</li>
-              <li><strong>Re-grow to earn</strong> — every time your movements re-create one of your flowers, you unlock <strong>+1 Flower Score</strong> point from your stake budget.</li>
-              <li><strong>Cash out</strong> — claim your points and exchange them back for <strong>OSHASH</strong> from the pool.</li>
-              <li><strong>Keep the mini App open to earning Live</strong> — your chain only grows while the app is open. Leave it running to keep accruing flower points in real time.</li>
+              <li><strong>Just surf normally</strong> — your everyday clicks, scrolls and gestures grow unique <span className="whitespace-nowrap">🌸 Chladni flowers</span> on your chain — your behavioral fingerprint.</li>
+              <li><strong>Collect Behavioral Points</strong> — every time your natural movements re-create one of your flowers, you collect <strong>+1 Behavioral Point</strong>.</li>
+              <li><strong>Cash out</strong> — exchange your Behavioral Points for <strong>OSHASH</strong> from the pool, anytime.</li>
+              <li><strong>Just keep the mini app open on your PC / Mac</strong> — your chain only grows while the app is open. Leave the tab running in the background to keep collecting points.</li>
             </ol>
           </CardContent>
         </Card>
