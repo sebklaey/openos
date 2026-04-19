@@ -198,7 +198,7 @@ export default function Enterprise() {
   const oshashFor = (usd: number) => oshashPrice ? Math.ceil((usd / oshashPrice) * 10000) / 10000 : null;
 
   return (
-    <PageLayout title="OpenOS" subtitle="Human Identity Infrastructure" hideBack maxWidth="max-w-7xl">
+    <PageLayout title="OpenOS" subtitle="Human Identity Infrastructure" maxWidth="max-w-7xl">
 
       {/* Hero */}
       <section className="relative overflow-hidden">
