@@ -604,6 +604,42 @@ export type Database = {
         }
         Relationships: []
       }
+      session_proofs: {
+        Row: {
+          account_ref: string
+          block_index: number
+          created_at: string
+          entropy_hash: string
+          id: number
+          liveness: number
+          prev_hash: string
+          proof_hash: string
+          session_nonce: string
+        }
+        Insert: {
+          account_ref: string
+          block_index: number
+          created_at?: string
+          entropy_hash: string
+          id?: number
+          liveness?: number
+          prev_hash: string
+          proof_hash: string
+          session_nonce: string
+        }
+        Update: {
+          account_ref?: string
+          block_index?: number
+          created_at?: string
+          entropy_hash?: string
+          id?: number
+          liveness?: number
+          prev_hash?: string
+          proof_hash?: string
+          session_nonce?: string
+        }
+        Relationships: []
+      }
       stress_test_weeks: {
         Row: {
           accuracy_trend: number
@@ -763,33 +799,6 @@ export type Database = {
           status?: string
           updated_at?: string | null
           user_id?: string
-        }
-        Relationships: []
-      }
-      trust_checks: {
-        Row: {
-          checked_at: string
-          handle: string
-          id: number
-          platform: string
-          score: number
-          signals: Json
-        }
-        Insert: {
-          checked_at?: string
-          handle: string
-          id?: number
-          platform: string
-          score: number
-          signals: Json
-        }
-        Update: {
-          checked_at?: string
-          handle?: string
-          id?: number
-          platform?: string
-          score?: number
-          signals?: Json
         }
         Relationships: []
       }
