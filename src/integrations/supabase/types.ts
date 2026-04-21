@@ -427,6 +427,39 @@ export type Database = {
           },
         ]
       }
+      handle_links: {
+        Row: {
+          created_at: string
+          handle: string
+          heart_bloom_id: string
+          id: string
+          platform: string
+          proof_signature: string
+          proof_url: string | null
+          verified_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          handle: string
+          heart_bloom_id: string
+          id?: string
+          platform: string
+          proof_signature: string
+          proof_url?: string | null
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          handle?: string
+          heart_bloom_id?: string
+          id?: string
+          platform?: string
+          proof_signature?: string
+          proof_url?: string | null
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       paired_edna_vectors: {
         Row: {
           created_at: string
@@ -730,6 +763,33 @@ export type Database = {
           status?: string
           updated_at?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      trust_checks: {
+        Row: {
+          checked_at: string
+          handle: string
+          id: number
+          platform: string
+          score: number
+          signals: Json
+        }
+        Insert: {
+          checked_at?: string
+          handle: string
+          id?: number
+          platform: string
+          score: number
+          signals: Json
+        }
+        Update: {
+          checked_at?: string
+          handle?: string
+          id?: number
+          platform?: string
+          score?: number
+          signals?: Json
         }
         Relationships: []
       }
