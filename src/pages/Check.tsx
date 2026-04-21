@@ -1,6 +1,7 @@
 /**
- * /check — Trust Score lookup tool.
- * Enter a social handle, get a 0–100 trust score with signal breakdown.
+ * /check — Existence-based Proof of Humanity lookup.
+ * Asks: "Have humans been present at this account in the last 24h?"
+ * NOT: "is this specific human verified".
  *
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
@@ -12,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 const schema = z.object({
@@ -21,31 +21,31 @@ const schema = z.object({
 });
 
 interface Result {
-  platform: string;
-  handle: string;
-  score: number;
-  signals: { hbid_linked: boolean; badge_posted: boolean; timing: boolean; network: number };
-  cached: boolean;
+  account: string;
+  window_hours: number;
+  human_sessions: number;
+  total_proofs: number;
+  avg_liveness: number;
+  last_seen_at: string | null;
+  live_now: boolean;
 }
 
-const SIGNAL_LABELS: Record<string, { label: string; weight: string }> = {
-  hbid_linked: { label: "Heart-Bloom ID linked", weight: "40 pts" },
-  badge_posted: { label: "Public proof posted", weight: "25 pts" },
-  timing: { label: "Link verified ≥ 7 days", weight: "20 pts" },
-  network: { label: "Cross-platform network", weight: "up to 15 pts" },
-};
-
-function scoreColor(score: number): string {
-  if (score >= 75) return "hsl(var(--bloom-cyan))";
-  if (score >= 40) return "hsl(45 90% 55%)";
-  return "hsl(var(--destructive))";
+function presenceLabel(r: Result): { label: string; color: string } {
+  if (r.live_now) return { label: "Human present now", color: "hsl(var(--bloom-cyan))" };
+  if (r.human_sessions >= 5) return { label: "Frequently human", color: "hsl(var(--bloom-cyan))" };
+  if (r.human_sessions >= 1) return { label: "Recently human", color: "hsl(45 90% 55%)" };
+  return { label: "No human presence (24h)", color: "hsl(var(--muted-foreground))" };
 }
 
-function scoreLabel(score: number): string {
-  if (score >= 75) return "Trusted";
-  if (score >= 40) return "Partial";
-  if (score > 0) return "Low";
-  return "Unverified";
+function timeAgo(iso: string | null): string {
+  if (!iso) return "—";
+  const ms = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(ms / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
 }
 
 export default function Check() {
@@ -64,7 +64,8 @@ export default function Check() {
     setResult(null);
     try {
       const cleanHandle = parsed.data.handle.replace(/^@/, "").toLowerCase();
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/trust-check?platform=${parsed.data.platform}&handle=${encodeURIComponent(cleanHandle)}`;
+      const account = `${parsed.data.platform}:${cleanHandle}`;
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/trust-check?account=${encodeURIComponent(account)}`;
       const res = await fetch(url, {
         headers: {
           apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
@@ -75,26 +76,28 @@ export default function Check() {
       if (!res.ok) throw new Error(json.error || "Check failed");
       setResult(json);
     } catch (e: any) {
-      toast.error(e?.message || "Trust check failed");
+      toast.error(e?.message || "Check failed");
     } finally {
       setLoading(false);
     }
   };
 
+  const presence = result ? presenceLabel(result) : null;
+
   return (
-    <PageLayout title="Trust Check">
+    <PageLayout title="Proof of Human Presence">
       <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold text-foreground">Trust Check</h1>
+          <h1 className="text-3xl font-bold text-foreground">Proof of Human Presence</h1>
           <p className="text-sm text-muted-foreground">
-            Look up the Heart-Bloom Trust Score (0–100) for any social handle.
+            Has a human been present at this account in the last 24 hours?
+            <br />
+            <span className="text-xs">No identity. No tracking. Just presence.</span>
           </p>
         </div>
 
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Lookup</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle className="text-base">Lookup</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-col sm:flex-row gap-2">
               <Select value={platform} onValueChange={setPlatform}>
@@ -120,81 +123,70 @@ export default function Check() {
           </CardContent>
         </Card>
 
-        {result && (
+        {result && presence && (
           <Card>
-            <CardContent className="pt-6 space-y-4">
-              <div className="flex items-center justify-between gap-4">
+            <CardContent className="pt-6 space-y-5">
+              <div className="flex items-start justify-between gap-4">
                 <div>
                   <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                    {result.platform} · @{result.handle}
+                    {result.account}
                   </div>
-                  <div className="text-sm font-medium" style={{ color: scoreColor(result.score) }}>
-                    {scoreLabel(result.score)}
+                  <div className="text-lg font-semibold mt-1" style={{ color: presence.color }}>
+                    {presence.label}
                   </div>
                 </div>
-                <div className="text-right">
-                  <div
-                    className="text-5xl font-bold tabular-nums"
-                    style={{ color: scoreColor(result.score) }}
-                  >
-                    {result.score}
-                  </div>
-                  <div className="text-[10px] text-muted-foreground">/ 100</div>
-                </div>
+                {result.live_now && (
+                  <Badge style={{ background: "hsl(var(--bloom-cyan))", color: "hsl(var(--background))" }}>
+                    ● LIVE
+                  </Badge>
+                )}
               </div>
 
-              <div className="h-2 rounded-full bg-muted overflow-hidden">
-                <div
-                  className="h-full transition-all duration-700"
-                  style={{ width: `${result.score}%`, background: scoreColor(result.score) }}
-                />
+              <div className="grid grid-cols-3 gap-3 pt-2">
+                <Stat label="Human sessions" value={result.human_sessions.toString()} sub="last 24h" />
+                <Stat label="Proof blocks" value={result.total_proofs.toString()} sub="signed" />
+                <Stat label="Avg liveness" value={`${Math.round(result.avg_liveness * 100)}%`} sub="entropy" />
               </div>
 
-              <div className="space-y-2 pt-2">
-                {Object.entries(SIGNAL_LABELS).map(([key, meta]) => {
-                  const val = (result.signals as any)[key];
-                  const active = key === "network" ? val > 0 : !!val;
-                  return (
-                    <div key={key} className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2">
-                        <span className={active ? "text-foreground" : "text-muted-foreground"}>
-                          {active ? "✓" : "○"}
-                        </span>
-                        <span className={active ? "text-foreground" : "text-muted-foreground"}>
-                          {meta.label}
-                          {key === "network" && val > 0 && (
-                            <span className="text-xs text-muted-foreground ml-1">({val} other{val > 1 ? "s" : ""})</span>
-                          )}
-                        </span>
-                      </div>
-                      <span className="text-xs text-muted-foreground">{meta.weight}</span>
-                    </div>
-                  );
-                })}
+              <div className="text-xs text-muted-foreground border-t border-border pt-3">
+                Last human signal: <span className="text-foreground">{timeAgo(result.last_seen_at)}</span>
               </div>
-
-              {result.cached && (
-                <Badge variant="outline" className="text-[10px]">cached · refreshes every 24h</Badge>
-              )}
             </CardContent>
           </Card>
         )}
 
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">How it works</CardTitle>
-          </CardHeader>
+          <CardHeader><CardTitle className="text-base">How it works</CardTitle></CardHeader>
           <CardContent className="text-sm text-muted-foreground space-y-2">
-            <p>The score combines four signals from the Heart-Bloom protocol:</p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li><strong className="text-foreground">HBID linked</strong> — handle proven to control a Heart-Bloom ID</li>
-              <li><strong className="text-foreground">Badge posted</strong> — public proof URL on file</li>
-              <li><strong className="text-foreground">Timing</strong> — link is older than 7 days</li>
-              <li><strong className="text-foreground">Network</strong> — same HBID verified on other platforms</li>
+            <p>
+              Every active session produces a chain of EDNA-1 signatures from real
+              behavioral entropy. Each signature is anonymous and only links to others
+              <strong className="text-foreground"> within the same session</strong> —
+              never across sessions, never to an identity.
+            </p>
+            <p>
+              This tool counts how many such session-chains were attached to an account
+              in the last 24 hours. It answers <em>"was a human here?"</em> — never
+              <em> "who"</em>.
+            </p>
+            <ul className="list-disc pl-5 space-y-1 pt-1">
+              <li><strong className="text-foreground">Sessions</strong> — distinct chains of ≥2 linked proofs</li>
+              <li><strong className="text-foreground">Liveness</strong> — behavioral entropy confidence (0–100%)</li>
+              <li><strong className="text-foreground">Live now</strong> — last proof within 60 seconds</li>
             </ul>
           </CardContent>
         </Card>
       </div>
     </PageLayout>
+  );
+}
+
+function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-card/50 p-3">
+      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="text-2xl font-bold tabular-nums text-foreground">{value}</div>
+      <div className="text-[10px] text-muted-foreground">{sub}</div>
+    </div>
   );
 }

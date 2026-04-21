@@ -1,13 +1,10 @@
 /**
- * trust-check — Compute Trust Score (0–100) for a social handle.
+ * trust-check — Existence-based Proof of Humanity (no identity).
  *
- * Signals:
- *  - hbid_linked  (40 pts): handle is linked to a verified Heart-Bloom ID
- *  - badge_posted (25 pts): proof_url present
- *  - timing       (20 pts): link verified > 7 days ago (account age proxy)
- *  - network      (15 pts): same HBID linked to multiple platforms
+ * Returns a rolling 24h count of verified human session-proofs attached to an account.
+ * Answers: "Have humans been present at this account recently?" — NOT "is this person human?".
  *
- * Cached in trust_checks for 24h.
+ * Query: ?account=x:sebklaey  (or farcaster:foo, instagram:bar, linkedin:baz)
  *
  * @license BSL-1.1 | © 2024-2026 Sebastian Kläy
  */
@@ -18,87 +15,77 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const VALID_PLATFORMS = ["x", "farcaster", "instagram", "linkedin"];
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const VALID_PLATFORMS = ["x", "farcaster", "instagram", "linkedin", "anon"];
+const WINDOW_MS = 24 * 60 * 60 * 1000;
+const MIN_LIVENESS = 0.6;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
     const url = new URL(req.url);
-    const platform = (url.searchParams.get("platform") || "").toLowerCase().trim();
-    const handle = (url.searchParams.get("handle") || "").toLowerCase().trim().replace(/^@/, "");
+    const raw = (url.searchParams.get("account") || "").toLowerCase().trim();
+    const [platform, ...rest] = raw.split(":");
+    const handle = rest.join(":").replace(/^@/, "");
 
     if (!VALID_PLATFORMS.includes(platform)) {
-      return json({ error: "Invalid platform. Must be x | farcaster | instagram | linkedin" }, 400);
+      return json({ error: "Invalid account. Format: platform:handle (x|farcaster|instagram|linkedin|anon)" }, 400);
     }
-    if (!handle || handle.length > 64 || !/^[a-z0-9_.\-]+$/.test(handle)) {
+    if (platform !== "anon" && (!handle || handle.length > 64 || !/^[a-z0-9_.\-]+$/.test(handle))) {
       return json({ error: "Invalid handle" }, 400);
     }
 
+    const accountRef = platform === "anon" ? "anon" : `${platform}:${handle}`;
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // 1) Cache hit (24h)
-    const { data: cached } = await supabase
-      .from("trust_checks")
-      .select("score, signals, checked_at")
-      .eq("platform", platform)
-      .eq("handle", handle)
-      .order("checked_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const since = new Date(Date.now() - WINDOW_MS).toISOString();
 
-    if (cached && Date.now() - new Date(cached.checked_at).getTime() < CACHE_TTL_MS) {
-      return json({ platform, handle, score: cached.score, signals: cached.signals, cached: true });
+    // Pull proofs in window (only liveness >= threshold count as "human")
+    const { data: proofs, error } = await supabase
+      .from("session_proofs")
+      .select("session_nonce, block_index, liveness, created_at")
+      .eq("account_ref", accountRef)
+      .gte("created_at", since)
+      .gte("liveness", MIN_LIVENESS)
+      .order("created_at", { ascending: false })
+      .limit(5000);
+
+    if (error) return json({ error: error.message }, 500);
+
+    // Group by session_nonce → distinct sessions
+    const sessions = new Map<string, { blocks: number; lastAt: number; avgLiveness: number; sumL: number }>();
+    for (const p of proofs || []) {
+      const s = sessions.get(p.session_nonce) || { blocks: 0, lastAt: 0, avgLiveness: 0, sumL: 0 };
+      s.blocks += 1;
+      s.sumL += Number(p.liveness);
+      s.avgLiveness = s.sumL / s.blocks;
+      const t = new Date(p.created_at).getTime();
+      if (t > s.lastAt) s.lastAt = t;
+      sessions.set(p.session_nonce, s);
     }
 
-    // 2) Lookup link
-    const { data: link } = await supabase
-      .from("handle_links")
-      .select("heart_bloom_id, proof_url, verified_at")
-      .eq("platform", platform)
-      .eq("handle", handle)
-      .maybeSingle();
+    // A session "counts" only if it has >= 2 chained blocks (proves continuity, not a single ping)
+    const validSessions = Array.from(sessions.values()).filter(s => s.blocks >= 2);
+    const sessionCount = validSessions.length;
+    const totalBlocks = validSessions.reduce((a, s) => a + s.blocks, 0);
+    const avgLiveness = validSessions.length
+      ? validSessions.reduce((a, s) => a + s.avgLiveness, 0) / validSessions.length
+      : 0;
+    const lastSeenAt = validSessions.reduce((m, s) => Math.max(m, s.lastAt), 0);
+    const liveNow = lastSeenAt > 0 && (Date.now() - lastSeenAt) < 60_000;
 
-    const signals: Record<string, boolean | number> = {
-      hbid_linked: false,
-      badge_posted: false,
-      timing: false,
-      network: 0,
-    };
-    let score = 0;
-
-    if (link?.verified_at) {
-      signals.hbid_linked = true;
-      score += 40;
-
-      if (link.proof_url) { signals.badge_posted = true; score += 25; }
-
-      const ageDays = (Date.now() - new Date(link.verified_at).getTime()) / 86_400_000;
-      if (ageDays >= 7) { signals.timing = true; score += 20; }
-
-      // Network: count other verified platforms for same HBID
-      const { count } = await supabase
-        .from("handle_links")
-        .select("*", { count: "exact", head: true })
-        .eq("heart_bloom_id", link.heart_bloom_id)
-        .not("verified_at", "is", null);
-      const others = Math.max(0, (count || 1) - 1);
-      signals.network = others;
-      score += Math.min(15, others * 5);
-    }
-
-    score = Math.max(0, Math.min(100, score));
-
-    await supabase.from("trust_checks").upsert(
-      { platform, handle, score, signals, checked_at: new Date().toISOString() },
-      { onConflict: "platform,handle" }
-    );
-
-    return json({ platform, handle, score, signals, cached: false });
+    return json({
+      account: accountRef,
+      window_hours: 24,
+      human_sessions: sessionCount,
+      total_proofs: totalBlocks,
+      avg_liveness: Number(avgLiveness.toFixed(3)),
+      last_seen_at: lastSeenAt ? new Date(lastSeenAt).toISOString() : null,
+      live_now: liveNow,
+    });
   } catch (e) {
     return json({ error: (e as Error).message }, 500);
   }
