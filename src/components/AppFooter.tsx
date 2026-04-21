@@ -12,8 +12,6 @@ const AppFooter = () => {
           <button onClick={() => navigate("/privacy")} className="hover:text-foreground transition-colors underline-offset-2 hover:underline">Privacy</button>
           <span>·</span>
           <button onClick={() => navigate("/terms")} className="hover:text-foreground transition-colors underline-offset-2 hover:underline">Terms</button>
-          <span>·</span>
-          <button onClick={() => navigate("/patent")} className="hover:text-foreground transition-colors underline-offset-2 hover:underline">Patent</button>
         </div>
       </div>
     </footer>
