@@ -64,19 +64,16 @@ export default function Check() {
     setResult(null);
     try {
       const cleanHandle = parsed.data.handle.replace(/^@/, "").toLowerCase();
-      const { data, error } = await supabase.functions.invoke("trust-check", {
-        method: "GET",
-        // edge function reads query params from URL — pass via body fallback
-      });
-      // supabase-js invoke doesn't pass query strings; call URL directly
       const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/trust-check?platform=${parsed.data.platform}&handle=${encodeURIComponent(cleanHandle)}`;
       const res = await fetch(url, {
-        headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+        headers: {
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Check failed");
       setResult(json);
-      void error; void data;
     } catch (e: any) {
       toast.error(e?.message || "Trust check failed");
     } finally {
