@@ -53,6 +53,17 @@ export default function PageLayout({ title, children, hideBack, subtitle, maxWid
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate("/live")}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border/60 hover:bg-muted/50 active:scale-95 transition-all"
+              title="Live verified humans"
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" style={{ backgroundColor: "hsl(var(--bloom-pink))" }} />
+                <span className="relative inline-flex h-2 w-2 rounded-full" style={{ backgroundColor: "hsl(var(--bloom-pink))" }} />
+              </span>
+              <span className="text-[10px] font-mono font-bold tracking-wider">LIVE</span>
+            </button>
             {showChainButton && (
               <button
                 onClick={() => navigate("/wallet")}
