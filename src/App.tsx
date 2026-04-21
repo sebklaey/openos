@@ -21,6 +21,7 @@ import VerifyDemo from "./pages/VerifyDemo.tsx";
 import Spec from "./pages/Spec.tsx";
 import Live from "./pages/Live.tsx";
 import RegisterPlatform from "./pages/RegisterPlatform.tsx";
+import Check from "./pages/Check.tsx";
 
 const queryClient = new QueryClient();
 
@@ -58,6 +59,7 @@ const App = () => {
                     <Route path="/spec" element={<Spec />} />
                     <Route path="/live" element={<Live />} />
                     <Route path="/register" element={<RegisterPlatform />} />
+                    <Route path="/check" element={<Check />} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </GlobalVerificationProvider>
