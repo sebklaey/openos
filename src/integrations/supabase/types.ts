@@ -230,6 +230,33 @@ export type Database = {
         }
         Relationships: []
       }
+      edna_events: {
+        Row: {
+          created_at: string
+          edna_hash: string
+          id: number
+          liveness: number
+          platform: string
+          session_id: string
+        }
+        Insert: {
+          created_at?: string
+          edna_hash: string
+          id?: number
+          liveness: number
+          platform: string
+          session_id: string
+        }
+        Update: {
+          created_at?: string
+          edna_hash?: string
+          id?: number
+          liveness?: number
+          platform?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
       epsychograms: {
         Row: {
           adaptation_rate: number
@@ -469,6 +496,42 @@ export type Database = {
           identity_hash?: string
           pairing_code?: string
           status?: string
+        }
+        Relationships: []
+      }
+      platforms: {
+        Row: {
+          contact_email: string | null
+          created_at: string
+          display_name: string
+          dns_challenge: string
+          domain: string
+          id: string
+          public_key: string
+          verified: boolean
+          verified_at: string | null
+        }
+        Insert: {
+          contact_email?: string | null
+          created_at?: string
+          display_name: string
+          dns_challenge: string
+          domain: string
+          id?: string
+          public_key: string
+          verified?: boolean
+          verified_at?: string | null
+        }
+        Update: {
+          contact_email?: string | null
+          created_at?: string
+          display_name?: string
+          dns_challenge?: string
+          domain?: string
+          id?: string
+          public_key?: string
+          verified?: boolean
+          verified_at?: string | null
         }
         Relationships: []
       }
