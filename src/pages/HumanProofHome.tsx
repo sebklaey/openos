@@ -324,6 +324,32 @@ export default function HumanProofHome() {
           <span className="rfc-nav-brand">OpenOS · EDNA-1</span>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <button
+              onClick={() => navigate("/live")}
+              style={{
+                background: "none",
+                border: "1px solid var(--rfc-rule)",
+                borderRadius: 6,
+                padding: "4px 10px",
+                fontFamily: "var(--rfc-mono)",
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: "0.12em",
+                color: "var(--rfc-ink)",
+                cursor: "pointer",
+                textTransform: "uppercase",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+              title="Live verified humans"
+            >
+              <span style={{ position: "relative", display: "inline-flex", width: 8, height: 8 }}>
+                <span style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "hsl(var(--bloom-pink))", opacity: 0.6, animation: "ping 1.5s cubic-bezier(0,0,0.2,1) infinite" }} />
+                <span style={{ position: "relative", width: 8, height: 8, borderRadius: "50%", background: "hsl(var(--bloom-pink))" }} />
+              </span>
+              Live
+            </button>
+            <button
               onClick={() => navigate("/spec")}
               style={{
                 background: "none",
