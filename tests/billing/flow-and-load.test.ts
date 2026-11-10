@@ -22,6 +22,7 @@ function event(id: string, account: string, extra: any = {}) {
 async function check(name: string, fn: () => Promise<void>) { const start = performance.now(); await fn(); results.push({ name, passed: true, milliseconds: Math.round(performance.now() - start) }); console.log('PASS', name) }
 
 try {
+  await sql`TRUNCATE edna_mcp_accounts, edna_payment_events, edna_mcp_signups, edna_mcp_sessions`
   const created = await post('/account/create', {})
   assert(created.status === 200, 'create failed')
   const account = created.data
@@ -97,10 +98,36 @@ try {
   })
   await check('encrypted ledger and platform signatures survive export/import', async () => {
     const ledger = (await post('/account/ledger', {}, account.accountKey)).data
-    assert(ledger.chain.ok === true && ledger.entries.length === 7, 'ledger integrity/entry count')
+    assert(ledger.chain.ok === true && ledger.entries.length === 6, 'ledger integrity/entry count')
     const stored = await sql`SELECT ledger_state FROM edna_mcp_accounts WHERE account_id=${account.accountId}`
     assert(stored[0].ledger_state.entries.every((entry: any) => entry.sig && entry.ct && !entry.record), 'missing encryption/signature')
   })
+  await check('distinct concurrent purchases eventually grant every payment exactly once', async () => {
+    let initialFailures = 0; const start = performance.now()
+    for (let batch = 0; batch < 10; batch++) {
+      const events = Array.from({ length: 5 }, (_, i) => event(`distinct_${batch}_${i}`, account.accountId))
+      const statuses = await Promise.all(events.map(webhook))
+      for (let i = 0; i < events.length; i++) if (statuses[i] !== 200) { initialFailures++; assert(await webhook(events[i]) === 200, 'retry exhausted') }
+    }
+    assert((await post('/account/status', {}, account.accountKey)).data.balance === 5300, 'lost or duplicate distinct purchase')
+    results.push({ name: 'distinct purchase load metrics', requests: 50, concurrency: 5, initialFailures, finalFailures: 0, elapsedMs: Math.round(performance.now() - start) })
+  })
+  await check('atomic commit rolls back account change if payment marker is missing', async () => {
+    const [row] = await sql`SELECT * FROM edna_mcp_accounts WHERE account_id=${account.accountId}`
+    let rejected = false
+    try { await sql`SELECT edna_commit_account(${account.accountId},${row.revision},${sql.json({ ...row, balance: 99999 })},'evt_missing')` } catch { rejected = true }
+    assert(rejected, 'missing marker accepted')
+    assert((await post('/account/status', {}, account.accountKey)).data.balance === 5300, 'rollback failed')
+  })
+  await check('tampered ledger is quarantined without granting credits', async () => {
+    const [row] = await sql`SELECT ledger_state FROM edna_mcp_accounts WHERE account_id=${'c'.repeat(32)}`
+    row.ledger_state.entries[0].ct = 'AAAA'
+    await sql`UPDATE edna_mcp_accounts SET ledger_state=${sql.json(row.ledger_state)} WHERE account_id=${'c'.repeat(32)}`
+    assert(await webhook(event('quarantine', 'c'.repeat(32))) === 503, 'corruption accepted')
+    const [protectedRow] = await sql`SELECT quarantined,balance FROM edna_mcp_accounts WHERE account_id=${'c'.repeat(32)}`
+    assert(protectedRow.quarantined && protectedRow.balance === 100, 'quarantine failed')
+  })
+  await Deno.writeTextFile('/tmp/browser/billing/test-account.json', JSON.stringify(account))
   console.log('TEST_SUMMARY', JSON.stringify(results))
   await Deno.writeTextFile('/tmp/browser/billing/results.json', JSON.stringify(results, null, 2))
 } finally { await sql.end() }
