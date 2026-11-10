@@ -1,5 +1,6 @@
 import { createStripeClient } from '../_shared/stripe.ts'
 import { purchaseFromSession, LICENSE_PRICES } from './payment-rules.ts'
+import { automationPaused } from './automation-control.ts'
 
 type Grant = (account: string, purchase: any, eventId: string) => Promise<any>
 export async function recordEvent(db: any, event: any) {
@@ -17,6 +18,7 @@ export async function recordEvent(db: any, event: any) {
 }
 
 export async function processEvent(db: any, eventId: string, grant: Grant) {
+  if (await automationPaused(db, 'activation_control')) return { paused: true }
   const { data: row, error } = await db.from('edna_payment_events').select('*').eq('event_id', eventId).single()
   if (error || !row) throw new Error('event_store_unavailable')
   if (['processed', 'ignored'].includes(row.status)) return { duplicate: true }
@@ -69,6 +71,7 @@ async function finish(db: any, row: any, status: string) {
 }
 
 export async function runOperations(db: any, grant: Grant) {
+  if (await automationPaused(db, 'monitoring_control')) return { status: 'paused', code: 'owner_approval_required' }
   // Bounded recovery backstop, not a second authoritative billing ledger.
   const { data: pending, error } = await db.from('edna_payment_events').select('event_id').in('status', ['pending', 'failed']).order('updated_at').limit(50)
   if (error) throw new Error('database_unavailable')
