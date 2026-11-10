@@ -5,19 +5,18 @@
   "use strict";
 
   var PAGES = [
-    { path: "/EDNA/",          label: "Overview",     desc: "EDNA Engine · Human Sensoric for AI" },
-    { path: "/EDNA/verify/",   label: "Self-Test",    desc: "Independent verification console — run the engine in your browser" },
-    { path: "/EDNA/sensor/",   label: "Sensor Bridge", desc: "Stream live human sensoric to your AI via MCP (production endpoint)" },
-    { path: "/EDNA/chain/",    label: "EDNA ID Chain", desc: "Chladni continuity chain — persistent human identity, on-device" },
-    { path: "/EDNA/field-test/", label: "Field Test", desc: "Real-human runtime validation — contribute a live session" }
+    { path: "/",          label: "Overview",     desc: "EDNA Engine · Human Sensoric for AI" },
+    { path: "/verify/index.html",   label: "Self-Test",    desc: "Independent verification console — run the engine in your browser" },
+    { path: "/sensor/index.html",   label: "Sensor Bridge", desc: "Stream live human sensoric to your AI via MCP (production endpoint)" },
+    { path: "/chain/index.html",    label: "EDNA ID Chain", desc: "Chladni continuity chain — persistent human identity, on-device" },
+    { path: "/field-test/index.html", label: "Field Test", desc: "Real-human runtime validation — contribute a live session" }
   ];
 
-  var BASE = "/EDNA/";
+  var BASE = "/";
 
   function currentPath() {
     var p = location.pathname;
-    if (p.charAt(p.length - 1) !== "/") p = p.substring(0, p.lastIndexOf("/") + 1);
-    return p;
+    return p === "/" || p.endsWith("index.html") ? p : p.replace(/\/$/, "") + "/index.html";
   }
 
   function build() {
