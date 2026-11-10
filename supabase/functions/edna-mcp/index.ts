@@ -194,7 +194,7 @@ async function accountOpOnce(accountId: string, op: (ledger: any, row: any) => P
   }
   const result = await op(ledger, row)
   if (result && result.err !== undefined && result.err !== null && result.__noPersist) return result
-  // persist with optimistic lock on ledger_head
+  // Persist atomically with a revision check, including the payment marker.
   const patch: Record<string, unknown> = {
     ledger_state: ledger.exportState ? ledger.exportState() : row.ledger_state,
     balance: ledger.balance,
@@ -713,7 +713,8 @@ async function handleRequest(req: Request): Promise<Response> {
       if (charge.err) {
         return json({ jsonrpc: '2.0', id: msg.id, error: { code: -32042, message: charge.err, data: { balance: charge.balance, topUp: OFFICIAL_SITE + '/' } } })
       }
-      const out = await sessionCall(session, toolName, args)
+      const scopedSession = (await sha384Hex('edna-session-v1|' + auth.accountId + '|' + session)).slice(0, 64)
+      const out = await sessionCall(scopedSession, toolName, args)
       if (out.err) return json({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: out.err } })
       out.session = session
       out.usage = { charged: charge.charged, balance: charge.balance ?? undefined, license: charge.license }

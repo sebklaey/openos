@@ -9,6 +9,8 @@
 - [x] Replace obsolete GitHub paths in Sensor Bridge and shared demo navigation; verify all four destinations in-browser.
 
 # Autonomous operation
-- [ ] Make payment fulfillment durable, idempotent and renewal-aware; add regression tests.
-- [ ] Add automatic service/payment checks, customer diagnostics and safe incident controls.
-- [ ] Document operation, support, recovery and security escalation; verify deployed flows.
+- [x] Durable payment inbox, atomic grants, renewal handling and 12 passing payment/signature tests.
+- [x] Hourly authenticated monitor active; manual callback reports operational; customer diagnostics and quarantine controls added.
+- [x] Document support, recovery and incident escalation; verify account creation, live checkout start, cancellation and mobile notices.
+- [ ] External outage alert delivery and incident delegation — blocked: user skipped recipient/responder question.
+- [ ] Full settled purchase/renewal and load/restore drills — blocked: no authorized payment or suitable high-volume/backup test environment.
