@@ -23,8 +23,8 @@ controller incl. real-engine integration, writing process). Any deviation is
 a finding — please report it.
 
 Or in the browser, zero install:
-**https://sebklaey.github.io/EDNA/verify/** (self-test console) and
-**https://sebklaey.github.io/EDNA/field-test/** (real-session harness).
+**https://openos.space/verify/** (self-test console) and
+**https://openos.space/field-test/** (real-session harness).
 
 ## How to log your run
 

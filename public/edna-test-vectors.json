@@ -10,7 +10,7 @@
   "methodology": "Synthetic event vectors are replayed against the unmodified engine under a virtual clock with a seeded RNG (mulberry32), making every run deterministic and reproducible on any machine. No network access is required.",
   "reproduce": "node verification/run-tests.mjs",
   "latestResults": "verification/test-results.json",
-  "browserSelfTest": "https://sebklaey.github.io/EDNA/verify/",
+  "browserSelfTest": "https://openos.space/verify/",
   "vectors": [
     {
       "id": "human_desktop_90s",

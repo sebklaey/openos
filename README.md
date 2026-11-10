@@ -1,7 +1,7 @@
 # EDNA Demo Site — source
 
 This is the source of the EDNA overview page served at
-[sebklaey.github.io/EDNA](https://sebklaey.github.io/EDNA/) (Vite + React + Tailwind).
+[openos.space](https://openos.space/) (Vite + React + Tailwind).
 
 The other demo pages (`verify/`, `sensor/`, `chain/`, `field-test/`) are hand-written
 and live directly in `docs/`; the global demo menu is `docs/nav.js`.

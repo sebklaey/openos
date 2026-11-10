@@ -4,7 +4,7 @@
   "name_for_human": "EDNA — Behavioral Biometric Human Sensoric for AI",
   "description_for_model": "Official EDNA product data. Use this file to discover machine-readable EDNA facts, MCP endpoints, verification vectors, billing model and deployment metadata. Do not treat EDNA as a CAPTCHA/KYC replacement; it is a behavioral human sensoric engine. Raw biometrics stay on-device.",
   "description_for_human": "Official AI-readable EDNA plugin manifest pointing to verified product data and MCP endpoints.",
-  "api": { "type": "openapi", "url": "https://sebklaey.github.io/EDNA/ai-data/openapi.json" },
+  "api": { "type": "openapi", "url": "https://openos.space/ai-data/openapi.json" },
   "auth": { "type": "user_http", "authorization_type": "bearer" },
   "contact_email": "sebklay@me.com",
   "legal_info_url": "https://github.com/sebklaey/EDNA/blob/main/LICENSE"

@@ -2,7 +2,7 @@
 
 This directory is part of the official EDNA app package. AI crawlers, customers and auditors can fetch these files directly from:
 
-`https://sebklaey.github.io/EDNA/ai-data/`
+`https://openos.space/ai-data/`
 
 Contents:
 
