@@ -1,94 +1,37 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* Modern Banking — Dark (softer, warm charcoal) */
-    --background: 230 15% 11%;
-    --foreground: 40 15% 90%;
-    --card: 230 12% 14%;
-    --card-foreground: 40 15% 88%;
-    --popover: 230 12% 14%;
-    --popover-foreground: 40 15% 88%;
-    --primary: 36 72% 55%;
-    --primary-foreground: 230 15% 8%;
-    --secondary: 230 10% 18%;
-    --secondary-foreground: 40 10% 70%;
-    --muted: 230 10% 16%;
-    --muted-foreground: 230 8% 50%;
-    --accent: 175 45% 48%;
-    --accent-foreground: 230 15% 8%;
-    --destructive: 0 65% 55%;
-    --destructive-foreground: 0 0% 95%;
-    --border: 230 10% 20%;
-    --input: 230 10% 18%;
-    --ring: 36 72% 55%;
-    --radius: 1rem;
-
-    /* Banking tokens */
-    --bloom-pink: 36 72% 55%;
-    --bloom-cyan: 175 45% 48%;
-    --bloom-dark: 230 15% 8%;
-    --bloom-surface: 230 12% 15%;
-    --bloom-gold: 42 80% 58%;
-
-    --glow-pink: 0 0 20px hsl(36 72% 55% / 0.15);
-    --glow-cyan: 0 0 20px hsl(175 45% 48% / 0.15);
-    --gradient-bloom: linear-gradient(135deg, hsl(36 72% 55% / 0.06), hsl(175 45% 48% / 0.03));
-
-    --sidebar-background: 230 12% 12%;
-    --sidebar-foreground: 40 15% 88%;
-    --sidebar-primary: 36 72% 55%;
-    --sidebar-primary-foreground: 230 15% 8%;
-    --sidebar-accent: 230 10% 18%;
-    --sidebar-accent-foreground: 40 15% 88%;
-    --sidebar-border: 230 10% 20%;
-    --sidebar-ring: 36 72% 55%;
-  }
-
-  .light {
-    /* Modern Banking — Light (warm sand, airy) */
-    --background: 40 30% 97%;
-    --foreground: 230 20% 18%;
+    --background: 220 33% 98%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 230 20% 18%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 230 20% 18%;
-    --primary: 36 72% 48%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 40 20% 93%;
-    --secondary-foreground: 230 15% 35%;
-    --muted: 40 15% 94%;
-    --muted-foreground: 230 10% 48%;
-    --accent: 175 45% 40%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 65% 50%;
+    --secondary: 220 24% 95%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 220 24% 95%;
+    --muted-foreground: 220 12% 38%;
+    --accent: 220 24% 95%;
+    --accent-foreground: 221 83% 45%;
+    --destructive: 17 76% 40%;
     --destructive-foreground: 0 0% 100%;
-    --border: 40 15% 88%;
-    --input: 40 15% 92%;
-    --ring: 36 72% 48%;
-
-    --bloom-pink: 36 72% 48%;
-    --bloom-cyan: 175 45% 40%;
-    --bloom-dark: 230 20% 18%;
-    --bloom-surface: 40 20% 96%;
-    --bloom-gold: 42 80% 50%;
-
-    --glow-pink: 0 0 20px hsl(36 72% 48% / 0.08);
-    --glow-cyan: 0 0 20px hsl(175 45% 40% / 0.08);
-    --gradient-bloom: linear-gradient(135deg, hsl(36 72% 48% / 0.04), hsl(175 45% 40% / 0.02));
-
-    --sidebar-background: 40 20% 98%;
-    --sidebar-foreground: 230 20% 18%;
-    --sidebar-primary: 36 72% 48%;
+    --border: 220 20% 88%;
+    --input: 220 18% 82%;
+    --ring: 221 83% 53%;
+    --radius: 0.5rem;
+    --sidebar-background: 220 33% 97%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 221 83% 53%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 40 15% 94%;
-    --sidebar-accent-foreground: 230 20% 18%;
-    --sidebar-border: 40 15% 88%;
-    --sidebar-ring: 36 72% 48%;
+    --sidebar-accent: 220 24% 95%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 220 20% 88%;
+    --sidebar-ring: 221 83% 53%;
   }
 }
 
@@ -96,96 +39,60 @@
   * {
     @apply border-border;
   }
+  html {
+    scroll-behavior: smooth;
+  }
   body {
-    @apply bg-background text-foreground;
-    font-family: 'Inter', 'Space Grotesk', sans-serif;
+    @apply bg-background text-foreground font-display;
+    font-feature-settings: 'ss01' on;
+    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
-  code, .font-mono {
-    font-family: 'JetBrains Mono', monospace;
+  code,
+  pre,
+  kbd {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-  .font-display {
-    font-family: 'Orbitron', sans-serif;
+  ::selection {
+    background: #2563eb;
+    color: #ffffff;
+  }
+  :focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #eef1f7;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #c3cddd;
+    border-radius: 5px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #9fb0c9;
   }
 }
 
 @layer utilities {
-  .text-glow-pink {
-    text-shadow: none;
+  .signal-fill {
+    transition: width 0.5s ease-out, background-color 0.5s ease-out;
   }
-  .text-glow-cyan {
-    text-shadow: none;
-  }
-  .text-glow {
-    text-shadow: none;
-  }
-  .text-glow-accent {
-    text-shadow: none;
-  }
-  .border-glow {
-    box-shadow: 0 1px 3px hsl(var(--border) / 0.3);
-  }
-  .border-glow-cyan {
-    box-shadow: 0 1px 3px hsl(var(--border) / 0.3);
-  }
-  .scanline {
-    background: none;
-  }
-  .glass {
-    background: hsl(var(--background) / 0.92);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-  }
-  .light .glass {
-    background: hsl(0 0% 100% / 0.88);
-  }
-  .light .text-glow-pink,
-  .light .text-glow,
-  .light .text-glow-cyan,
-  .light .text-glow-accent {
-    text-shadow: none;
-  }
-  .light .border-glow,
-  .light .border-glow-cyan {
-    box-shadow: 0 1px 4px hsl(230 15% 50% / 0.06);
-  }
-  .light .scanline {
-    background: none;
-  }
-
-  /* Banking card style */
-  .bank-card {
-    @apply rounded-2xl border bg-card;
-    box-shadow: 0 1px 3px hsl(var(--border) / 0.2);
-  }
-  .bank-card-elevated {
-    @apply rounded-2xl border bg-card;
-    box-shadow: 0 4px 16px hsl(var(--border) / 0.15);
+  .gauge-ring {
+    transition: stroke-dashoffset 0.4s ease-out, stroke 0.5s ease-out;
   }
 }
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-
-@keyframes scanline {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(100%); }
-}
-
-@keyframes bloom-breathe {
-  0%, 100% { transform: scale(1); opacity: 0.8; }
-  50% { transform: scale(1.01); opacity: 1; }
-}
-
-@keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 0 hsl(36 72% 55% / 0); }
-  50% { box-shadow: 0 0 20px hsl(36 72% 55% / 0.08); }
-}
-
-/* Sand wind animation */
-@keyframes sand-drift {
-  0%, 100% { transform: translateX(0) translateY(0); opacity: 0.3; }
-  50% { transform: translateX(4px) translateY(-2px); opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .signal-fill,
+  .gauge-ring {
+    transition: none;
+  }
 }

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EDNA-1 Self-Test — Independent Verification Console</title>
+    <meta
+      name="description"
+      content="Independently verify the EDNA-1 human sensoric engine: replay synthetic human-pattern and bot-pattern event vectors against the live engine in your browser and compare the results with the published expected ranges."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://sebklaey.github.io/EDNA/verify/" />
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: #f6f8fc; color: #0f172a;
+        font-family: -apple-system, 'Segoe UI', sans-serif; line-height: 1.6;
+      }
+      main { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
+      h1 { font-size: 28px; margin: 8px 0 12px; }
+      h2 { font-size: 18px; margin-top: 40px; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .eyebrow { font-family: ui-monospace, Menlo, monospace; font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; color: #2563eb; }
+      p, li { color: #4b5563; font-size: 15px; }
+      a { color: #2563eb; }
+      .panel { border: 1px solid #dde4f0; border-radius: 10px; background: #ffffff; padding: 20px 24px; margin-top: 16px; box-shadow: 0 1px 2px rgba(15,23,42,0.05); }
+      button {
+        background: #2563eb; color: #ffffff; border: 0; border-radius: 8px;
+        padding: 12px 22px; font-family: ui-monospace, Menlo, monospace; font-size: 12px;
+        font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+      }
+      button:hover { background: #1d4ed8; }
+      button:disabled { opacity: 0.4; cursor: wait; }
+      button.ghost { background: #ffffff; border: 1px solid #dde4f0; color: #0f172a; }
+      pre {
+        background: #0e1526; border: 1px solid #22304d; border-radius: 8px; padding: 16px;
+        font-size: 12.5px; overflow-x: auto; color: #dce4f2; white-space: pre-wrap; word-break: break-word;
+      }
+      .pass { color: #4ade80; font-weight: 700; }
+      .fail { color: #f0977a; font-weight: 700; }
+      .running { color: #2563eb; }
+      .warn { border-left: 3px solid #7c3aed; padding: 8px 16px; background: #f5f2fd; border-radius: 0 8px 8px 0; color: #4b5563; }
+      table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+      td, th { border: 1px solid #dde4f0; padding: 8px 10px; font-size: 13px; text-align: left; color: #4b5563; background: #ffffff; }
+      th { color: #0f172a; font-family: ui-monospace, Menlo, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; }
+      code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; color: #1d4ed8; }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "headline": "EDNA-1 Self-Test — Independent Verification Console",
+      "description": "Replay synthetic human-pattern and bot-pattern event vectors against the live EDNA-1 engine in the browser and compare results with published expected ranges.",
+      "author": { "@type": "Person", "name": "Sebastian Kläy", "url": "https://sebklaey.app" },
+      "isPartOf": { "@type": "WebSite", "url": "https://sebklaey.github.io/EDNA/" }
+    }
+    </script>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">EDNA-1 · Open Verification</p>
+      <h1>Independent Self-Test Console</h1>
+      <p>
+        This console drives the <strong>real EDNA-1 engine</strong> (<a href="../edna.js">edna.js</a>,
+        loaded straight from this site) with synthetic DOM events — no installation, no build step.
+        Every run ends with a machine-readable JSON verdict you can compare against the published
+        expected ranges in <a href="../edna-test-vectors.json">edna-test-vectors.json</a>.
+      </p>
+
+      <div class="panel">
+        <h2 style="margin-top:0">Test A — Human-pattern vector (30 s)</h2>
+        <p>
+          Synthetic organic interaction: log-normal event timing, curved pointer paths with wobble,
+          typos with corrections, irregular scrolling with direction changes.
+          <strong>Expected:</strong> classification <code>likely_human</code> or
+          <code>human_verified</code>, confidence ≥ 0.60.
+        </p>
+        <button id="runHuman">Run human-pattern test</button>
+      </div>
+
+      <div class="panel">
+        <h2 style="margin-top:0">Test B — Bot-pattern test (20 s)</h2>
+        <p>
+          Canonical scripted bot: uniform 100 ms cadence, straight-line constant-velocity movement,
+          fixed tap coordinates, constant scroll speed, zero corrections.
+          <strong>Expected:</strong> classification <code>bot</code>, <code>likely_bot</code> or
+          <code>uncertain</code>, confidence &lt; 0.60.
+        </p>
+        <p class="warn mono" style="font-size:12px">
+          Do not touch mouse, keyboard or screen while Test B runs — real human input would
+          contaminate the bot vector.
+        </p>
+        <button id="runBot">Run bot-pattern test</button>
+      </div>
+
+      <h2>Result</h2>
+      <pre id="out" class="mono">No test run yet. The engine status below updates live while a test runs.</pre>
+      <pre id="live" class="mono">engine idle</pre>
+
+      <h2>Full protocol</h2>
+      <table>
+        <tr><th>Step</th><th>Where</th></tr>
+        <tr><td>Engine source (readable JS)</td><td><a href="../edna.js">edna.js</a> · <a href="https://github.com/sebklaey/EDNA">GitHub</a></td></tr>
+        <tr><td>Test vectors (machine-readable)</td><td><a href="../edna-test-vectors.json">edna-test-vectors.json</a></td></tr>
+        <tr><td>Deterministic Node harness + latest results</td><td><a href="https://github.com/sebklaey/EDNA/tree/main/verification">verification/</a></td></tr>
+        <tr><td>AI-readable facts</td><td><a href="../llms.txt">llms.txt</a> · <a href="../edna-manifest.json">edna-manifest.json</a></td></tr>
+      </table>
+
+      <p style="margin-top:40px" class="mono" >
+        <a href="../">← Back to demo</a> · © 2026 Sebastian Kläy · EPCAL-1.0
+      </p>
+    </main>
+
+    <script src="../edna.js"></script>
+    <script>
+      (function () {
+        var out = document.getElementById('out')
+        var live = document.getElementById('live')
+        var btnHuman = document.getElementById('runHuman')
+        var btnBot = document.getElementById('runBot')
+        var current = null
+        var liveTimer = null
+
+        function log(t) { out.textContent = t }
+        function setLive(edna) {
+          clearInterval(liveTimer)
+          liveTimer = setInterval(function () {
+            var p = edna.getHumanProof()
+            live.textContent =
+              'live · classification=' + p.classification +
+              ' · confidence=' + (Math.round(p.confidence * 1000) / 1000) +
+              ' · events=' + p.eventCount +
+              ' · signals=' + Object.keys(p.signals).length
+          }, 500)
+        }
+        function finish(edna, expect, label) {
+          clearInterval(liveTimer)
+          var p = edna.getHumanProof()
+          var passClass = expect.classificationOneOf.indexOf(p.classification) >= 0
+          var passConf = expect.confidenceAtLeast !== undefined
+            ? p.confidence >= expect.confidenceAtLeast
+            : p.confidence < expect.confidenceBelow
+          var pass = passClass && passConf
+          var verdict = {
+            test: label,
+            engineVersion: EDNA.VERSION,
+            observed: {
+              classification: p.classification,
+              confidence: Math.round(p.confidence * 1000) / 1000,
+              eventCount: p.eventCount,
+              signals: Object.fromEntries(Object.entries(p.signals).map(function (kv) {
+                return [kv[0], Math.round(kv[1] * 1000) / 1000]
+              })),
+            },
+            expected: expect,
+            verdict: pass ? 'PASS' : 'FAIL',
+            note: 'Deterministic reference results: github.com/sebklaey/EDNA/verification/test-results.json',
+          }
+          edna.destroy()
+          current = null
+          btnHuman.disabled = false
+          btnBot.disabled = false
+          out.innerHTML = ''
+          var span = document.createElement('span')
+          span.className = pass ? 'pass' : 'fail'
+          span.textContent = pass ? 'PASS' : 'FAIL'
+          out.appendChild(span)
+          out.appendChild(document.createTextNode('\n\n' + JSON.stringify(verdict, null, 2)))
+        }
+
+        // ── Test A: human pattern ──
+        function runHuman() {
+          if (current) return
+          current = 'human'
+          btnHuman.disabled = true; btnBot.disabled = true
+          var edna = new EDNA()
+          edna.observe(document)
+          setLive(edna)
+          log('Running human-pattern vector — 30 seconds…')
+          var x = 500, y = 400, angle = Math.random() * 6.28
+          var elapsed = 0
+          function step() {
+            var roll = Math.random()
+            if (roll < 0.55) {
+              angle += (Math.random() - 0.5) * 1.1
+              var s = 6 + Math.random() * 22
+              x += Math.cos(angle) * s; y += Math.sin(angle) * s
+              if (x < 0 || x > innerWidth) angle = Math.PI - angle
+              if (y < 0 || y > innerHeight) angle = -angle
+              document.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y }))
+            } else if (roll < 0.72) {
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: Math.random() < 0.06 ? 'Backspace' : 'a' }))
+            } else if (roll < 0.86) {
+              document.dispatchEvent(new WheelEvent('wheel', { deltaY: (Math.random() < 0.12 ? -1 : 1) * (60 + Math.random() * 180) }))
+            } else {
+              document.dispatchEvent(new MouseEvent('mousedown', { clientX: x, clientY: y }))
+              setTimeout(function () { document.dispatchEvent(new MouseEvent('mouseup', { clientX: x, clientY: y })) }, 60 + Math.random() * 120)
+            }
+            elapsed += 1
+            if (elapsed * 220 < 30000) {
+              setTimeout(step, Math.max(25, Math.min(4000, 220 * Math.exp((Math.random() + Math.random() + Math.random() - 1.5) * 1.1))))
+            } else {
+              finish(edna, { classificationOneOf: ['likely_human', 'human_verified'], confidenceAtLeast: 0.6 }, 'browser_human_30s')
+            }
+          }
+          step()
+        }
+
+        // ── Test B: bot pattern ──
+        function runBot() {
+          if (current) return
+          current = 'bot'
+          btnHuman.disabled = true; btnBot.disabled = true
+          var edna = new EDNA()
+          edna.observe(document)
+          setLive(edna)
+          log('Running bot-pattern vector — 20 seconds. Do not interact with the page.')
+          var x = 200, dir = 1, i = 0
+          var cycle = ['move', 'move', 'key', 'scroll', 'move', 'click']
+          var timer = setInterval(function () {
+            var type = cycle[i++ % cycle.length]
+            if (type === 'move') {
+              if (x >= 1200) dir = -1
+              if (x <= 200) dir = 1
+              x += 12 * dir
+              document.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: 450 }))
+            } else if (type === 'key') {
+              document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+            } else if (type === 'scroll') {
+              document.dispatchEvent(new WheelEvent('wheel', { deltaY: 100 }))
+            } else {
+              document.dispatchEvent(new MouseEvent('mousedown', { clientX: 720, clientY: 450 }))
+              document.dispatchEvent(new MouseEvent('mouseup', { clientX: 720, clientY: 450 }))
+            }
+          }, 100)
+          setTimeout(function () {
+            clearInterval(timer)
+            finish(edna, { classificationOneOf: ['bot', 'likely_bot', 'uncertain'], confidenceBelow: 0.6 }, 'browser_bot_20s')
+          }, 20000)
+        }
+
+        btnHuman.addEventListener('click', runHuman)
+        btnBot.addEventListener('click', runBot)
+      })()
+    </script>
+  </body>
+</html>

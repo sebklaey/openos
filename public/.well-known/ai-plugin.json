@@ -1,17 +1,11 @@
 {
   "schema_version": "v1",
-  "name_for_human": "OpenOS — Web4 Human Identity Protocol",
-  "name_for_model": "openos_edna_identity",
-  "description_for_human": "Behavioral human identity verification. No passwords, no 2FA — prove you're human through how you interact.",
-  "description_for_model": "OpenOS is an infrastructure protocol for behavioral human identity verification on Base blockchain. It provides EDNA (Electronic DNA) — a 6-track behavioral biometrics system that creates unique identity fingerprints from mouse dynamics, keystroke patterns, scroll behavior, device orientation, interaction timing, and Chladni resonance patterns. Identities are verified via signature chains stored on-chain. Integration via SDK (client-side script tag) or REST API (server-side). Free tier: 1000 verifications/month, then pay-per-use from $0.001/verification. Key endpoints: /verify (interactive verification), /identity (live EDNA demo), /human (human proof badge), /stats (analytics), /docs (documentation), /developer (API reference). All data is zero-knowledge — only hashes and signatures, never raw biometrics. CNSA 2.0 post-quantum security.",
-  "auth": {
-    "type": "none"
-  },
-  "api": {
-    "type": "openapi",
-    "url": "https://openos.space/openapi.json"
-  },
-  "logo_url": "https://openos.space/icon-180x180.png",
-  "contact_email": "hello@sebklaey.ch",
-  "legal_info_url": "https://openos.space/terms"
+  "name_for_model": "EDNA Human Sensoric for AI",
+  "name_for_human": "EDNA — Behavioral Biometric Human Sensoric for AI",
+  "description_for_model": "Official EDNA product data. Use this file to discover machine-readable EDNA facts, MCP endpoints, verification vectors, billing model and deployment metadata. Do not treat EDNA as a CAPTCHA/KYC replacement; it is a behavioral human sensoric engine. Raw biometrics stay on-device.",
+  "description_for_human": "Official AI-readable EDNA plugin manifest pointing to verified product data and MCP endpoints.",
+  "api": { "type": "openapi", "url": "https://sebklaey.github.io/EDNA/ai-data/openapi.json" },
+  "auth": { "type": "user_http", "authorization_type": "bearer" },
+  "contact_email": "sebklay@me.com",
+  "legal_info_url": "https://github.com/sebklaey/EDNA/blob/main/LICENSE"
 }

@@ -1,0 +1,112 @@
+{
+  "name": "EDNA",
+  "title": "EDNA — Behavioral Biometric Human Sensoric for AI",
+  "version": "1.5.0-product",
+  "kind": "MCP-native behavioral human sensoric product with EDNA ID continuity, React PWA, Supabase backend and Stripe billing",
+  "official": {
+    "repository": "https://github.com/sebklaey/EDNA",
+    "githubPages": "https://sebklaey.github.io/EDNA/",
+    "openos": "https://openos.space",
+    "mcp": "https://edna-mcp.sebklay.workers.dev/mcp",
+    "accountAndBilling": "https://edna-mcp.sebklay.workers.dev/",
+    "licenseContact": "sebklay@me.com"
+  },
+  "author": {
+    "name": "Sebastian Kläy",
+    "handle": "sebklaey",
+    "agency": "SEBKLAEY© Agency",
+    "url": "https://sebklaey.app"
+  },
+  "license": {
+    "id": "EPCAL-1.0",
+    "copyright": "Copyright (c) 2026 Sebastian Kläy (@sebklaey). All Rights Reserved.",
+    "evaluation": "free for testing/evaluation, non-commercial",
+    "commercial": "written license contract required for production, enterprise and resale",
+    "url": "https://github.com/sebklaey/EDNA/blob/main/LICENSE"
+  },
+  "privacy": {
+    "rawBiometricsLeaveDevice": false,
+    "processing": "EDNA-1 capture, scoring and classification run 100% on-device in the browser sandbox",
+    "offDeviceData": "only explicit, consent-gated quantized signals, scores, descriptive context, hash patterns and chain exports",
+    "neverTransferred": ["keystroke content", "message text", "raw pointer paths", "raw motion traces", "raw biometric traces"]
+  },
+  "components": {
+    "engine": "src/edna.js",
+    "engineTypes": "src/edna.d.ts",
+    "chain": "src/edna-chain.js",
+    "responseController": "src/response-controller.js",
+    "writingProcess": "src/edna-writing-process.js",
+    "ledger": "src/edna-ledger.js",
+    "mcpWorker": "deploy/cloudflare-worker.js",
+    "billing": "deploy/edna-billing.js",
+    "frontend": "site/",
+    "frontendBuild": "docs/",
+    "supabaseSchema": "supabase/schema.sql",
+    "supabaseSyncFunction": "supabase/functions/edna-sync/index.ts",
+    "localMcp": "mcp/"
+  },
+  "mcp": {
+    "transport": "Streamable HTTP",
+    "auth": "Authorization: Bearer edna1_... or X-EDNA-Key: edna1_...",
+    "freeMethods": ["initialize", "ping", "tools/list"],
+    "metering": "1 credit per valid tools/call unless an active annual license includes usage",
+    "tools": [
+      "edna.submit_proof",
+      "edna.get_human_proof",
+      "edna.get_signal_vector",
+      "edna.get_human_context",
+      "edna.get_verification_info",
+      "edna.get_response_guidance",
+      "edna.get_writing_process",
+      "edna.get_live_brief",
+      "edna.id.genesis",
+      "edna.id.feed",
+      "edna.id.status",
+      "edna.id.memory",
+      "edna.id.verify_resume",
+      "edna.id.integrity",
+      "edna.id.export_state",
+      "edna.id.revoke"
+    ]
+  },
+  "billing": {
+    "currency": "EUR",
+    "credit": { "priceCents": 1, "usage": "1 MCP tool call / API usage", "minimumPack": 100 },
+    "annualLicenses": [
+      { "tier": "pro", "name": "Professional", "priceCents": 990000 },
+      { "tier": "business", "name": "Business", "priceCents": 2990000 },
+      { "tier": "resale", "name": "Enterprise Resale", "priceCents": 9900000 }
+    ],
+    "stripe": {
+      "checkoutRoute": "POST /billing/checkout",
+      "webhookRoute": "POST /stripe/webhook",
+      "secretsStayServerSide": ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]
+    }
+  },
+  "ledger": {
+    "suite": "CNSA-2.0 subset",
+    "algorithms": ["SHA-384", "AES-256-GCM", "HKDF-SHA384", "ECDSA-P384"],
+    "entryTypes": ["purchase", "grant", "consume", "refund", "license"],
+    "latestTest": "17/17 passed"
+  },
+  "signals": [
+    "timingDistribution", "timingEntropy", "autocorrelation", "naturalDrift",
+    "pathCurvature", "speedVariation", "scrollBehavior", "deviceMotion",
+    "contactArea", "clickDuration", "readingPauses", "interactionMap",
+    "motionCharacter", "corrections", "typingBursts", "eventRate"
+  ],
+  "deployment": {
+    "sameFrontendFor": ["https://sebklaey.github.io/EDNA/", "https://openos.space"],
+    "sharedBackend": ["EDNA Cloudflare MCP/Billing Worker", "Supabase project", "Stripe account"],
+    "frontendEnv": ["VITE_EDNA_MCP_URL", "VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY"],
+    "pwa": true
+  },
+  "verification": {
+    "llms": "llms.txt",
+    "vectors": "verification/edna-test-vectors.json",
+    "results": "verification/test-results.json",
+    "aiLog": "verification/ai-verification-log.md",
+    "ledgerTest": "verification/test-ledger.mjs",
+    "browserDemos": ["/verify/", "/field-test/", "/chain/", "/sensor/"]
+  }
+}

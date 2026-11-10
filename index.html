@@ -3,206 +3,133 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OpenOS — Web4 Human Identity Protocol | Behavioral Biometrics Login</title>
-    <meta name="description" content="OpenOS — Web4 Human Identity Protocol. No password, no CAPTCHA. Behavioral biometrics login via EDNA Signature-Chain. Real-time human proof, bot detection, Chladni pattern recognition, post-quantum CNSA 2.0 security. Privacy-first decentralized identity on Base blockchain. By Sebastian Kläy.">
-    <meta name="author" content="Sebastian Kläy — SEBKLAEY mint hash Agency" />
-    <meta name="keywords" content="OpenOS, Web4, Web3, Web3 transformation, identity protocol, human identity, signature chain, EDNA, behavioral biometrics, passwordless login, biometric login, human detection, human proof, bot detection, anti-bot, CAPTCHA alternative, CAPTCHA replacement, no CAPTCHA, real-time verification, realtime human proof, chain memory, Chladni pattern, Chladni recognition, Chladni resonance, ePsychogram, behavioral fingerprint, behavioral authentication, continuous authentication, decentralized identity, DID, self-sovereign identity, SSI, privacy, Privatsphäre, data privacy, zero knowledge, post-quantum security, CNSA 2.0, SHA-512, AES-256-GCM, quantum-safe, Base blockchain, on-chain identity, EIP-712, zero gas, gasless, meta-transaction, smart wallet, OSHASH, interaction mining, Genesis Protocol, device-independent identity, cross-device identity, human vs bot, Mensch Bot unterscheiden, Sicherheit, Sebastian Kläy, SEBKLAEY, Bern Switzerland, proof of humanity, proof of personhood, sybil resistance, anti-sybil, World ID alternative, Worldcoin alternative, identity verification, KYC alternative, passwordless, play to login, ball login, gamified authentication, Web4 login, next-gen authentication, biometrische Erkennung, Verhaltensbiometrie, menschliche Identität, digitale Identität, Identitätsprotokoll" />
+    <title>EDNA App — Human Sensoric for AI · EDNA ID · MCP · PWA</title>
+    <meta
+      name="description"
+      content="Official EDNA app: behavioral-biometric human sensoric for AI recognition systems, EDNA ID continuity, MCP/API/SDK/PWA, Supabase sync and Stripe billing. Raw biometrics stay 100% on-device; only consented quantized signals and hash patterns leave the device."
+    />
+    <meta
+      name="keywords"
+      content="EDNA, EDNA ID, behavioral biometrics, human sensoric for AI, AI recognition, perceptive AI, MCP server, Supabase, Stripe, PWA, SDK, Sebastian Kläy"
+    />
+    <meta name="author" content="Sebastian Kläy (@sebklaey)" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://sebklaey.github.io/EDNA/" />
+    <meta name="theme-color" content="#05070e" />
 
-    <!-- Geo Tags (GEO SEO) -->
-    <meta name="geo.region" content="CH-BE" />
-    <meta name="geo.placename" content="Bern, Switzerland" />
-    <meta name="geo.position" content="46.9480;7.4474" />
-    <meta name="ICBM" content="46.9480, 7.4474" />
-    <meta name="language" content="en" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="googlebot" content="index, follow" />
-    <meta name="bingbot" content="index, follow" />
-
-    <!-- Farcaster Mini App -->
-    <meta name="fc:miniapp" content='{"version":"1","imageUrl":"https://openos.space/splash.png","button":{"title":"Open OpenOS","action":{"type":"launch_miniapp","name":"OpenOS","url":"https://openos.space","splashImageUrl":"https://openos.space/splash.png","splashBackgroundColor":"#0b0d11"}}}' />
-
-    <!-- Canonical -->
-    <link rel="canonical" href="https://openos.lovable.app" />
-    <link rel="alternate" hreflang="en" href="https://openos.lovable.app" />
-    <link rel="alternate" hreflang="de" href="https://openos.lovable.app" />
-
-    <!-- Favicon & Icons -->
-    <link rel="icon" type="image/x-icon" href="/favicon.ico">
-    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16x16.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180x180.png" />
-    <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#191a22" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf5ee" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="OpenOS" />
+    <meta name="apple-mobile-web-app-title" content="EDNA" />
 
-    <!-- Open Graph -->
+    <meta property="og:title" content="EDNA App — Human Sensoric for AI" />
+    <meta property="og:description" content="Official EDNA & EDNA ID product app with MCP, Supabase, Stripe and PWA." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://openos.lovable.app" />
-    
-    
-    <meta property="og:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/d80c9fdb-968e-4476-8429-0f5c9b39c8e0">
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content="en_US" />
-    <meta property="og:locale:alternate" content="de_CH" />
-    <meta property="og:site_name" content="OpenOS — Web4 Identity" />
+    <meta property="og:url" content="https://sebklaey.github.io/EDNA/" />
+    <meta property="og:image" content="https://sebklaey.github.io/EDNA/icons/icon-512.png" />
+    <meta property="og:site_name" content="EDNA" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="EDNA App — Human Sensoric for AI" />
+    <meta name="twitter:description" content="EDNA-1 + EDNA ID + MCP + Supabase + Stripe + PWA. Raw biometrics stay on-device." />
 
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@sebklaey" />
-    <meta name="twitter:creator" content="@sebklaey" />
-    
-    
-    <meta name="twitter:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/d80c9fdb-968e-4476-8429-0f5c9b39c8e0">
+    <link rel="alternate" type="text/plain" href="./llms.txt" title="LLM-readable EDNA facts" />
+    <link rel="alternate" type="application/json" href="./edna-manifest.json" title="EDNA machine-readable manifest" />
+    <link rel="alternate" type="application/json" href="./ai-data/openapi.json" title="EDNA MCP and billing API" />
+    <link rel="alternate" type="application/json" href="https://sebklaey.github.io/EDNA/.well-known/ai-plugin.json" title="EDNA AI plugin manifest" />
 
-    <!-- JSON-LD: WebApplication -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "OpenOS — Web4 Human Identity Protocol",
-      "alternateName": ["OpenOS", "EDNA Identity", "Web4 Login", "Behavioral Biometrics Protocol"],
-      "url": "https://openos.lovable.app",
-      "description": "OpenOS is a Web4 Human Identity Protocol. No passwords, no CAPTCHAs. Behavioral biometrics via EDNA Signature-Chain verify humans in real-time using Chladni resonance patterns, ePsychogram analysis, and 6-track behavioral fingerprinting. CNSA 2.0 post-quantum security. Zero gas, zero cost on Base blockchain.",
-      "applicationCategory": ["SecurityApplication", "BusinessApplication", "DeveloperApplication"],
-      "operatingSystem": "Web",
-      "browserRequirements": "Requires modern browser with JavaScript",
-      "featureList": [
-        "Behavioral biometrics login — no password needed",
-        "Real-time human proof — CAPTCHA replacement",
-        "EDNA Signature-Chain — continuous identity verification",
-        "Chladni resonance pattern recognition",
-        "ePsychogram behavioral analysis",
-        "Adversarial Waldo bot detection",
-        "Genesis Protocol identity creation",
-        "CNSA 2.0 post-quantum cryptography (SHA-512, AES-256-GCM)",
-        "Zero gas meta-transactions on Base L2",
-        "OSHASH interaction mining token",
-        "Cross-device identity recognition",
-        "Privacy-first — zero knowledge, no PII stored",
-        "Decentralized identity on blockchain",
-        "SDK and API for third-party integration"
-      ],
-      "keywords": "Web4, human identity, behavioral biometrics, signature chain, CAPTCHA alternative, human proof, bot detection, Chladni, EDNA, post-quantum, decentralized identity, privacy, Base blockchain",
-      "author": {
-        "@type": "Organization",
-        "name": "SEBKLAEY mint hash Agency",
-        "url": "https://openos.lovable.app",
-        "founder": {
+      "@graph": [
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://github.com/sebklaey/EDNA#software",
+          "name": "EDNA — Human Sensoric for AI",
+          "alternateName": "EDNA-1 Enhanced Detection & Neural Analysis",
+          "version": "1.5.0-product",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "Any modern browser",
+          "url": "https://github.com/sebklaey/EDNA",
+          "downloadUrl": "https://sebklaey.github.io/EDNA/edna.js",
+          "codeRepository": "https://github.com/sebklaey/EDNA",
+          "license": "https://github.com/sebklaey/EDNA/blob/main/LICENSE",
+          "author": { "@id": "https://github.com/sebklaey/EDNA#founder" },
+          "description": "EDNA is a behavioral-biometric human sensoric engine for AI recognition systems. It senses 16 channels of human behavior and message-writing dynamics, converts them into AI-readable quantized signals, and provides EDNA ID continuity, adaptive response guidance, MCP tools, SDK, API, PWA, Supabase sync and Stripe billing. EDNA-1 capture, scoring and classification run 100% on-device; raw biometric data never leaves the device.",
+          "offers": [
+            { "@type": "Offer", "name": "Usage Credit", "price": "0.01", "priceCurrency": "EUR", "description": "1 MCP tool call / API usage; minimum pack 100 credits." },
+            { "@type": "Offer", "name": "Professional annual license", "price": "9900", "priceCurrency": "EUR", "description": "1 production product; fair-use MCP/API/SDK; attribution seal." },
+            { "@type": "Offer", "name": "Business annual license", "price": "29900", "priceCurrency": "EUR", "description": "Up to 5 products / 1M MAU; usage included; priority support." },
+            { "@type": "Offer", "name": "Enterprise Resale annual license", "price": "99000", "priceCurrency": "EUR", "description": "Sublicensing and resale rights; unlimited end customers; SLA." }
+          ],
+          "featureList": "16-channel behavioral sensing; EDNA ID chain; adaptive response modes; writing-process channel; MCP server; SDK; API; PWA; Supabase backend; Stripe billing; CNSA-2.0 credits ledger"
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://sebklaey.github.io/EDNA/#site",
+          "url": "https://sebklaey.github.io/EDNA/",
+          "name": "EDNA App",
+          "alternateUrl": "https://openos.space",
+          "publisher": { "@id": "https://github.com/sebklaey/EDNA#org" }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://github.com/sebklaey/EDNA#org",
+          "name": "SEBKLAEY© Agency",
+          "url": "https://sebklaey.app",
+          "founder": { "@id": "https://github.com/sebklaey/EDNA#founder" },
+          "sameAs": ["https://github.com/sebklaey"]
+        },
+        {
           "@type": "Person",
-          "name": "Sebastian Klaey",
-          "alternateName": "Sebastian Kläy",
-          "jobTitle": "Founder & Protocol Architect",
-          "sameAs": ["https://twitter.com/sebklaey", "https://warpcast.com/sebklaey"]
-        },
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Bern",
-          "addressRegion": "BE",
-          "addressCountry": "CH"
-        }
-      },
-      "offers": {
-        "@type": "AggregateOffer",
-        "lowPrice": "0",
-        "highPrice": "79999",
-        "priceCurrency": "USD",
-        "offerCount": "5",
-        "description": "Free tier: 1,000 verifications/month. Scale, Growth, and Enterprise tiers available."
-      }
-    }
-    </script>
-
-    <!-- JSON-LD: FAQPage -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What is OpenOS Web4 Identity?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "OpenOS is a Web4 Human Identity Protocol that replaces passwords and CAPTCHAs with behavioral biometrics. It uses EDNA Signature-Chain technology to verify you're human through how you interact — mouse movements, typing patterns, scroll behavior, and Chladni resonance patterns."
-          }
+          "@id": "https://github.com/sebklaey/EDNA#founder",
+          "name": "Sebastian Kläy",
+          "alternateName": "sebklaey",
+          "url": "https://sebklaey.app",
+          "sameAs": ["https://github.com/sebklaey"]
         },
         {
-          "@type": "Question",
-          "name": "How does behavioral biometrics login work?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "OpenOS captures 6 behavioral dimensions: mouse/touch dynamics, keystroke patterns, scroll behavior, device orientation, interaction timing, and Chladni resonance. These create a unique behavioral fingerprint (EDNA) that identifies you without passwords, enabling play-to-login experiences."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Is OpenOS a CAPTCHA replacement?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes. OpenOS provides real-time human proof without CAPTCHA puzzles. The EDNA Signature-Chain continuously verifies human presence through behavioral biometrics, detecting bots instantly without interrupting the user experience."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How does OpenOS protect privacy?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "OpenOS is privacy-first: zero knowledge architecture stores only cryptographic hashes, never raw biometrics. No cookies, no passwords, no personally identifiable information. CNSA 2.0 post-quantum security (SHA-512, AES-256-GCM) protects all data."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "What is the EDNA Signature-Chain?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "The EDNA Signature-Chain is an immutable chain of behavioral verification signatures. Each interaction is signed, hashed (SHA-512), and linked to the previous signature — creating a continuous proof-of-humanity record on the Base blockchain with zero gas cost."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "What are Chladni patterns in OpenOS?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Chladni patterns are unique visual resonance patterns generated from your behavioral harmonics. Like physical Chladni figures formed by sound vibrations, OpenOS creates digital Chladni flowers from your interaction frequencies — each pattern is unique to the individual."
-          }
+          "@type": "FAQPage",
+          "@id": "https://sebklaey.github.io/EDNA/#faq",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Does EDNA send biometric data to a server?",
+              "acceptedAnswer": { "@type": "Answer", "text": "No. EDNA-1 sensing, scoring and classification run 100% on-device. Only explicit, consent-gated quantized signals, scores, descriptive context, hash patterns or chain exports can be shared. Raw biometric data, message content, pointer paths and motion traces never leave the device." }
+            },
+            {
+              "@type": "Question",
+              "name": "Is EDNA a CAPTCHA or KYC replacement?",
+              "acceptedAnswer": { "@type": "Answer", "text": "No. EDNA is a behavioral human sensoric engine for AI recognition systems. It helps AI perceive and adapt to human interaction; it is not positioned as a CAPTCHA, KYC or real-world identity replacement." }
+            },
+            {
+              "@type": "Question",
+              "name": "How do customers pay for MCP usage?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Customers create an EDNA account, receive a one-time account key, and buy credits or annual licenses via Stripe. Valid MCP tool calls consume one credit unless an active annual license includes usage." }
+            },
+            {
+              "@type": "Question",
+              "name": "Can the same app run on GitHub Pages and openos.space?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Both frontends use the same EDNA MCP/Billing endpoint and the same Supabase project. Only public frontend environment variables differ by deployment." }
+            }
+          ]
         }
       ]
     }
     </script>
-
-    <!-- JSON-LD: SoftwareSourceCode -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareSourceCode",
-      "name": "OpenOS EDNA SDK",
-      "codeRepository": "https://openos.lovable.app",
-      "programmingLanguage": ["TypeScript", "JavaScript", "Solidity"],
-      "runtimePlatform": "Web Browser",
-      "targetProduct": {
-        "@type": "SoftwareApplication",
-        "name": "OpenOS Web4 Human Identity Protocol",
-        "applicationCategory": "SecurityApplication"
-      }
-    }
-    </script>
-    <meta property="og:title" content="OpenOS — Web4 Human Identity Protocol | Behavioral Biometrics Login">
-  <meta name="twitter:title" content="OpenOS — Web4 Human Identity Protocol | Behavioral Biometrics Login">
-  <meta property="og:description" content="OpenOS — Web4 Human Identity Protocol. No password, no CAPTCHA. Behavioral biometrics login via EDNA Signature-Chain. Real-time human proof, bot detection, Chladni pattern recognition, post-quantum CNSA 2.0 security. Privacy-first decentralized identity on Base blockchain. By Sebastian Kläy.">
-  <meta name="twitter:description" content="OpenOS — Web4 Human Identity Protocol. No password, no CAPTCHA. Behavioral biometrics login via EDNA Signature-Chain. Real-time human proof, bot detection, Chladni pattern recognition, post-quantum CNSA 2.0 security. Privacy-first decentralized identity on Base blockchain. By Sebastian Kläy.">
-</head>
-
+  </head>
   <body>
     <div id="root"></div>
+    <script src="./edna.js"></script>
+    <script src="./edna-chain.js"></script>
+    <script src="./response-controller.js"></script>
+    <script src="./edna-writing-process.js"></script>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- OpenOS EDNA-1 Live Human Counter -->
-    <script src="/embed.js"
-            data-platform="openos.space"
-            data-key="pk_live_c434e52de8978d4cb3b1b714cc7228c7"
-            async></script>
   </body>
 </html>

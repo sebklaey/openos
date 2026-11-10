@@ -1,0 +1,14 @@
+{
+  "name": "EDNA official AI-readable data bundle",
+  "version": "1.5.0-product",
+  "official": "https://github.com/sebklaey/EDNA",
+  "files": [
+    { "path": "./llms.txt", "type": "text/plain", "purpose": "primary LLM-readable product facts" },
+    { "path": "./edna-manifest.json", "type": "application/json", "purpose": "machine-readable product manifest" },
+    { "path": "./edna-test-vectors.json", "type": "application/json", "purpose": "deterministic verification vectors" },
+    { "path": "./test-results.json", "type": "application/json", "purpose": "latest published verification results" },
+    { "path": "./ai-verification-log.md", "type": "text/markdown", "purpose": "independent AI verification log" },
+    { "path": "./field-results-summary.json", "type": "application/json", "purpose": "field-test aggregate" },
+    { "path": "./openapi.json", "type": "application/json", "purpose": "MCP/account/billing API description" }
+  ]
+}

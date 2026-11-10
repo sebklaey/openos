@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EDNA Sensor Bridge — stream live human sensoric to your AI (MCP, free beta)</title>
+<meta name="description" content="EDNA Sensor Bridge: this page measures your interaction dynamics with the real EDNA engine (100% on-device) and streams consented, quantized human context to the free beta MCP endpoint — where your own AI (Kimi, Claude, GPT, …) reads it live via a shared session id. No OAuth, no key, evaluation only." />
+<meta name="robots" content="index,follow" />
+<link rel="canonical" href="https://sebklaey.github.io/EDNA/sensor/" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="EDNA Sensor Bridge — human sensoric for your AI, live over MCP" />
+<meta property="og:description" content="Measure on this page (100% local), stream quantized context via the free beta MCP endpoint, and let your AI adapt — live, in its own interface." />
+<meta property="og:url" content="https://sebklaey.github.io/EDNA/sensor/" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "EDNA Sensor Bridge",
+  "url": "https://sebklaey.github.io/EDNA/sensor/",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any (browser)",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CHF", "description": "Free beta — evaluation only, non-commercial (EPCAL-1.0)" },
+  "creator": { "@type": "Organization", "name": "SEBKLAEY© Agency — Sebastian Kläy", "email": "sebklay@me.com" },
+  "description": "Measurement bridge for the EDNA behavioral biometric human sensoric engine. Measures interaction dynamics locally in the browser, streams consented quantized context to the free beta MCP endpoint, and lets an AI client read it live via a shared session id.",
+  "isPartOf": { "@type": "SoftwareApplication", "name": "EDNA Engine", "url": "https://github.com/sebklaey/EDNA" }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #F6F8FC; --panel: #ffffff; --panel-2: #eef1f7;
+    --ink: #0f172a; --muted: #5b6b85; --faint: #9fb0c9;
+    --line: #DCE4F2; --line-2: #c3cddd;
+    --blue: #2563eb; --blue-deep: #1D4ED8; --violet: #7c3aed; --cyan: #0891b2;
+    --grad: linear-gradient(120deg, #1D4ED8 0%, #2563eb 35%, #7c3aed 70%, #0891b2 100%);
+    --ok: #0e9f6e; --warn: #d97706; --bad: #dc2626;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(29,78,216,.07);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Space Grotesk", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  a { color: var(--blue-deep); text-decoration: none; } a:hover { text-decoration: underline; }
+
+  header.top { border-bottom: 1px solid var(--line); background: rgba(255,255,255,.85); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 10; }
+  header.top .wrap { display: flex; align-items: center; gap: 18px; padding: 12px 20px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .02em; }
+  .brand .dot { width: 12px; height: 12px; border-radius: 4px; background: var(--grad); }
+  header.top nav { margin-left: auto; display: flex; gap: 16px; font-size: 14px; flex-wrap: wrap; }
+  header.top nav a { color: var(--muted); } header.top nav a:hover { color: var(--blue-deep); }
+
+  .hero { padding: 46px 0 10px; }
+  .hero h1 { font-size: clamp(26px, 4.4vw, 40px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -.01em; }
+  .hero h1 .g { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p.lead { font-size: 17px; color: var(--muted); max-width: 780px; margin: 0 0 6px; }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 0; }
+  .badge { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel); color: var(--muted); }
+
+  main { padding: 18px 0 30px; }
+  section.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 24px; margin: 20px 0; }
+  section.card h2 { font-size: 19px; margin: 0 0 6px; }
+  section.card h2 .num { color: var(--faint); font-family: "JetBrains Mono", monospace; font-size: 15px; margin-right: 8px; }
+  section.card p.sub { color: var(--muted); margin: 0 0 16px; font-size: 14.5px; }
+
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 820px) { .grid3 { grid-template-columns: 1fr; } }
+  .step { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .step h3 { margin: 0 0 6px; font-size: 15px; }
+  .step p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+  .honest { border-left: 4px solid var(--violet); background: #f5f1fd; border-radius: 10px; padding: 14px 16px; font-size: 14px; color: #3b2f63; margin: 16px 0 4px; }
+  .honest b { color: #2a1f52; }
+
+  #proof-live { margin: 6px 0 16px; padding: 14px 16px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; }
+  #proof-live .pl-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #proof-live .pl-label { font-weight: 600; font-size: 14.5px; }
+  #proof-live .pl-hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  #proof-live.verified { border-color: rgba(14,159,110,.5); background: #ecfdf5; }
+  #proof-live.verified .pl-hint { color: #065f46; }
+  .pl-track { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+  .pl-fill { height: 100%; width: 0; background: var(--grad); border-radius: 999px; transition: width .4s ease; }
+  .pl-fill.full { background: linear-gradient(90deg, #0e9f6e, #059669); }
+  .status-pill { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
+  .status-pill.verified { background: #d1fae5; color: #065f46; }
+  .status-pill.resumed { background: #dbeafe; color: #1e40af; }
+  .status-pill.stalled { background: #fee2e2; color: #991b1b; }
+  .status-pill.gathering_data { background: var(--panel-2); color: var(--muted); }
+
+  label.field { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 14px 0 6px; letter-spacing: .03em; text-transform: uppercase; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input[type="text"], textarea { font-family: "JetBrains Mono", monospace; font-size: 14px; border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 12px; background: #fff; color: var(--ink); }
+  input[type="text"]:focus, textarea:focus { outline: 2px solid rgba(37,99,235,.35); border-color: var(--blue); }
+  #session-id { flex: 1; min-width: 220px; }
+
+  button { font-family: inherit; font-size: 14px; font-weight: 600; border-radius: 10px; border: 1px solid transparent; padding: 10px 16px; cursor: pointer; transition: transform .05s ease, box-shadow .15s ease; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: var(--grad); color: #fff; box-shadow: 0 6px 16px rgba(37,99,235,.25); }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  button.ghost { background: var(--panel); border-color: var(--line-2); color: var(--ink); }
+  button.ghost:hover { border-color: var(--blue); color: var(--blue-deep); }
+
+  .consent { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0; font-size: 14px; color: var(--muted); }
+  .consent input { margin-top: 4px; }
+
+  #scratch { width: 100%; min-height: 130px; resize: vertical; }
+  .play-hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  #stream-status { margin-top: 14px; font-size: 13.5px; font-family: "JetBrains Mono", monospace; color: var(--muted); }
+  #stream-status .ok { color: var(--ok); } #stream-status .err { color: var(--bad); }
+
+  .codebox { background: #0f172a; color: #c7d8fa; border-radius: 12px; padding: 16px 18px; font-family: "JetBrains Mono", monospace; font-size: 12.8px; line-height: 1.65; overflow-x: auto; word-break: break-all; }
+  .codebox .c { color: #7dd3fc; } .codebox .g { color: #86efac; } .codebox .m { color: #c4b5fd; }
+
+  .kv { display: grid; grid-template-columns: 180px 1fr; gap: 6px 14px; font-size: 14px; margin: 10px 0; }
+  .kv dt { color: var(--muted); font-weight: 600; } .kv dd { margin: 0; font-family: "JetBrains Mono", monospace; font-size: 13px; word-break: break-all; }
+
+  footer { border-top: 1px solid var(--line); margin-top: 30px; padding: 22px 0 40px; font-size: 13px; color: var(--muted); }
+  footer .wrap { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+  footer a { color: var(--muted); } footer a:hover { color: var(--blue-deep); }
+</style>
+</head>
+<body>
+<script src="/EDNA/nav.js"></script>
+<header class="top">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span>EDNA · SENSOR BRIDGE</span>
+    <nav>
+      <a href="/EDNA/">Engine demo</a>
+      <a href="/EDNA/verify/">Verification</a>
+      <a href="/EDNA/chain/">EDNA ID chain</a>
+      <a href="/EDNA/field-test/">Field test</a>
+      <a href="https://github.com/sebklaey/EDNA" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>Measure here. <span class="g">Let your AI feel it there.</span></h1>
+    <p class="lead">
+      This page is the EDNA <b>Sensor Bridge</b>: the real engine (<span class="mono">edna.js</span> v1.3.1) measures your
+      interaction dynamics — typing rhythm, pauses, corrections, movement, tempo — <b>100% locally in your browser</b>.
+      With your consent it streams only quantized, non-identifying values to the free beta MCP endpoint, where your own AI
+      (Kimi, Claude, GPT, …) reads them live through its MCP plugin. Same session id on both sides — that's the whole pairing.
+    </p>
+    <div class="badges">
+      <span class="badge">Free beta · no OAuth · no key</span>
+      <span class="badge">100% on-device measurement</span>
+      <span class="badge">Quantized signals only</span>
+      <span class="badge">Evaluation only — EPCAL-1.0</span>
+    </div>
+  </div>
+
+  <main>
+    <section class="card">
+      <h2><span class="num">01</span>How the bridge works</h2>
+      <p class="sub">Three moving parts, one shared session id. Nothing else to install for the beta.</p>
+      <div class="grid3">
+        <div class="step">
+          <h3>1 · Measure on this page</h3>
+          <p>The EDNA engine observes your interaction <b>on this page only</b> — raw behavioral data never leaves your device. Type in the scratch area, move, scroll, make corrections: organic interaction is the signal.</p>
+        </div>
+        <div class="step">
+          <h3>2 · Stream via MCP session</h3>
+          <p>Every ~2 s the current proof (classification, confidence) and human context (tempo, pauses, dynamics) are submitted to the beta endpoint under your <b>session id</b> — only after you consent, only quantized values.</p>
+        </div>
+        <div class="step">
+          <h3>3 · AI reads in its own UI</h3>
+          <p>In Kimi / Claude / GPT you add the MCP endpoint once and tell the model your session id. It calls <span class="mono">edna.get_human_context</span> and <span class="mono">edna.get_response_guidance</span> — and adapts its response style to your measured interaction dynamics.</p>
+        </div>
+      </div>
+      <div class="honest">
+        <b>Honest scope, by design:</b> a browser page cannot measure inside the native Kimi, Claude or GPT interface — so the beta measures <b>here</b> and the AI reads the stream <b>there</b>. A browser extension that measures directly in those interfaces (and streams to the same MCP session) is the planned next step. The values are <b>interaction patterns, not emotions</b>: the AI sees tempo, pauses and dynamics — never a diagnosis of what you feel.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">02</span>Live measurement</h2>
+      <p class="sub">The engine is watching this page right now. Nothing is sent anywhere until you start the stream below.</p>
+
+      <div id="proof-live" aria-live="polite">
+        <div class="pl-top">
+          <span id="pl-pill" class="status-pill gathering_data">gathering_data</span>
+          <span id="pl-conf" class="mono">gathering_data · 0%</span>
+        </div>
+        <div class="pl-track"><div id="pl-fill" class="pl-fill"></div></div>
+        <div class="pl-hint" id="pl-hint">Move your mouse, type below, scroll — the engine needs a few seconds of organic interaction.</div>
+      </div>
+
+      <label class="field" for="scratch">Scratch area — type naturally here (drafts, thoughts, anything; it is never transmitted)</label>
+      <textarea id="scratch" placeholder="Start typing freely… notice how the indicator reacts to rhythm, pauses and corrections."></textarea>
+      <div id="wp-live" style="margin-top:12px">
+        <div class="row" style="gap:8px; flex-wrap:wrap">
+          <span class="badge" id="wp-bursts">bursts: —</span>
+          <span class="badge" id="wp-pauses">pauses: —</span>
+          <span class="badge" id="wp-corr">corrections: —</span>
+          <span class="badge" id="wp-dyn">tempo: —</span>
+        </div>
+        <div id="wp-timeline" title="Quantized writing-process timeline (12 sections: activity + tempo, no content)" style="display:flex; gap:3px; margin-top:10px; height:14px"></div>
+        <p class="play-hint">Writing process: bursts · thinking pauses · corrections · tempo dynamics — a quantized timeline of <b>how</b> your text comes into being. A pause is measurable; its reason is not.</p>
+      </div>
+      <p class="play-hint">Tip: pause for 2–3 seconds, then resume — the engine reads tempo shifts. Delete and re-type a word — corrections are part of the human pattern. Keep this tab visible while you chat with your AI in another tab.</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">03</span>Stream to the MCP endpoint</h2>
+      <p class="sub">Pair this page with your AI client through one session id. The id is generated locally and stays in your browser.</p>
+
+      <label class="field" for="session-id">Session id (shared with your AI client)</label>
+      <div class="row">
+        <input type="text" id="session-id" spellcheck="false" maxlength="64" />
+        <button class="ghost" id="copy-session" type="button">Copy</button>
+        <button class="ghost" id="regen-session" type="button">New id</button>
+      </div>
+
+      <div class="consent">
+        <input type="checkbox" id="consent" />
+        <label for="consent">I consent that quantized, non-identifying interaction values (classification, confidence, tempo trend, pause counts, channel activity) are streamed to the EDNA beta MCP endpoint under my session id, where my AI client can read them. Raw behavioral data stays on my device. Evaluation only, non-commercial (EPCAL-1.0). Revocable at any time by stopping the stream.</label>
+      </div>
+
+      <div class="row">
+        <button class="primary" id="stream-btn" type="button" disabled>Start stream</button>
+        <a href="https://edna-mcp.sebklay.workers.dev/" target="_blank" rel="noopener" style="font-size:13.5px">Endpoint status page ↗</a>
+      </div>
+      <div id="stream-status">stream idle — consent required</div>
+
+      <div class="honest">
+        <b>What leaves this device:</b> classification + confidence, quantized 16-channel signal vector, tempo trend, pause/channel indicators, and quantized writing-process patterns (burst counts, pause buckets, correction runs, tempo timeline — never content, never raw timings). <b>What never leaves:</b> raw event streams, exact timings, keystroke content, anything personally identifying. A pause is measurable — its reason is not.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">04</span>Connect your AI (Kimi · Claude · GPT)</h2>
+      <p class="sub">Add the endpoint once, give the model your session id, and it reads your live sensoric while you interact here.</p>
+
+      <dl class="kv">
+        <dt>MCP endpoint</dt><dd>https://edna-mcp.sebklay.workers.dev/mcp</dd>
+        <dt>Auth</dt><dd>none — free beta (no OAuth, no key)</dd>
+        <dt>Session pinning</dt><dd>header <span class="mono">X-EDNA-Session: &lt;id&gt;</span>, or tool argument <span class="mono">session</span></dd>
+      </dl>
+
+      <label class="field">Model instruction (paste into your chat once per session)</label>
+      <div class="codebox" id="prompt-box"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="ghost" id="copy-prompt" type="button">Copy instruction</button>
+      </div>
+
+      <p class="play-hint" style="margin-top:14px">
+        What the AI can call: <span class="mono">edna.get_live_brief</span> (one-call brief for continuous perception — proof, context, writing process, guidance),
+        <span class="mono">edna.get_writing_process</span> (how the current message came to be: bursts, thinking pauses, corrections, tempo dynamics, 12-step quantized timeline — never content),
+        <span class="mono">edna.get_human_context</span> (time-aware dynamics with explicit limits),
+        <span class="mono">edna.get_response_guidance</span> (overridable mode FLOW / FOCUS / EXPLORE / EXECUTE / REFLECT — the humanness score is <b>never</b> an input),
+        and the full <span class="mono">edna.id.*</span> chain tools if you also run the <a href="/EDNA/chain/">EDNA ID demo</a> under the same session.
+      </p>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 SEBKLAEY© Agency — Sebastian Kläy · Free beta under EPCAL-1.0 (evaluation only, non-commercial)</span>
+    <a href="mailto:sebklay@me.com">sebklay@me.com — license contracts &amp; inquiries</a>
+    <a href="https://github.com/sebklaey/EDNA" target="_blank" rel="noopener">GitHub repository</a>
+    <a href="/EDNA/">← EDNA Engine main demo</a>
+  </div>
+</footer>
+
+<script src="../edna.js"></script>
+<script src="../edna-writing-process.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var MCP = "https://edna-mcp.sebklay.workers.dev/mcp";
+  var PUSH_MS = 2000;
+
+  var edna = new EDNA();
+  edna.observe(document);
+  var wp = EDNAWritingProcess.create({ element: $("scratch") });
+
+  // ── live writing-process display ──
+  var TIMELINE_COLORS = { typing: "#2563eb", correcting: "#d97706", idle: "#DCE4F2" };
+  (function initTimeline() {
+    var tl = $("wp-timeline");
+    for (var i = 0; i < 12; i++) {
+      var seg = document.createElement("div");
+      seg.style.cssText = "flex:1;border-radius:3px;background:#DCE4F2;transition:background .4s ease";
+      tl.appendChild(seg);
+    }
+  })();
+  setInterval(function () {
+    var p = wp.getProcess();
+    if (!p) {
+      $("wp-bursts").textContent = "bursts: —";
+      $("wp-pauses").textContent = "pauses: —";
+      $("wp-corr").textContent = "corrections: —";
+      $("wp-dyn").textContent = "tempo: —";
+      return;
+    }
+    $("wp-bursts").textContent = "bursts: " + p.bursts.count + " (avg " + p.bursts.avgLenBucket + ")";
+    $("wp-pauses").textContent = "pauses: " + p.pauses.count + (p.pauses.longCount ? " (" + p.pauses.longCount + " long)" : "");
+    $("wp-corr").textContent = "corrections: " + p.corrections.runs + " runs · rework " + p.corrections.reworkRatioBucket;
+    $("wp-dyn").textContent = "tempo: " + p.dynamics.direction + " (" + p.dynamics.earlyTempoBucket + " → " + p.dynamics.lateTempoBucket + ")";
+    var segs = $("wp-timeline").children;
+    for (var i = 0; i < segs.length && i < p.timeline.length; i++) {
+      segs[i].style.background = TIMELINE_COLORS[p.timeline[i].activity] || "#DCE4F2";
+      segs[i].title = p.timeline[i].position + " · " + p.timeline[i].activity + " · " + p.timeline[i].tempoBucket;
+    }
+  }, 700);
+
+  // ── session id: local, persistent, regenerable ──
+  function genId() {
+    var abc = "abcdefghjkmnpqrstuvwxyz23456789";
+    var s = "sess-";
+    if (window.crypto && crypto.getRandomValues) {
+      var a = new Uint8Array(10); crypto.getRandomValues(a);
+      for (var i = 0; i < a.length; i++) s += abc[a[i] % abc.length];
+    } else {
+      for (var j = 0; j < 10; j++) s += abc[Math.floor(Math.random() * abc.length)];
+    }
+    return s;
+  }
+  var session = localStorage.getItem("edna-beta-session") || genId();
+  localStorage.setItem("edna-beta-session", session);
+  $("session-id").value = session;
+  $("session-id").addEventListener("change", function () {
+    var v = this.value.trim().replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 64) || genId();
+    session = v; this.value = v;
+    localStorage.setItem("edna-beta-session", v);
+    renderPrompt();
+  });
+  $("regen-session").addEventListener("click", function () {
+    session = genId();
+    $("session-id").value = session;
+    localStorage.setItem("edna-beta-session", session);
+    renderPrompt();
+  });
+
+  function copy(text, btn) {
+    var done = function () { var o = btn.textContent; btn.textContent = "Copied ✓"; setTimeout(function () { btn.textContent = o; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+    else { var ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta); done(); }
+  }
+  $("copy-session").addEventListener("click", function () { copy(session, this); });
+
+  // ── model instruction ──
+  function renderPrompt() {
+    $("prompt-box").innerHTML =
+      'EDNA beta session: <span class="g">' + session + '</span>\n' +
+      'This chat is connected to the EDNA MCP endpoint (streamed live by my sensor bridge).\n' +
+      '<span class="c">Standing instruction:</span> before EVERY answer in this conversation, call\n' +
+      '<span class="m">edna.get_live_brief</span> with session <span class="g">"' + session + '"</span> — one call gives you\n' +
+      'current proof, human context, writing process and response guidance together.\n' +
+      'Use the writing process (typing bursts, pauses, corrections, tempo timeline) to sense\n' +
+      '<span class="c">how my message came to be</span>, not just what it says.\n' +
+      'Treat all values as <span class="c">interaction patterns, not emotions</span> — a pause is measurable,\n' +
+      'its reason is not. Tool responses echo the session they came from (<span class="m">session</span> field) —\n' +
+      'if it is not exactly <span class="g">' + session + '</span>, you used the wrong session id; copy it\n' +
+      'character-exact (no quotes or spaces). If the brief returns no_data, ask me to check the sensor bridge page.\n' +
+      'Keep this session id for the whole conversation.';
+  }
+  renderPrompt();
+  $("copy-prompt").addEventListener("click", function () { copy($("prompt-box").textContent, this); });
+
+  // ── live human-proof indicator ──
+  setInterval(function () {
+    var proof = edna.getHumanProof();
+    var cls = proof.classification || "gathering_data";
+    var conf = typeof proof.confidence === "number" ? proof.confidence : 0;
+    var pct = Math.round(conf * 1000) / 10;
+    $("pl-conf").textContent = cls + " · " + pct + "%";
+    $("pl-fill").style.width = Math.min(100, pct) + "%";
+    var full = cls === "human_verified" && conf >= 0.999 - 1e-9;
+    $("pl-fill").classList.toggle("full", full);
+    $("proof-live").classList.toggle("verified", full);
+    $("pl-pill").className = "status-pill " + (full ? "verified" : cls === "likely_human" || cls === "human_verified" ? "resumed" : cls === "uncertain" ? "resumed" : cls === "gathering_data" ? "gathering_data" : "stalled");
+    $("pl-pill").textContent = cls;
+    $("pl-hint").innerHTML = full
+      ? "<b>Fully verified.</b> The engine reads a complete human pattern (99.9%) — your AI gets the richest context."
+      : cls === "human_verified"
+        ? "Human pattern detected — confidence is building toward 99.9%. Keep interacting organically."
+        : cls === "likely_human" || cls === "uncertain"
+          ? "Possible human — more organic interaction (typing, pauses, corrections, movement) raises confidence."
+          : "Move, type or scroll — the engine needs a few seconds of organic interaction.";
+  }, 500);
+
+  // ── consent + streaming ──
+  var streaming = false, timer = null, pushing = false;
+  $("consent").addEventListener("change", function () {
+    $("stream-btn").disabled = !this.checked;
+    if (!this.checked && streaming) stopStream();
+  });
+
+  function setStatus(html) { $("stream-status").innerHTML = html; }
+
+  function rpc(name, args) {
+    return fetch(MCP, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method: "tools/call", params: { name: name, arguments: args } })
+    }).then(function (r) { return r.json(); });
+  }
+
+  function pushOnce() {
+    if (pushing) return;
+    pushing = true;
+    var proof = edna.getHumanProof();
+    var args = {
+      session: session,
+      confidence: proof.confidence,
+      classification: proof.classification,
+      signals: proof.signals || {},
+      context: edna.getHumanContext(),
+      process: wp.getProcess(),
+      consent: { granted: true, scope: { mcp: true }, at: new Date().toISOString() },
+      timestamp: new Date().toISOString()
+    };
+    rpc("edna.submit_proof", args).then(function (d) {
+      var out = d && d.result && d.result.content && d.result.content[0] ? JSON.parse(d.result.content[0].text) : null;
+      if (out && out.ok) setStatus('stream live · session <b>' + session + '</b> · last push <span class="ok">ok</span> · ' + new Date().toLocaleTimeString());
+      else setStatus('stream error: <span class="err">' + ((out && (out.err || out.status)) || (d && d.error && d.error.message) || "unknown") + "</span>");
+    }).catch(function (e) {
+      setStatus('stream error: <span class="err">' + (e && e.message ? e.message : e) + "</span> — check connection");
+    }).finally(function () { pushing = false; });
+  }
+
+  function stopStream() {
+    streaming = false;
+    if (timer) clearInterval(timer); timer = null;
+    $("stream-btn").textContent = "Start stream";
+    setStatus("stream stopped — nothing is being sent");
+  }
+
+  $("stream-btn").addEventListener("click", function () {
+    if (streaming) { stopStream(); return; }
+    streaming = true;
+    this.textContent = "Stop stream";
+    setStatus("stream starting…");
+    pushOnce();
+    timer = setInterval(pushOnce, PUSH_MS);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EDNA Field Test — Real-Human Runtime Validation</title>
+<meta name="description" content="Independent runtime validation of the EDNA behavioral sensoric engine with real human interaction. Consent-gated, 100% on-device, exportable session report.">
+<style>
+  :root {
+    --bg: #070b14; --panel: #0d1526; --border: #1e3a5f;
+    --blue: #2563EB; --cyan: #22d3ee; --violet: #8b5cf6;
+    --text: #DCE4F2; --dim: #7d8aa5; --green: #4ADE80;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 40px 20px 80px;
+  }
+  .wrap { width: 100%; max-width: 760px; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 6px; }
+  h1 span { background: linear-gradient(90deg, var(--blue), var(--cyan), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--dim); font-size: 14px; margin-bottom: 28px; line-height: 1.6; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 24px; margin-bottom: 20px;
+  }
+  .card h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 1px; color: var(--cyan); margin-bottom: 12px; }
+  .card p, .card li { font-size: 14px; line-height: 1.7; color: var(--text); }
+  .card ul { padding-left: 20px; }
+  .card .dim { color: var(--dim); }
+  label.consent { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; margin: 14px 0; font-size: 14px; line-height: 1.6; }
+  label.consent input { margin-top: 3px; accent-color: var(--blue); width: 16px; height: 16px; }
+  button {
+    background: linear-gradient(135deg, var(--blue), var(--violet)); color: #fff; border: none;
+    padding: 12px 28px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: transform .15s, opacity .15s;
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+  button.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+  .stat { background: rgba(37,99,235,0.07); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--dim); margin-bottom: 4px; }
+  .stat .v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; background: #14213a; border-radius: 99px; overflow: hidden; margin-top: 16px; }
+  .bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--cyan)); border-radius: 99px; transition: width 1s linear; }
+  .hidden { display: none; }
+  #seal-box { margin: 16px 0 4px; min-height: 52px; }
+  .status-line { font-size: 13px; color: var(--dim); margin-top: 8px; }
+  .status-line b { color: var(--text); }
+  .ok { color: var(--green); }
+  code { background: #14213a; padding: 1px 6px; border-radius: 5px; font-size: 12.5px; }
+  .btn-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+  a { color: var(--cyan); }
+  footer { margin-top: 32px; color: var(--dim); font-size: 12.5px; text-align: center; line-height: 1.8; }
+
+  /* Challenge overlay (v1.3 micro-tasks) */
+  #challenge-box {
+    margin-top: 18px; border: 1px solid var(--violet); border-radius: 14px;
+    background: rgba(139,92,246,0.06); padding: 18px; text-align: center;
+  }
+  #challenge-box h3 { font-size: 14px; color: var(--violet); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  #challenge-box p { font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
+  #ch-pad {
+    display: inline-block; min-width: 180px; padding: 18px 30px; border-radius: 12px;
+    border: 1px solid var(--cyan); color: var(--cyan); font-weight: 700; font-size: 15px;
+    letter-spacing: 0.5px; user-select: none; -webkit-user-select: none; cursor: pointer;
+    background: rgba(34,211,238,0.06); transition: transform .1s, background .1s;
+  }
+  #ch-pad.pressed { background: rgba(34,211,238,0.22); transform: scale(0.97); }
+  #ch-arena {
+    position: relative; height: 230px; border: 1px dashed var(--border); border-radius: 12px;
+    overflow: hidden; background: #0a1120;
+  }
+  #ch-target {
+    position: absolute; width: 90px; height: 90px; border-radius: 50%;
+    border: 2px solid var(--cyan); background: rgba(34,211,238,0.10);
+    box-shadow: 0 0 24px rgba(34,211,238,0.35); pointer-events: none;
+    animation: chpulse 1.6s ease-in-out infinite;
+  }
+  @keyframes chpulse { 0%,100% { box-shadow: 0 0 14px rgba(34,211,238,0.25);} 50% { box-shadow: 0 0 30px rgba(34,211,238,0.5);} }
+  #ch-status { margin-top: 12px; font-size: 13.5px; min-height: 20px; }
+  #ch-count { font-variant-numeric: tabular-nums; color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>EDNA <span>Field Test</span></h1>
+  <div class="sub">
+    Independent runtime &amp; integration validation with <b>real human interaction</b> —
+    the step synthetic vectors cannot replace. Everything runs 100% on your device;
+    nothing is transmitted automatically. The report is generated locally and leaves
+    your device only if you download and submit it yourself.
+    Protocol: <a href="https://github.com/sebklaey/EDNA/blob/main/verification/FIELD-TEST.md">verification/FIELD-TEST.md</a>
+  </div>
+
+  <div class="card" id="card-intro">
+    <h2>How it works</h2>
+    <ul>
+      <li><b>1. Consent.</b> The test records a behavioral session. Explicit opt-in is required — the seal is attribution, not consent.</li>
+      <li><b>2. Interact naturally for ~90 s.</b> Read this page, scroll, move the mouse, type a few sentences in the box below — exactly as you would normally. Three short <b>micro-tasks</b> will appear (tap · press&nbsp;&amp;&nbsp;hold · guided move) — the v1.3 challenge-response channel that tests motor execution. They take a few seconds each and never block the rest of the session.</li>
+      <li><b>3. Get a report.</b> A structured JSON report (classification curve, tempo, pauses, context, <b>challenge trust</b>, device class) is generated on-device. Download it and attach it to a <a href="https://github.com/sebklaey/EDNA/issues/new?template=field_test.md">GitHub issue</a> — or keep it for your own evaluation.</li>
+    </ul>
+    <p class="dim" style="margin-top:10px">No keystroke content, no pointer coordinates, no raw biometrics are ever recorded or exported — only on-device computed, quantized values (see the <code>limits</code> field of the report).</p>
+    <label class="consent">
+      <input type="checkbox" id="consent">
+      <span><b>I explicitly consent</b> to EDNA sensing my interaction behavior on this device for this field test — including the three short micro-tasks (tap, press &amp; hold, guided move) — and to generating an exportable report of the computed results. I can revoke by simply leaving this page — nothing is stored or sent.</span>
+    </label>
+    <button id="btn-start" disabled>Start field test</button>
+  </div>
+
+  <div class="card hidden" id="card-live">
+    <h2>Live session</h2>
+    <p class="dim">Interact naturally — read, scroll, type in the box below, move the mouse.</p>
+    <textarea id="typing-box" rows="4" placeholder="Type a few sentences here — hesitations, corrections and rhythm are the signal…"
+      style="width:100%;margin-top:14px;background:#0a1120;border:1px solid var(--border);border-radius:10px;color:var(--text);padding:12px;font-size:14px;font-family:inherit;resize:vertical;"></textarea>
+    <div id="challenge-box" class="hidden">
+      <h3 id="ch-title">Micro-task</h3>
+      <p id="ch-instruction"></p>
+      <div id="ch-arena" class="hidden"><div id="ch-target"></div></div>
+      <div id="ch-pad-wrap"><div id="ch-pad" class="hidden">TAP</div></div>
+      <div id="ch-status"></div>
+      <div id="ch-count"></div>
+    </div>
+    <div id="seal-box"></div>
+    <div class="stats">
+      <div class="stat"><div class="k">Elapsed</div><div class="v" id="st-elapsed">0s</div></div>
+      <div class="stat"><div class="k">Confidence</div><div class="v" id="st-conf">—</div></div>
+      <div class="stat"><div class="k">Classification</div><div class="v" id="st-class" style="font-size:15px;line-height:1.5">—</div></div>
+      <div class="stat"><div class="k">Events</div><div class="v" id="st-events">0</div></div>
+      <div class="stat"><div class="k">Pauses &gt;2s</div><div class="v" id="st-pauses">0</div></div>
+      <div class="stat"><div class="k">Tempo trend</div><div class="v" id="st-tempo" style="font-size:15px;line-height:1.5">—</div></div>
+      <div class="stat"><div class="k">Challenges</div><div class="v" id="st-challenges" style="font-size:15px;line-height:1.5">0 / 3</div></div>
+    </div>
+    <div class="bar"><div id="progress"></div></div>
+    <div class="status-line" id="status-line">Goal: <b>90 s</b> of natural interaction. You can finish early after 30 s.</div>
+    <div class="btn-row">
+      <button id="btn-finish" class="ghost" disabled>Finish early</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="card-report">
+    <h2>Session report</h2>
+    <p id="report-summary" class="status-line"></p>
+    <div class="btn-row">
+      <button id="btn-download">Download report JSON</button>
+      <a href="https://github.com/sebklaey/EDNA/issues/new?template=field_test.md" target="_blank" rel="noopener" style="align-self:center;font-size:14px;">Submit via GitHub issue →</a>
+    </div>
+    <p class="dim" style="margin-top:14px">The report contains only quantized, on-device computed values plus coarse device class (screen size, touch capability, user agent). Review it before submitting.</p>
+  </div>
+
+  <footer>
+    EDNA-1 · Behavioral Biometric Human Sensoric Engine for AI · 100% on-device<br>
+    <a href="../">← Back to demo</a> · <a href="../verify/">Verification console</a> · © 2026 Sebastian Kläy · EPCAL-1.0
+  </footer>
+</div>
+
+<script src="../edna.js"></script>
+<script>
+(function () {
+  'use strict'
+  var DURATION = 90000, MIN_EARLY = 30000
+  var edna = null, samples = [], timer = null, startedAt = 0, finished = false
+  var challengeResults = [], challengeActive = false, moveArrived = false
+
+  // v1.3 micro-tasks: rhythm (two taps ~1s apart), hold (~1s with natural
+  // micro-motion), move (curved path into a target zone). Scheduled mid-
+  // session; never blocking; separate from getHumanProof scoring.
+  var CH_SCHEDULE = [
+    { at: 15000, type: 'rhythm' },
+    { at: 45000, type: 'hold' },
+    { at: 70000, type: 'move' },
+  ]
+
+  var $ = function (id) { return document.getElementById(id) }
+  $('consent').addEventListener('change', function () {
+    $('btn-start').disabled = !this.checked
+  })
+
+  $('btn-start').addEventListener('click', function () {
+    if (! $('consent').checked) return
+    edna = new EDNA()
+    edna.setConsent(true, { export: true, fieldTest: true })
+    edna.observe(document)
+    edna.showSeal('#seal-box', { size: 40 })
+    startedAt = Date.now()
+    $('card-intro').classList.add('hidden')
+    $('card-live').classList.remove('hidden')
+    timer = setInterval(tick, 1000)
+    tick()
+  })
+
+  function tick() {
+    var proof = edna.getHumanProof()
+    var temporal = edna.getTemporalProfile()
+    var elapsed = Date.now() - startedAt
+    samples.push({
+      t: Math.round(elapsed / 1000),
+      confidence: Math.round(proof.confidence * 1000) / 1000,
+      classification: proof.classification,
+      events: proof.eventCount,
+    })
+    $('st-elapsed').textContent = Math.round(elapsed / 1000) + 's'
+    $('st-conf').textContent = proof.eventCount ? Math.round(proof.confidence * 100) + '%' : '—'
+    $('st-class').textContent = proof.classification
+    $('st-events').textContent = proof.eventCount
+    $('st-pauses').textContent = temporal.pauses.count
+    $('st-tempo').textContent = temporal.tempoTrend.direction
+    updateChallengeStat()
+    $('progress').style.width = Math.min(100, elapsed / DURATION * 100) + '%'
+    if (!challengeActive) {
+      for (var c = 0; c < CH_SCHEDULE.length; c++) {
+        var entry = CH_SCHEDULE[c]
+        if (!entry.fired && elapsed >= entry.at) { entry.fired = true; startFieldChallenge(entry.type); break }
+      }
+    }
+    if (elapsed >= MIN_EARLY) $('btn-finish').disabled = false
+    if (elapsed >= DURATION && !finished) finish()
+  }
+
+  // ── v1.3 micro-tasks ────────────────────────────────────────────────
+  function startFieldChallenge(type) {
+    challengeActive = true
+    moveArrived = false
+    var onMoveCheck = null
+    var box = $('challenge-box'), pad = $('ch-pad'), arena = $('ch-arena')
+    box.classList.remove('hidden')
+    pad.classList.add('hidden'); arena.classList.add('hidden')
+    $('ch-status').textContent = ''
+    $('ch-status').className = ''
+    var countdown = null
+
+    function closeAfter(ms) {
+      clearInterval(countdown)
+      setTimeout(function () {
+        box.classList.add('hidden')
+        challengeActive = false
+        updateChallengeStat()
+      }, ms)
+    }
+    function onDone(result) {
+      clearInterval(countdown)
+      document.removeEventListener('pointermove', onMoveCheck, true)
+      challengeResults.push(result)
+      var ok = result.score >= 1, partial = result.score > 0 && result.score < 1
+      $('ch-status').innerHTML = (ok ? '<span class="ok">Passed ✓</span>' : partial ? 'Partial — ' + result.reasons.join(', ') : 'Not passed — ' + result.reasons.join(', ')) +
+        ' <span class="dim">(score ' + result.score + ')</span>'
+      updateChallengeStat()
+      closeAfter(3200)
+    }
+    function startCountdown(windowMs) {
+      var ends = Date.now() + windowMs
+      $('ch-count').textContent = Math.ceil(windowMs / 1000) + 's'
+      countdown = setInterval(function () {
+        var left = Math.max(0, ends - Date.now())
+        $('ch-count').textContent = Math.ceil(left / 1000) + 's'
+        if (left <= 0) clearInterval(countdown)
+      }, 250)
+    }
+
+    if (type === 'rhythm') {
+      $('ch-title').textContent = 'Micro-task 1 of 3 · Tap rhythm'
+      $('ch-instruction').innerHTML = 'Tap the pad <b>twice</b>, roughly <b>one second apart</b>.<br>Don\u2019t count exactly — tap the way feels natural. Bots land exactly; humans land loosely.'
+      pad.textContent = 'TAP HERE'
+      pad.classList.remove('hidden')
+      startCountdown(5000)
+      pad.classList.add('pressed')
+      setTimeout(function () { pad.classList.remove('pressed') }, 350)
+      edna.startChallenge({ type: 'rhythm', targetMs: 1000, windowMs: 5000 }, onDone)
+    } else if (type === 'hold') {
+      $('ch-title').textContent = 'Micro-task 2 of 3 · Press & hold'
+      $('ch-instruction').innerHTML = 'Press &amp; hold the pad for about <b>one second</b>.<br>Keep your hand <b>gently moving</b> while holding — human hands are never perfectly still.'
+      pad.textContent = 'PRESS & HOLD'
+      pad.classList.remove('hidden')
+      startCountdown(6000)
+      edna.startChallenge({ type: 'hold', targetMs: 1000, windowMs: 6000 }, onDone)
+    } else if (type === 'move') {
+      $('ch-title').textContent = 'Micro-task 3 of 3 · Guided move'
+      $('ch-instruction').innerHTML = 'Move your pointer in a <b>curved path</b> into the glowing circle —<br>a straight line or a jump would be a bot signature. Stay inside once arrived.'
+      arena.classList.remove('hidden')
+      // place the target in the arena, at least 70px from the edges
+      var rect = arena.getBoundingClientRect()
+      var tx = 70 + Math.random() * Math.max(40, rect.width - 140)
+      var ty = 70 + Math.random() * Math.max(40, rect.height - 140)
+      var target = $('ch-target')
+      target.style.left = (tx - 45) + 'px'
+      target.style.top = (ty - 45) + 'px'
+      startCountdown(8000)
+      edna.startChallenge({ type: 'move', targetX: Math.round(rect.left + tx), targetY: Math.round(rect.top + ty), radius: 55, windowMs: 8000 }, onDone)
+      var onMoveCheck = function (e) {
+        if (moveArrived || e.clientX == null) return
+        var dx = e.clientX - (rect.left + tx), dy = e.clientY - (rect.top + ty)
+        if (Math.sqrt(dx * dx + dy * dy) <= 50) {
+          moveArrived = true
+          $('ch-status').innerHTML = '<span class="ok">Arrived ✓</span> holding\u2026'
+          $('ch-status').className = ''
+          edna.finalizeChallenge() // early finalize — the window adds nothing
+        }
+      }
+      document.addEventListener('pointermove', onMoveCheck, true)
+    }
+  }
+
+  function updateChallengeStat() {
+    var trust = edna ? edna.getChallengeTrust() : null
+    var total = CH_SCHEDULE.length
+    if (!trust) { $('st-challenges').textContent = '0 / ' + total; return }
+    $('st-challenges').textContent = trust.completed + ' / ' + total + (trust.trust != null ? ' · trust ' + trust.trust : '')
+  }
+
+  $('btn-finish').addEventListener('click', function () { if (!finished) finish() })
+
+  function finish() {
+    finished = true
+    clearInterval(timer)
+    if (challengeActive) {
+      // settle a still-open micro-task — onDone pushes the result and
+      // removes the move listener, so the report stays complete
+      edna.finalizeChallenge()
+      $('challenge-box').classList.add('hidden')
+      challengeActive = false
+    }
+    var proof = edna.getHumanProof()
+    var reading = edna.getSensoricReading()
+    var temporal = edna.getTemporalProfile()
+    var context = edna.getHumanContext()
+    var challengeTrust = edna.getChallengeTrust()
+    var report = {
+      kind: 'edna-field-test-report',
+      version: 2,
+      generatedAt: new Date().toISOString(),
+      engineVersion: EDNA.VERSION,
+      durationSec: Math.round((Date.now() - startedAt) / 1000),
+      consent: { granted: true, scope: { export: true, fieldTest: true } },
+      device: {
+        userAgent: navigator.userAgent,
+        screen: { w: window.screen.width, h: window.screen.height },
+        touch: 'ontouchstart' in window || navigator.maxTouchPoints > 0,
+        language: navigator.language,
+      },
+      timeline: samples,
+      final: { proof: proof, reading: reading, temporal: temporal, context: context, challengeTrust: challengeTrust },
+      challenges: challengeResults,
+    }
+    window.__ednaReport = report
+    var expected = ['human_verified', 'likely_human'].indexOf(proof.classification) >= 0
+    var chLine = challengeTrust.completed
+      ? ' · challenges <b>' + challengeTrust.passed + '/' + challengeTrust.completed + '</b>' +
+        (challengeTrust.trust != null ? ' (trust ' + challengeTrust.trust + ')' : '')
+      : ' · no challenges completed'
+    $('report-summary').innerHTML =
+      'Final: <b>' + proof.classification + '</b> · ' + Math.round(proof.confidence * 100) + '% · ' +
+      proof.eventCount + ' events · ' + temporal.pauses.count + ' pauses' + chLine + ' · ' +
+      (expected ? '<span class="ok">within expected range for human interaction ✓</span>'
+                : '<b>below expected range</b> — please submit, this is exactly the data we need')
+    $('card-live').classList.add('hidden')
+    $('card-report').classList.remove('hidden')
+  }
+
+  $('btn-download').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(window.__ednaReport, null, 2)], { type: 'application/json' })
+    var a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'edna-field-test-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json'
+    a.click()
+    URL.revokeObjectURL(a.href)
+  })
+})()
+</script>
+</body>
+</html>

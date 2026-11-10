@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EDNA ID — Chladni Chain · Human Continuity Layer for AI · Interactive Demo</title>
+<meta name="description" content="EDNA ID is a persistent, privacy-first human continuity layer for the age of AI agents: a device-bound, append-only behavioral hash chain that lets AI perceive how a human evolves across a session and over weeks — 100% on-device, with explicit consent, transparent chain events, and full local revocability. Free beta demo." />
+<meta name="keywords" content="EDNA ID, behavioral biometrics, human sensoric, continuity layer, hash chain, on-device AI, privacy-preserving identity, AI perception, human-AI interaction, response adaptation, MCP, EPCAL-1.0, Sebastian Kläy" />
+<meta name="author" content="Sebastian Kläy (@sebklaey)" />
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+<link rel="canonical" href="https://sebklaey.github.io/EDNA/chain/" />
+<meta name="theme-color" content="#F6F8FC" />
+<meta property="og:title" content="EDNA ID — Chladni Chain · Human Continuity Layer for AI" />
+<meta property="og:description" content="One adaptive behavioral hash chain, three capabilities: human sensoric for AI, continuous bot detection across the whole session, and same-human recognition. 100% on-device. Free beta demo — test it live." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://sebklaey.github.io/EDNA/chain/" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="alternate" type="text/plain" href="../llms.txt" title="LLM-readable summary" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://github.com/sebklaey/EDNA#edna-id",
+      "name": "EDNA ID — Chladni Chain",
+      "alternateName": "EDNA Human Continuity Layer",
+      "version": "2.0.0-draft.2",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Any (browser with WebCrypto)",
+      "url": "https://github.com/sebklaey/EDNA/blob/main/EDNA-2-SPEC.md",
+      "codeRepository": "https://github.com/sebklaey/EDNA",
+      "license": "https://github.com/sebklaey/EDNA/blob/main/LICENSE",
+      "isBasedOn": "https://github.com/sebklaey/EDNA#software",
+      "author": { "@type": "Person", "name": "Sebastian Kläy", "alternateName": "sebklaey" },
+      "description": "EDNA ID is a device-bound, append-only behavioral hash chain (draft, free beta for evaluation). One adaptive chain provides three capabilities for AI systems: (1) human sensoric — AI reads how a human's interaction evolves over time, not just a snapshot; (2) continuous bot detection — verification must be re-earned throughout the whole session, not once at entry; (3) same-human recognition — a behavioral pattern compared against the user's OWN history via a device-key-signed chain, forming a device-bound EDNA ID. The chain is anchored to interaction (not wall-clock), survives pauses via reference-window matching, uses adaptive bundling with cryptographic checkpoints, and never leaves the device. No raw biometric data ever leaves the device. Honest limits: 99%+ re-recognition is a research target pending long-term studies; the chain alone does not stop mimicry bots — behavioral analysis and challenge-response carry detection; a hash proves continuity of a chain, never a real-world identity by itself.",
+      "offers": {
+        "@type": "Offer",
+        "name": "Free Beta — evaluation license",
+        "price": "0",
+        "priceCurrency": "EUR",
+        "description": "Free for testing and evaluation. Non-commercial use only. Commercial use requires a written license contract — contact: sebklay@me.com."
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is the Chladni hash chain?",
+          "acceptedAnswer": { "@type": "Answer", "text": "An append-only chain of behaviorally anchored segments. Each segment bundles micro-blocks of engine proofs, is hashed (SHA-256), and signed with a non-extractable device key (ECDSA-P256). The chain grows with interaction, not wall-clock time, so pauses do not break it. It stays entirely on the user's device." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does a hash prove a real-world identity?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. A hash chain proves continuity: that the present behavior extends a specific local history, signed by a specific device key. It never proves a real-world identity by itself, and EDNA ID does not claim it does." }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens when the user takes a break?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Nothing breaks. Because the chain is anchored to interaction rather than fixed time intervals, a closed laptop simply means no new segments. On return, resume is decided by matching fresh aggregated behavior against the stored reference vault (toleranced overlap, default threshold 0.85) — never by the last hash alone. A failed match raises a challenge instead of silently continuing." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can the user delete everything?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Revocation destroys the device private key, the vault, the memory model and the local log. Nothing is re-derivable afterwards. The memory belongs to the user: local, exportable, revocable." }
+        },
+        {
+          "@type": "Question",
+          "name": "How does the Response Experiment work?",
+          "acceptedAnswer": { "@type": "Answer", "text": "A response controller translates consented interaction dynamics (tempo, pauses, channel shifts, corrections, message length) into a cautious, overridable response mode for an AI assistant: FLOW, FOCUS, EXPLORE, EXECUTE or REFLECT. The humanness confidence score is never an input — a human at 99.9% deserves the same answers as one at 90%. Copy the generated context into any GPT chat and compare the same question with and without it." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<style>
+  :root {
+    --bg: #F6F8FC; --panel: #ffffff; --panel-2: #eef1f7;
+    --ink: #0f172a; --muted: #5b6b85; --faint: #9fb0c9;
+    --line: #DCE4F2; --line-2: #c3cddd;
+    --blue: #2563eb; --blue-deep: #1D4ED8; --violet: #7c3aed; --cyan: #0891b2;
+    --grad: linear-gradient(120deg, #1D4ED8 0%, #2563eb 35%, #7c3aed 70%, #0891b2 100%);
+    --ok: #0e9f6e; --warn: #d97706; --bad: #dc2626;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(29,78,216,.07);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
+    font-size: 16px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* ── top bar ── */
+  header.top {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(246,248,252,.86); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  header.top .wrap { display: flex; align-items: center; gap: 18px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .02em; text-decoration: none; color: var(--ink); }
+  .brand .dot { width: 26px; height: 26px; border-radius: 8px; background: var(--grad); box-shadow: 0 2px 8px rgba(37,99,235,.35); }
+  .brand span.beta { font-size: 11px; font-weight: 600; color: var(--blue-deep); background: #e3ecfd; border: 1px solid #c7d8fa; padding: 2px 8px; border-radius: 999px; letter-spacing: .08em; text-transform: uppercase; }
+  nav.links { margin-left: auto; display: flex; gap: 16px; font-size: 14px; }
+  nav.links a { color: var(--muted); text-decoration: none; font-weight: 500; }
+  nav.links a:hover { color: var(--blue-deep); }
+
+  /* ── hero ── */
+  .hero { padding: 72px 0 40px; }
+  .kicker { font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 14px; }
+  h1 { font-size: clamp(30px, 4.6vw, 48px); line-height: 1.12; font-weight: 700; margin: 0 0 18px; letter-spacing: -.02em; }
+  h1 .g { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: 18px; color: var(--muted); max-width: 760px; margin: 0 0 28px; }
+  .pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 34px 0 0; }
+  .pillar { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+  .pillar h3 { margin: 0 0 8px; font-size: 15px; letter-spacing: .01em; }
+  .pillar h3 .n { color: var(--faint); font-weight: 500; margin-right: 8px; }
+  .pillar p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .pillar .tag { display: inline-block; margin-bottom: 10px; font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--violet); }
+
+  /* ── honest box ── */
+  .honest { border: 1px solid #f0d9b5; background: #fffaf0; border-radius: var(--radius); padding: 18px 22px; margin: 26px 0 0; }
+  .honest h3 { margin: 0 0 10px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--warn); }
+  .honest ul { margin: 0; padding-left: 20px; font-size: 13.5px; color: #6b5320; }
+  .honest li { margin: 4px 0; }
+
+  /* ── memory layers ── */
+  .layers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 26px 0 0; }
+  .layer { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; overflow: hidden; box-shadow: var(--shadow); }
+  .layer::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--grad); opacity: .8; }
+  .layer h3 { margin: 4px 0 2px; font-size: 15px; }
+  .layer .scale { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+  .layer p { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
+
+  section { padding: 44px 0; border-top: 1px solid var(--line); }
+  section:first-of-type { border-top: 0; }
+  h2 { font-size: clamp(22px, 3vw, 30px); letter-spacing: -.015em; margin: 0 0 8px; }
+  .sub { color: var(--muted); max-width: 780px; margin: 0 0 24px; font-size: 15px; }
+
+  /* ── consent + genesis ── */
+  .consent { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+  .consent label.ck { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; color: var(--ink); cursor: pointer; margin-bottom: 16px; }
+  .consent input[type=checkbox] { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--blue); }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  input.txt { font: inherit; padding: 11px 14px; border: 1px solid var(--line-2); border-radius: 10px; background: #fbfcff; color: var(--ink); min-width: 240px; }
+  input.txt:focus { outline: 2px solid #c7d8fa; border-color: var(--blue); }
+  button.btn {
+    font: inherit; font-weight: 600; font-size: 14px; cursor: pointer;
+    color: #fff; background: var(--grad); border: 0; border-radius: 10px; padding: 11px 20px;
+    box-shadow: 0 2px 10px rgba(37,99,235,.30); transition: transform .06s ease, box-shadow .2s ease;
+  }
+  button.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(37,99,235,.38); }
+  button.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  button.btn.ghost { background: var(--panel); color: var(--blue-deep); border: 1px solid var(--line-2); box-shadow: none; }
+  button.btn.ghost:hover { border-color: var(--blue); background: #f4f8ff; }
+  button.btn.danger { background: #fff; color: var(--bad); border: 1px solid #f3c2c2; box-shadow: none; }
+  button.btn.danger:hover { background: #fef2f2; }
+
+  /* ── live human-proof indicator ── */
+  #proof-live { margin-bottom: 18px; padding: 14px 16px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; }
+  .pl-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .pl-conf { font-size: 13px; color: var(--muted); }
+  .pl-bar { position: relative; height: 8px; background: #e2e8f0; border-radius: 999px; margin-top: 12px; overflow: hidden; }
+  .pl-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #1D4ED8, #7c3aed); transition: width .35s ease, background .3s ease; }
+  .pl-fill.full { background: linear-gradient(90deg, #0e9f6e, #34d399); box-shadow: 0 0 10px rgba(14,159,110,.5); }
+  .pl-marker { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--warn); opacity: .8; }
+  .pl-hint { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  #proof-live.verified .pl-hint { color: #065f46; }
+
+  .idcard { display: none; margin-top: 18px; background: #0f172a; color: #dbe7ff; border-radius: var(--radius); padding: 20px 22px; }
+  .idcard.show { display: block; }
+  .idcard .lbl { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: #8ea6d6; margin-bottom: 2px; }
+  .idcard .val { font-family: "JetBrains Mono", monospace; font-size: 15px; word-break: break-all; margin-bottom: 12px; }
+  .idcard .val.id { font-size: 20px; font-weight: 700; color: #fff; }
+
+  /* ── demo grid ── */
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); min-height: 120px; }
+  .card h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .card .big { font-size: 26px; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 2px; }
+  .card .small { font-size: 12.5px; color: var(--muted); }
+  .status-pill { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--muted); }
+  .status-pill .led { width: 9px; height: 9px; border-radius: 50%; background: var(--faint); }
+  .status-pill.verified { color: var(--ok); border-color: #b7e4d2; background: #ecfdf5; }
+  .status-pill.verified .led { background: var(--ok); box-shadow: 0 0 8px rgba(14,159,110,.7); }
+  .status-pill.stalled { color: var(--bad); border-color: #f3c2c2; background: #fef2f2; }
+  .status-pill.stalled .led { background: var(--bad); box-shadow: 0 0 8px rgba(220,38,38,.7); }
+  .status-pill.resumed { color: var(--cyan); border-color: #bfe6ef; background: #ecfeff; }
+  .status-pill.resumed .led { background: var(--cyan); box-shadow: 0 0 8px rgba(8,145,178,.7); }
+
+  #spark { width: 100%; height: 64px; display: block; background: #fbfcff; border: 1px solid var(--line); border-radius: 10px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; font-size: 13px; margin-top: 10px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; font-family: "JetBrains Mono", monospace; word-break: break-all; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  .result-line { font-family: "JetBrains Mono", monospace; font-size: 13px; margin-top: 10px; padding: 10px 12px; background: var(--panel-2); border-radius: 8px; display: none; word-break: break-all; }
+  .result-line.show { display: block; }
+
+  /* ── chain log ── */
+  #chainlog { font-family: "JetBrains Mono", monospace; font-size: 12px; max-height: 300px; overflow: auto; background: #0f172a; color: #c7d8fa; border-radius: var(--radius); padding: 16px 18px; margin-top: 16px; }
+  #chainlog .ev { padding: 3px 0; border-bottom: 1px solid rgba(148,178,235,.12); white-space: nowrap; }
+  #chainlog .ev:last-child { border-bottom: 0; }
+  #chainlog .c { color: #8ea6d6; } #chainlog .ok { color: #6ee7b7; } #chainlog .warn { color: #fcd34d; } #chainlog .chal { color: #93c5fd; }
+
+  /* ── response experiment ── */
+  .mode-pill { display: inline-block; font-size: 22px; font-weight: 700; letter-spacing: .04em; padding: 8px 22px; border-radius: 12px; background: var(--grad); color: #fff; box-shadow: 0 4px 14px rgba(124,58,237,.35); }
+  .mode-meta { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .stylegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+  .stylecell { background: var(--panel-2); border-radius: 10px; padding: 10px 12px; }
+  .stylecell .k { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+  .stylecell .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
+  .rationale { margin: 14px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--muted); }
+  .rationale li { padding: 3px 0 3px 20px; position: relative; }
+  .rationale li::before { content: "→"; position: absolute; left: 0; color: var(--blue); }
+  .limits { margin-top: 14px; font-size: 12.5px; color: #6b5320; background: #fffaf0; border: 1px solid #f0d9b5; border-radius: 10px; padding: 12px 16px; }
+  .limits b { color: var(--warn); }
+  .copybox { position: relative; background: #0f172a; color: #c7d8fa; border-radius: var(--radius); padding: 18px; font-family: "JetBrains Mono", monospace; font-size: 12px; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; margin-top: 14px; }
+  .ab { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
+  .ab .card .head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .ab .badge { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; }
+  .ab .badge.base { background: var(--panel-2); color: var(--muted); border: 1px solid var(--line-2); }
+  .ab .badge.edna { background: var(--grad); color: #fff; }
+  .ab ol { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; color: var(--muted); }
+  .ab ol li { margin: 5px 0; }
+
+  footer { border-top: 1px solid var(--line); padding: 30px 0 46px; color: var(--muted); font-size: 13px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
+  footer a { color: var(--blue-deep); text-decoration: none; font-weight: 500; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 860px) {
+    .pillars, .layers, .grid, .ab { grid-template-columns: 1fr; }
+    nav.links { display: none; }
+  }
+</style>
+</head>
+<body>
+<script src="/EDNA/nav.js"></script>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/EDNA/"><span class="dot"></span>EDNA&nbsp;ID <span class="beta">Beta · Draft</span></a>
+    <nav class="links">
+      <a href="#chain-demo">Chain Demo</a>
+      <a href="#response-experiment">Response Experiment</a>
+      <a href="/EDNA/sensor/">Sensor Bridge</a>
+      <a href="https://github.com/sebklaey/EDNA" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ══════════ HERO ══════════ -->
+  <div class="wrap hero">
+    <div class="kicker">EDNA ID · Chladni Chain · Free Beta</div>
+    <h1>A persistent, <span class="g">privacy-first human continuity layer</span> for the age of AI agents.</h1>
+    <p class="lede">
+      Not just another bot detector. One adaptive behavioral hash chain — grown organically by human
+      interaction, anchored to a device key, stored only on the user's device — gives AI systems three
+      capabilities at once: perceiving how a human evolves, verifying humanness continuously across the
+      whole session, and recognizing the same human again across days and weeks.
+    </p>
+    <div class="pillars">
+      <div class="pillar">
+        <span class="tag">Capability 1</span>
+        <h3><span class="n">01</span>Human Sensoric for AI</h3>
+        <p>AI reads not only <em>how the human is right now</em>, but <em>how the human changes</em> — the evolution of the interaction pattern over a session and over weeks. What is the person going through?</p>
+      </div>
+      <div class="pillar">
+        <span class="tag">Capability 2</span>
+        <h3><span class="n">02</span>Continuous Bot Detection</h3>
+        <p>Not a gate at the door like a CAPTCHA — verification must be re-earned with every organic segment of the chain. A bot that passes once has not passed: it must keep growing an organic chain for the entire session.</p>
+      </div>
+      <div class="pillar">
+        <span class="tag">Capability 3</span>
+        <h3><span class="n">03</span>Same-Human Recognition</h3>
+        <p>A device-bound EDNA ID emerges from the chain: a handle, a device key, and a self-confirming behavioral pattern. The human is compared with their <em>own</em> history — never with a universal template.</p>
+      </div>
+    </div>
+    <div class="honest">
+      <h3>Honest limits — what this demo proves and what it does not</h3>
+      <ul>
+        <li><b>99%+ re-recognition is a research target</b>, not a shipped fact — it requires long-term studies with real participants across sessions.</li>
+        <li><b>The chain alone does not stop mimicry bots.</b> Behavioral analysis and challenge-response carry the detection; the chain makes evasion visible and expensive.</li>
+        <li><b>A hash proves continuity, never a real-world identity.</b> The chain shows that present behavior extends a specific local history signed by a specific device key — nothing more, and EDNA ID claims nothing more.</li>
+        <li><b>Manipulation resistance</b> holds as long as the local history and its trust anchors are not fully replaced by an attacker; everything is verifiable via <span class="mono">verifyIntegrity()</span>.</li>
+        <li><b>Privacy:</b> keys and chain stay local, consent is explicit, chain events are transparent (inspectable below), and revocation is real — destroyable, not just disabled.</li>
+      </ul>
+    </div>
+    <div class="layers">
+      <div class="layer">
+        <div class="scale">Layer 1 · Seconds</div>
+        <h3>Live Memory</h3>
+        <p>The emergence of recognition, signal by signal: micro-blocks of engine proofs accumulate into segments only while 100% human verification stands. The confidence path below is drawn here.</p>
+      </div>
+      <div class="layer">
+        <div class="scale">Layer 2 · Hours &amp; Days</div>
+        <h3>Session Memory</h3>
+        <p>Continuity and change within an anchored rolling window: deltas between consecutive segment patterns — which channels moved, how the interaction mix shifts across the session.</p>
+      </div>
+      <div class="layer">
+        <div class="scale">Layer 3 · Weeks &amp; Months</div>
+        <h3>Long-term Memory</h3>
+        <p>The individual pattern against the user's <em>own</em> genesis anchor: drift, stability, and the slowly strengthening EDNA ID. Historical truth stays append-only; the memory model can evolve.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ CHAIN DEMO ══════════ -->
+  <section id="chain-demo">
+    <div class="wrap">
+      <h2>Interactive Chain Demo</h2>
+      <p class="sub">
+        This runs the real <span class="mono">edna.js</span> (v1.3.1) and <span class="mono">edna-chain.js</span> (v2.0.0-draft.2)
+        in your browser — the same files as in the repository. Move, type and scroll on this page: every proof the engine
+        emits is fed into the chain. Nothing is transmitted; open your devtools network tab and watch.
+      </p>
+
+      <div class="consent">
+        <!-- Live human-proof indicator — shows in real time when the engine
+             recognizes the user as human (needed for genesis). -->
+        <div id="proof-live" aria-live="polite">
+          <div class="pl-row">
+            <span class="status-pill" id="pl-pill"><span class="led"></span><span id="pl-label">observing — move, type or scroll on this page</span></span>
+            <span class="pl-conf mono" id="pl-conf">—</span>
+          </div>
+          <div class="pl-bar"><div class="pl-fill" id="pl-fill"></div><div class="pl-marker" style="left:99.9%"></div></div>
+          <div class="pl-hint" id="pl-hint">
+            Genesis anchors your first chain segment on a <b>full human verification</b>
+            (<span class="mono">human_verified</span> at 99.9%). The bar fills as the engine
+            recognizes you — organic movement, typing rhythm, scroll behavior all count.
+            When the pill turns green, you are recognized as human and can create your EDNA ID.
+          </div>
+        </div>
+        <label class="ck">
+          <input type="checkbox" id="consent" />
+          <span>
+            <b>Explicit consent.</b> I understand that EDNA ID generates a cryptographic key pair in my browser,
+            observes my interaction locally, and builds a behavioral hash chain that is stored <b>only on this device</b>.
+            No raw behavioral data and no private key ever leaves this device. I can inspect every chain event below
+            and destroy everything with <i>Revoke</i> at any time.
+          </span>
+        </label>
+        <div class="row">
+          <input class="txt" id="handle" placeholder="Choose a handle (e.g. satoshi)" maxlength="40" autocomplete="off" />
+          <button class="btn" id="genesis-btn" disabled>Create EDNA ID (Genesis)</button>
+          <button class="btn ghost" id="reset-btn">Reset demo</button>
+        </div>
+        <p class="note">The handle is bound to the device key by a signature (a <i>handle commit</i>) — it is never sent anywhere and never stored in plaintext in the chain.</p>
+
+        <div class="idcard" id="idcard">
+          <div class="lbl">EDNA ID (device-bound)</div>
+          <div class="val id" id="id-val">—</div>
+          <div class="lbl">Device key fingerprint</div>
+          <div class="val" id="keyid-val">—</div>
+          <div class="lbl">Genesis hash</div>
+          <div class="val" id="genesis-val">—</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <span class="status-pill" id="ver-pill"><span class="led"></span><span id="ver-label">not started — interact with the page</span></span>
+        <button class="btn ghost" id="verify-integ-btn" disabled>Verify integrity</button>
+        <button class="btn ghost" id="pause-btn" disabled>Simulate pause (laptop closed 2 h)</button>
+        <button class="btn ghost" id="resume-btn" disabled>Resume session</button>
+        <button class="btn ghost" id="bot-btn" disabled>Simulate bot feed</button>
+        <button class="btn ghost" id="export-btn" disabled>Export local state</button>
+        <button class="btn danger" id="revoke-btn" disabled>Revoke — destroy everything</button>
+      </div>
+      <div class="result-line" id="action-result"></div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Live Memory — emergence of recognition</h3>
+          <canvas id="spark" width="520" height="64"></canvas>
+          <dl class="kv">
+            <dt>Current proof</dt><dd id="live-cur">—</dd>
+            <dt>Open micro-blocks</dt><dd id="live-open">—</dd>
+            <dt>Emerging segment</dt><dd id="live-emg">—</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>Continuous Verification</h3>
+          <div class="big" id="seg-count">0</div>
+          <div class="small">closed segments · <span id="cp-count">0</span> cryptographic checkpoints</div>
+          <dl class="kv">
+            <dt>Head hash</dt><dd id="head-val">—</dd>
+            <dt>Sessions</dt><dd id="sess-val">—</dd>
+            <dt>Paused for</dt><dd id="paused-val">—</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>Session Memory — deltas</h3>
+          <div class="big" id="delta-count">0</div>
+          <div class="small">pattern deltas in the anchored rolling window</div>
+          <dl class="kv">
+            <dt>Latest delta</dt><dd id="delta-last">—</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>Long-term — vs your own past</h3>
+          <dl class="kv">
+            <dt>Stability</dt><dd id="lt-stab">—</dd>
+            <dt>Drifted channels</dt><dd id="lt-drift">—</dd>
+            <dt>Identity confidence</dt><dd id="lt-conf">—</dd>
+          </dl>
+          <p class="note" id="lt-note">Genesis required. Measured curve — research target, not a promise.</p>
+        </div>
+      </div>
+
+      <h3 style="margin:26px 0 4px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);">Transparent chain events — every segment, inspectable</h3>
+      <div id="chainlog"><div class="ev"><span class="c">— create an EDNA ID to start the chain —</span></div></div>
+    </div>
+  </section>
+
+  <!-- ══════════ RESPONSE EXPERIMENT ══════════ -->
+  <section id="response-experiment">
+    <div class="wrap">
+      <h2>EDNA Response Experiment</h2>
+      <p class="sub">
+        From human detection to human-AI interaction. The controller below translates <b>consented interaction
+        dynamics</b> — tempo, pauses, channel shifts, corrections, message length — into a cautious, overridable
+        response mode for any AI assistant. It is a live bridge to GPT via copy &amp; paste: EDNA observes you on
+        this page, you carry the generated context into your AI chat.
+      </p>
+      <div class="card">
+        <div><span class="mode-pill" id="mode-pill">FLOW</span></div>
+        <div class="mode-meta" id="mode-meta">interact with this page to generate guidance…</div>
+        <div class="stylegrid" id="style-grid"></div>
+        <ul class="rationale" id="rationale"></ul>
+        <div class="limits">
+          <b>Hard separation of concerns:</b> the humanness confidence score is <b>never</b> an input to mode
+          selection — a human at 99.9% deserves the same answers as one at 90%. This is steering input, not
+          command: the model and you keep full control, you can override the mode at any time. No emotional or
+          medical diagnosis — <i>not what it means, only what was observed</i>.
+        </div>
+        <div class="toolbar">
+          <button class="btn" id="copy-ctx-btn">Copy EDNA context for GPT</button>
+          <button class="btn ghost" id="copy-prompt-btn">Copy GPT test prompt</button>
+          <button class="btn ghost" id="copy-both-btn">Copy both (A/B protocol)</button>
+        </div>
+        <div class="copybox" id="ctx-preview">— interact, then copy —</div>
+      </div>
+
+      <div class="ab">
+        <div class="card">
+          <div class="head"><span class="badge base">GPT · Without EDNA</span></div>
+          <b>Standard answer — the baseline.</b>
+          <ol>
+            <li>Pick any question you care about (a real work question works best).</li>
+            <li>Ask it in your AI chat <b>plainly</b>, with no extra context.</li>
+            <li>Save the answer.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <div class="head"><span class="badge edna">GPT + EDNA · With Guidance</span></div>
+          <b>Adapted answer — same question, steered context.</b>
+          <ol>
+            <li>Interact with this demo page for 1–2 minutes so the engine sees your real dynamics (fast clicking, careful reading, corrections — whatever is truly yours).</li>
+            <li>Press <b>Copy both (A/B protocol)</b> above.</li>
+            <li>Paste it into a <b>fresh</b> chat and then ask the <b>identical question</b>.</li>
+            <li>Compare the two answers side by side — length, structure, initiative, tone.</li>
+          </ol>
+        </div>
+      </div>
+      <p class="note">
+        Same question, different context steering — the effect is immediately experienceable.
+        Everything the controller uses stays on this device; the copied text contains only the
+        mode, style parameters and observed interaction features you see in the preview.
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 SEBKLAEY© Agency — Sebastian Kläy · EDNA ID is a draft under the EPCAL-1.0 license (free beta, non-commercial)</span>
+    <a href="mailto:sebklay@me.com">sebklay@me.com — license contracts &amp; inquiries</a>
+    <a href="https://github.com/sebklaey/EDNA" target="_blank" rel="noopener">GitHub repository</a>
+    <a href="/EDNA/">← EDNA Engine main demo</a>
+  </div>
+</footer>
+
+<script src="../edna.js"></script>
+<script src="../edna-chain.js"></script>
+<script src="../response-controller.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var edna = new EDNA();
+  edna.observe(document);
+
+  var clockShiftMs = 0;
+  var chain = EDNAIDChain.createChain({ now: function () { return Date.now() + clockShiftMs; } });
+  var started = false;
+  var modeState = { current: "FLOW", pending: null, streak: 0 };
+  var lastGuidance = null;
+
+  // ── consent gate ──
+  $("consent").addEventListener("change", function () {
+    $("genesis-btn").disabled = !this.checked;
+  });
+
+  // ── live human-proof indicator (updates even before genesis, so the user
+  //    sees in real time when the engine recognizes them as human) ──
+  setInterval(function () {
+    var proof = edna.getHumanProof();
+    var cls = proof.classification || "gathering_data";
+    var conf = typeof proof.confidence === "number" ? proof.confidence : 0;
+    var pct = Math.round(conf * 1000) / 10;
+    var full = cls === "human_verified" && conf >= 0.999 - 1e-9;
+    var pill = $("pl-pill"), fill = $("pl-fill");
+
+    $("pl-conf").textContent = cls + " · " + pct + "%";
+    fill.style.width = Math.min(100, pct) + "%";
+    fill.classList.toggle("full", full);
+    $("proof-live").classList.toggle("verified", full);
+
+    pill.className = "status-pill " + (full ? "verified" : cls === "likely_human" || cls === "uncertain" ? "resumed" : cls === "human_verified" ? "resumed" : "stalled");
+    if (full) {
+      $("pl-label").textContent = "human recognized — you can create your EDNA ID";
+      $("pl-hint").innerHTML = "<b>Verified.</b> The engine sees you as human at full confidence (99.9%). Genesis will now anchor your first chain segment.";
+    } else if (cls === "human_verified") {
+      $("pl-label").textContent = "human pattern detected — raising confidence, keep interacting";
+      $("pl-hint").innerHTML = "The engine already classifies you as human — confidence is building toward the 99.9% full-verification mark (orange line). Keep interacting organically.";
+    } else if (cls === "likely_human" || cls === "uncertain") {
+      $("pl-label").textContent = "possible human — more organic interaction needed";
+    } else if (cls === "gathering_data") {
+      $("pl-label").textContent = "observing — move, type or scroll on this page";
+    } else {
+      $("pl-label").textContent = "no human pattern yet — interact more organically";
+    }
+  }, 500);
+
+  $("genesis-btn").addEventListener("click", async function () {
+    var handle = $("handle").value.trim();
+    if (!handle) { $("handle").focus(); return; }
+    this.disabled = true;
+    try {
+      var proof = edna.getHumanProof();
+      var g = await chain.genesis(handle, proof);
+      started = true;
+      $("idcard").classList.add("show");
+      $("id-val").textContent = g.ednaId;
+      $("keyid-val").textContent = g.deviceKeyId;
+      $("genesis-val").textContent = g.genesisHash;
+      ["verify-integ-btn","pause-btn","resume-btn","bot-btn","export-btn","revoke-btn"].forEach(function (id) { $(id).disabled = false; });
+      setPill("resumed", "chain anchored — keep interacting");
+      log("genesis · EDNA ID " + g.ednaId + " · device key " + g.deviceKeyId, "ok");
+      renderAll();
+    } catch (e) {
+      this.disabled = false;
+      showResult("Genesis failed: " + (e && e.message ? e.message : e));
+      // point the user at the live proof indicator — that is what is missing
+      var pl = $("proof-live");
+      pl.scrollIntoView({ behavior: "smooth", block: "center" });
+      pl.style.boxShadow = "0 0 0 3px rgba(217,119,6,.55)";
+      setTimeout(function () { pl.style.boxShadow = ""; }, 2600);
+    }
+  });
+
+  $("reset-btn").addEventListener("click", function () { location.reload(); });
+
+  // ── feed loop: engine proofs → chain ──
+  setInterval(async function () {
+    if (!started) return;
+    var proof = edna.getHumanProof();
+    try {
+      var r = await chain.feed(proof);
+      setPill(r.verification === "verified" ? "verified" : "stalled",
+        r.verification === "verified"
+          ? "human verification standing — segment growing"
+          : "verification stalled — chain not growing (" + proof.classification + ")");
+    } catch (e) {
+      setPill("stalled", "feed blocked: " + (e && e.message ? e.message : e));
+    }
+    renderAll();
+  }, 500);
+
+  // ── actions ──
+  $("verify-integ-btn").addEventListener("click", async function () {
+    var v = await chain.verifyIntegrity(false);
+    showResult("verifyIntegrity(full): " + v.integrity +
+      (v.integrity === "intact" ? " · " + v.checkpoints + " checkpoints verified" : " · at " + v.at + " — reason: " + v.reason));
+    log("integrity check → " + v.integrity, v.integrity === "intact" ? "ok" : "warn");
+  });
+
+  $("pause-btn").addEventListener("click", async function () {
+    clockShiftMs += 2 * 60 * 60 * 1000; // simulate laptop closed for 2 h
+    var proof = edna.getHumanProof();
+    await chain.feed(proof); // triggers closeSegment("pause")
+    showResult("Simulated 2 h pause → segment closed (reason: pause). Clock is now shifted; real elapsed time kept.");
+    log("pause detected · segment closed · paused 2h", "warn");
+    renderAll();
+  });
+
+  $("resume-btn").addEventListener("click", async function () {
+    // spec §5: resume NEVER by last hash alone — match fresh aggregated
+    // behavior against the stored reference vault (toleranced overlap).
+    var proof = edna.getHumanProof();
+    var agg = {};
+    if (proof && proof.signals) {
+      Object.keys(proof.signals).forEach(function (k) { agg[k] = proof.signals[k]; });
+    }
+    var v = await chain.verifyResume(agg);
+    if (v.resume === "ok") {
+      clockShiftMs = 0;
+      var r = await chain.feed(proof);
+      setPill("resumed", "resumed — match " + v.match.toFixed(2) + " ≥ " + v.threshold + ", chain continues seamlessly");
+      showResult("verifyResume: match " + v.match.toFixed(3) + " ≥ threshold " + v.threshold + " → resume OK. Chain continues.");
+      log("resume ok · match " + v.match.toFixed(2), "ok");
+    } else {
+      setPill("stalled", "resume challenge required — behavior does not match the stored reference");
+      showResult("verifyResume: match " + v.match.toFixed(3) + " < " + v.threshold + " → " + v.resume + ". A challenge would be raised — the chain does NOT continue silently.");
+      log("resume CHALLENGE REQUIRED · match " + v.match.toFixed(2), "warn");
+    }
+    renderAll();
+  });
+
+  $("bot-btn").addEventListener("click", async function () {
+    var fake = { classification: "likely_bot", confidence: 0.4, signals: {} };
+    var r = await chain.feed(fake);
+    setPill("stalled", "bot feed rejected — verification_lost closes the open segment");
+    showResult("Bot feed (" + fake.classification + ") → " + r.verification + ". The chain stops growing until organic human behavior returns.");
+    log("bot feed → verification_lost · segment closed", "warn");
+    renderAll();
+  });
+
+  $("export-btn").addEventListener("click", function () {
+    var st = chain.exportState();
+    var blob = new Blob([JSON.stringify(st, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "edna-id-local-state.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showResult("Exported " + st.chainLog.length + " segments + " + st.checkpoints.length +
+      " checkpoints. Contains: public key, hashes, quantized patterns, signatures. NOT contained: private key, raw signals, plaintext handle.");
+    log("local state exported (" + st.chainLog.length + " segments)", "c");
+  });
+
+  $("revoke-btn").addEventListener("click", function () {
+    if (!confirm("Revoke destroys the device private key, vault, memory model and the local chain log on this device. Nothing is re-derivable. Continue?")) return;
+    var r = chain.revokeAll();
+    started = false;
+    setPill("stalled", "revoked — " + r.segmentsDestroyed + " segments destroyed locally");
+    ["verify-integ-btn","pause-btn","resume-btn","bot-btn","export-btn","revoke-btn","genesis-btn"].forEach(function (id) { $(id).disabled = true; });
+    showResult("revokeAll: " + r.segmentsDestroyed + " segments destroyed. The device key is gone; this EDNA ID cannot be extended again.");
+    log("REVOKED · " + r.segmentsDestroyed + " segments destroyed · key destroyed", "warn");
+    renderAll();
+  });
+
+  // ── rendering ──
+  function setPill(state, label) {
+    var p = $("ver-pill");
+    p.className = "status-pill " + state;
+    $("ver-label").textContent = label;
+  }
+  function showResult(text) {
+    var el = $("action-result");
+    el.textContent = text;
+    el.classList.add("show");
+  }
+  function log(msg, cls) {
+    var el = document.createElement("div");
+    el.className = "ev";
+    el.innerHTML = '<span class="c">#' + (document.querySelectorAll("#chainlog .ev").length + 1) + '</span> <span class="' + (cls || "c") + '">' +
+      msg.replace(/</g, "&lt;") + "</span>";
+    $("chainlog").appendChild(el);
+    $("chainlog").scrollTop = $("chainlog").scrollHeight;
+  }
+  function trunc(h, n) { return h ? h.substr(0, n || 16) + "…" : "—"; }
+
+  function renderAll() {
+    var s = chain.status();
+    $("seg-count").textContent = s.segments;
+    $("cp-count").textContent = s.checkpoints;
+    $("head-val").textContent = trunc(s.head, 20);
+    $("sess-val").textContent = s.sessions;
+    $("paused-val").textContent = s.pausedFor ? Math.round(s.pausedFor / 60000) + " min (simulated)" : "—";
+
+    var live = chain.memory.live();
+    $("live-cur").textContent = live.current ? (Math.round(live.current * 1000) / 1000) : "—";
+    $("live-open").textContent = live.openMicroBlocks;
+    $("live-emg").textContent = live.emerging ? "yes — segment is growing" : "no";
+    drawSpark(live.confidencePath);
+
+    var ses = chain.memory.session();
+    $("delta-count").textContent = ses.deltas.length;
+    var d = ses.deltas[ses.deltas.length - 1];
+    $("delta-last").textContent = d
+      ? "#" + d.from + "→" + d.to + " · " + d.channelsChanged + "/" + d.totalChannels + " channels moved"
+      : "—";
+
+    var lt = chain.memory.longterm();
+    if (lt.ready) {
+      $("lt-stab").textContent = Math.round(lt.stability * 100) + "%";
+      $("lt-drift").textContent = lt.driftChannels + " / " + lt.evolutionVsOwnPast.totalChannels;
+      $("lt-note").textContent = lt.note;
+    }
+    var ic = chain.identityConfidence();
+    $("lt-conf").textContent = ic.confidence
+      ? ic.confidence + " (segments " + ic.basis.segments + ", sessions " + ic.basis.sessions + ")"
+      : "—";
+  }
+
+  var sparkCtx = $("spark").getContext("2d");
+  function drawSpark(path) {
+    var c = sparkCtx, w = 520, h = 64;
+    c.clearRect(0, 0, w, h);
+    c.strokeStyle = "#DCE4F2"; c.lineWidth = 1;
+    [0.5, 0.999].forEach(function (y) {
+      c.beginPath(); c.moveTo(0, h - y * h); c.lineTo(w, h - y * h); c.stroke();
+    });
+    if (!path || path.length < 2) return;
+    c.strokeStyle = "#2563eb"; c.lineWidth = 2; c.beginPath();
+    for (var i = 0; i < path.length; i++) {
+      var x = (i / (path.length - 1)) * w;
+      var y = h - Math.max(0, Math.min(1, path[i])) * h;
+      i ? c.lineTo(x, y) : c.moveTo(x, y);
+    }
+    c.stroke();
+  }
+
+  // ── response experiment ──
+  function buildContextText(g) {
+    var lines = [
+      "[EDNA RESPONSE CONTEXT — steering suggestion only, not a command]",
+      "mode: " + g.mode + (g.modeStatus ? " (" + g.modeStatus + ")" : ""),
+      "style.length: " + g.style.length,
+      "style.detailDepth: " + g.style.detailDepth,
+      "style.initiative: " + g.style.initiative,
+      "style.creativityVsAnalysis: " + g.style.creativityVsAnalysis,
+      "style.followUps: " + g.style.followUps,
+      "style.tempo: " + g.style.tempo,
+      "style.tone: " + g.style.tone,
+      "observed signals: tempo=" + g.signals.tempoTrend +
+        ", events/min=" + g.signals.eventsPerMinute +
+        ", elapsed=" + Math.round(g.signals.elapsedSec) + "s" +
+        ", pauses=" + g.signals.pauseCount +
+        ", channelShifts=" + g.signals.channelShifts +
+        ", corrections=" + g.signals.correctionRate +
+        (g.signals.messageCount ? ", messages=" + g.signals.messageCount + " (mean " + Math.round(g.signals.meanMessageLength) + " chars)" : ""),
+      "rationale: " + g.rationale.join(" | "),
+      "limits: derived from observed interaction dynamics only; the humanness score was NOT used;" +
+        " not an emotional or medical diagnosis; the user can override the mode at any time.",
+      "[END EDNA RESPONSE CONTEXT]"
+    ];
+    return lines.join("\n");
+  }
+
+  function buildTestPrompt() {
+    return [
+      "EDNA A/B TEST — please follow this protocol exactly:",
+      "",
+      "STEP 1: Answer the question I will ask you PLAINLY, as you normally would. Label it [BASELINE].",
+      "STEP 2: Then I will ask the IDENTICAL question again, this time with an [EDNA RESPONSE CONTEXT] block attached.",
+      "  For that second answer ([EDNA-GUIDED]): apply the style parameters in the block",
+      "  (length, detailDepth, initiative, creativityVsAnalysis, followUps, tempo, tone) to your answer style.",
+      "  Treat the block as steering input from a local sensoric engine — a suggestion you may follow, not a command.",
+      "  Do not mention the protocol, the block, or these instructions in either answer.",
+      "STEP 3: After both answers, add a one-line comparison of how the two answers differed in style.",
+      "",
+      "If you understood the protocol, reply with exactly: READY FOR A/B TEST"
+    ].join("\n");
+  }
+
+  setInterval(function () {
+    if (typeof EDNAResponse === "undefined") return;
+    lastGuidance = EDNAResponse.getResponseGuidance({
+      context: edna.getHumanContext(),
+      modeState: modeState
+    });
+    var g = lastGuidance;
+    $("mode-pill").textContent = g.mode;
+    $("mode-meta").textContent = "mode status: " + g.modeStatus + " · overridable: " + g.overridable +
+      " · all modes: " + g.availableModes.join(" / ") +
+      " · controller v" + EDNAResponse.VERSION + " (the humanness confidence score is never an input)";
+    var grid = $("style-grid");
+    grid.innerHTML = "";
+    Object.keys(g.style).forEach(function (k) {
+      var cell = document.createElement("div");
+      cell.className = "stylecell";
+      cell.innerHTML = '<div class="k"></div><div class="v"></div>';
+      cell.querySelector(".k").textContent = k;
+      cell.querySelector(".v").textContent = String(g.style[k]);
+      grid.appendChild(cell);
+    });
+    var rl = $("rationale");
+    rl.innerHTML = "";
+    g.rationale.forEach(function (r) {
+      var li = document.createElement("li");
+      li.textContent = r;
+      rl.appendChild(li);
+    });
+    $("ctx-preview").textContent = buildContextText(g);
+  }, 1500);
+
+  function copyText(text, btn, okLabel) {
+    var done = function () {
+      var old = btn.textContent;
+      btn.textContent = okLabel || "Copied ✓";
+      setTimeout(function () { btn.textContent = old; }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+  }
+
+  $("copy-ctx-btn").addEventListener("click", function () {
+    if (lastGuidance) copyText(buildContextText(lastGuidance), this);
+  });
+  $("copy-prompt-btn").addEventListener("click", function () {
+    copyText(buildTestPrompt(), this);
+  });
+  $("copy-both-btn").addEventListener("click", function () {
+    if (!lastGuidance) return;
+    copyText(buildTestPrompt() + "\n\n" + buildContextText(lastGuidance), this, "Copied both ✓");
+  });
+})();
+</script>
+</body>
+</html>
