@@ -93,12 +93,6 @@ export default function Nav() {
             <span className={`inline-block h-1.5 w-1.5 rounded-full ${pct >= 99 ? 'bg-aqua' : 'bg-azure'}`} />
             HUMAN {pct}%
           </span>
-          <a
-            href="mailto:sebklay@me.com"
-            className="hidden rounded-md bg-azure px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#1D4ED8] sm:inline-block"
-          >
-            Contact
-          </a>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}

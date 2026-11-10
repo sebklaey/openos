@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
-import { EDNA_MCP_URL, LICENSE_CONTACT, LICENSE_TIERS, formatEuro } from '@/lib/config'
+import { EDNA_MCP_URL, LICENSE_TIERS, formatEuro } from '@/lib/config'
 import { accountLedger, accountStatus, createAccount, createCheckout, mcpCall } from '@/lib/ednaApi'
 import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
 import MeshBackground from '@/components/MeshBackground'
@@ -382,14 +382,13 @@ export default function ProductApp() {
                 <p className={LABEL}>Sync status</p>
                 <pre className={`${PRE} bg-emerald-50/60 text-emerald-900 ring-emerald-200/70`}>{lastSync ? JSON.stringify(lastSync, null, 2) : accountKey ? 'Account linked via key. Press Sync to store state.' : 'Add your account key to enable sync.'}</pre>
               </div>
-              <p className="mt-5 text-xs leading-relaxed text-slate-500">MCP billing, credits and Stripe webhooks remain on the EDNA Cloudflare endpoint. Contact: <a className="font-medium text-blue-700 hover:underline" href={`mailto:${LICENSE_CONTACT}`}>{LICENSE_CONTACT}</a></p>
+              <p className="mt-5 text-xs leading-relaxed text-slate-500">MCP billing, credits and Stripe webhooks remain on the EDNA Cloudflare endpoint.</p>
             </div>
           </section>
 
           {/* ── Footer ───────────────────────────────────────────── */}
           <footer className="mt-14 flex flex-col gap-3 border-t border-slate-200/80 pt-8 text-sm text-slate-500 md:flex-row md:items-center md:justify-between">
-            <p>© 2026 EDNA Engine · All biometric processing happens on-device. Only quantized, non-identifying signals are transmitted with explicit consent.</p>
-            <p className="font-medium text-slate-600">Commercial licensing: <a className="text-blue-700 hover:underline" href={`mailto:${LICENSE_CONTACT}`}>{LICENSE_CONTACT}</a></p>
+            <p>© 2026 <a href="https://sebklaey.com" target="_blank" rel="noopener noreferrer" className="hover:underline">SEBKLAEY©</a> Agency - EDNA Engine · All biometric processing happens on-device. Only quantized, non-identifying signals are transmitted with explicit consent.</p>
           </footer>
         </div>
       </div>

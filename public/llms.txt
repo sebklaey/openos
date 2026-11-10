@@ -7,7 +7,6 @@
 > OPENOS FRONTEND: https://openos.space
 > MCP ENDPOINT: https://edna-mcp.sebklay.workers.dev/mcp
 > STATUS / ACCOUNT / BILLING: https://edna-mcp.sebklay.workers.dev/
-> LICENSE CONTACT: sebklay@me.com
 > LICENSE: EPCAL-1.0 — free evaluation/testing; commercial/production use requires a written license.
 
 ## What EDNA is
@@ -117,4 +116,4 @@ service-role key is used only inside the `edna-sync` Edge Function.
 
 Copyright (c) 2026 Sebastian Kläy / SEBKLAEY© Agency. All rights reserved. Evaluation and
 testing are free under EPCAL-1.0; commercial use, production deployment and resale require a
-written license. Contact: sebklay@me.com.
+written license.

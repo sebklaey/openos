@@ -11,7 +11,6 @@ const COMMERCIAL_FEATURES = [
   'Built for AI providers — MCP, API, SDK, PWA',
   'Per-license contracts, tailored to your deployment',
   'Direct written agreement with the licensor',
-  'Official contact for license contracts & inquiries: sebklay@me.com',
 ]
 
 function Check({ ok }: { ok: boolean }) {
@@ -45,8 +44,7 @@ export default function Licensing() {
           EDNA-1 is the exclusive intellectual property of Sebastian Kläy, published under the
           EDNA-1 Proprietary Commercial &amp; Acquisition License (EPCAL-1.0). The beta is free
           for testing and evaluation. Any commercial or production use requires a written license
-          contract — contact{' '}
-          <a href="mailto:sebklay@me.com" className="text-azure hover:underline">sebklay@me.com</a>.
+          contract.
         </p>
 
         <div className="mt-12 grid gap-6 lg:grid-cols-2">
@@ -98,15 +96,6 @@ export default function Licensing() {
                 </li>
               ))}
             </ul>
-            <a
-              href="mailto:sebklay@me.com?subject=EDNA-1%20Commercial%20License"
-              className="mt-8 rounded-md border border-azure bg-white px-6 py-3.5 text-center font-mono text-xs font-bold uppercase tracking-[0.12em] text-azure transition-colors hover:bg-azure/5"
-            >
-              sebklay@me.com →
-            </a>
-            <p className="mt-3 text-center font-mono text-[10px] text-muted-foreground">
-              Official contact for license contracts &amp; acquisition inquiries
-            </p>
           </div>
         </div>
 
