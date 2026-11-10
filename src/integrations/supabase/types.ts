@@ -324,6 +324,93 @@ export type Database = {
         }
         Relationships: []
       }
+      edna_mcp_accounts: {
+        Row: {
+          account_id: string
+          balance: number
+          created_at: string
+          handle: string | null
+          key_hash: string
+          ledger_head: string | null
+          ledger_state: Json
+          licenses: Json
+          locked_until: number
+          login_fails: number
+          updated_at: string
+          usage_count: number
+        }
+        Insert: {
+          account_id: string
+          balance?: number
+          created_at?: string
+          handle?: string | null
+          key_hash: string
+          ledger_head?: string | null
+          ledger_state?: Json
+          licenses?: Json
+          locked_until?: number
+          login_fails?: number
+          updated_at?: string
+          usage_count?: number
+        }
+        Update: {
+          account_id?: string
+          balance?: number
+          created_at?: string
+          handle?: string | null
+          key_hash?: string
+          ledger_head?: string | null
+          ledger_state?: Json
+          licenses?: Json
+          locked_until?: number
+          login_fails?: number
+          updated_at?: string
+          usage_count?: number
+        }
+        Relationships: []
+      }
+      edna_mcp_sessions: {
+        Row: {
+          session_id: string
+          state: Json
+          updated_at: string
+        }
+        Insert: {
+          session_id: string
+          state?: Json
+          updated_at?: string
+        }
+        Update: {
+          session_id?: string
+          state?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      edna_mcp_signups: {
+        Row: {
+          day: string
+          day_count: number
+          first_at: string
+          ip: string
+          total: number
+        }
+        Insert: {
+          day: string
+          day_count?: number
+          first_at?: string
+          ip: string
+          total?: number
+        }
+        Update: {
+          day?: string
+          day_count?: number
+          first_at?: string
+          ip?: string
+          total?: number
+        }
+        Relationships: []
+      }
       edna_usage_events: {
         Row: {
           account_id: string
