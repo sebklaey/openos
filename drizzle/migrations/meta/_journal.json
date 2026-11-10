@@ -43,6 +43,13 @@
       "when": 1794348661515,
       "tag": "0005_edna_mcp_server_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794352015139,
+      "tag": "0006_autonomous_operations",
+      "breakpoints": true
     }
   ]
 }

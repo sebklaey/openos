@@ -336,6 +336,8 @@ export type Database = {
           licenses: Json
           locked_until: number
           login_fails: number
+          quarantined: boolean
+          revision: number
           updated_at: string
           usage_count: number
         }
@@ -350,6 +352,8 @@ export type Database = {
           licenses?: Json
           locked_until?: number
           login_fails?: number
+          quarantined?: boolean
+          revision?: number
           updated_at?: string
           usage_count?: number
         }
@@ -364,6 +368,8 @@ export type Database = {
           licenses?: Json
           locked_until?: number
           login_fails?: number
+          quarantined?: boolean
+          revision?: number
           updated_at?: string
           usage_count?: number
         }
@@ -408,6 +414,66 @@ export type Database = {
           first_at?: string
           ip?: string
           total?: number
+        }
+        Relationships: []
+      }
+      edna_operations: {
+        Row: {
+          checked_at: string
+          code: string
+          key: string
+          status: string
+        }
+        Insert: {
+          checked_at?: string
+          code: string
+          key: string
+          status: string
+        }
+        Update: {
+          checked_at?: string
+          code?: string
+          key?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      edna_payment_events: {
+        Row: {
+          account_id: string | null
+          attempts: number
+          created_at: string
+          error_code: string | null
+          event_id: string
+          event_type: string
+          object_id: string
+          payload: Json
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          account_id?: string | null
+          attempts?: number
+          created_at?: string
+          error_code?: string | null
+          event_id: string
+          event_type: string
+          object_id: string
+          payload: Json
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string | null
+          attempts?: number
+          created_at?: string
+          error_code?: string | null
+          event_id?: string
+          event_type?: string
+          object_id?: string
+          payload?: Json
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1331,6 +1397,15 @@ export type Database = {
     }
     Functions: {
       deduct_credit: { Args: { p_user_id: string }; Returns: boolean }
+      edna_commit_account: {
+        Args: {
+          p_account: string
+          p_event?: string
+          p_patch: Json
+          p_revision: number
+        }
+        Returns: boolean
+      }
       has_active_subscription: {
         Args: { check_env?: string; user_uuid: string }
         Returns: boolean

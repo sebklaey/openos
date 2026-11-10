@@ -1,4 +1,4 @@
-import { EDNA_MCP_URL, SUPABASE_ANON_KEY, SUPABASE_URL } from './config'
+import { EDNA_MCP_URL } from './config'
 
 export type AccountStatus = {
   accountId: string
@@ -24,6 +24,7 @@ async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
     method: opts.method || 'POST',
     headers,
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    signal: AbortSignal.timeout(20000),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error((data as any).error || (data as any).err || `HTTP ${res.status}`)
@@ -47,14 +48,15 @@ export function accountLedger(accountKey: string) {
 // The Stripe webhook posts fulfillment to the EDNA ledger worker, which
 // appends the purchase to the account's credit hash-chain.
 export async function createCheckout(accountKey: string, payload: { kind: 'credits'; quantity: number } | { kind: 'license'; tier: string }) {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/stripe-checkout`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-    body: JSON.stringify({ ...payload, accountKey }),
-  })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error((data as any).error || `HTTP ${res.status}`)
-  return data as { url: string; id: string }
+  return api<{ url: string; id: string }>('/billing/checkout', { body: payload, accountKey })
+}
+
+export function paymentResult(accountKey: string, sessionId: string) {
+  return api<{ status: string; message: string }>('/billing/result', { accountKey, body: { sessionId } })
+}
+
+export function serviceStatus() {
+  return api<{ status: string; checkedAt: string | null }>('/status', { method: 'GET' })
 }
 
 export async function mcpCall(accountKey: string, session: string, tool: string, args: Record<string, any> = {}) {

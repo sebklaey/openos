@@ -1,0 +1,89 @@
+import { createStripeClient } from '../_shared/stripe.ts'
+import { purchaseFromSession, LICENSE_PRICES } from './payment-rules.ts'
+
+type Grant = (account: string, purchase: any, eventId: string) => Promise<any>
+export async function recordEvent(db: any, event: any) {
+  if (!/^evt_/.test(event?.id || '') || typeof event?.type !== 'string' || !event?.data?.object?.id) throw new Error('invalid_event')
+  const object = event.data.object
+  // Never persist customer details, payment instruments or the full Stripe payload.
+  const payload = { id: object.id, metadata: object.metadata || {}, payment_status: object.payment_status,
+    currency: object.currency, amount_total: object.amount_total, subscription: typeof object.subscription === 'string' ? object.subscription : object.subscription?.id,
+    parent: object.parent ? { subscription_details: { subscription: object.parent.subscription_details?.subscription } } : undefined,
+    billing_reason: object.billing_reason, status: object.status }
+  const { error } = await db.from('edna_payment_events').upsert({ event_id: event.id, event_type: event.type,
+    object_id: object.id, account_id: object.metadata?.accountId || null, payload }, { onConflict: 'event_id', ignoreDuplicates: true })
+  if (error) throw new Error('event_store_unavailable')
+}
+
+export async function processEvent(db: any, eventId: string, grant: Grant) {
+  const { data: row, error } = await db.from('edna_payment_events').select('*').eq('event_id', eventId).single()
+  if (error || !row) throw new Error('event_store_unavailable')
+  if (['processed', 'ignored'].includes(row.status)) return { duplicate: true }
+  const object = row.payload
+  try {
+    let purchase: any = null
+    if (['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(row.event_type)) {
+      if (!object.metadata?.accountId) {
+        await finish(db, row, 'ignored'); return { ignored: true }
+      }
+      purchase = purchaseFromSession(object)
+      if (!purchase) { await finish(db, row, 'ignored'); return { pendingSettlement: true } }
+    } else if (row.event_type === 'invoice.paid') {
+      // The initial invoice is fulfilled by Checkout. Renewal invoices extend the paid term.
+      if (object.billing_reason === 'subscription_create') { await finish(db, row, 'ignored'); return { ignored: true } }
+      const subscriptionId = object.subscription || object.parent?.subscription_details?.subscription
+      if (!subscriptionId) { await finish(db, row, 'ignored'); return { ignored: true } }
+      const subscription: any = await createStripeClient('live').subscriptions.retrieve(subscriptionId)
+      const meta = subscription.metadata || {}
+      if (!meta.accountId) { await finish(db, row, 'ignored'); return { ignored: true } }
+      const item = subscription.items?.data?.[0]
+      if (!Object.hasOwn(LICENSE_PRICES, meta.tier) || item?.price?.unit_amount !== LICENSE_PRICES[meta.tier] || item.price.currency !== 'eur') throw new Error('invalid_renewal')
+      const periodEnd = item.current_period_end ?? subscription.current_period_end
+      if (!Number.isFinite(periodEnd)) throw new Error('invalid_renewal_period')
+      purchase = { accountId: meta.accountId, kind: 'license', quantity: 1, tier: meta.tier, stripeSessionId: object.id,
+        subscriptionId, validUntil: new Date(periodEnd * 1000).toISOString() }
+    } else if (['invoice.payment_failed', 'checkout.session.async_payment_failed'].includes(row.event_type)) {
+      let accountId = object.metadata?.accountId
+      const subId = object.subscription || object.parent?.subscription_details?.subscription
+      if (!accountId && subId) accountId = (await createStripeClient('live').subscriptions.retrieve(subId)).metadata?.accountId
+      const { error: updateError } = await db.from('edna_payment_events').update({ status: 'processed', error_code: 'payment_failed', account_id: accountId || null, updated_at: new Date().toISOString() }).eq('event_id', eventId)
+      if (updateError) throw new Error('event_store_unavailable')
+      return { paymentFailed: true }
+    } else { await finish(db, row, 'ignored'); return { ignored: true } }
+    const result = await grant(purchase.accountId, purchase, eventId)
+    if (result?.err) throw new Error(result.code || 'activation_retry')
+    return { processed: true }
+  } catch (error) {
+    const allowed = ['invalid_purchase_metadata', 'invalid_session', 'invalid_payment_status', 'invalid_currency', 'invalid_credit_amount', 'invalid_license_amount', 'invalid_renewal', 'invalid_renewal_period', 'ledger_integrity_failed', 'concurrency_conflict', 'account_quarantined']
+    const code = error instanceof Error && allowed.includes(error.message) ? error.message : 'activation_retry'
+    await db.from('edna_payment_events').update({ status: 'failed', error_code: code, attempts: row.attempts + 1, updated_at: new Date().toISOString() }).eq('event_id', eventId)
+    throw new Error(code)
+  }
+}
+async function finish(db: any, row: any, status: string) {
+  const { error } = await db.from('edna_payment_events').update({ status, updated_at: new Date().toISOString() }).eq('event_id', row.event_id)
+  if (error) throw new Error('event_store_unavailable')
+}
+
+export async function runOperations(db: any, grant: Grant) {
+  // Bounded recovery backstop, not a second authoritative billing ledger.
+  const { data: pending, error } = await db.from('edna_payment_events').select('event_id').in('status', ['pending', 'failed']).order('updated_at').limit(50)
+  if (error) throw new Error('database_unavailable')
+  let failures = 0
+  for (const row of pending || []) { try { await processEvent(db, row.event_id, grant) } catch { failures++ } }
+  let stripeOk = true
+  try {
+    const events = await createStripeClient('live').events.list({ created: { gte: Math.floor(Date.now() / 1000) - 86400 }, limit: 100 })
+    for (const event of events.data) {
+      if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'invoice.paid', 'invoice.payment_failed'].includes(event.type)) continue
+      await recordEvent(db, event)
+      try { await processEvent(db, event.id, grant) } catch { failures++ }
+    }
+  } catch { stripeOk = false }
+  const { count, error: countError } = await db.from('edna_payment_events').select('event_id', { count: 'exact', head: true }).in('status', ['pending', 'failed'])
+  if (countError) throw new Error('database_unavailable')
+  const status = !stripeOk || failures || count ? 'degraded' : 'operational'
+  const { error: writeError } = await db.from('edna_operations').upsert({ key: 'billing', status, code: !stripeOk ? 'stripe_unavailable' : count ? 'activation_delayed' : 'ok', checked_at: new Date().toISOString() })
+  if (writeError) throw new Error('database_unavailable')
+  return { status, stripe: stripeOk, pending: count || 0 }
+}
