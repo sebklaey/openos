@@ -36,6 +36,13 @@
       "when": 1794344694790,
       "tag": "0004_restrict_state_log_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794348661515,
+      "tag": "0005_edna_mcp_server_grants",
+      "breakpoints": true
     }
   ]
 }

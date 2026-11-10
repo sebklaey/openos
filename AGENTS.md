@@ -4,3 +4,4 @@
 
 # Edge function rules
 - Each Deno function config enables automatic npm dependency resolution and disables lockfile generation so runtime declaration imports typecheck without rewriting function sources or introducing incompatible deployment locks.
+- MCP Stripe signatures are verified by a local tested helper using the full UTF-8 signing secret; missing ledger master keys fail closed to prevent predictable encryption.

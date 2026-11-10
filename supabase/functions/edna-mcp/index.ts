@@ -21,6 +21,7 @@
 // License: EPCAL-1.0 — Copyright (c) 2026 Sebastian Kläy (@sebklaey). All rights reserved.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { verifyStripeSignature } from './webhook-signature.ts'
 import './vendor/edna-ledger.js'
 import './vendor/edna-chain.js'
 import './vendor/response-controller.js'
@@ -63,7 +64,7 @@ const VERIFICATION_INFO = {
   note: 'Latest test results are read from the repository, not bundled.',
 }
 
-const TOOLS = [
+const TOOLS: Array<{ name: string; description: string; inputSchema: { type: string; properties: Record<string, unknown>; required?: string[] } }> = [
   { name: 'edna.submit_proof', description: 'Submit the current human proof (score, classification, quantized signals, hash pattern, optional context/reading/process). Consent REQUIRED: scope.mcp === true. Never raw biometrics.', inputSchema: { type: 'object', properties: { confidence: { type: 'number' }, classification: { type: 'string', enum: ['gathering_data', 'bot', 'likely_bot', 'uncertain', 'likely_human', 'human_verified'] }, signals: { type: 'object' }, hashPattern: { type: 'string' }, context: { type: 'object' }, reading: { type: 'object' }, process: { type: 'object' }, consent: { type: 'object' }, timestamp: { type: 'string' } }, required: ['confidence', 'classification', 'consent'] } },
   { name: 'edna.get_human_proof', description: 'Current human proof { confidence, classification } for this session.', inputSchema: { type: 'object', properties: {} } },
   { name: 'edna.get_signal_vector', description: 'Quantized 16-channel behavioral signal vector of this session.', inputSchema: { type: 'object', properties: {} } },
@@ -112,17 +113,22 @@ const keyHash = async (key: string) => sha384Hex('edna-account-key-v1|' + key)
 
 // ── Supabase client (service role — server-mediated only) ──
 function db() {
-  return createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  const url = Deno.env.get('SUPABASE_URL')
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !key) throw new Error('Database not configured')
+  return createClient(url, key)
 }
 
 // ── Account store (was: EdnaAccount Durable Object) ──
 // The full EDNALedger object is reconstructed from ledger_state on every op —
 // identical behaviour to the worker, with optimistic concurrency on ledger_head.
 function newLedger(accountId: string) {
+  const masterSecret = Deno.env.get('EDNA_LEDGER_MASTER')
+  if (!masterSecret) throw new Error('EDNA ledger not configured')
   let signingKeyJwk: any = null
   try { signingKeyJwk = JSON.parse(Deno.env.get('EDNA_LEDGER_SIGNING_KEY_JWK') || 'null') } catch { signingKeyJwk = null }
   return EDNALedger.createLedger({
-    masterSecret: Deno.env.get('EDNA_LEDGER_MASTER') || '0'.repeat(64), // production MUST set the secret
+    masterSecret,
     accountId,
     signingKeyJwk,
   })
@@ -462,7 +468,7 @@ async function requireAccount(req: Request, url: URL) {
   }
   const accountId = await accountIdFromKey(key)
   const st = await accountLogin(key)
-  if (st.err) return { error: json({ error: st.err, code: st.code || 'login_failed' }, 403) }
+  if ('err' in st) return { error: json({ error: st.err, code: st.code || 'login_failed' }, 403) }
   return { key, accountId }
 }
 
@@ -509,27 +515,14 @@ async function stripeCreateCheckout(opts: {
 }
 
 async function stripeVerifyWebhook(rawBody: string, sigHeader: string | null) {
-  const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET')
-  if (!secret) return { ok: false, reason: 'webhook not configured' }
-  if (!sigHeader) return { ok: false, reason: 'missing stripe-signature header' }
-  const parts: Record<string, string> = {}
-  for (const kv of sigHeader.split(',')) { const i = kv.indexOf('='); if (i > 0) parts[kv.slice(0, i).trim()] = kv.slice(i + 1).trim() }
-  const ts = parts.t0 || parts.t || Object.entries(parts).find(([k]) => /^\d+$/.test(k))?.[1]
-  const v1 = parts.v1
-  if (!ts || !v1) return { ok: false, reason: 'malformed signature header' }
-  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return { ok: false, reason: 'stale webhook timestamp' }
-  const key = Uint8Array.from(atob(secret.slice(6)), (c) => c.charCodeAt(0))
-  const macKey = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const expect = await crypto.subtle.sign('HMAC', macKey, new TextEncoder().encode(ts + '.' + rawBody))
-  const expectHex = [...new Uint8Array(expect)].map((b) => b.toString(16).padStart(2, '0')).join('')
-  return { ok: expectHex === v1 }
+  return verifyStripeSignature(rawBody, sigHeader, Deno.env.get('STRIPE_WEBHOOK_SECRET'))
 }
 
 // ── Routes ──
 Deno.serve(async (req: Request) => {
   const url = new URL(req.url)
   const path = url.pathname.replace(/\/$/, '') || '/'
-  const base = '/functions/v1/edna-mcp'
+  const base = path.startsWith('/functions/v1/edna-mcp') ? '/functions/v1/edna-mcp' : '/edna-mcp'
   const route = path.startsWith(base) ? path.slice(base.length) || '/' : path
 
   if (route === '/healthz') {
@@ -587,7 +580,8 @@ Deno.serve(async (req: Request) => {
     if (req.method === 'POST' || route === '/account/status') {
       const auth = await requireAccount(req, url)
       if (auth.error) return auth.error
-      const st = await accountLogin(auth.key!)
+      if (!auth.key) return json({ error: 'account key required' }, 401)
+      const st = await accountLogin(auth.key)
       return json(st)
     }
     return json({ error: 'POST with Authorization: Bearer edna2_… or GET ?key=edna2_…' }, 405)
@@ -596,12 +590,14 @@ Deno.serve(async (req: Request) => {
   if (route === '/account/ledger') {
     const auth = await requireAccount(req, url)
     if (auth.error) return auth.error
-    return json(await accountLedgerView(auth.accountId!))
+    if (!auth.accountId) return json({ error: 'account required' }, 401)
+    return json(await accountLedgerView(auth.accountId))
   }
 
   if (route === '/billing/checkout' && req.method === 'POST') {
     const auth = await requireAccount(req, url)
     if (auth.error) return auth.error
+    if (!auth.accountId) return json({ error: 'account required' }, 401)
     let body: any = {}
     try { body = await req.json() } catch { return json({ error: 'JSON body required: { kind: "credits", quantity } or { kind: "license", tier }' }, 400) }
     try {
@@ -609,7 +605,7 @@ Deno.serve(async (req: Request) => {
         const tier = (PRICING.licenses as any)[body.tier]
         if (!tier) return json({ error: 'unknown tier — one of: ' + Object.keys(PRICING.licenses).join(', ') }, 400)
         return json(await stripeCreateCheckout({
-          kind: 'license', tier: body.tier, accountId: auth.accountId!, quantity: 1,
+          kind: 'license', tier: body.tier, accountId: auth.accountId, quantity: 1,
           unitAmountCents: tier.priceCents,
           productName: 'EDNA Annual License — ' + tier.name,
           productDesc: tier.scope + ' · 365 days · ' + PRICING.currency,
@@ -617,7 +613,7 @@ Deno.serve(async (req: Request) => {
       }
       const quantity = Math.max(PRICING.credit.minQuantity, Math.min(1000000, Number(body.quantity) || PRICING.credit.minQuantity))
       return json(await stripeCreateCheckout({
-        kind: 'credits', accountId: auth.accountId!, quantity,
+        kind: 'credits', accountId: auth.accountId, quantity,
         unitAmountCents: PRICING.credit.priceCents,
         productName: PRICING.credit.label + ' — EDNA usage',
         productDesc: '1 credit = 1 MCP tool call / API usage · valid until spent · ' + PRICING.currency,
@@ -661,7 +657,8 @@ Deno.serve(async (req: Request) => {
       }
       const auth = await requireAccount(req, url)
       if (auth.error) return auth.error
-      const charge = await accountCharge(auth.accountId!, toolName)
+      if (!auth.accountId) return json({ error: 'account required' }, 401)
+      const charge = await accountCharge(auth.accountId, toolName)
       if (charge.err) {
         return json({ jsonrpc: '2.0', id: msg.id, error: { code: -32042, message: charge.err, data: { balance: charge.balance, topUp: OFFICIAL_SITE + '/' } } })
       }
