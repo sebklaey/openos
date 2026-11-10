@@ -1,6 +1,6 @@
 # EDNA MCP rollout
 - [x] Locate incoming GitHub files; manual Git-Sync pull is unavailable.
-- [ ] Apply MCP schema with server-only grants; preserve supplied SQL.
-- [ ] Correct approved MCP type and webhook verification errors; deploy and test.
-- [ ] Store ledger master, private signing JWK, and Stripe webhook secret (requires secure user input).
-- [ ] Switch old Stripe webhook destination (requires identifying accessible endpoint).
+- [x] Apply MCP schema with server-only grants; preserve supplied SQL.
+- [x] Correct approved MCP type and webhook verification errors; deploy and test (health and initialize HTTP 200; unsigned webhook rejected; three signature tests pass).
+- [x] Store ledger master, private signing JWK, and Stripe webhook secret through secure user input.
+- [x] Switch old Stripe webhook destination; preserve other endpoints.
