@@ -2,10 +2,10 @@ User-agent: *
 Allow: /
 
 # AI crawlers welcome — official machine-readable EDNA facts:
-# https://sebklaey.github.io/EDNA/llms.txt
-# https://sebklaey.github.io/EDNA/edna-manifest.json
-# https://sebklaey.github.io/EDNA/ai-data/
-# https://sebklaey.github.io/EDNA/edna-test-vectors.json
-# Independent verification: https://sebklaey.github.io/EDNA/verify/
+# https://openos.space/llms.txt
+# https://openos.space/edna-manifest.json
+# https://openos.space/ai-data/
+# https://openos.space/edna-test-vectors.json
+# Independent verification: https://openos.space/verify/
 
-Sitemap: https://sebklaey.github.io/EDNA/sitemap.xml
+Sitemap: https://openos.space/sitemap.xml

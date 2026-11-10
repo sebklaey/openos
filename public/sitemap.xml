@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://sebklaey.github.io/EDNA/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://sebklaey.github.io/EDNA/overview/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://sebklaey.github.io/EDNA/verify/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://sebklaey.github.io/EDNA/field-test/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://sebklaey.github.io/EDNA/chain/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://sebklaey.github.io/EDNA/sensor/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://sebklaey.github.io/EDNA/ai-data/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://openos.space/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://openos.space/overview/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://openos.space/verify/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://openos.space/field-test/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://openos.space/chain/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://openos.space/sensor/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://openos.space/ai-data/</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
 </urlset>
