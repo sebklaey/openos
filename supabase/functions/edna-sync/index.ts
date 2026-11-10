@@ -31,11 +31,13 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== 'object') return json({ error: 'JSON body required' }, 400)
 
-  const accountKey = String(body.accountKey || '')
+  const accountKey = String(body.accountKey || "")
   if (!/^edna1_[0-9a-f]{32}$/.test(accountKey)) {
     return json({ error: 'valid accountKey (edna1_…) required' }, 400)
   }
-  const accountId = await sha384Hex('edna-account-key-v1|' + accountKey)
+  // Same derivation as the EDNA ledger worker (accountIdFromKey) so Supabase
+  // rows can be joined with the worker account later.
+  const accountId = (await sha384Hex('edna-account-id-v1|' + accountKey)).slice(0, 32)
 
   const handle = String(body.handle || '').slice(0, 64)
   const appVersion = String(body.app_version || '').slice(0, 32)

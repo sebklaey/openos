@@ -46,8 +46,9 @@ Deno.serve(async (req: Request) => {
   if (!/^edna1_[0-9a-f]{32}$/.test(accountKey)) {
     return Response.json({ error: "valid accountKey (edna1_…) required" }, { status: 400, headers: cors });
   }
-  // Same derivation as the EDNA ledger worker — the webhook grants to this id.
-  const accountId = await sha384Hex("edna-account-key-v1|" + accountKey);
+  // Same derivation as the EDNA ledger worker (cloudflare-worker.js
+  // accountIdFromKey) — the Stripe webhook grants credits to THIS id.
+  const accountId = (await sha384Hex("edna-account-id-v1|" + accountKey)).slice(0, 32);
 
   const origin = req.headers.get("origin") || "https://openos.space";
 
