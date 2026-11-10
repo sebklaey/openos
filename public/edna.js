@@ -1723,7 +1723,7 @@
     }, 1000);
   };
 
-  EDNA.VERSION = "1.4.0-beta.1";
+  EDNA.VERSION = "1.4.1-main.1";
 
   return EDNA;
 });
