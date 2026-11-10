@@ -6,4 +6,4 @@
 - [x] Switch old Stripe webhook destination; preserve other endpoints.
 
 # Sensor Bridge menu
-- [ ] Replace obsolete GitHub paths in Sensor Bridge and shared demo navigation; verify all four destinations in-browser.
+- [x] Replace obsolete GitHub paths in Sensor Bridge and shared demo navigation; verify all four destinations in-browser.
