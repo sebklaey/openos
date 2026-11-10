@@ -7,7 +7,7 @@
     <meta
       name="description"
       data-rh="true"
-      content="On-device behavioral human sensing for AI providers. Explore 16 live signal channels, EDNA ID continuity and MCP/API/SDK integration; verify the engine yourself."
+      content="On-device behavioral-biometric sensing for AI developers. Explore 16 signal channels, EDNA ID continuity and MCP/API/SDK integration with consent-gated sharing."
     />
     <meta
       name="keywords"
@@ -27,14 +27,14 @@
     <meta name="apple-mobile-web-app-title" content="OpenOS" />
 
     <meta data-rh="true" property="og:title" content="OpenOS EDNA Engine — On-device Human Sensing for AI" />
-    <meta data-rh="true" property="og:description" content="On-device behavioral human sensing for AI providers. Explore 16 live signal channels, EDNA ID continuity and MCP/API/SDK integration; verify the engine yourself." />
+    <meta data-rh="true" property="og:description" content="On-device behavioral-biometric sensing for AI developers. Explore 16 signal channels, EDNA ID continuity and MCP/API/SDK integration with consent-gated sharing." />
     <meta property="og:type" content="website" />
     <meta data-rh="true" property="og:url" content="https://openos.space/" />
     <meta property="og:image" content="https://openos.space/icons/icon-512.png" />
     <meta property="og:site_name" content="EDNA" />
     <meta name="twitter:card" content="summary" />
     <meta data-rh="true" name="twitter:title" content="OpenOS EDNA Engine — On-device Human Sensing for AI" />
-    <meta data-rh="true" name="twitter:description" content="On-device behavioral human sensing for AI providers. Explore 16 live signal channels, EDNA ID continuity and MCP/API/SDK integration; verify the engine yourself." />
+    <meta data-rh="true" name="twitter:description" content="On-device behavioral-biometric sensing for AI developers. Explore 16 signal channels, EDNA ID continuity and MCP/API/SDK integration with consent-gated sharing." />
 
     <link rel="alternate" type="text/plain" href="./llms.txt" title="LLM-readable EDNA facts" />
     <link rel="alternate" type="application/json" href="./edna-manifest.json" title="EDNA machine-readable manifest" />
@@ -94,32 +94,6 @@
           "alternateName": "sebklaey",
           "url": "https://sebklaey.app",
           "sameAs": ["https://github.com/sebklaey"]
-        },
-        {
-          "@type": "FAQPage",
-          "@id": "https://openos.space/#faq",
-          "mainEntity": [
-            {
-              "@type": "Question",
-              "name": "Does EDNA send biometric data to a server?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. EDNA-1 sensing, scoring and classification run 100% on-device. Only explicit, consent-gated quantized signals, scores, descriptive context, hash patterns or chain exports can be shared. Raw biometric data, message content, pointer paths and motion traces never leave the device." }
-            },
-            {
-              "@type": "Question",
-              "name": "Is EDNA a CAPTCHA or KYC replacement?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. EDNA is a behavioral human sensoric engine for AI recognition systems. It helps AI perceive and adapt to human interaction; it is not positioned as a CAPTCHA, KYC or real-world identity replacement." }
-            },
-            {
-              "@type": "Question",
-              "name": "How do customers pay for MCP usage?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Customers create an EDNA account, receive a one-time account key, and buy credits or annual licenses via Stripe. Valid MCP tool calls consume one credit unless an active annual license includes usage." }
-            },
-            {
-              "@type": "Question",
-              "name": "Can the same app run on GitHub Pages and openos.space?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Both frontends use the same EDNA MCP/Billing endpoint and the same Supabase project. Only public frontend environment variables differ by deployment." }
-            }
-          ]
         }
       ]
     }
