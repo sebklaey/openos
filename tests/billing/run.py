@@ -1,5 +1,11 @@
-import os, subprocess, pathlib, json, secrets
+import os, subprocess, pathlib, json, secrets, shutil
 root=pathlib.Path(__file__).resolve().parents[2]
+# Refuse to overwrite a running or unknown cluster; clean only our stopped cluster.
+cluster=pathlib.Path('/tmp/openos-validation/pg')
+if (cluster/'postmaster.pid').exists(): raise RuntimeError('Stop the existing isolated test cluster before rerunning')
+if cluster.exists():
+ if not (cluster/'PG_VERSION').exists(): raise RuntimeError('Unknown test directory; refusing to remove it')
+ shutil.rmtree(cluster)
 subprocess.run(['mkdir','-p','/tmp/browser/billing','/tmp/openos-validation/socket'],check=True)
 subprocess.run(['chown','-R','1000:1000','/tmp/openos-validation'],check=True)
 def demote():
@@ -53,3 +59,5 @@ try:
 finally:
  p.terminate()
  subprocess.run(['pg_ctl','-D','/tmp/openos-validation/pg','stop'],env=env,preexec_fn=demote,check=True)
+ for name in ['test-master','test-signing-key','webhook-secret','test-account.json','checkout.json']:
+  pathlib.Path('/tmp/browser/billing/'+name).unlink(missing_ok=True)
