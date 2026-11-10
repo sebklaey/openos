@@ -7,7 +7,7 @@
     "contact": { "name": "Sebastian Kläy" },
     "license": { "name": "EPCAL-1.0", "url": "https://github.com/sebklaey/EDNA/blob/main/LICENSE" }
   },
-  "servers": [{ "url": "https://edna-mcp.sebklay.workers.dev" }],
+  "servers": [{ "url": "https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp" }],
   "paths": {
     "/healthz": { "get": { "summary": "Liveness and configuration status" } },
     "/account/create": { "post": { "summary": "Create an EDNA customer account; returns a one-time account key" } },
@@ -19,7 +19,7 @@
   },
   "components": {
     "securitySchemes": {
-      "ednaAccountKey": { "type": "http", "scheme": "bearer", "bearerFormat": "edna2_...", "description": "Create a production account at https://edna-mcp.sebklay.workers.dev/ and pass the one-time account key. Free-Beta keys (edna1_...) are revoked." }
+      "ednaAccountKey": { "type": "http", "scheme": "bearer", "bearerFormat": "edna2_...", "description": "Create a production account at https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/ and pass the one-time account key. Free-Beta keys (edna1_...) are revoked." }
     }
   }
 }

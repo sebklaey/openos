@@ -217,7 +217,7 @@
         <button class="ghost" id="regen-session" type="button">New id</button>
       </div>
 
-      <label class="field" for="account-key">Account key (your production key, <span class="mono">edna2_…</span> — create / top up on the <a href="https://edna-mcp.sebklay.workers.dev/" target="_blank" rel="noopener">endpoint status page</a> or <a href="https://openos.space" target="_blank" rel="noopener">openos.space</a>)</label>
+      <label class="field" for="account-key">Account key (your production key, <span class="mono">edna2_…</span> — create / top up on the <a href="https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/" target="_blank" rel="noopener">endpoint status page</a> or <a href="https://openos.space" target="_blank" rel="noopener">openos.space</a>)</label>
       <div class="row">
         <input type="text" id="account-key" spellcheck="false" maxlength="64" placeholder="edna2_…" style="flex:1;min-width:220px" />
       </div>
@@ -230,7 +230,7 @@
 
       <div class="row">
         <button class="primary" id="stream-btn" type="button" disabled>Start stream</button>
-        <a href="https://edna-mcp.sebklay.workers.dev/" target="_blank" rel="noopener" style="font-size:13.5px">Endpoint status page ↗</a>
+        <a href="https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/" target="_blank" rel="noopener" style="font-size:13.5px">Endpoint status page ↗</a>
       </div>
       <div id="stream-status">stream idle — consent required</div>
 
@@ -244,7 +244,7 @@
       <p class="sub">Add the endpoint once, give the model your session id, and it reads your live sensoric while you interact here.</p>
 
       <dl class="kv">
-        <dt>MCP endpoint</dt><dd>https://edna-mcp.sebklay.workers.dev/mcp</dd>
+        <dt>MCP endpoint</dt><dd>https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/mcp</dd>
         <dt>Auth</dt><dd><span class="mono">Authorization: Bearer edna2_…</span> (your production account key — 1 credit per call, annual license includes usage)</dd>
         <dt>Session pinning</dt><dd>header <span class="mono">X-EDNA-Session: &lt;id&gt;</span>, or tool argument <span class="mono">session</span></dd>
       </dl>
@@ -281,7 +281,7 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var MCP = "https://edna-mcp.sebklay.workers.dev/mcp";
+  var MCP = "https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/mcp";
   var PUSH_MS = 2000;
 
   var edna = new EDNA();

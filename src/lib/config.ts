@@ -1,6 +1,6 @@
 const env = import.meta.env as Record<string, string | undefined>
 
-export const EDNA_MCP_URL = (env.VITE_EDNA_MCP_URL || 'https://edna-mcp.sebklay.workers.dev').replace(/\/$/, '')
+export const EDNA_MCP_URL = (env.VITE_EDNA_MCP_URL || 'https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp').replace(/\/$/, '')
 // Lovable-managed Supabase project is the production backend.
 // Lovable injects VITE_SUPABASE_* at build time; the defaults below keep
 // non-Lovable builds (local dev, GitHub Pages) pointed at the same project.

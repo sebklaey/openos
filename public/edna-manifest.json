@@ -7,8 +7,8 @@
     "site": "https://openos.space",
     "repository": "https://github.com/sebklaey/EDNA",
     "openos": "https://openos.space",
-    "mcp": "https://edna-mcp.sebklay.workers.dev/mcp",
-    "accountAndBilling": "https://edna-mcp.sebklay.workers.dev/"
+    "mcp": "https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/mcp",
+    "accountAndBilling": "https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/"
   },
   "author": {
     "name": "Sebastian Kläy",
