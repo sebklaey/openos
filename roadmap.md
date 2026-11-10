@@ -7,3 +7,8 @@
 
 # Sensor Bridge menu
 - [x] Replace obsolete GitHub paths in Sensor Bridge and shared demo navigation; verify all four destinations in-browser.
+
+# Autonomous operation
+- [ ] Make payment fulfillment durable, idempotent and renewal-aware; add regression tests.
+- [ ] Add automatic service/payment checks, customer diagnostics and safe incident controls.
+- [ ] Document operation, support, recovery and security escalation; verify deployed flows.
