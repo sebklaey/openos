@@ -53,6 +53,8 @@ try:
  for file in ['flow-and-load.test.ts','scale.test.ts']:
   run(['deno','run','--no-check','--allow-env','--allow-net','--allow-read','--allow-write','tests/billing/'+file])
  run(['python3','tests/billing/purchase.py'])
+ if os.environ.get('OPENOS_TEST_ANNUAL') == '1':
+  run(['deno','run','--no-check','--allow-env','--allow-net','--allow-read','--allow-write','tests/billing/annual-renewal.ts'])
  subprocess.run(['pg_dump','-Fc','-f','/tmp/openos-validation/backup.dump'],env=pg,check=True)
  subprocess.run(['psql','-c','CREATE DATABASE openos_restore'],env=pg,check=True)
  restore={**pg,'PGDATABASE':'openos_restore'}
