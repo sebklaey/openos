@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
 import { EDNA_MCP_URL, LICENSE_CONTACT, LICENSE_TIERS, formatEuro } from '@/lib/config'
 import { accountLedger, accountStatus, createAccount, createCheckout, mcpCall } from '@/lib/ednaApi'
-import { isSupabaseConfigured, signIn, signUp, syncEdnaState } from '@/lib/supabase'
+import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
 import MeshBackground from '@/components/MeshBackground'
 
 const SIGNAL_LABELS: Array<[string, string]> = [
@@ -49,10 +49,7 @@ export default function ProductApp() {
   const [chainStatus, setChainStatus] = useState<any | null>(null)
   const [chainResult, setChainResult] = useState<any | null>(null)
   const chainRef = useRef<any | null>(null)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [authToken, setAuthToken] = useState(localStorage.getItem('ednaSupabaseToken') || '')
-  const [supabaseUser, setSupabaseUser] = useState<any | null>(null)
+  const [lastSync, setLastSync] = useState<any | null>(null)
 
   useEffect(() => { localStorage.setItem('ednaSessionId', sessionId) }, [sessionId])
   useEffect(() => { localStorage.setItem('ednaHandle', handle) }, [handle])
@@ -165,18 +162,9 @@ export default function ProductApp() {
     setChainStatus(null)
   })
 
-  const supabaseAuth = (mode: 'login' | 'signup') => run('supabase-auth', async () => {
-    const out = mode === 'login' ? await signIn(email, password) : await signUp(email, password)
-    const token = out.access_token || ''
-    setAuthToken(token)
-    setSupabaseUser(out.user || null)
-    if (token) localStorage.setItem('ednaSupabaseToken', token)
-    setInfo(mode === 'login' ? 'Supabase login successful.' : 'Supabase signup successful.')
-  })
-
   const syncSupabase = () => run('supabase-sync', async () => {
-    if (!authToken) throw new Error('Log in to Supabase first.')
-    const out = await syncEdnaState(authToken, {
+    if (!accountKey) throw new Error('Add your account key first — it is the only login you need.')
+    const out = await syncEdnaState(accountKey, {
       account_id: status?.accountId || null,
       handle,
       session_id: sessionId,
@@ -185,7 +173,8 @@ export default function ProductApp() {
       ledger_head: status?.ledgerHead || null,
       app_version: '1.5.0',
     })
-    setInfo(`Supabase sync stored: ${JSON.stringify(out)}`)
+    setLastSync(out)
+    setInfo(`Supabase sync stored for account ${String(out.account_id || '').slice(0, 16)}… at ${out.synced_at || ''}`)
   })
 
   const confidence = Math.round((proof?.confidence ?? 0) * 1000) / 10
@@ -378,24 +367,22 @@ export default function ProductApp() {
 
             <div id="backend" className={`${CARD} scroll-mt-24 border-t-4 border-t-emerald-500`}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700">Supabase backend</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">Auth &amp; encrypted sync</h2>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight">Encrypted state sync</h2>
               <p className="mt-2 text-sm text-slate-600">
                 Status: <b className={isSupabaseConfigured() ? 'text-emerald-700' : 'text-amber-700'}>{isSupabaseConfigured() ? 'configured' : 'not configured'}</b>
               </p>
-              <div className="mt-5 space-y-3">
-                <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="you@company.com" className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
-                <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Password" className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
-                <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => void supabaseAuth('login')} className={`${BTN_PRIMARY} bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800`}>Login</button>
-                  <button onClick={() => void supabaseAuth('signup')} className={`${BTN_SECONDARY} border-emerald-300 text-emerald-700 hover:bg-emerald-50`}>Sign up</button>
-                </div>
+              <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-600">
+                No separate Supabase login — your EDNA account key is the single credential for the entire
+                account. Sync stores app state and encrypted chain snapshots server-side.
+              </p>
+              <div className="mt-4">
                 <button onClick={() => void syncSupabase()} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Sync to Supabase</button>
               </div>
-              <div className="mt-6">
-                <p className={LABEL}>Supabase user</p>
-                <pre className={`${PRE} bg-emerald-50/60 text-emerald-900 ring-emerald-200/70`}>{authToken ? JSON.stringify({ loggedIn: true, email: supabaseUser?.email || email }, null, 2) : 'Not connected.'}</pre>
+              <div className="mt-5">
+                <p className={LABEL}>Sync status</p>
+                <pre className={`${PRE} bg-emerald-50/60 text-emerald-900 ring-emerald-200/70`}>{lastSync ? JSON.stringify(lastSync, null, 2) : accountKey ? 'Account linked via key. Press Sync to store state.' : 'Add your account key to enable sync.'}</pre>
               </div>
-              <p className="mt-5 text-xs leading-relaxed text-slate-500">Supabase stores app state and encrypted chain snapshots only. MCP billing, credits and Stripe webhooks remain on the EDNA Cloudflare endpoint. Contact: <a className="font-medium text-blue-700 hover:underline" href={`mailto:${LICENSE_CONTACT}`}>{LICENSE_CONTACT}</a></p>
+              <p className="mt-5 text-xs leading-relaxed text-slate-500">MCP billing, credits and Stripe webhooks remain on the EDNA Cloudflare endpoint. Contact: <a className="font-medium text-blue-700 hover:underline" href={`mailto:${LICENSE_CONTACT}`}>{LICENSE_CONTACT}</a></p>
             </div>
           </section>
 

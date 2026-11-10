@@ -1,3 +1,9 @@
+// EDNA state sync — hosted on the Lovable-managed Supabase project.
+// Account-key based: the caller sends its EDNA account key; no Supabase Auth
+// session is required. The function derives the account id exactly like the
+// EDNA ledger worker (sha384 of "edna-account-key-v1|<accountKey>") and writes
+// with the service-role key, so raw data never depends on a second credential.
+
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
@@ -10,48 +16,48 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 }
 
+async function sha384Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-384', new TextEncoder().encode(input))
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'POST required' }, 405)
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  const authHeader = req.headers.get('Authorization') || ''
-  if (!authHeader.startsWith('Bearer ')) return json({ error: 'missing bearer token' }, 401)
-
-  const authClient = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: authHeader } },
-  })
-  const { data: userData, error: userError } = await authClient.auth.getUser()
-  if (userError || !userData.user) return json({ error: userError?.message || 'invalid auth token' }, 401)
 
   const body = await req.json().catch(() => null)
   if (!body || typeof body !== 'object') return json({ error: 'JSON body required' }, 400)
 
-  const user = userData.user
-  const service = createClient(supabaseUrl, serviceRoleKey)
-  const handle = String(body.handle || user.email || '').slice(0, 64)
-  const accountId = body.account_id ? String(body.account_id).slice(0, 64) : null
+  const accountKey = String(body.accountKey || '')
+  if (!/^edna1_[0-9a-f]{32}$/.test(accountKey)) {
+    return json({ error: 'valid accountKey (edna1_…) required' }, 400)
+  }
+  const accountId = await sha384Hex('edna-account-key-v1|' + accountKey)
+
+  const handle = String(body.handle || '').slice(0, 64)
+  const appVersion = String(body.app_version || '').slice(0, 32)
   const sessionId = String(body.session_id || crypto.randomUUID()).slice(0, 64)
   const chainExport = body.chain_export ?? null
   const proof = body.proof ?? null
   const ledgerHead = body.ledger_head ? String(body.ledger_head).slice(0, 128) : null
 
-  const { error: profileError } = await service.from('profiles').upsert({
-    id: user.id,
-    handle,
-    edna_account_id: accountId,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: 'id' })
+  const service = createClient(supabaseUrl, serviceRoleKey)
 
+  const { error: profileError } = await service.from('profiles').upsert({
+    account_id: accountId,
+    handle,
+    app_version: appVersion,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'account_id' })
   if (profileError) return json({ error: profileError.message }, 500)
 
   if (chainExport) {
     const { error: snapshotError } = await service.from('edna_chain_snapshots').insert({
-      user_id: user.id,
-      session_id: sessionId,
       account_id: accountId,
+      session_id: sessionId,
       chain_export: chainExport,
       ledger_head: ledgerHead,
     })
@@ -60,7 +66,6 @@ Deno.serve(async (req) => {
 
   if (proof && typeof proof === 'object') {
     const { error: usageError } = await service.from('edna_usage_events').insert({
-      user_id: user.id,
       account_id: accountId,
       session_id: sessionId,
       tool: 'frontend-sync',
@@ -70,5 +75,10 @@ Deno.serve(async (req) => {
     if (usageError) return json({ error: usageError.message }, 500)
   }
 
-  return json({ ok: true, user_id: user.id, account_id: accountId, session_id: sessionId, synced_at: new Date().toISOString() })
+  return json({
+    ok: true,
+    account_id: accountId,
+    session_id: sessionId,
+    synced_at: new Date().toISOString(),
+  })
 })
