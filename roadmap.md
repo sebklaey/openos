@@ -14,3 +14,7 @@
 - [x] Document support, recovery and incident escalation; verify account creation, live checkout start, cancellation and mobile notices.
 - [ ] External outage alert delivery and incident delegation — blocked: user skipped recipient/responder question.
 - [ ] Full settled purchase/renewal and load/restore drills — blocked: no authorized payment or suitable high-volume/backup test environment.
+
+# SEO findings
+- [ ] Clarify homepage search title and description against actual product claims.
+- [ ] Give homepage and app unique self-referencing canonical URLs; verify rendered head and record corrections.
