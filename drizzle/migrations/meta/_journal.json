@@ -15,6 +15,13 @@
       "when": 1794342259527,
       "tag": "0001_restrict_public_record_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794342469373,
+      "tag": "0002_restrict_paired_recovery_staking_reads",
+      "breakpoints": true
     }
   ]
 }
