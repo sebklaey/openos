@@ -42,23 +42,20 @@ export default function Licensing() {
         </h2>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
           EDNA-1 is the exclusive intellectual property of Sebastian Kläy, published under the
-          EDNA-1 Proprietary Commercial &amp; Acquisition License (EPCAL-1.0). The beta is free
-          for testing and evaluation. Any commercial or production use requires a written license
+          EDNA-1 Proprietary Commercial &amp; Acquisition License (EPCAL-1.0).
+          Any commercial or production use requires a written license
           contract.
         </p>
 
         <div className="mt-12 grid gap-6 lg:grid-cols-2">
-          {/* Free Beta */}
+          {/* GitHub */}
           <div className="flex flex-col rounded-lg border border-azure/40 bg-card p-7 shadow-sm md:p-8">
             <div className="flex items-center justify-between gap-4">
-              <h3 className="font-display text-2xl font-bold text-onyx">Free Beta</h3>
+              <h3 className="font-display text-2xl font-bold text-onyx">Get the engine on GitHub</h3>
               <span className="rounded-full border border-aqua/40 bg-aqua/5 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-aqua">
-                Available now
+                Live Mode
               </span>
             </div>
-            <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-              Evaluation &amp; testing · €0
-            </p>
             <ul className="mt-6 flex-1 space-y-3">
               {FREE_FEATURES.map((f) => (
                 <li key={f} className="flex items-start gap-3 text-sm leading-relaxed text-muted-foreground">
@@ -96,13 +93,19 @@ export default function Licensing() {
                 </li>
               ))}
             </ul>
+            <a
+              href="/app"
+              className="mt-8 rounded-md border border-azure bg-white px-6 py-3.5 text-center font-mono text-xs font-bold uppercase tracking-[0.12em] text-azure transition-colors hover:bg-azure/5"
+            >
+              Human Sensoric · EDNA ID · Billing →
+            </a>
           </div>
         </div>
 
         <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-lg border border-border bg-card px-6 py-5 shadow-sm md:flex-row md:items-center">
           <p className="text-sm leading-relaxed text-muted-foreground">
             <span className="text-onyx">Every deployment must display the Human Proof Seal</span>{' '}
-            — the only requirement during evaluation, and part of every commercial contract.
+            — part of every commercial contract.
           </p>
           <a
             href="https://github.com/sebklaey/EDNA/blob/main/LICENSE"
