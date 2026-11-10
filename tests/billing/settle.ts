@@ -1,0 +1,17 @@
+import { createStripeClient } from '/dev-server/supabase/functions/_shared/stripe.ts'
+const { id } = JSON.parse(await Deno.readTextFile('/tmp/browser/billing/checkout.json'))
+const stripe = createStripeClient('sandbox')
+const session = await stripe.checkout.sessions.retrieve(id)
+if (session.livemode || session.payment_status !== 'paid' || session.amount_total !== 100) throw new Error('sandbox_settlement_not_confirmed')
+const events = await stripe.events.list({ type: 'checkout.session.completed', limit: 100 })
+const event = events.data.find((e: any) => e.data.object.id === id)
+if (!event || event.livemode) throw new Error('real_sandbox_event_not_found')
+// Replay the real Stripe sandbox event ONLY into the loopback test function.
+const raw = JSON.stringify(event), stamp = Math.floor(Date.now()/1000)
+const secret = await Deno.readTextFile('/tmp/browser/billing/webhook-secret')
+const key = await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign'])
+const sig = [...new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(`${stamp}.${raw}`)))].map(b=>b.toString(16).padStart(2,'0')).join('')
+const response=await fetch('http://127.0.0.1:8091/stripe/webhook',{method:'POST',headers:{'stripe-signature':`t=${stamp},v1=${sig}`},body:raw})
+if(response.status!==200) throw new Error('sandbox_activation_failed')
+await response.text()
+console.log('Real Stripe sandbox payment paid; genuine completed event replayed to isolated ledger; no live money moved')
