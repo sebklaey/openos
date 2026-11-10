@@ -12,6 +12,7 @@
 - Operational callbacks require managed cron authentication; public status and account-scoped diagnostics never expose secrets or other customers' records.
 - The managed hourly monitor invokes the authenticated MCP operations callback through a dedicated adapter; bounded reconciliation supplements Stripe's event-driven retries.
 - Billing integration/load tests run the unchanged payment function against loopback PostgreSQL with test-only import-map transports and Stripe sandbox credentials; never inject synthetic grants or load traffic into production accounts.
+- Automation controls require explicit server-only enabled states; paused or missing controls retain webhook events without grants and skip monitoring, while checkout is separately paused to avoid collecting payments without activation.
 
 # Static demo navigation
 - Demo menus use root-hosted explicit index.html destinations, not GitHub Pages /EDNA prefixes, so Vite and hosting open real static pages rather than unmatched SPA routes.
