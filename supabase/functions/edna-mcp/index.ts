@@ -22,6 +22,10 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { verifyStripeSignature } from './webhook-signature.ts'
+import { activeLicense, retryConflict } from './payment-rules.ts'
+import { recordEvent, processEvent, runOperations } from './operations.ts'
+import { authenticateCronRequest } from '../_shared/cron-auth.ts'
+import { createStripeClient } from '../_shared/stripe.ts'
 import './vendor/edna-ledger.js'
 import './vendor/edna-chain.js'
 import './vendor/response-controller.js'
@@ -33,7 +37,7 @@ const EDNAResponse = (globalThis as any).EDNAResponse
 const PROTOCOL_VERSION = '2024-11-05'
 const SERVER_INFO = { name: 'edna-mcp-supabase', version: '1.4.1-main.1' }
 const OFFICIAL_SITE = 'https://openos.space'
-const CONTACT = 'sebklay@me.com'
+const CONTACT = OFFICIAL_SITE + '/app#account'
 
 const PRICING = {
   currency: 'EUR',
@@ -59,7 +63,7 @@ const VERIFICATION_INFO = {
   harness: 'node verification/run-tests.mjs',
   vectors: 'verification/edna-test-vectors.json',
   results: 'verification/test-results.json',
-  license: 'EPCAL-1.0 — commercial licensing: sebklay@me.com',
+  license: 'EPCAL-1.0',
   official_site: OFFICIAL_SITE,
   note: 'Latest test results are read from the repository, not bundled.',
 }
@@ -126,7 +130,8 @@ function newLedger(accountId: string) {
   const masterSecret = Deno.env.get('EDNA_LEDGER_MASTER')
   if (!masterSecret) throw new Error('EDNA ledger not configured')
   let signingKeyJwk: any = null
-  try { signingKeyJwk = JSON.parse(Deno.env.get('EDNA_LEDGER_SIGNING_KEY_JWK') || 'null') } catch { signingKeyJwk = null }
+  try { signingKeyJwk = JSON.parse(Deno.env.get('EDNA_LEDGER_SIGNING_KEY_JWK') || 'null') } catch { throw new Error('Signing configuration unavailable') }
+  if (signingKeyJwk?.kty !== 'EC' || signingKeyJwk?.crv !== 'P-384' || !signingKeyJwk?.d) throw new Error('Signing configuration unavailable')
   return EDNALedger.createLedger({
     masterSecret,
     accountId,
@@ -140,6 +145,7 @@ async function accountLogin(accountKey: string) {
   const { data: row, error } = await svc.from('edna_mcp_accounts').select('*').eq('account_id', accountId).maybeSingle()
   if (error) return { err: error.message }
   if (!row) return { err: 'invalid account key', code: 'invalid_key' }
+  if (row.quarantined) return { err: 'Account temporarily protected following an integrity alert. Access is paused.', code: 'account_quarantined' }
   const now = Date.now()
   if (Number(row.locked_until) > now) return { err: 'locked — too many failed logins, try again later', code: 'locked' }
   if (row.key_hash !== await keyHash(accountKey)) {
@@ -157,7 +163,7 @@ async function accountLogin(accountKey: string) {
 
 async function accountStatusFromRow(row: any) {
   const licenses = (row.licenses || []).map((l: any) => ({
-    ...l, status: new Date(l.validUntil) > new Date() ? 'active' : 'expired',
+    ...l, status: l.status === 'revoked' ? 'revoked' : activeLicense(l) ? 'active' : 'expired',
   }))
   return {
     accountId: row.account_id, handle: row.handle,
@@ -170,13 +176,22 @@ async function accountStatusFromRow(row: any) {
 }
 
 /** Run an account op with ledger reconstruction + optimistic persist. */
-async function accountOp(accountId: string, op: (ledger: any, row: any) => Promise<any>) {
+async function accountOp(accountId: string, op: (ledger: any, row: any) => Promise<any>, eventId?: string): Promise<any> {
+  return retryConflict(() => accountOpOnce(accountId, op, eventId))
+}
+async function accountOpOnce(accountId: string, op: (ledger: any, row: any) => Promise<any>, eventId?: string) {
   const svc = db()
   const { data: row, error } = await svc.from('edna_mcp_accounts').select('*').eq('account_id', accountId).maybeSingle()
   if (error) return { err: error.message }
   if (!row) return { err: 'account not found', code: 'invalid_key' }
   const ledger = newLedger(accountId)
-  try { await ledger.importState(row.ledger_state) } catch { /* empty ledger state */ }
+  if (row.quarantined) return { err: 'Account protected', code: 'account_quarantined' }
+  let verified = false
+  try { verified = (await ledger.importState(row.ledger_state))?.ok === true } catch { verified = false }
+  if (!verified) {
+    await svc.from('edna_mcp_accounts').update({ quarantined: true }).eq('account_id', accountId)
+    return { err: 'Ledger integrity alert; account protected', code: 'ledger_integrity_failed' }
+  }
   const result = await op(ledger, row)
   if (result && result.err !== undefined && result.err !== null && result.__noPersist) return result
   // persist with optimistic lock on ledger_head
@@ -189,10 +204,9 @@ async function accountOp(accountId: string, op: (ledger: any, row: any) => Promi
     locked_until: row.locked_until,
   }
   if (ledger.head !== undefined) patch.ledger_head = ledger.head
-  const { data: updated, error: upErr } = await svc.from('edna_mcp_accounts')
-    .update(patch).eq('account_id', accountId).eq('ledger_head', row.ledger_head ?? null).select('balance, ledger_head')
-  if (upErr) return { err: upErr.message }
-  if (!updated || updated.length === 0) return { err: 'concurrent update — retry the request', code: 'concurrency_conflict' }
+  const { data: committed, error: upErr } = await svc.rpc('edna_commit_account', { p_account: accountId, p_revision: row.revision, p_patch: patch, p_event: eventId || null })
+  if (upErr) return { err: 'Account update unavailable', code: 'activation_retry' }
+  if (!committed) return { err: 'concurrent update — retry the request', code: 'concurrency_conflict' }
   return { ...result, balance: ledger.balance, ledgerHead: ledger.head }
 }
 
@@ -241,7 +255,7 @@ async function accountCharge(accountId: string, tool: string) {
   })
 }
 
-async function accountGrantPurchase(accountId: string, arg: { kind: string; quantity: number; tier?: string; stripeSessionId?: string }) {
+async function accountGrantPurchase(accountId: string, arg: { kind: string; quantity: number; tier?: string; stripeSessionId?: string; subscriptionId?: string; validUntil?: string }, eventId?: string) {
   return accountOp(accountId, async (ledger: any, _row: any) => {
     if (arg.stripeSessionId) {
       const existing = await ledger.exportDecrypted()
@@ -260,12 +274,12 @@ async function accountGrantPurchase(accountId: string, arg: { kind: string; quan
     const validUntil = new Date(validFrom.getTime() + tier.termDays * 864e5)
     ;(_row.licenses = Array.isArray(_row.licenses) ? _row.licenses : []).push({
       tier: arg.tier, name: tier.name, validFrom: validFrom.toISOString(),
-      validUntil: validUntil.toISOString(), stripeSessionId: arg.stripeSessionId, scope: tier.scope,
+      validUntil: arg.validUntil || validUntil.toISOString(), stripeSessionId: arg.stripeSessionId, subscriptionId: arg.subscriptionId, scope: tier.scope,
     })
     await ledger.append({ type: 'license', amount: tier.priceCents,
       detail: { kind: 'license', tier: arg.tier, priceCents: tier.priceCents, currency: PRICING.currency, stripeSessionId: arg.stripeSessionId } })
     return { ok: true, license: _row.licenses[_row.licenses.length - 1] }
-  })
+  }, eventId)
 }
 
 async function accountLedgerView(accountId: string) {
@@ -274,7 +288,8 @@ async function accountLedgerView(accountId: string) {
   if (error) return { err: error.message }
   if (!row) return { err: 'account not found', code: 'invalid_key' }
   const ledger = newLedger(accountId)
-  try { await ledger.importState(row.ledger_state) } catch { /* empty */ }
+  const integrity = await ledger.importState(row.ledger_state)
+  if (integrity?.ok !== true) return { err: 'Ledger integrity alert', code: 'ledger_integrity_failed' }
   return { entries: await ledger.exportDecrypted(), chain: await ledger.verifyChain() }
 }
 
@@ -455,7 +470,7 @@ async function sessionCall(sessionId: string, name: string, args: any) {
 async function keyFromRequest(req: Request, url: URL): Promise<string | null> {
   const auth = req.headers.get('Authorization') || ''
   if (auth.startsWith('Bearer ')) return auth.slice(7).trim()
-  return (url.searchParams.get('key') || req.headers.get('X-EDNA-Key') || '').trim() || null
+  return (req.headers.get('X-EDNA-Key') || '').trim() || null
 }
 
 async function requireAccount(req: Request, url: URL) {
@@ -477,13 +492,15 @@ async function stripeCreateCheckout(opts: {
   kind: string; tier?: string; accountId: string; quantity: number
   unitAmountCents: number; productName: string; productDesc: string
 }) {
-  const secret = Deno.env.get('STRIPE_SECRET_KEY')
-  if (!secret) { const e: any = new Error('payments not configured — set STRIPE_SECRET_KEY in Lovable secrets'); e.code = 'stripe_not_configured'; throw e }
+  const svc = db()
+  const { data: operation, error: controlError } = await svc.from('edna_operations').select('status').eq('key', 'payments_control').maybeSingle()
+  if (controlError || operation?.status === 'paused') throw new Error('Payments temporarily unavailable; no charge was created.')
+  const stripe = createStripeClient('live')
   const isSubscription = opts.kind === 'license'
   const p = new URLSearchParams({
     mode: isSubscription ? 'subscription' : 'payment',
     ui_mode: 'hosted_page',
-    success_url: `${OFFICIAL_SITE}/app?checkout=success&kind=${opts.kind}${opts.tier ? '&tier=' + opts.tier : ''}`,
+    success_url: `${OFFICIAL_SITE}/app?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${OFFICIAL_SITE}/app?checkout=cancelled`,
     billing_address_collection: 'auto',
     allow_promotion_codes: 'false',
@@ -501,16 +518,23 @@ async function stripeCreateCheckout(opts: {
     p.set('payment_method_collection', 'always')
     p.set('line_items[0][price_data][recurring][interval]', 'year')
     p.set('metadata[tier]', String(opts.tier))
+    p.set('subscription_data[metadata][accountId]', opts.accountId)
+    p.set('subscription_data[metadata][tier]', String(opts.tier))
+    p.set('subscription_data[metadata][kind]', 'license')
   } else {
     p.set('submit_type', 'auto')
   }
-  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: p.toString(),
-  })
-  const d = await r.json()
-  if (!r.ok) { const e: any = new Error('stripe: ' + (d?.error?.message || r.status)); e.code = 'stripe_error'; throw e }
+  const body: Record<string, any> = {}
+  // Convert the form fields into the SDK's structured request shape.
+  for (const [key, value] of p) {
+    const parts = key.replaceAll(']', '').split('[')
+    let target = body
+    for (let i = 0; i < parts.length - 1; i++) target = target[parts[i]] ||= {}
+    const last = parts[parts.length - 1]
+    target[last] = ['quantity', 'unit_amount'].includes(last) ? Number(value) : key === 'allow_promotion_codes' ? false : value
+  }
+  body.line_items = [body.line_items['0']]
+  const d = await stripe.checkout.sessions.create(body)
   return { url: d.url, id: d.id }
 }
 
@@ -519,14 +543,26 @@ async function stripeVerifyWebhook(rawBody: string, sigHeader: string | null) {
 }
 
 // ── Routes ──
-Deno.serve(async (req: Request) => {
+async function handleRequest(req: Request): Promise<Response> {
   const url = new URL(req.url)
   const path = url.pathname.replace(/\/$/, '') || '/'
   const base = path.startsWith('/functions/v1/edna-mcp') ? '/functions/v1/edna-mcp' : '/edna-mcp'
   const route = path.startsWith(base) ? path.slice(base.length) || '/' : path
 
-  if (route === '/healthz') {
-    return json({ ok: true, server: SERVER_INFO, chain: typeof EDNAIDChain.createChain === 'function', billing: !!Deno.env.get('STRIPE_SECRET_KEY'), hosted: 'supabase/lovable' })
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+  if (route === '/operations/run') {
+    const denied = authenticateCronRequest(req)
+    if (denied) return denied
+    if (req.method !== 'POST') return json({ error: 'POST required' }, 405)
+    return json(await runOperations(db(), accountGrantPurchase))
+  }
+  if (route === '/healthz' || route === '/status') {
+    const svc = db()
+    const { error } = await svc.from('edna_mcp_accounts').select('account_id').limit(1)
+    const { data: billing, error: billingError } = await svc.from('edna_operations').select('status,code,checked_at').eq('key', 'billing').maybeSingle()
+    const fresh = billing && Date.now() - Date.parse(billing.checked_at) < 2 * 3600000
+    const status = error || billingError ? 'unavailable' : !fresh ? 'monitoring_stale' : billing.status
+    return json({ status, checkedAt: billing?.checked_at || null, database: !error, version: SERVER_INFO.version }, status === 'unavailable' ? 503 : 200, { 'Cache-Control': 'no-store' })
   }
 
   if (route === '/' || route === '/index.html') {
@@ -544,22 +580,35 @@ Deno.serve(async (req: Request) => {
   }
 
   if (route === '/stripe/webhook') {
+    if (req.method !== 'POST') return json({ error: 'POST required' }, 405)
     const raw = await req.text()
     const v = await stripeVerifyWebhook(raw, req.headers.get('stripe-signature'))
     if (!v.ok) return json({ received: false, reason: v.reason }, 400)
     let evt: any
     try { evt = JSON.parse(raw) } catch { return json({ received: false, reason: 'bad json' }, 400) }
-    if (evt.type === 'checkout.session.completed') {
-      const s = evt.data.object
-      const meta = s.metadata || {}
-      if (meta.accountId) {
-        await accountGrantPurchase(meta.accountId, {
-          kind: meta.kind, quantity: Number(meta.quantity || s.amount_total || 0), tier: meta.tier,
-          stripeSessionId: s.id,
-        })
-      }
-    }
+    const svc = db()
+    await recordEvent(svc, evt)
+    await processEvent(svc, evt.id, accountGrantPurchase)
     return json({ received: true })
+  }
+  if (route === '/billing/result' && req.method === 'POST') {
+    const auth = await requireAccount(req, url)
+    if (auth.error) return auth.error
+    const body = await req.json().catch(() => null)
+    if (!/^cs_[A-Za-z0-9_]{1,200}$/.test(body?.sessionId || '')) return json({ error: 'Valid checkout session required' }, 400)
+    const svc = db()
+    const { data: events, error } = await svc.from('edna_payment_events').select('status,error_code').eq('account_id', auth.accountId).eq('object_id', body.sessionId)
+    if (error) return json({ error: 'Payment verification temporarily unavailable' }, 503)
+    const done = events?.some((event: any) => event.status === 'processed' && !event.error_code)
+    const failed = events?.some((event: any) => event.error_code === 'payment_failed')
+    return json({ status: done ? 'activated' : failed ? 'payment_failed' : 'pending', message: done ? 'Payment confirmed. Your credits or license are active.' : failed ? 'Payment failed. Retry checkout; no access was granted.' : 'Payment confirmation is pending. Activation retries automatically; do not pay again.' })
+  }
+  if (route === '/account/support' && req.method === 'POST') {
+    const auth = await requireAccount(req, url)
+    if (auth.error) return auth.error
+    const { data, error } = await db().from('edna_payment_events').select('event_id,status,error_code,created_at').eq('account_id', auth.accountId).order('created_at', { ascending: false }).limit(10)
+    if (error) return json({ error: 'Support diagnostics temporarily unavailable' }, 503)
+    return json({ payments: data, help: '/operations.md' })
   }
 
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
@@ -611,7 +660,9 @@ Deno.serve(async (req: Request) => {
           productDesc: tier.scope + ' · 365 days · ' + PRICING.currency,
         }))
       }
-      const quantity = Math.max(PRICING.credit.minQuantity, Math.min(1000000, Number(body.quantity) || PRICING.credit.minQuantity))
+      if (body.kind !== 'credits') return json({ error: 'Choose credits or license' }, 400)
+      const quantity = Number(body.quantity)
+      if (!Number.isInteger(quantity) || quantity < 100 || quantity > 1000000) return json({ error: 'Credit quantity must be an integer between 100 and 1000000' }, 400)
       return json(await stripeCreateCheckout({
         kind: 'credits', accountId: auth.accountId, quantity,
         unitAmountCents: PRICING.credit.priceCents,
@@ -619,7 +670,7 @@ Deno.serve(async (req: Request) => {
         productDesc: '1 credit = 1 MCP tool call / API usage · valid until spent · ' + PRICING.currency,
       }))
     } catch (e: any) {
-      return json({ error: e.message, code: e.code || 'checkout_failed' }, e.code === 'stripe_not_configured' ? 503 : 502)
+      return json({ error: 'Checkout temporarily unavailable. No payment was created; try again later.', code: 'checkout_failed' }, 503)
     }
   }
 
@@ -670,6 +721,13 @@ Deno.serve(async (req: Request) => {
     }
     default:
       return json({ jsonrpc: '2.0', id: msg.id ?? null, error: { code: -32601, message: `Method not found: ${msg.method}` } })
+  }
+}
+Deno.serve(async (req: Request) => {
+  const requestId = crypto.randomUUID()
+  try { return await handleRequest(req) } catch {
+    console.error(JSON.stringify({ code: 'request_failed', requestId }))
+    return json({ error: 'Service temporarily unavailable. Your request was not confirmed; retry later.', code: 'request_failed', requestId }, 503)
   }
 })
 
