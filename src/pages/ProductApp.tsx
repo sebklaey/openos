@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
 import { EDNA_MCP_URL, LICENSE_TIERS, formatEuro } from '@/lib/config'
-import { accountLedger, accountStatus, createAccount, createCheckout, mcpCall } from '@/lib/ednaApi'
+import { accountLedger, accountStatus, createAccount, createCheckout, mcpCall, paymentResult, serviceStatus } from '@/lib/ednaApi'
 import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
 import MeshBackground from '@/components/MeshBackground'
 
@@ -50,6 +50,33 @@ export default function ProductApp() {
   const [chainResult, setChainResult] = useState<any | null>(null)
   const chainRef = useRef<any | null>(null)
   const [lastSync, setLastSync] = useState<any | null>(null)
+  const [operationalStatus, setOperationalStatus] = useState('Checking service')
+
+  useEffect(() => {
+    serviceStatus().then(result => setOperationalStatus(result.status.replaceAll('_', ' '))).catch(() => setOperationalStatus('Service temporarily unavailable'))
+  }, [])
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('checkout') === 'cancelled') { setInfo('Checkout cancelled. No activation was requested.'); return }
+    const session = params.get('session_id')
+    if (params.get('checkout') !== 'success' || !session) return
+    if (!accountKey) { setInfo('Add the account key used for this purchase to check activation.'); return }
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let attempts = 0
+    const check = async () => {
+      try {
+        const result = await paymentResult(accountKey, session)
+        if (cancelled) return
+        setInfo(result.message)
+        if (result.status === 'activated') setStatus(await accountStatus(accountKey))
+        else if (result.status === 'pending' && ++attempts < 12) timer = setTimeout(check, 5000)
+      } catch { if (!cancelled) setInfo('Payment verification is temporarily unavailable. Activation retries automatically; do not pay again.') }
+    }
+    void check()
+    return () => { cancelled = true; if (timer) clearTimeout(timer) }
+  }, [accountKey])
 
   useEffect(() => { localStorage.setItem('ednaSessionId', sessionId) }, [sessionId])
   useEffect(() => { localStorage.setItem('ednaHandle', handle) }, [handle])
@@ -93,7 +120,7 @@ export default function ProductApp() {
   const buy = (payload: { kind: 'credits'; quantity: number } | { kind: 'license'; tier: string }) => run('checkout', async () => {
     if (!accountKey) throw new Error('Add your account key first.')
     const out = await createCheckout(accountKey, payload)
-    if (!out.url) throw new Error('Checkout did not return a Stripe URL.')
+    if (!out.url || new URL(out.url).hostname !== 'checkout.stripe.com') throw new Error('Checkout did not return a trusted Stripe URL.')
     window.location.href = out.url
   })
 
@@ -225,8 +252,7 @@ export default function ProductApp() {
               Human Sensoric · EDNA ID · Billing
             </h1>
             <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-slate-600">
-              This console runs EDNA locally in your browser, uses the Cloudflare MCP &amp; billing endpoint for
-              accounts and Stripe checkout, and can sync consent-gated state to Supabase.
+              EDNA runs locally in your browser. Accounts, payment confirmation and encrypted state are managed by Lovable Cloud.
               Raw biometric data never leaves this device.
             </p>
             <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-sm">
@@ -239,6 +265,10 @@ export default function ProductApp() {
 
           {Boolean(info || error) && <div className="mt-6 space-y-3">{info && <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{info}</p>}<ErrorText error={error} /></div>}
           {busy && <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">Running · {busy}</p>}
+          <div role="status" className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 text-sm text-muted-foreground">
+            <span>Service · {operationalStatus}</span>
+            <a className="text-primary underline underline-offset-4" href="/operations.md" target="_blank" rel="noopener noreferrer">Support &amp; security</a>
+          </div>
 
           {/* ── Sensoric Engine + EDNA ID ────────────────────────── */}
           <section id="sensor" className="mt-10 grid scroll-mt-24 gap-6 lg:grid-cols-3">
@@ -382,7 +412,7 @@ export default function ProductApp() {
                 <p className={LABEL}>Sync status</p>
                 <pre className={`${PRE} bg-emerald-50/60 text-emerald-900 ring-emerald-200/70`}>{lastSync ? JSON.stringify(lastSync, null, 2) : accountKey ? 'Account linked via key. Press Sync to store state.' : 'Add your account key to enable sync.'}</pre>
               </div>
-              <p className="mt-5 text-xs leading-relaxed text-slate-500">MCP billing, credits and Stripe webhooks remain on the EDNA Cloudflare endpoint.</p>
+              <p className="mt-5 text-xs leading-relaxed text-slate-500">Payment confirmation and license activation are processed automatically by Lovable Cloud.</p>
             </div>
           </section>
 

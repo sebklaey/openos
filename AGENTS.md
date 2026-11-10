@@ -6,6 +6,10 @@
  
 - Each Deno function config enables automatic npm dependency resolution and disables lockfile generation so runtime declaration imports typecheck without rewriting function sources or introducing incompatible deployment locks.
 - MCP Stripe signatures are verified by a local tested helper using the full UTF-8 signing secret; missing ledger master keys fail closed to prevent predictable encryption.
+- Billing is owned by the account-authenticated MCP endpoint and the shared gateway Stripe client; the older checkout endpoint only delegates to avoid divergent payment rules.
+- Payment events use a server-only minimal inbox; account changes and processed markers commit atomically under a revision check to prevent duplicate grants and lost concurrent writes.
+- Ledger verification failure quarantines an account, never recreates its ledger; only an independently verified repair may reopen it.
+- Operational callbacks require managed cron authentication; public status and account-scoped diagnostics never expose secrets or other customers' records.
 
 # Static demo navigation
 - Demo menus use root-hosted explicit index.html destinations, not GitHub Pages /EDNA prefixes, so Vite and hosting open real static pages rather than unmatched SPA routes.
