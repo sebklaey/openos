@@ -1,4 +1,4 @@
-import { EDNA_MCP_URL } from './config'
+import { EDNA_MCP_URL, SUPABASE_ANON_KEY, SUPABASE_URL } from './config'
 
 export type AccountStatus = {
   accountId: string
@@ -42,8 +42,19 @@ export function accountLedger(accountKey: string) {
   return api<{ entries: Array<any>; chain: any }>('/account/ledger', { accountKey })
 }
 
-export function createCheckout(accountKey: string, payload: { kind: 'credits'; quantity: number } | { kind: 'license'; tier: string }) {
-  return api<{ url: string; id: string }>('/billing/checkout', { accountKey, body: payload })
+// Stripe checkout runs as a Supabase Edge Function on the Lovable-managed
+// project (Stripe secret lives there via the Lovable Stripe integration).
+// The Stripe webhook posts fulfillment to the EDNA ledger worker, which
+// appends the purchase to the account's credit hash-chain.
+export async function createCheckout(accountKey: string, payload: { kind: 'credits'; quantity: number } | { kind: 'license'; tier: string }) {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/stripe-checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+    body: JSON.stringify({ ...payload, accountKey }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error((data as any).error || `HTTP ${res.status}`)
+  return data as { url: string; id: string }
 }
 
 export async function mcpCall(accountKey: string, session: string, tool: string, args: Record<string, any> = {}) {

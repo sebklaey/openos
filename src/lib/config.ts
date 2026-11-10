@@ -1,11 +1,11 @@
 const env = import.meta.env as Record<string, string | undefined>
 
 export const EDNA_MCP_URL = (env.VITE_EDNA_MCP_URL || 'https://edna-mcp.sebklay.workers.dev').replace(/\/$/, '')
-// EDNA production backend (OpenOS Supabase project) — pinned on purpose:
-// hosting platforms inject their own VITE_SUPABASE_* values at build time,
-// which would silently repoint the app at the wrong backend.
-export const SUPABASE_URL = 'https://fvqqkrxufbrzplcagflt.supabase.co'
-export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ2cXFrcnh1ZmJyenBsY2FnZmx0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMzE4MzMsImV4cCI6MjEwOTkwNzgzM30.9sODCBpK_aMretLLdYRB_S8yjqFWcqTBfD47XfvcLF4'
+// Lovable-managed Supabase project is the production backend.
+// Lovable injects VITE_SUPABASE_* at build time; the defaults below keep
+// non-Lovable builds (local dev, GitHub Pages) pointed at the same project.
+export const SUPABASE_URL = (env.VITE_SUPABASE_URL || 'https://fbxzacsslrrmivdzjctx.supabase.co').replace(/\/$/, '')
+export const SUPABASE_ANON_KEY = env.VITE_SUPABASE_ANON_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZieHphY3NzbHJybWl2ZHpqY3R4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NDMzNDIsImV4cCI6MjA5MTIxOTM0Mn0.akMcr6cIoAHbvK38LCkayCLq9V1O3GV9ssyxZwlI37I'
 export const APP_NAME = 'EDNA — Human Sensoric for AI'
 export const LICENSE_CONTACT = 'sebklay@me.com'
 
