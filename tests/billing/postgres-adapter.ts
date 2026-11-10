@@ -40,7 +40,7 @@ class Query {
       } else {
         const value = Object.fromEntries(Object.entries(this.values).filter(([, v]) => v !== undefined))
         const keys = Object.keys(value)
-        const vals = Object.values(value).map(v => v && typeof v === 'object' ? JSON.stringify(v) : v)
+        const vals = Object.values(value).map(v => v && typeof v === 'object' ? sql.json(v as any) : v)
         if (this.verb === 'update') {
           const setters = keys.map((key, i) => `"${key}"=$${this.args.length + i + 1}`).join(',')
           rows = await sql.unsafe(`UPDATE ${table} SET ${setters}${where} RETURNING *`, [...this.args, ...vals])
