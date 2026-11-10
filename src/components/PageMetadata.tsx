@@ -16,7 +16,7 @@ export default function PageMetadata() {
     : 'OpenOS EDNA Engine — On-device Human Sensing for AI'
   const description = isApp
     ? 'Run the EDNA sensor console, manage EDNA ID continuity, and purchase usage credits or annual licenses. Raw biometric processing stays on your device.'
-    : 'On-device behavioral human sensing for AI providers. Explore 16 live signal channels, EDNA ID continuity and MCP/API/SDK integration; verify the engine yourself.'
+    : 'On-device behavioral-biometric sensing for AI developers. Explore 16 signal channels, EDNA ID continuity and MCP/API/SDK integration with consent-gated sharing.'
 
   return (
     <Helmet>

@@ -18,5 +18,6 @@
 - [ ] Production capacity, real timed renewal and automatic Stripe delivery/hosted restore drills — blocked: separate hosted staging environment and authorized infrastructure test budget are unavailable; isolated results are not a production scaling guarantee.
 
 # SEO findings
+- [x] Address refreshed findings: precise homepage sensing/audience description; remove FAQ structured data absent from visible homepage; verify static and rendered metadata (awaiting publish/rescan).
 - [x] Clarify homepage search title and description against actual product claims.
 - [x] Give homepage and app unique self-referencing canonical URLs; verify rendered head and record corrections (pending scanner re-verification and publishing).
