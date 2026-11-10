@@ -1,0 +1,21 @@
+# Isolated billing verification
+
+These tests exercise the production Deno payment function and the actual PostgreSQL migrations with an isolated loopback database. The import map replaces only the database transport and redirects the existing shared Stripe client to its sandbox. No production table is written and no live payment is submitted.
+
+## Coverage
+
+- Settled credits and all annual license tiers, including account-scoped result readback.
+- Duplicate delivery, delayed settlement, rejected/forged payments and expired signatures.
+- Renewal expiry and exclusion of the initial subscription invoice (local subscription fixtures).
+- Actual licensed MCP usage, atomic rollback, automatic conflict retries and quarantine.
+- Concurrent delivery and independent-account load.
+- Actual Stripe sandbox card payment and genuine event replay into the isolated function, followed by the real `/app` confirmation and balance.
+- PostgreSQL backup/restore and encrypted ledger/signature verification.
+
+## Run
+
+Prerequisites: Python with Playwright, Deno, Bun, PostgreSQL binaries, a local Vite preview on port 8080, and the existing `STRIPE_SANDBOX_API_KEY` / `LOVABLE_API_KEY` credentials. Port 55432 must belong exclusively to this test cluster. All transient data and generated keys stay below `/tmp`.
+
+Run `python3 tests/billing/run.py`. The runner creates a fresh local cluster, starts the isolated function, runs regression/load/browser checks and backup/restore verification, then stops the local processes. Credentials are never printed or included in screenshots.
+
+The adapter does not test hosted PostgREST transport, managed cron delivery, Stripe's automatic webhook delivery or actual production capacity. The browser test replays a genuine sandbox Stripe event locally; it does not register or modify production webhook endpoints. Renewal timing is fixture-based, not a real Stripe test-clock renewal. Do not interpret loopback latency as a hosted-service SLA.
