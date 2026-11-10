@@ -2,7 +2,7 @@
  * EDNA-1: Enhanced Detection & Neural Analysis
  * Behavioral Biometric Human Sensoric Engine for AI
  *
- * Copyright (c) 2026 SEBKLAEY© Agency — Sebastian Kläy (@sebklaey) · sebklay@me.com
+ * Copyright (c) 2026 SEBKLAEY© Agency — Sebastian Kläy (@sebklaey)
  * Licensed under EPCAL-1.0 (EDNA-1 Proprietary Commercial & Acquisition License)
  * https://github.com/sebklaey/EDNA
  *
