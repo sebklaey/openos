@@ -10,6 +10,7 @@
 - Payment events use a server-only minimal inbox; account changes and processed markers commit atomically under a revision check to prevent duplicate grants and lost concurrent writes.
 - Ledger verification failure quarantines an account, never recreates its ledger; only an independently verified repair may reopen it.
 - Operational callbacks require managed cron authentication; public status and account-scoped diagnostics never expose secrets or other customers' records.
+- The managed hourly monitor invokes the authenticated MCP operations callback through a dedicated adapter; bounded reconciliation supplements Stripe's event-driven retries.
 
 # Static demo navigation
 - Demo menus use root-hosted explicit index.html destinations, not GitHub Pages /EDNA prefixes, so Vite and hosting open real static pages rather than unmatched SPA routes.
