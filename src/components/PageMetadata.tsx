@@ -1,7 +1,13 @@
 import { Helmet } from 'react-helmet-async'
+import { useLayoutEffect } from 'react'
 import { useLocation } from 'react-router'
 
 export default function PageMetadata() {
+  useLayoutEffect(() => {
+    // React 19 hoists Helmet tags rather than adopting the static fallback tags.
+    // Remove only those marked fallbacks, leaving the no-JS HTML unchanged.
+    document.head.querySelectorAll('meta[data-rh="true"]').forEach(tag => tag.remove())
+  }, [])
   const { pathname } = useLocation()
   const isApp = pathname === '/app'
   const canonical = `https://openos.space${isApp ? '/app' : '/'}`
