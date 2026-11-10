@@ -36,7 +36,7 @@ There is no staffed support service or external alert recipient configured by th
 
 `GET /status` and `GET /healthz` probe database access and report the most recent billing check. `POST /operations/run` requires the managed scheduler credential; it retries up to 50 pending/failed events and reconciles the latest 100 Stripe events from the previous 24 hours. It reports degradation while work remains or Stripe is unavailable.
 
-**Activation requirement:** an independent managed HTTP schedule must invoke this callback. Its authentication is prepared, but creating that schedule is unavailable in the current tooling. Until a schedule is confirmed, there is no unattended outage detection or reconciliation guarantee. Stripe's event-driven retries still operate independently of the owner's browser.
+The managed `openos-hourly-billing-monitor` invokes this callback hourly, 24 times daily, independently of the owner's browser. This adds recurring Cloud usage and a maximum routine detection delay of approximately one hour. Stripe's faster event-driven retries remain the primary activation mechanism. External alerts are not configured; a total hosting outage cannot be detected by a monitor running on the same hosting service.
 
 The 100-event backstop is deliberately bounded and not a complete high-volume reconciliation scan. A future high-volume deployment needs cursor-based pagination, queue workers, load testing, provider quota review and a durable reconciliation cursor. No unlimited-scale guarantee is made.
 
@@ -53,4 +53,4 @@ The 100-event backstop is deliberately bounded and not a complete high-volume re
 
 ## Readiness and limitations
 
-Unattended routine billing is event-driven; availability still depends on hosting, Stripe, budgets and valid credentials. External outage alerts, a delegated responder, scheduled checks, backup/restore drills, full purchase/renewal tests and realistic load tests remain required before claiming autonomous production at scale. The owner may remain offline when responsibility for unavoidable provider, security and legal interventions is delegated—not eliminated.
+Unattended routine billing is event-driven; availability still depends on hosting, Stripe, budgets and valid credentials. External outage alerts, a delegated responder, backup/restore drills, full purchase/renewal tests and realistic load tests remain required before claiming autonomous production at scale. The owner may remain offline when responsibility for unavoidable provider, security and legal interventions is delegated—not eliminated.

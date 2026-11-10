@@ -120,7 +120,8 @@ export default function ProductApp() {
   const buy = (payload: { kind: 'credits'; quantity: number } | { kind: 'license'; tier: string }) => run('checkout', async () => {
     if (!accountKey) throw new Error('Add your account key first.')
     const out = await createCheckout(accountKey, payload)
-    if (!out.url || new URL(out.url).hostname !== 'checkout.stripe.com') throw new Error('Checkout did not return a trusted Stripe URL.')
+    const destination = out.url ? new URL(out.url) : null
+    if (!destination || destination.protocol !== 'https:' || !['checkout.stripe.com', 'checkout.openos.space'].includes(destination.hostname)) throw new Error('Checkout did not return a trusted Stripe URL.')
     window.location.href = out.url
   })
 
