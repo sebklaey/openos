@@ -9,6 +9,7 @@
 - [x] Replace obsolete GitHub paths in Sensor Bridge and shared demo navigation; verify all four destinations in-browser.
 
 # Autonomous operation
+- [ ] Pause automatic activation, checkout and hourly monitoring until explicit owner authorization; retain payment events for later processing.
 - [x] Durable payment inbox, atomic grants, renewal handling and 12 passing payment/signature tests.
 - [x] Hourly authenticated monitor active; manual callback reports operational; customer diagnostics and quarantine controls added.
 - [x] Document support, recovery and incident escalation; verify account creation, live checkout start, cancellation and mobile notices.
