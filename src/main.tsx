@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
+import { HelmetProvider } from 'react-helmet-async'
 import './index.css'
 import App from './App.tsx'
 
@@ -9,11 +10,15 @@ import App from './App.tsx'
 const moduleSrc = document.querySelector('script[type="module"]')?.getAttribute('src') ?? '/'
 const basename = new URL(moduleSrc, window.location.href).pathname.replace(/assets\/[^/]*$/, '')
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')
+if (!root) throw new Error('Application root is missing')
+createRoot(root).render(
   <StrictMode>
+    <HelmetProvider>
     <BrowserRouter basename={basename}>
       <App />
     </BrowserRouter>
+    </HelmetProvider>
   </StrictMode>,
 )
 
