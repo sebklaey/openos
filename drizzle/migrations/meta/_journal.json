@@ -8,6 +8,13 @@
       "when": 1794342246370,
       "tag": "0000_edna_schema_service_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794342259527,
+      "tag": "0001_restrict_public_record_reads",
+      "breakpoints": true
     }
   ]
 }
