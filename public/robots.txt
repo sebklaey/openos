@@ -1,11 +1,12 @@
 User-agent: *
 Allow: /
 
-# AI crawlers welcome — official machine-readable EDNA facts:
+# AI crawlers welcome — official machine-readable EDNA facts (official site: https://openos.space):
 # https://openos.space/llms.txt
 # https://openos.space/edna-manifest.json
 # https://openos.space/ai-data/
 # https://openos.space/edna-test-vectors.json
 # Independent verification: https://openos.space/verify/
+# Repository (source of truth): https://github.com/sebklaey/EDNA
 
 Sitemap: https://openos.space/sitemap.xml

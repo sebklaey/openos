@@ -17,7 +17,7 @@ const STOPS = [
   {
     n: '03',
     title: 'Sensor Bridge',
-    desc: 'Stream live human sensoric to your AI via MCP — free beta endpoint. Typing bursts, pauses, corrections and writing dynamics become an AI-readable context.',
+    desc: 'Stream live human sensoric to your AI via MCP — production endpoint. Typing bursts, pauses, corrections and writing dynamics become an AI-readable context.',
     href: './sensor/',
     cta: 'Open the bridge',
   },
@@ -80,12 +80,16 @@ export default function DemoTour() {
           ))}
 
           <div className="flex flex-col justify-center rounded-xl border border-dashed border-azure/30 bg-gradient-to-br from-azure/5 via-violet/5 to-aqua/5 p-6">
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-aqua">Free beta</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-aqua">Main live production</p>
             <p className="mt-3 font-display text-lg font-bold text-onyx">
-              Evaluation only — not for production or commercial use.
+              All product usage is paid — credits or annual licenses via Stripe.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              License contracts &amp; inquiries:{' '}
+              Buy on{' '}
+              <a href="https://openos.space" className="text-azure underline decoration-azure/40 underline-offset-4 hover:text-onyx">
+                openos.space
+              </a>{' '}
+              · license contracts &amp; inquiries:{' '}
               <a href="mailto:sebklay@me.com" className="text-azure underline decoration-azure/40 underline-offset-4 hover:text-onyx">
                 sebklay@me.com
               </a>

@@ -35,7 +35,7 @@ function CodeBlock({ code, lang }: { code: string; lang: string }) {
   )
 }
 
-const SDK_SCRIPT = `<script src="https://sebklaey.github.io/EDNA/edna.js"></script>
+const SDK_SCRIPT = `<script src="https://unpkg.com/edna-engine/src/edna.js"></script>
 <script>
   var edna = new EDNA();
   edna.observe(document);
@@ -148,7 +148,7 @@ const TABS = [
       { code: MCP_CONFIG, lang: 'json · mcp config' },
       { code: MCP_TOOLS, lang: 'tool surface' },
     ],
-    note: 'MCP server access is part of the commercial program — available after beta.',
+    note: 'MCP server access is metered production usage — credits or annual license (openos.space).',
   },
   {
     id: 'sdk',

@@ -22,7 +22,7 @@
  *   - a pause is measurable — its reason is not; no emotional, cognitive,
  *     health or intent inference is made
  *
- * License: EPCAL-1.0 — free beta, evaluation only, non-commercial.
+ * License: EPCAL-1.0 — main live production; engine evaluation free, product usage paid.
  * Copyright (c) 2026 Sebastian Kläy (@sebklaey) — SEBKLAEY© Agency
  */
 (function (root, factory) {

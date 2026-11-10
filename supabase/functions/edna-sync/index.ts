@@ -32,8 +32,11 @@ Deno.serve(async (req) => {
   if (!body || typeof body !== 'object') return json({ error: 'JSON body required' }, 400)
 
   const accountKey = String(body.accountKey || "")
-  if (!/^edna1_[0-9a-f]{32}$/.test(accountKey)) {
-    return json({ error: 'valid accountKey (edna1_…) required' }, 400)
+  if (!/^edna[12]_[0-9a-f]{32}$/.test(accountKey)) {
+    return json({ error: 'valid accountKey (edna2_…) required' }, 400)
+  }
+  if (accountKey.startsWith('edna1_')) {
+    return json({ error: 'Free-Beta keys (edna1_…) were revoked at the v1.4.1-main.1 go-live — create a production account and purchase credits or a license at https://openos.space/', code: 'beta_key_revoked' }, 403)
   }
   // Same derivation as the EDNA ledger worker (accountIdFromKey) so Supabase
   // rows can be joined with the worker account later.

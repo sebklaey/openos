@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>EDNA Sensor Bridge — stream live human sensoric to your AI (MCP, free beta)</title>
-<meta name="description" content="EDNA Sensor Bridge: this page measures your interaction dynamics with the real EDNA engine (100% on-device) and streams consented, quantized human context to the free beta MCP endpoint — where your own AI (Kimi, Claude, GPT, …) reads it live via a shared session id. No OAuth, no key, evaluation only." />
+<title>EDNA Sensor Bridge — stream live human sensoric to your AI (MCP, production)</title>
+<meta name="description" content="EDNA Sensor Bridge: this page measures your interaction dynamics with the real EDNA engine (100% on-device) and streams consented, quantized human context to the production MCP endpoint — where your own AI (Kimi, Claude, GPT, …) reads it live via a shared session id. Account-key authenticated, metered (1 credit per call)." />
 <meta name="robots" content="index,follow" />
 <link rel="canonical" href="https://sebklaey.github.io/EDNA/sensor/" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="EDNA Sensor Bridge — human sensoric for your AI, live over MCP" />
-<meta property="og:description" content="Measure on this page (100% local), stream quantized context via the free beta MCP endpoint, and let your AI adapt — live, in its own interface." />
+<meta property="og:description" content="Measure on this page (100% local), stream quantized context via the production MCP endpoint, and let your AI adapt — live, in its own interface." />
 <meta property="og:url" content="https://sebklaey.github.io/EDNA/sensor/" />
 <script type="application/ld+json">
 {
@@ -19,9 +19,9 @@
   "url": "https://sebklaey.github.io/EDNA/sensor/",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "Any (browser)",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CHF", "description": "Free beta — evaluation only, non-commercial (EPCAL-1.0)" },
+  "offers": { "@type": "Offer", "price": "0.01", "priceCurrency": "EUR", "description": "Main live production — metered: 1 credit per MCP call (€0.01) or included with an annual license (EPCAL-1.0). Official site: https://openos.space" },
   "creator": { "@type": "Organization", "name": "SEBKLAEY© Agency — Sebastian Kläy", "email": "sebklay@me.com" },
-  "description": "Measurement bridge for the EDNA behavioral biometric human sensoric engine. Measures interaction dynamics locally in the browser, streams consented quantized context to the free beta MCP endpoint, and lets an AI client read it live via a shared session id.",
+  "description": "Measurement bridge for the EDNA behavioral biometric human sensoric engine. Measures interaction dynamics locally in the browser, streams consented quantized context to the production MCP endpoint (account-key authenticated), and lets an AI client read it live via a shared session id.",
   "isPartOf": { "@type": "SoftwareApplication", "name": "EDNA Engine", "url": "https://github.com/sebklaey/EDNA" }
 }
 </script>
@@ -144,11 +144,11 @@
     <p class="lead">
       This page is the EDNA <b>Sensor Bridge</b>: the real engine (<span class="mono">edna.js</span> v1.3.1) measures your
       interaction dynamics — typing rhythm, pauses, corrections, movement, tempo — <b>100% locally in your browser</b>.
-      With your consent it streams only quantized, non-identifying values to the free beta MCP endpoint, where your own AI
+      With your consent it streams only quantized, non-identifying values to the production MCP endpoint, where your own AI
       (Kimi, Claude, GPT, …) reads them live through its MCP plugin. Same session id on both sides — that's the whole pairing.
     </p>
     <div class="badges">
-      <span class="badge">Free beta · no OAuth · no key</span>
+      <span class="badge">Main live production · metered (1 credit / call)</span>
       <span class="badge">100% on-device measurement</span>
       <span class="badge">Quantized signals only</span>
       <span class="badge">Evaluation only — EPCAL-1.0</span>
@@ -158,7 +158,7 @@
   <main>
     <section class="card">
       <h2><span class="num">01</span>How the bridge works</h2>
-      <p class="sub">Three moving parts, one shared session id. Nothing else to install for the beta.</p>
+      <p class="sub">Three moving parts, one shared session id. Nothing else to install — your production account key is the only credential.</p>
       <div class="grid3">
         <div class="step">
           <h3>1 · Measure on this page</h3>
@@ -166,7 +166,7 @@
         </div>
         <div class="step">
           <h3>2 · Stream via MCP session</h3>
-          <p>Every ~2 s the current proof (classification, confidence) and human context (tempo, pauses, dynamics) are submitted to the beta endpoint under your <b>session id</b> — only after you consent, only quantized values.</p>
+          <p>Every ~2 s the current proof (classification, confidence) and human context (tempo, pauses, dynamics) are submitted to the production endpoint under your <b>session id</b> — only after you consent, only quantized values, 1 credit per call.</p>
         </div>
         <div class="step">
           <h3>3 · AI reads in its own UI</h3>
@@ -174,7 +174,7 @@
         </div>
       </div>
       <div class="honest">
-        <b>Honest scope, by design:</b> a browser page cannot measure inside the native Kimi, Claude or GPT interface — so the beta measures <b>here</b> and the AI reads the stream <b>there</b>. A browser extension that measures directly in those interfaces (and streams to the same MCP session) is the planned next step. The values are <b>interaction patterns, not emotions</b>: the AI sees tempo, pauses and dynamics — never a diagnosis of what you feel.
+        <b>Honest scope, by design:</b> a browser page cannot measure inside the native Kimi, Claude or GPT interface — so EDNA measures <b>here</b> and the AI reads the stream <b>there</b>. A browser extension that measures directly in those interfaces (and streams to the same MCP session) is the planned next step. The values are <b>interaction patterns, not emotions</b>: the AI sees tempo, pauses and dynamics — never a diagnosis of what you feel.
       </div>
     </section>
 
@@ -217,9 +217,15 @@
         <button class="ghost" id="regen-session" type="button">New id</button>
       </div>
 
+      <label class="field" for="account-key">Account key (your production key, <span class="mono">edna2_…</span> — create / top up on the <a href="https://edna-mcp.sebklay.workers.dev/" target="_blank" rel="noopener">endpoint status page</a> or <a href="https://openos.space" target="_blank" rel="noopener">openos.space</a>)</label>
+      <div class="row">
+        <input type="text" id="account-key" spellcheck="false" maxlength="64" placeholder="edna2_…" style="flex:1;min-width:220px" />
+      </div>
+      <p class="play-hint">The key is stored only in your browser (localStorage) and sent as <span class="mono">Authorization: Bearer</span> with each stream call. 1 credit per call (€0.01) — included with an active annual license. Free-Beta keys (<span class="mono">edna1_…</span>) are revoked.</p>
+
       <div class="consent">
         <input type="checkbox" id="consent" />
-        <label for="consent">I consent that quantized, non-identifying interaction values (classification, confidence, tempo trend, pause counts, channel activity) are streamed to the EDNA beta MCP endpoint under my session id, where my AI client can read them. Raw behavioral data stays on my device. Evaluation only, non-commercial (EPCAL-1.0). Revocable at any time by stopping the stream.</label>
+        <label for="consent">I consent that quantized, non-identifying interaction values (classification, confidence, tempo trend, pause counts, channel activity) are streamed to the EDNA production MCP endpoint under my session id, where my AI client can read them. Raw behavioral data stays on my device. Usage is metered (1 credit per call). Revocable at any time by stopping the stream.</label>
       </div>
 
       <div class="row">
@@ -239,7 +245,7 @@
 
       <dl class="kv">
         <dt>MCP endpoint</dt><dd>https://edna-mcp.sebklay.workers.dev/mcp</dd>
-        <dt>Auth</dt><dd>none — free beta (no OAuth, no key)</dd>
+        <dt>Auth</dt><dd><span class="mono">Authorization: Bearer edna2_…</span> (your production account key — 1 credit per call, annual license includes usage)</dd>
         <dt>Session pinning</dt><dd>header <span class="mono">X-EDNA-Session: &lt;id&gt;</span>, or tool argument <span class="mono">session</span></dd>
       </dl>
 
@@ -262,7 +268,7 @@
 
 <footer>
   <div class="wrap">
-    <span>© 2026 SEBKLAEY© Agency — Sebastian Kläy · Free beta under EPCAL-1.0 (evaluation only, non-commercial)</span>
+    <span>© 2026 SEBKLAEY© Agency — Sebastian Kläy · Main live production under EPCAL-1.0 (v1.4.1-main.1) — official site openos.space</span>
     <a href="mailto:sebklay@me.com">sebklay@me.com — license contracts &amp; inquiries</a>
     <a href="https://github.com/sebklaey/EDNA" target="_blank" rel="noopener">GitHub repository</a>
     <a href="/EDNA/">← EDNA Engine main demo</a>
@@ -327,6 +333,15 @@
   var session = localStorage.getItem("edna-beta-session") || genId();
   localStorage.setItem("edna-beta-session", session);
   $("session-id").value = session;
+
+  // ── production account key: local, never leaves the browser except as Bearer ──
+  var accountKey = localStorage.getItem("edna-account-key") || "";
+  $("account-key").value = accountKey;
+  $("account-key").addEventListener("change", function () {
+    accountKey = this.value.trim();
+    localStorage.setItem("edna-account-key", accountKey);
+    renderPrompt();
+  });
   $("session-id").addEventListener("change", function () {
     var v = this.value.trim().replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 64) || genId();
     session = v; this.value = v;
@@ -350,8 +365,10 @@
   // ── model instruction ──
   function renderPrompt() {
     $("prompt-box").innerHTML =
-      'EDNA beta session: <span class="g">' + session + '</span>\n' +
+      'EDNA production session: <span class="g">' + session + '</span>\n' +
       'This chat is connected to the EDNA MCP endpoint (streamed live by my sensor bridge).\n' +
+      '<span class="c">Authentication:</span> use header <span class="m">Authorization: Bearer ' + (accountKey ? accountKey : '&lt;my account key&gt;') + '</span> —\n' +
+      'the endpoint is metered (1 credit per call; annual license includes usage).\n' +
       '<span class="c">Standing instruction:</span> before EVERY answer in this conversation, call\n' +
       '<span class="m">edna.get_live_brief</span> with session <span class="g">"' + session + '"</span> — one call gives you\n' +
       'current proof, human context, writing process and response guidance together.\n' +
@@ -400,7 +417,7 @@
   function rpc(name, args) {
     return fetch(MCP, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + accountKey },
       body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method: "tools/call", params: { name: name, arguments: args } })
     }).then(function (r) { return r.json(); });
   }

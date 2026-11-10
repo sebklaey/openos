@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "EDNA MCP & Billing API",
-    "version": "1.5.0",
+    "version": "1.4.1-main.1",
     "description": "Official EDNA Model Context Protocol endpoint plus customer account and Stripe checkout API.",
     "contact": { "name": "Sebastian Kläy", "email": "sebklay@me.com" },
     "license": { "name": "EPCAL-1.0", "url": "https://github.com/sebklaey/EDNA/blob/main/LICENSE" }
@@ -19,7 +19,7 @@
   },
   "components": {
     "securitySchemes": {
-      "ednaAccountKey": { "type": "http", "scheme": "bearer", "bearerFormat": "edna1_...", "description": "Create an account at https://edna-mcp.sebklay.workers.dev/ and pass the one-time account key." }
+      "ednaAccountKey": { "type": "http", "scheme": "bearer", "bearerFormat": "edna2_...", "description": "Create a production account at https://edna-mcp.sebklay.workers.dev/ and pass the one-time account key. Free-Beta keys (edna1_...) are revoked." }
     }
   }
 }

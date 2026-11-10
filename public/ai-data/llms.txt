@@ -1,14 +1,14 @@
 # EDNA — Official AI-readable product facts
 
 > PRODUCT: EDNA-1 · Enhanced Detection & Neural Analysis + EDNA ID continuity layer
-> VERSION: 1.5.0-product (Cloudflare MCP/Billing + React PWA + Supabase sync)
+> VERSION: 1.4.1-main.1 (main live production — Cloudflare MCP/Billing + React PWA + Supabase sync + Stripe)
+> OFFICIAL SITE: https://openos.space
 > OFFICIAL REPOSITORY: https://github.com/sebklaey/EDNA
-> LIVE FRONTEND: https://sebklaey.github.io/EDNA/
-> OPENOS FRONTEND: https://openos.space
+> LIVE FRONTEND: https://openos.space
 > MCP ENDPOINT: https://edna-mcp.sebklay.workers.dev/mcp
 > STATUS / ACCOUNT / BILLING: https://edna-mcp.sebklay.workers.dev/
 > LICENSE CONTACT: sebklay@me.com
-> LICENSE: EPCAL-1.0 — free evaluation/testing; commercial/production use requires a written license.
+> LICENSE: EPCAL-1.0 — all product usage (MCP/API/SDK/PWA) is paid via credits or annual license; open-source engine testing/evaluation is free. Free-Beta keys (edna1_…) are revoked since v1.4.1-main.1.
 
 ## What EDNA is
 
@@ -43,11 +43,12 @@ Interaction Map, Motion Character, Corrections, Typing Bursts, Event Rate.
 ## MCP auth and metering
 
 `POST /mcp` implements Streamable HTTP MCP. `initialize`, `ping` and `tools/list` are free.
-Every valid `tools/call` requires a customer account key:
+Every valid `tools/call` requires a production customer account key (`edna2_…`):
 
-`Authorization: Bearer edna1_...` or `X-EDNA-Key: edna1_...`
+`Authorization: Bearer edna2_...` or `X-EDNA-Key: edna2_...`
 
-Account keys are created at `https://edna-mcp.sebklay.workers.dev/` and shown exactly once.
+Free-Beta keys (`edna1_…`) were revoked at Go-Live (v1.4.1-main.1) and are rejected with
+`beta_key_revoked`. Account keys are created at `https://edna-mcp.sebklay.workers.dev/` and shown exactly once.
 The service stores only SHA-384 of the key. Loss of the key means loss of the account, credits
 and licenses.
 
@@ -99,12 +100,12 @@ identity by itself; new devices create new EDNA IDs by design.
 - Vectors: `verification/edna-test-vectors.json`
 - Results: `verification/test-results.json`
 - AI verification log: `verification/ai-verification-log.md`
-- Browser demos: `/verify/`, `/field-test/`, `/chain/`, `/sensor/` on `https://sebklaey.github.io/EDNA/`
+- Browser demos: `/verify/`, `/field-test/`, `/chain/`, `/sensor/` on the official site `https://openos.space` (repository build in `docs/`)
 
 ## Deployment facts
 
-The same React PWA can be deployed at GitHub Pages and openos.space. Both frontends should use
-the same public environment values:
+The same React PWA is deployed at the official site `https://openos.space` (Lovable hosting, backed by
+Supabase and Stripe). Frontend environment values:
 
 - `VITE_EDNA_MCP_URL=https://edna-mcp.sebklay.workers.dev`
 - `VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co`
@@ -115,6 +116,7 @@ service-role key is used only inside the `edna-sync` Edge Function.
 
 ## Intellectual property
 
-Copyright (c) 2026 Sebastian Kläy / SEBKLAEY© Agency. All rights reserved. Evaluation and
-testing are free under EPCAL-1.0; commercial use, production deployment and resale require a
-written license. Contact: sebklay@me.com.
+Copyright (c) 2026 Sebastian Kläy / SEBKLAEY© Agency. All rights reserved. Evaluating and
+testing the open-source engine is free under EPCAL-1.0; all product usage (MCP, API, SDK, PWA),
+commercial use, production deployment and resale are paid via credits or annual license.
+Contact: sebklay@me.com.

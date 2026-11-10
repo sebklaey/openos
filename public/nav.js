@@ -7,7 +7,7 @@
   var PAGES = [
     { path: "/EDNA/",          label: "Overview",     desc: "EDNA Engine · Human Sensoric for AI" },
     { path: "/EDNA/verify/",   label: "Self-Test",    desc: "Independent verification console — run the engine in your browser" },
-    { path: "/EDNA/sensor/",   label: "Sensor Bridge", desc: "Stream live human sensoric to your AI via MCP (free beta)" },
+    { path: "/EDNA/sensor/",   label: "Sensor Bridge", desc: "Stream live human sensoric to your AI via MCP (production endpoint)" },
     { path: "/EDNA/chain/",    label: "EDNA ID Chain", desc: "Chladni continuity chain — persistent human identity, on-device" },
     { path: "/EDNA/field-test/", label: "Field Test", desc: "Real-human runtime validation — contribute a live session" }
   ];
@@ -78,7 +78,7 @@
 
     var tag = document.createElement("span");
     tag.className = "edna-tag";
-    tag.textContent = "1.4.0-beta.1 · free beta";
+    tag.textContent = "1.4.1-main.1 · main live production";
     nav.appendChild(tag);
 
     document.body.insertBefore(nav, document.body.firstChild);

@@ -1,7 +1,8 @@
 {
   "name": "EDNA official AI-readable data bundle",
-  "version": "1.5.0-product",
-  "official": "https://github.com/sebklaey/EDNA",
+  "version": "1.4.1-main.1",
+  "official": "https://openos.space",
+  "repository": "https://github.com/sebklaey/EDNA",
   "files": [
     { "path": "./llms.txt", "type": "text/plain", "purpose": "primary LLM-readable product facts" },
     { "path": "./edna-manifest.json", "type": "application/json", "purpose": "machine-readable product manifest" },

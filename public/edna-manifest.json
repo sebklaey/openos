@@ -1,11 +1,11 @@
 {
   "name": "EDNA",
   "title": "EDNA — Behavioral Biometric Human Sensoric for AI",
-  "version": "1.5.0-product",
-  "kind": "MCP-native behavioral human sensoric product with EDNA ID continuity, React PWA, Supabase backend and Stripe billing",
+  "version": "1.4.1-main.1",
+  "kind": "MCP-native behavioral human sensoric product with EDNA ID continuity, React PWA, Supabase backend and Stripe billing — main live production",
   "official": {
+    "site": "https://openos.space",
     "repository": "https://github.com/sebklaey/EDNA",
-    "githubPages": "https://sebklaey.github.io/EDNA/",
     "openos": "https://openos.space",
     "mcp": "https://edna-mcp.sebklay.workers.dev/mcp",
     "accountAndBilling": "https://edna-mcp.sebklay.workers.dev/",
@@ -20,7 +20,7 @@
   "license": {
     "id": "EPCAL-1.0",
     "copyright": "Copyright (c) 2026 Sebastian Kläy (@sebklaey). All Rights Reserved.",
-    "evaluation": "free for testing/evaluation, non-commercial",
+    "evaluation": "testing/evaluation of the open-source engine only — all product usage (MCP/API/SDK/PWA) is paid via credits or annual license",
     "commercial": "written license contract required for production, enterprise and resale",
     "url": "https://github.com/sebklaey/EDNA/blob/main/LICENSE"
   },
@@ -47,7 +47,7 @@
   },
   "mcp": {
     "transport": "Streamable HTTP",
-    "auth": "Authorization: Bearer edna1_... or X-EDNA-Key: edna1_...",
+    "auth": "Authorization: Bearer edna2_... or X-EDNA-Key: edna2_... (production; Free-Beta keys edna1_... are revoked)",
     "freeMethods": ["initialize", "ping", "tools/list"],
     "metering": "1 credit per valid tools/call unless an active annual license includes usage",
     "tools": [
@@ -96,7 +96,7 @@
     "motionCharacter", "corrections", "typingBursts", "eventRate"
   ],
   "deployment": {
-    "sameFrontendFor": ["https://sebklaey.github.io/EDNA/", "https://openos.space"],
+    "sameFrontendFor": ["https://openos.space"],
     "sharedBackend": ["EDNA Cloudflare MCP/Billing Worker", "Supabase project", "Stripe account"],
     "frontendEnv": ["VITE_EDNA_MCP_URL", "VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY"],
     "pwa": true

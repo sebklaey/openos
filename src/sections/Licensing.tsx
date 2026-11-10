@@ -1,9 +1,9 @@
 const FREE_FEATURES = [
-  'Evaluate and test the full engine — all 16 signals',
-  'Non-commercial, non-production use only',
-  'Human Proof Seal required in every deployment',
+  'Read, evaluate and test the open-source engine — all 16 signals',
   'Full source, test vectors and verification harness on GitHub',
-  'Not permitted: commercial or production use',
+  'Human Proof Seal required in every deployment',
+  'Not product usage: MCP / API / SDK / PWA are paid',
+  'Not permitted: commercial or production use without a license',
 ]
 
 const COMMERCIAL_FEATURES = [
@@ -43,23 +43,23 @@ export default function Licensing() {
         </h2>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground">
           EDNA-1 is the exclusive intellectual property of Sebastian Kläy, published under the
-          EDNA-1 Proprietary Commercial &amp; Acquisition License (EPCAL-1.0). The beta is free
-          for testing and evaluation. Any commercial or production use requires a written license
-          contract — contact{' '}
+          EDNA-1 Proprietary Commercial &amp; Acquisition License (EPCAL-1.0). Main live
+          production since v1.4.1-main.1: all product usage is paid via credits or annual
+          licenses (Stripe). Engine evaluation stays free — contact{' '}
           <a href="mailto:sebklay@me.com" className="text-azure hover:underline">sebklay@me.com</a>.
         </p>
 
         <div className="mt-12 grid gap-6 lg:grid-cols-2">
-          {/* Free Beta */}
+          {/* Open-source evaluation */}
           <div className="flex flex-col rounded-lg border border-azure/40 bg-card p-7 shadow-sm md:p-8">
             <div className="flex items-center justify-between gap-4">
-              <h3 className="font-display text-2xl font-bold text-onyx">Free Beta</h3>
+              <h3 className="font-display text-2xl font-bold text-onyx">Engine Evaluation</h3>
               <span className="rounded-full border border-aqua/40 bg-aqua/5 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-aqua">
                 Available now
               </span>
             </div>
             <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
-              Evaluation &amp; testing · €0
+              Reading, testing &amp; evaluating · €0
             </p>
             <ul className="mt-6 flex-1 space-y-3">
               {FREE_FEATURES.map((f) => (
@@ -99,13 +99,13 @@ export default function Licensing() {
               ))}
             </ul>
             <a
-              href="mailto:sebklay@me.com?subject=EDNA-1%20Commercial%20License"
+              href="https://openos.space"
               className="mt-8 rounded-md border border-azure bg-white px-6 py-3.5 text-center font-mono text-xs font-bold uppercase tracking-[0.12em] text-azure transition-colors hover:bg-azure/5"
             >
-              sebklay@me.com →
+              Buy on openos.space →
             </a>
             <p className="mt-3 text-center font-mono text-[10px] text-muted-foreground">
-              Official contact for license contracts &amp; acquisition inquiries
+              Credits &amp; annual licenses via Stripe · sebklay@me.com for contracts
             </p>
           </div>
         </div>
@@ -113,7 +113,7 @@ export default function Licensing() {
         <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-lg border border-border bg-card px-6 py-5 shadow-sm md:flex-row md:items-center">
           <p className="text-sm leading-relaxed text-muted-foreground">
             <span className="text-onyx">Every deployment must display the Human Proof Seal</span>{' '}
-            — the only requirement during evaluation, and part of every commercial contract.
+            — required in every deployment: evaluation and commercial alike.
           </p>
           <a
             href="https://github.com/sebklaey/EDNA/blob/main/LICENSE"

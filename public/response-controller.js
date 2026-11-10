@@ -26,7 +26,7 @@
  *   // → { mode, style, signals, rationale, limits }
  *
  * Copyright (c) 2026 Sebastian Kläy (@sebklaey) — EPCAL-1.0
- * EDNA Adaptive Response Layer draft — free for evaluation and testing.
+ * EDNA Adaptive Response Layer — main live production; engine evaluation free, product usage paid (EPCAL-1.0).
  */
 
 (function (root, factory) {

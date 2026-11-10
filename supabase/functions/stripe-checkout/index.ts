@@ -43,8 +43,11 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); } catch { /* empty */ }
 
   const accountKey = String(body.accountKey || "");
-  if (!/^edna1_[0-9a-f]{32}$/.test(accountKey)) {
-    return Response.json({ error: "valid accountKey (edna1_…) required" }, { status: 400, headers: cors });
+  if (!/^edna[12]_[0-9a-f]{32}$/.test(accountKey)) {
+    return Response.json({ error: "valid accountKey (edna2_…) required" }, { status: 400, headers: cors });
+  }
+  if (accountKey.startsWith("edna1_")) {
+    return Response.json({ error: "Free-Beta keys (edna1_…) were revoked at the v1.4.1-main.1 go-live — create a production account and purchase credits or a license at https://openos.space/", code: "beta_key_revoked" }, { status: 403, headers: cors });
   }
   // Same derivation as the EDNA ledger worker (cloudflare-worker.js
   // accountIdFromKey) — the Stripe webhook grants credits to THIS id.

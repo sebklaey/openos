@@ -80,7 +80,7 @@ export default function Footer() {
             © 2026 Sebastian Kläy (@sebklaey) · All Rights Reserved · EPCAL-1.0
           </p>
           <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
-            Free beta — commercial licensing after beta
+            Main live production v1.4.1-main.1 — official site openos.space
           </p>
         </div>
       </div>

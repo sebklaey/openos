@@ -27,7 +27,7 @@
  *   - Nothing leaves the device except consent-gated hash exports (profile-hash.js).
  *
  * Copyright (c) 2026 Sebastian Kläy (@sebklaey) — EPCAL-1.0
- * EDNA ID draft implementation — free for evaluation and testing.
+ * EDNA ID — main live production; engine evaluation free, product usage paid (EPCAL-1.0).
  */
 
 (function (root, factory) {

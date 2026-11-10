@@ -35,4 +35,4 @@ Do **not** copy `dist/verify/` or `dist/field-test/` over `docs/verify/` and
 artifacts; keep them identical with `../src/` when releasing.
 
 Copyright (c) 2026 Sebastian Kläy (@sebklaey). All Rights Reserved.
-License: see the repository root `LICENSE` (EPCAL-1.0) — free beta for evaluation only.
+License: see the repository root `LICENSE` (EPCAL-1.0) — production use requires a commercial license; accounts and usage are managed via https://openos.space.

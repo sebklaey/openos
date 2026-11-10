@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
 import { EDNA_MCP_URL, LICENSE_CONTACT, LICENSE_TIERS, formatEuro } from '@/lib/config'
 import { accountLedger, accountStatus, createAccount, createCheckout, mcpCall } from '@/lib/ednaApi'
-import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
-import MeshBackground from '@/components/MeshBackground'
+import { isSupabaseConfigured, signIn, signUp, syncEdnaState } from '@/lib/supabase'
 
 const SIGNAL_LABELS: Array<[string, string]> = [
   ['timingDistribution', 'Timing'], ['timingEntropy', 'Entropy'], ['autocorrelation', 'Autocorr'],
@@ -18,16 +17,9 @@ const LICENSE_NAMES: Record<string, string> = {
   pro: 'Professional', business: 'Business', resale: 'Enterprise Resale',
 }
 
-const CARD = 'rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]'
-const LABEL = 'block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500'
-const INPUT = 'mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10'
-const BTN_PRIMARY = 'rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 active:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40'
-const BTN_SECONDARY = 'rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40'
-const PRE = 'mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200/80'
-
 function ErrorText({ error }: { error: unknown }) {
   if (!error) return null
-  return <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error instanceof Error ? error.message : String(error)}</p>
+  return <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{error instanceof Error ? error.message : String(error)}</p>
 }
 
 export default function ProductApp() {
@@ -49,7 +41,10 @@ export default function ProductApp() {
   const [chainStatus, setChainStatus] = useState<any | null>(null)
   const [chainResult, setChainResult] = useState<any | null>(null)
   const chainRef = useRef<any | null>(null)
-  const [lastSync, setLastSync] = useState<any | null>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [authToken, setAuthToken] = useState(localStorage.getItem('ednaSupabaseToken') || '')
+  const [supabaseUser, setSupabaseUser] = useState<any | null>(null)
 
   useEffect(() => { localStorage.setItem('ednaSessionId', sessionId) }, [sessionId])
   useEffect(() => { localStorage.setItem('ednaHandle', handle) }, [handle])
@@ -162,236 +157,186 @@ export default function ProductApp() {
     setChainStatus(null)
   })
 
+  const supabaseAuth = (mode: 'login' | 'signup') => run('supabase-auth', async () => {
+    const out = mode === 'login' ? await signIn(email, password) : await signUp(email, password)
+    const token = out.access_token || ''
+    setAuthToken(token)
+    setSupabaseUser(out.user || null)
+    if (token) localStorage.setItem('ednaSupabaseToken', token)
+    setInfo(mode === 'login' ? 'Supabase login successful.' : 'Supabase signup successful.')
+  })
+
   const syncSupabase = () => run('supabase-sync', async () => {
-    if (!accountKey) throw new Error('Add your account key first — it is the only login you need.')
-    const out = await syncEdnaState(accountKey, {
+    if (!authToken) throw new Error('Log in to Supabase first.')
+    const out = await syncEdnaState(authToken, {
       account_id: status?.accountId || null,
       handle,
       session_id: sessionId,
       proof: proof ? { confidence: proof.confidence, classification: proof.classification, event_count: proof.eventCount } : null,
       chain_export: chainRef.current && typeof chainRef.current.exportState === 'function' ? chainRef.current.exportState() : null,
       ledger_head: status?.ledgerHead || null,
-      app_version: '1.5.0',
+      app_version: '1.4.1-main.1',
     })
-    setLastSync(out)
-    setInfo(`Supabase sync stored for account ${String(out.account_id || '').slice(0, 16)}… at ${out.synced_at || ''}`)
+    setInfo(`Supabase sync stored: ${JSON.stringify(out)}`)
   })
 
   const confidence = Math.round((proof?.confidence ?? 0) * 1000) / 10
   const activeTier = status?.activeLicense?.tier as string | undefined
   const signals = proof?.signals ?? {}
-  const human = proof?.classification === 'human_verified'
 
   return (
-    <main className="min-h-dvh bg-[#f7f9fc] text-slate-900 antialiased">
-      <MeshBackground />
-      <div className="pointer-events-none fixed inset-0 bg-[linear-gradient(180deg,rgba(247,249,252,0)_0%,rgba(247,249,252,0.6)_100%)]" />
-
-      <div className="relative">
-        {/* ── Top-Navigation ─────────────────────────────────────── */}
-        <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/80 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3.5 md:px-8">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 font-display text-sm font-bold text-white">E</span>
-              <div className="leading-tight">
-                <p className="font-display text-[15px] font-bold tracking-tight">EDNA</p>
-                <p className="text-[11px] font-medium text-slate-500">Human Sensoric for AI</p>
-              </div>
-            </div>
-            <nav className="hidden items-center gap-5 text-sm font-medium text-slate-600 md:flex">
-              <a href="#sensor" className="transition hover:text-blue-700">Sensoric Engine</a>
-              <a href="#identity" className="transition hover:text-blue-700">EDNA ID</a>
-              <a href="#account" className="transition hover:text-blue-700">Account &amp; Billing</a>
-              <a href="#backend" className="transition hover:text-blue-700">Backend</a>
-            </nav>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <span className="hidden rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-600 sm:inline">
-                MCP · {EDNA_MCP_URL.replace('https://', '')}
-              </span>
-              <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-semibold ${human ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${human ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                HUMAN {confidence}%
-              </span>
-              <a href="./overview/" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Overview</a>
-            </div>
+    <main className="min-h-dvh bg-[#05070e] text-[#e6eefc]">
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_top_left,#1d2b55_0,#05070e_42%,#03040a_100%)]" />
+      <div className="relative mx-auto max-w-7xl px-5 py-6 md:px-8">
+        <header className="flex flex-col gap-5 border-b border-white/10 pb-6 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-cyan-300">EDNA Product Console</p>
+            <h1 className="mt-2 font-display text-3xl font-bold tracking-tight md:text-5xl">Human Sensoric · EDNA ID · Billing</h1>
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-300">
+              This app runs EDNA locally in your browser, uses the Cloudflare MCP/Billing endpoint for accounts and Stripe checkout,
+              and can sync consent-gated state to Supabase. Raw biometric data never leaves this device.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-2 font-mono text-xs text-cyan-200">MCP {EDNA_MCP_URL.replace('https://', '')}</span>
+            <span className={`rounded-full border px-3 py-2 font-mono text-xs ${proof?.classification === 'human_verified' ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-200' : 'border-slate-500/40 bg-slate-500/10 text-slate-300'}`}>HUMAN {confidence}%</span>
+            <a href="./overview/" className="rounded-full border border-violet-400/30 bg-violet-400/10 px-3 py-2 font-mono text-xs text-violet-200">Overview</a>
           </div>
         </header>
 
-        <div className="mx-auto max-w-7xl px-5 pb-16 md:px-8">
-          {/* ── Hero ─────────────────────────────────────────────── */}
-          <section className="border-b border-slate-200/80 pb-10 pt-12">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-blue-700">EDNA Product Console</p>
-            <h1 className="mt-3 max-w-3xl font-display text-4xl font-bold leading-[1.08] tracking-tight text-slate-900 md:text-5xl">
-              Human Sensoric · EDNA ID · Billing
-            </h1>
-            <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-slate-600">
-              This console runs EDNA locally in your browser, uses the Cloudflare MCP &amp; billing endpoint for
-              accounts and Stripe checkout, and can sync consent-gated state to Supabase.
-              Raw biometric data never leaves this device.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-sm">
-              <div><p className="text-slate-500">Classification</p><p className="font-semibold text-slate-900">{proof?.classification || 'gathering_data'}</p></div>
-              <div><p className="text-slate-500">Local events</p><p className="font-semibold text-slate-900">{proof?.eventCount ?? 0}</p></div>
-              <div><p className="text-slate-500">Elapsed</p><p className="font-semibold text-slate-900">{Math.round((proof?.elapsed ?? 0) * 10) / 10}s</p></div>
-              <div><p className="text-slate-500">Credit balance</p><p className="font-semibold text-slate-900">{status?.balance ?? '—'}</p></div>
-            </div>
-          </section>
+        {Boolean(info || error) && <div className="mt-5 space-y-3">{info && <p className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">{info}</p>}<ErrorText error={error} /></div>}
+        {busy && <p className="mt-4 font-mono text-xs uppercase tracking-[0.2em] text-cyan-300">Running: {busy}</p>}
 
-          {Boolean(info || error) && <div className="mt-6 space-y-3">{info && <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{info}</p>}<ErrorText error={error} /></div>}
-          {busy && <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">Running · {busy}</p>}
-
-          {/* ── Sensoric Engine + EDNA ID ────────────────────────── */}
-          <section id="sensor" className="mt-10 grid scroll-mt-24 gap-6 lg:grid-cols-3">
-            <div className={`${CARD} lg:col-span-2`}>
-              <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">EDNA-1 · Enhanced Detection &amp; Neural Analysis</p>
-                  <h2 className="mt-2 text-2xl font-bold tracking-tight">Behavioral sensor stream</h2>
-                  <p className="mt-1 text-sm text-slate-600">
-                    16 local signal channels · session <span className="font-mono text-blue-700">{sessionId}</span>
-                  </p>
-                </div>
-                <label className="w-full md:w-64">
-                  <span className={LABEL}>MCP session id</span>
-                  <input value={sessionId} onChange={(e) => setSessionId(e.target.value.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64))} className={INPUT} aria-label="MCP session id" />
-                </label>
+        <section className="mt-8 grid gap-5 lg:grid-cols-3">
+          <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 shadow-2xl shadow-black/30 lg:col-span-2">
+            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-slate-400">EDNA-1 · Enhanced Detection & Neural Analysis</p>
+                <h2 className="mt-2 text-2xl font-bold">{proof?.classification || 'gathering_data'}</h2>
+                <p className="mt-2 text-sm text-slate-300">Local events: {proof?.eventCount ?? 0} · elapsed {Math.round((proof?.elapsed ?? 0) * 10) / 10}s · session <span className="font-mono text-cyan-200">{sessionId}</span></p>
               </div>
-
-              <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {SIGNAL_LABELS.map(([key, label]) => {
-                  const value = signals[key]
-                  const pct = typeof value === 'number' ? Math.round(value * 100) : 0
-                  return (
-                    <div key={key} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-                      <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
-                        <span>{label}</span><span>{typeof value === 'number' ? `${pct}%` : '··'}</span>
-                      </div>
-                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/80">
-                        <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-violet-500 transition-[width] duration-500" style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-
-              <div className="mt-7 flex flex-col gap-3 md:flex-row">
-                <button onClick={() => void submitProof()} className={`${BTN_PRIMARY} md:flex-1`}>Submit proof to MCP</button>
-                <button onClick={() => void callTool()} className={`${BTN_SECONDARY} md:flex-1`}>Call MCP tool</button>
-                <select value={mcpTool} onChange={(e) => setMcpTool(e.target.value)} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10">
-                  <option value="edna.get_live_brief">edna.get_live_brief</option>
-                  <option value="edna.get_human_context">edna.get_human_context</option>
-                  <option value="edna.get_response_guidance">edna.get_response_guidance</option>
-                  <option value="edna.get_writing_process">edna.get_writing_process</option>
-                  <option value="edna.get_verification_info">edna.get_verification_info</option>
-                </select>
-              </div>
-
-              <div className="mt-6">
-                <p className={LABEL}>MCP result</p>
-                <pre className={PRE}>{mcpResult ? JSON.stringify(mcpResult, null, 2) : 'No MCP result yet. Add an account key, submit a proof, then call a tool.'}</pre>
-              </div>
+              <input value={sessionId} onChange={(e) => setSessionId(e.target.value.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64))} className="w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 font-mono text-sm outline-none ring-cyan-400/30 focus:ring md:w-64" aria-label="MCP session id" />
             </div>
 
-            <div id="identity" className={`${CARD} scroll-mt-24 border-t-4 border-t-violet-500`}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-700">EDNA ID · Local chain</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">Continuity layer</h2>
-              <label className="mt-5" htmlFor="edna-handle">
-                <span className={LABEL}>Handle</span>
-                <input id="edna-handle" value={handle} onChange={(e) => setHandle(e.target.value.slice(0, 64))} className={INPUT} />
-              </label>
-              <div className="mt-5 grid grid-cols-2 gap-2">
-                <button onClick={() => void genesis()} disabled={!proof || proof.classification !== 'human_verified'} className={`${BTN_PRIMARY} bg-violet-600 hover:bg-violet-700 active:bg-violet-800`}>Genesis</button>
-                <button onClick={() => void feedChain()} className={`${BTN_SECONDARY} border-violet-200 text-violet-700 hover:bg-violet-50`}>Feed proof</button>
-                <button onClick={() => void verifyResume()} className={`${BTN_SECONDARY} border-blue-200 text-blue-700 hover:bg-blue-50`}>Verify resume</button>
-                <button onClick={() => void verifyIntegrity()} className={`${BTN_SECONDARY} border-cyan-200 text-cyan-700 hover:bg-cyan-50`}>Integrity</button>
-              </div>
-              <button onClick={() => void revokeChain()} className="mt-2 w-full rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50">Revoke local ID</button>
-              <div className="mt-6">
-                <p className={LABEL}>Chain status</p>
-                <pre className={`${PRE} bg-violet-50/60 text-violet-900 ring-violet-200/70`}>{chainStatus ? JSON.stringify(chainStatus, null, 2) : chainResult ? JSON.stringify(chainResult, null, 2) : 'No local EDNA ID chain yet. Reach HUMAN VERIFIED, then run Genesis.'}</pre>
-              </div>
-            </div>
-          </section>
-
-          {/* ── Account · Billing · Backend ──────────────────────── */}
-          <section id="account" className="mt-6 grid scroll-mt-24 gap-6 lg:grid-cols-3">
-            <div className={`${CARD} border-t-4 border-t-blue-600`}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700">Account · Credits · Stripe</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">Customer account</h2>
-              <p className="mt-2 text-sm text-slate-600">The account key is your login. It is shown once and cannot be recovered.</p>
-              <label className="mt-5 block" htmlFor="account-key">
-                <span className={LABEL}>Account key</span>
-                <input id="account-key" value={accountKey} onChange={(e) => saveAccountKey(e.target.value)} className={INPUT} placeholder="edna1_…" />
-              </label>
-              {newKey && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 font-mono text-xs text-amber-900"><span className="font-bold">SAVE NOW</span><br /><span className="break-all">{newKey}</span></div>}
-              <div className="mt-5 grid grid-cols-2 gap-2">
-                <button onClick={() => void create()} className={BTN_PRIMARY}>Create</button>
-                <button onClick={() => void refreshStatus()} className={BTN_SECONDARY}>Login / refresh</button>
-                <button onClick={() => void loadLedger()} className={BTN_SECONDARY}>Ledger</button>
-                <button onClick={() => { saveAccountKey(''); setStatus(null); setLedger([]); }} className={BTN_SECONDARY}>Clear</button>
-              </div>
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">Balance</span><b className="mt-1 block text-2xl font-bold tracking-tight">{status?.balance ?? '—'}</b></div>
-                <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">Usage</span><b className="mt-1 block text-2xl font-bold tracking-tight">{status?.usageCount ?? '—'}</b></div>
-                <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">Ledger</span><b className="mt-1 block truncate font-mono text-sm">{status?.ledgerHead || '—'}</b></div>
-                <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">License</span><b className="mt-1 block text-lg font-bold">{activeTier ? LICENSE_NAMES[activeTier] : 'None'}</b></div>
-              </div>
-              <div className="mt-6">
-                <p className={LABEL}>Ledger head</p>
-                <pre className={PRE}>{ledger.length ? JSON.stringify(ledger.slice(-8), null, 2) : status ? JSON.stringify(status, null, 2) : 'Not logged in.'}</pre>
-              </div>
-            </div>
-
-            <div className={`${CARD} border-t-4 border-t-sky-500`}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">Stripe checkout</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">Credits &amp; annual licenses</h2>
-              <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-                <p className="text-sm text-slate-700">Usage credit: <b>{formatEuro(1)}</b> / MCP tool call · minimum pack 100</p>
-                <div className="mt-4 flex gap-2">
-                  <input type="number" min={100} max={1000000} value={quantity} onChange={(e) => setQuantity(Math.max(100, Math.min(1000000, Number(e.target.value) || 100)))} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
-                  <button onClick={() => void buy({ kind: 'credits', quantity })} className={`${BTN_PRIMARY} whitespace-nowrap`}>Buy</button>
-                </div>
-              </div>
-              <div className="mt-5 space-y-3">
-                {LICENSE_TIERS.map((l) => (
-                  <div key={l.tier} className={`rounded-xl border p-4 transition ${tier === l.tier ? 'border-violet-300 bg-violet-50/70' : 'border-slate-200 bg-slate-50/40'}`}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div><h3 className="font-bold tracking-tight">{l.name}</h3><p className="mt-1 text-xs leading-relaxed text-slate-600">{l.scope}</p></div>
-                      <b className="text-right text-slate-900">{formatEuro(l.priceCents)}<span className="block text-xs font-medium text-slate-500">/year</span></b>
-                    </div>
-                    <button onClick={() => { setTier(l.tier); void buy({ kind: 'license', tier: l.tier }) }} className="mt-4 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-700">Buy via Stripe</button>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {SIGNAL_LABELS.map(([key, label]) => {
+                const value = signals[key]
+                const pct = typeof value === 'number' ? Math.round(value * 100) : 0
+                return (
+                  <div key={key} className="rounded-2xl border border-white/10 bg-black/20 p-3">
+                    <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400"><span>{label}</span><span>{typeof value === 'number' ? `${pct}%` : '··'}</span></div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500" style={{ width: `${pct}%` }} /></div>
                   </div>
-                ))}
-              </div>
+                )
+              })}
             </div>
 
-            <div id="backend" className={`${CARD} scroll-mt-24 border-t-4 border-t-emerald-500`}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700">Supabase backend</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">Encrypted state sync</h2>
-              <p className="mt-2 text-sm text-slate-600">
-                Status: <b className={isSupabaseConfigured() ? 'text-emerald-700' : 'text-amber-700'}>{isSupabaseConfigured() ? 'configured' : 'not configured'}</b>
-              </p>
-              <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs leading-relaxed text-slate-600">
-                No separate Supabase login — your EDNA account key is the single credential for the entire
-                account. Sync stores app state and encrypted chain snapshots server-side.
-              </p>
-              <div className="mt-4">
-                <button onClick={() => void syncSupabase()} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Sync to Supabase</button>
-              </div>
-              <div className="mt-5">
-                <p className={LABEL}>Sync status</p>
-                <pre className={`${PRE} bg-emerald-50/60 text-emerald-900 ring-emerald-200/70`}>{lastSync ? JSON.stringify(lastSync, null, 2) : accountKey ? 'Account linked via key. Press Sync to store state.' : 'Add your account key to enable sync.'}</pre>
-              </div>
-              <p className="mt-5 text-xs leading-relaxed text-slate-500">MCP billing, credits and Stripe webhooks remain on the EDNA Cloudflare endpoint. Contact: <a className="font-medium text-blue-700 hover:underline" href={`mailto:${LICENSE_CONTACT}`}>{LICENSE_CONTACT}</a></p>
+            <div className="mt-6 grid gap-3 md:grid-cols-3">
+              <button onClick={() => void submitProof()} className="rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-violet-500 px-4 py-3 font-bold text-slate-950">Submit proof to MCP</button>
+              <button onClick={() => void callTool()} className="rounded-2xl border border-cyan-400/40 bg-cyan-400/10 px-4 py-3 font-bold text-cyan-100">Call MCP tool</button>
+              <select value={mcpTool} onChange={(e) => setMcpTool(e.target.value)} className="rounded-2xl border border-white/10 bg-black/30 px-4 py-3 font-mono text-sm outline-none">
+                <option value="edna.get_live_brief">edna.get_live_brief</option>
+                <option value="edna.get_human_context">edna.get_human_context</option>
+                <option value="edna.get_response_guidance">edna.get_response_guidance</option>
+                <option value="edna.get_writing_process">edna.get_writing_process</option>
+                <option value="edna.get_verification_info">edna.get_verification_info</option>
+              </select>
             </div>
-          </section>
 
-          {/* ── Footer ───────────────────────────────────────────── */}
-          <footer className="mt-14 flex flex-col gap-3 border-t border-slate-200/80 pt-8 text-sm text-slate-500 md:flex-row md:items-center md:justify-between">
-            <p>© 2026 EDNA Engine · All biometric processing happens on-device. Only quantized, non-identifying signals are transmitted with explicit consent.</p>
-            <p className="font-medium text-slate-600">Commercial licensing: <a className="text-blue-700 hover:underline" href={`mailto:${LICENSE_CONTACT}`}>{LICENSE_CONTACT}</a></p>
-          </footer>
-        </div>
+            <div className="mt-5 rounded-2xl border border-white/10 bg-black/30 p-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">MCP result</p>
+              <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-cyan-100">{mcpResult ? JSON.stringify(mcpResult, null, 2) : 'No MCP result yet. Add an account key, submit a proof, then call a tool.'}</pre>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-violet-400/20 bg-violet-400/[0.06] p-5 shadow-2xl shadow-black/30">
+            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-violet-200">EDNA ID · Local chain</p>
+            <h2 className="mt-2 text-2xl font-bold">Continuity layer</h2>
+            <label className="mt-4 block text-xs uppercase tracking-[0.18em] text-slate-400" htmlFor="edna-handle">Handle</label>
+            <input id="edna-handle" value={handle} onChange={(e) => setHandle(e.target.value.slice(0, 64))} className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 font-mono text-sm outline-none ring-violet-400/30 focus:ring" />
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button onClick={() => void genesis()} disabled={!proof || proof.classification !== 'human_verified'} className="rounded-xl bg-violet-500 px-3 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Genesis</button>
+              <button onClick={() => void feedChain()} className="rounded-xl border border-violet-300/30 bg-violet-300/10 px-3 py-3 text-sm font-bold text-violet-100">Feed proof</button>
+              <button onClick={() => void verifyResume()} className="rounded-xl border border-blue-300/30 bg-blue-300/10 px-3 py-3 text-sm font-bold text-blue-100">Verify resume</button>
+              <button onClick={() => void verifyIntegrity()} className="rounded-xl border border-cyan-300/30 bg-cyan-300/10 px-3 py-3 text-sm font-bold text-cyan-100">Integrity</button>
+            </div>
+            <button onClick={() => void revokeChain()} className="mt-2 w-full rounded-xl border border-rose-300/30 bg-rose-300/10 px-3 py-3 text-sm font-bold text-rose-100">Revoke local ID</button>
+            <div className="mt-5 rounded-2xl border border-white/10 bg-black/30 p-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Chain status</p>
+              <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-violet-100">{chainStatus ? JSON.stringify(chainStatus, null, 2) : chainResult ? JSON.stringify(chainResult, null, 2) : 'No local EDNA ID chain yet. Reach HUMAN VERIFIED, then run Genesis.'}</pre>
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-6 grid gap-5 lg:grid-cols-3">
+          <div className="rounded-3xl border border-cyan-400/20 bg-cyan-400/[0.05] p-5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-cyan-200">Account · Credits · Stripe</p>
+            <h2 className="mt-2 text-2xl font-bold">Customer account</h2>
+            <p className="mt-2 text-sm text-slate-300">The account key is your login. It is shown once and cannot be recovered.</p>
+            <label className="mt-4 block text-xs uppercase tracking-[0.18em] text-slate-400" htmlFor="account-key">Account key</label>
+            <input id="account-key" value={accountKey} onChange={(e) => saveAccountKey(e.target.value)} className="mt-2 w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 font-mono text-sm outline-none ring-cyan-400/30 focus:ring" placeholder="edna2_…" />
+            {newKey && <div className="mt-3 rounded-2xl border border-amber-300/40 bg-amber-300/10 p-3 font-mono text-xs text-amber-100">SAVE NOW<br /><span className="break-all text-amber-50">{newKey}</span></div>}
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <button onClick={() => void create()} className="rounded-xl bg-cyan-400 px-3 py-3 text-sm font-bold text-slate-950">Create</button>
+              <button onClick={() => void refreshStatus()} className="rounded-xl border border-cyan-300/30 bg-cyan-300/10 px-3 py-3 text-sm font-bold text-cyan-100">Login / refresh</button>
+              <button onClick={() => void loadLedger()} className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm font-bold text-slate-200">Ledger</button>
+              <button onClick={() => { saveAccountKey(''); setStatus(null); setLedger([]); }} className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm font-bold text-slate-200">Clear</button>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-black/25 p-4"><span className="text-xs text-slate-400">Balance</span><b className="mt-1 block text-2xl">{status?.balance ?? '—'}</b></div>
+              <div className="rounded-2xl bg-black/25 p-4"><span className="text-xs text-slate-400">Usage</span><b className="mt-1 block text-2xl">{status?.usageCount ?? '—'}</b></div>
+              <div className="rounded-2xl bg-black/25 p-4"><span className="text-xs text-slate-400">Ledger</span><b className="mt-1 block truncate font-mono text-sm">{status?.ledgerHead || '—'}</b></div>
+              <div className="rounded-2xl bg-black/25 p-4"><span className="text-xs text-slate-400">License</span><b className="mt-1 block text-lg">{activeTier ? LICENSE_NAMES[activeTier] : 'None'}</b></div>
+            </div>
+            <div className="mt-5 rounded-2xl border border-white/10 bg-black/25 p-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Ledger head</p>
+              <pre className="mt-3 max-h-44 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] text-cyan-100">{ledger.length ? JSON.stringify(ledger.slice(-8), null, 2) : status ? JSON.stringify(status, null, 2) : 'Not logged in.'}</pre>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-blue-400/20 bg-blue-400/[0.05] p-5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-blue-200">Stripe checkout</p>
+            <h2 className="mt-2 text-2xl font-bold">Credits & annual licenses</h2>
+            <div className="mt-5 rounded-2xl border border-white/10 bg-black/25 p-4">
+              <p className="text-sm text-slate-300">Usage credit: <b>{formatEuro(1)}</b> / MCP tool call · minimum pack 100</p>
+              <div className="mt-4 flex gap-2">
+                <input type="number" min={100} max={1000000} value={quantity} onChange={(e) => setQuantity(Math.max(100, Math.min(1000000, Number(e.target.value) || 100)))} className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 font-mono text-sm outline-none" />
+                <button onClick={() => void buy({ kind: 'credits', quantity })} className="rounded-xl bg-blue-500 px-4 py-3 text-sm font-bold text-white">Buy</button>
+              </div>
+            </div>
+            <div className="mt-4 space-y-3">
+              {LICENSE_TIERS.map((l) => (
+                <div key={l.tier} className={`rounded-2xl border p-4 ${tier === l.tier ? 'border-violet-300/50 bg-violet-300/10' : 'border-white/10 bg-black/20'}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div><h3 className="font-bold">{l.name}</h3><p className="mt-1 text-xs leading-relaxed text-slate-300">{l.scope}</p></div>
+                    <b className="text-right">{formatEuro(l.priceCents)}<span className="block text-xs font-normal text-slate-400">/year</span></b>
+                  </div>
+                  <button onClick={() => { setTier(l.tier); void buy({ kind: 'license', tier: l.tier }) }} className="mt-3 w-full rounded-xl border border-blue-300/30 bg-blue-400/10 px-3 py-2 text-sm font-bold text-blue-100">Buy via Stripe</button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-emerald-400/20 bg-emerald-400/[0.05] p-5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-emerald-200">Supabase backend</p>
+            <h2 className="mt-2 text-2xl font-bold">Auth & encrypted sync</h2>
+            <p className="mt-2 text-sm text-slate-300">Status: <b className={isSupabaseConfigured() ? 'text-emerald-200' : 'text-amber-200'}>{isSupabaseConfigured() ? 'configured' : 'not configured'}</b></p>
+            <div className="mt-4 space-y-3">
+              <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="you@company.com" className="w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 font-mono text-sm outline-none" />
+              <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Password" className="w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3 font-mono text-sm outline-none" />
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => void supabaseAuth('login')} className="rounded-xl bg-emerald-400 px-3 py-3 text-sm font-bold text-slate-950">Login</button>
+                <button onClick={() => void supabaseAuth('signup')} className="rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-3 py-3 text-sm font-bold text-emerald-100">Sign up</button>
+              </div>
+              <button onClick={() => void syncSupabase()} className="w-full rounded-xl border border-cyan-300/30 bg-cyan-300/10 px-3 py-3 text-sm font-bold text-cyan-100">Sync to Supabase</button>
+            </div>
+            <div className="mt-5 rounded-2xl border border-white/10 bg-black/25 p-4">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">Supabase user</p>
+              <pre className="mt-3 max-h-36 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-emerald-100">{authToken ? JSON.stringify({ loggedIn: true, email: supabaseUser?.email || email }, null, 2) : 'Not connected.'}</pre>
+            </div>
+            <p className="mt-4 text-xs leading-relaxed text-slate-400">Supabase stores app state and encrypted chain snapshots only. MCP billing, credits and Stripe webhooks remain on the EDNA Cloudflare endpoint. Contact: {LICENSE_CONTACT}</p>
+          </div>
+        </section>
       </div>
     </main>
   )
