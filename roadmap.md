@@ -9,6 +9,7 @@
 - [x] Replace obsolete GitHub paths in Sensor Bridge and shared demo navigation; verify all four destinations in-browser.
 
 # Autonomous operation
+- [ ] Inspect current production resource capacity, test a genuine Stripe sandbox annual renewal, and verify external test alert delivery to the supplied private recipient; keep live automation paused.
 - [x] Pause automatic activation, checkout and hourly monitoring until explicit owner authorization; retain payment events for later processing; live controls paused and schedule inactive verified.
 - [x] Durable payment inbox, atomic grants, renewal handling and 12 passing payment/signature tests.
 - [x] Hourly authenticated monitor prepared and tested; now deliberately inactive pending owner authorization; customer diagnostics and quarantine controls retained.
