@@ -16,5 +16,5 @@
 - [ ] Full settled purchase/renewal and load/restore drills — blocked: no authorized payment or suitable high-volume/backup test environment.
 
 # SEO findings
-- [ ] Clarify homepage search title and description against actual product claims.
-- [ ] Give homepage and app unique self-referencing canonical URLs; verify rendered head and record corrections.
+- [x] Clarify homepage search title and description against actual product claims.
+- [x] Give homepage and app unique self-referencing canonical URLs; verify rendered head and record corrections (pending scanner re-verification and publishing).
