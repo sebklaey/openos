@@ -19,6 +19,8 @@ for stmt in ['CREATE ROLE anon','CREATE ROLE authenticated','CREATE ROLE service
 pg['PGDATABASE']='openos_test'
 for file in ['supabase/migrations/0003_edna_mcp.sql','drizzle/migrations/0006_autonomous_operations.sql']:
  subprocess.run(['psql','-v','ON_ERROR_STOP=1','-f',str(root/file)],env=pg,check=True,stdout=subprocess.DEVNULL)
+# Explicit test-only enablement in the isolated database, never in production.
+subprocess.run(['psql','-v','ON_ERROR_STOP=1','-c',"INSERT INTO edna_operations(key,status,code) VALUES ('activation_control','enabled','isolated_test'),('monitoring_control','enabled','isolated_test')"],env=pg,check=True)
 imports={'https://esm.sh/@supabase/supabase-js@2':str(root/'tests/billing/postgres-adapter.ts'),str(root/'supabase/functions/_shared/stripe.ts'):str(root/'tests/billing/sandbox-stripe.ts')}
 pathlib.Path('/tmp/openos-validation/import-map.json').write_text(json.dumps({'imports':imports}))
 # Test-only keys, generated independently; never reuse production ledger/webhook secrets.
@@ -46,7 +48,7 @@ try:
   except OSError: time.sleep(0.1)
  else: raise RuntimeError('Isolated function did not start')
  def run(args): subprocess.run(args,cwd=root,check=True)
- run(['bun','test','supabase/functions/edna-mcp/payment-rules.test.ts'])
+ run(['bun','test','supabase/functions/edna-mcp/payment-rules.test.ts','supabase/functions/edna-mcp/automation-control.test.ts'])
  run(['deno','test','supabase/functions/edna-mcp/webhook-signature.test.ts'])
  for file in ['flow-and-load.test.ts','scale.test.ts']:
   run(['deno','run','--no-check','--allow-env','--allow-net','--allow-read','--allow-write','tests/billing/'+file])
