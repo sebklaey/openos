@@ -9,14 +9,14 @@
 - [x] Replace obsolete GitHub paths in Sensor Bridge and shared demo navigation; verify all four destinations in-browser.
 
 # Autonomous operation
-- [ ] Inspect current production resource capacity, test a genuine Stripe sandbox annual renewal, and verify external test alert delivery to the supplied private recipient; keep live automation paused.
+- [x] Inspect current production resource capacity and verify genuine Stripe sandbox annual renewal (EUR 9900 paid, exactly one renewed license, correct expiry); live controls remain paused.
 - [x] Pause automatic activation, checkout and hourly monitoring until explicit owner authorization; retain payment events for later processing; live controls paused and schedule inactive verified.
 - [x] Durable payment inbox, atomic grants, renewal handling and 12 passing payment/signature tests.
 - [x] Hourly authenticated monitor prepared and tested; now deliberately inactive pending owner authorization; customer diagnostics and quarantine controls retained.
 - [x] Document support, recovery and incident escalation; verify account creation, live checkout start, cancellation and mobile notices.
-- [ ] External outage alert delivery and incident delegation — blocked: user skipped recipient/responder question.
+- [ ] External test alert delivery and incident delegation — blocked: private recipient supplied, sender domain not configured (setup action shown); incident responder unspecified.
 - [x] Complete isolated purchase, all license tiers, fixture renewal, concurrency and recovery tests; genuine Stripe sandbox checkout returns to /app with activated balance; backup/restore verified.
-- [ ] Production capacity, real timed renewal and automatic Stripe delivery/hosted restore drills — blocked: separate hosted staging environment and authorized infrastructure test budget are unavailable; isolated results are not a production scaling guarantee.
+- [ ] Production peak load and automatic Stripe delivery/hosted restore drills — blocked: separate hosted staging environment and authorized infrastructure test budget unavailable; current resource headroom and isolated load results do not establish peak capacity.
 
 # SEO findings
 - [x] Address refreshed findings: precise homepage sensing/audience description; remove FAQ structured data absent from visible homepage; verify static and rendered metadata (awaiting publish/rescan).

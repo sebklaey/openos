@@ -19,9 +19,16 @@ The complete repeatable runner exited **0** after a fresh isolated PostgreSQL se
 
 The same-account scenario demonstrates contention and required delivery retries, **not** unlimited write throughput. Independent-account measurements are loopback results, not hosted latency or a production scaling guarantee.
 
+## Additional verified annual/production checks
+
+- `OPENOS_TEST_ANNUAL=1 python3 tests/billing/run.py` exited 0. A genuine Stripe sandbox annual subscription renewed across its yearly boundary: EUR 9900 paid, expiry advanced from 2027-11-10 to 2028-11-10, duplicate event produced exactly one license, credit balance stayed 5400. Its genuine invoice event was replayed only to the isolated ledger, not delivered automatically to production.
+- Post-renewal backup/restore verified 102 healthy ledgers and 159 encrypted/signed entries.
+- Current hosted database snapshots: up, no restarts or recent exhaustion alerts; memory 50–51%, disk 4%, connections 8–9/60, pool clients 1/200, database 40.1 MB. This indicates current headroom, not tested peak capacity; two additional cumulative rollbacks between snapshots do not establish growing contention.
+- Live activation, monitoring and checkout controls remained paused throughout.
+
 ## Still unverified
 
 - Automatic Stripe-to-hosted-function event delivery: the sandbox event was manually replayed locally with a test-only signature.
-- Real annual renewal timing: renewal integration used subscription fixtures rather than a Stripe test clock.
+- Calendar-time production annual renewal: the genuine annual boundary was tested using Stripe's sandbox clock, not a real charged production subscription.
 - Production peak traffic, managed restore time, provider outages and prolonged soak testing: require separate hosted staging and an authorized test budget.
-- External outage alert delivery and incident delegation: no recipient/responder has been supplied.
+- External alert delivery: a private recipient has now been supplied, but no sender domain is configured and no test email was sent; email-domain setup is required. Incident responder remains unspecified.
