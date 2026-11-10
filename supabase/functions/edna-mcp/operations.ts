@@ -6,7 +6,8 @@ export async function recordEvent(db: any, event: any) {
   if (!/^evt_/.test(event?.id || '') || typeof event?.type !== 'string' || !event?.data?.object?.id) throw new Error('invalid_event')
   const object = event.data.object
   // Never persist customer details, payment instruments or the full Stripe payload.
-  const payload = { id: object.id, metadata: object.metadata || {}, payment_status: object.payment_status,
+  const metadata = { accountId: object.metadata?.accountId, kind: object.metadata?.kind, quantity: object.metadata?.quantity, tier: object.metadata?.tier }
+  const payload = { id: object.id, metadata, payment_status: object.payment_status,
     currency: object.currency, amount_total: object.amount_total, subscription: typeof object.subscription === 'string' ? object.subscription : object.subscription?.id,
     parent: object.parent ? { subscription_details: { subscription: object.parent.subscription_details?.subscription } } : undefined,
     billing_reason: object.billing_reason, status: object.status }
@@ -40,6 +41,8 @@ export async function processEvent(db: any, eventId: string, grant: Grant) {
       if (!Object.hasOwn(LICENSE_PRICES, meta.tier) || item?.price?.unit_amount !== LICENSE_PRICES[meta.tier] || item.price.currency !== 'eur') throw new Error('invalid_renewal')
       const periodEnd = item.current_period_end ?? subscription.current_period_end
       if (!Number.isFinite(periodEnd)) throw new Error('invalid_renewal_period')
+      const { error: attributionError } = await db.from('edna_payment_events').update({ account_id: meta.accountId }).eq('event_id', eventId)
+      if (attributionError) throw new Error('event_store_unavailable')
       purchase = { accountId: meta.accountId, kind: 'license', quantity: 1, tier: meta.tier, stripeSessionId: object.id,
         subscriptionId, validUntil: new Date(periodEnd * 1000).toISOString() }
     } else if (['invoice.payment_failed', 'checkout.session.async_payment_failed'].includes(row.event_type)) {
@@ -56,12 +59,12 @@ export async function processEvent(db: any, eventId: string, grant: Grant) {
   } catch (error) {
     const allowed = ['invalid_purchase_metadata', 'invalid_session', 'invalid_payment_status', 'invalid_currency', 'invalid_credit_amount', 'invalid_license_amount', 'invalid_renewal', 'invalid_renewal_period', 'ledger_integrity_failed', 'concurrency_conflict', 'account_quarantined']
     const code = error instanceof Error && allowed.includes(error.message) ? error.message : 'activation_retry'
-    await db.from('edna_payment_events').update({ status: 'failed', error_code: code, attempts: row.attempts + 1, updated_at: new Date().toISOString() }).eq('event_id', eventId)
+    await db.from('edna_payment_events').update({ status: 'failed', error_code: code, attempts: row.attempts + 1, updated_at: new Date().toISOString() }).eq('event_id', eventId).neq('status', 'processed')
     throw new Error(code)
   }
 }
 async function finish(db: any, row: any, status: string) {
-  const { error } = await db.from('edna_payment_events').update({ status, updated_at: new Date().toISOString() }).eq('event_id', row.event_id)
+  const { error } = await db.from('edna_payment_events').update({ status, updated_at: new Date().toISOString() }).eq('event_id', row.event_id).neq('status', 'processed')
   if (error) throw new Error('event_store_unavailable')
 }
 
@@ -72,8 +75,10 @@ export async function runOperations(db: any, grant: Grant) {
   let failures = 0
   for (const row of pending || []) { try { await processEvent(db, row.event_id, grant) } catch { failures++ } }
   let stripeOk = true
+  let reconciliationTruncated = false
   try {
     const events = await createStripeClient('live').events.list({ created: { gte: Math.floor(Date.now() / 1000) - 86400 }, limit: 100 })
+    reconciliationTruncated = events.has_more
     for (const event of events.data) {
       if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'invoice.paid', 'invoice.payment_failed'].includes(event.type)) continue
       await recordEvent(db, event)
@@ -82,8 +87,10 @@ export async function runOperations(db: any, grant: Grant) {
   } catch { stripeOk = false }
   const { count, error: countError } = await db.from('edna_payment_events').select('event_id', { count: 'exact', head: true }).in('status', ['pending', 'failed'])
   if (countError) throw new Error('database_unavailable')
-  const status = !stripeOk || failures || count ? 'degraded' : 'operational'
-  const { error: writeError } = await db.from('edna_operations').upsert({ key: 'billing', status, code: !stripeOk ? 'stripe_unavailable' : count ? 'activation_delayed' : 'ok', checked_at: new Date().toISOString() })
+  const { count: paymentFailures, error: failureError } = await db.from('edna_payment_events').select('event_id', { count: 'exact', head: true }).eq('error_code', 'payment_failed').gte('created_at', new Date(Date.now() - 86400000).toISOString())
+  if (failureError) throw new Error('database_unavailable')
+  const status = !stripeOk || reconciliationTruncated || failures || count || paymentFailures ? 'degraded' : 'operational'
+  const { error: writeError } = await db.from('edna_operations').upsert({ key: 'billing', status, code: !stripeOk ? 'stripe_unavailable' : reconciliationTruncated ? 'reconciliation_capacity' : count ? 'activation_delayed' : paymentFailures ? 'payment_failed' : 'ok', checked_at: new Date().toISOString() })
   if (writeError) throw new Error('database_unavailable')
   return { status, stripe: stripeOk, pending: count || 0 }
 }
