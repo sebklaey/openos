@@ -84,12 +84,6 @@ export default function DemoTour() {
             <p className="mt-3 font-display text-lg font-bold text-onyx">
               Evaluation only — not for production or commercial use.
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              License contracts &amp; inquiries:{' '}
-              <a href="mailto:sebklay@me.com" className="text-azure underline decoration-azure/40 underline-offset-4 hover:text-onyx">
-                sebklay@me.com
-              </a>
-            </p>
           </div>
         </div>
       </div>

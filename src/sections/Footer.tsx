@@ -6,7 +6,6 @@ const LINKS = [
   { href: 'https://github.com/sebklaey/EDNA', label: 'GitHub' },
   { href: 'https://github.com/sebklaey/EDNA/blob/main/LICENSE', label: 'EPCAL-1.0 License' },
   { href: 'https://sebklaey.app', label: 'SEBKLAEY Agency' },
-  { href: 'mailto:sebklay@me.com', label: 'sebklay@me.com' },
 ]
 
 export default function Footer() {
@@ -77,7 +76,7 @@ export default function Footer() {
 
         <div className="mt-12 flex flex-col gap-2 border-t border-border pt-6 md:flex-row md:items-center md:justify-between">
           <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
-            © 2026 Sebastian Kläy (@sebklaey) · All Rights Reserved · EPCAL-1.0
+            © 2026 <a href="https://sebklaey.com" target="_blank" rel="noopener noreferrer" className="hover:underline">SEBKLAEY©</a> Agency - EDNA Engine · All biometric processing happens on-device. Only quantized, non-identifying signals are transmitted with explicit consent.
           </p>
           <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
             Free beta — commercial licensing after beta

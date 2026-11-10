@@ -73,8 +73,7 @@ export default function Hero() {
               </a>
             </div>
             <p className="mt-5 font-mono text-[11px] leading-relaxed text-muted-foreground">
-              Free for evaluation &amp; testing. Commercial licensing:{' '}
-              <a href="mailto:sebklay@me.com" className="text-azure hover:underline">sebklay@me.com</a> — EPCAL-1.0.
+              Free for evaluation &amp; testing — EPCAL-1.0.
             </p>
           </div>
 

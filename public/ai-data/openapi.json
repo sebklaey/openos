@@ -4,7 +4,7 @@
     "title": "EDNA MCP & Billing API",
     "version": "1.5.0",
     "description": "Official EDNA Model Context Protocol endpoint plus customer account and Stripe checkout API.",
-    "contact": { "name": "Sebastian Kläy", "email": "sebklay@me.com" },
+    "contact": { "name": "Sebastian Kläy" },
     "license": { "name": "EPCAL-1.0", "url": "https://github.com/sebklaey/EDNA/blob/main/LICENSE" }
   },
   "servers": [{ "url": "https://edna-mcp.sebklay.workers.dev" }],

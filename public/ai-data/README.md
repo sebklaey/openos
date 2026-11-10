@@ -16,4 +16,3 @@ Contents:
 - `index.json` — machine-readable index of this bundle
 
 Official repository: https://github.com/sebklaey/EDNA
-License contact: sebklay@me.com
