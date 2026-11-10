@@ -230,6 +230,73 @@ export type Database = {
         }
         Relationships: []
       }
+      edna_chain_snapshots: {
+        Row: {
+          account_id: string
+          chain_export: Json
+          created_at: string
+          id: number
+          ledger_head: string | null
+          session_id: string
+        }
+        Insert: {
+          account_id: string
+          chain_export: Json
+          created_at?: string
+          id?: never
+          ledger_head?: string | null
+          session_id: string
+        }
+        Update: {
+          account_id?: string
+          chain_export?: Json
+          created_at?: string
+          id?: never
+          ledger_head?: string | null
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edna_chain_snapshots_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["account_id"]
+          },
+        ]
+      }
+      edna_devices: {
+        Row: {
+          account_id: string
+          created_at: string
+          device_label: string
+          id: string
+          public_fingerprint: string
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          device_label?: string
+          id?: string
+          public_fingerprint?: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          device_label?: string
+          id?: string
+          public_fingerprint?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edna_devices_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["account_id"]
+          },
+        ]
+      }
       edna_events: {
         Row: {
           created_at: string
@@ -256,6 +323,44 @@ export type Database = {
           session_id?: string
         }
         Relationships: []
+      }
+      edna_usage_events: {
+        Row: {
+          account_id: string
+          balance_after: number | null
+          charged: number
+          created_at: string
+          id: number
+          session_id: string
+          tool: string
+        }
+        Insert: {
+          account_id: string
+          balance_after?: number | null
+          charged?: number
+          created_at?: string
+          id?: never
+          session_id?: string
+          tool?: string
+        }
+        Update: {
+          account_id?: string
+          balance_after?: number | null
+          charged?: number
+          created_at?: string
+          id?: never
+          session_id?: string
+          tool?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edna_usage_events_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["account_id"]
+          },
+        ]
       }
       epsychograms: {
         Row: {
@@ -460,6 +565,41 @@ export type Database = {
         }
         Relationships: []
       }
+      license_entitlements: {
+        Row: {
+          account_id: string
+          created_at: string
+          id: string
+          status: string
+          tier: string
+          valid_until: string | null
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          id?: string
+          status?: string
+          tier: string
+          valid_until?: string | null
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          id?: string
+          status?: string
+          tier?: string
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "license_entitlements_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["account_id"]
+          },
+        ]
+      }
       paired_edna_vectors: {
         Row: {
           created_at: string
@@ -565,6 +705,30 @@ export type Database = {
           public_key?: string
           verified?: boolean
           verified_at?: string | null
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          account_id: string
+          app_version: string
+          created_at: string
+          handle: string
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          app_version?: string
+          created_at?: string
+          handle?: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          app_version?: string
+          created_at?: string
+          handle?: string
+          updated_at?: string
         }
         Relationships: []
       }
