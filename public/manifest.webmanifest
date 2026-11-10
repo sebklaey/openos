@@ -1,7 +1,7 @@
 {
-  "name": "EDNA Engine — Behavioral Biometric Human Sensoric for AI",
-  "short_name": "EDNA",
-  "description": "Behavioral-biometric human sensoric engine for AI. 16 channels of human behavior, AI-readable, 100% on-device. MCP · API · SDK · PWA.",
+  "name": "OpenOS",
+  "short_name": "OpenOS",
+  "description": "OpenOS — behavioral-biometric human sensoric engine for AI. 16 channels of human behavior, AI-readable, 100% on-device. MCP · API · SDK · PWA.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
