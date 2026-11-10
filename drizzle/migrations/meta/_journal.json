@@ -29,6 +29,13 @@
       "when": 1794344547839,
       "tag": "0003_restrict_vault_transfers_balances_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794344694790,
+      "tag": "0004_restrict_state_log_reads",
+      "breakpoints": true
     }
   ]
 }
