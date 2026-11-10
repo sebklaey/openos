@@ -14,3 +14,6 @@
 
 # Static demo navigation
 - Demo menus use root-hosted explicit index.html destinations, not GitHub Pages /EDNA prefixes, so Vite and hosting open real static pages rather than unmatched SPA routes.
+
+# Search metadata
+- React Helmet owns a single self-referencing canonical and route-specific metadata for SPA pages; index.html keeps homepage metadata as the static crawler fallback because social crawlers do not execute React.
