@@ -28,6 +28,25 @@ The same-account scenario demonstrates contention and required delivery retries,
 
 ## Still unverified
 
+### Peak-load follow-up — 2026-11-10 23:58 UTC
+
+`OPENOS_TEST_PEAK_ONLY=1 python3 tests/billing/run.py` exited 0; all 15 payment/control/signature regressions passed. Live controls were never enabled.
+
+| Isolated scenario | Requests | Concurrency | Initial failures | p95 | Result |
+|---|---:|---:|---:|---:|---|
+| Independent accounts | 500 | 10 | 0 | 27 ms | Exactly 50000 credits, 500 processed events |
+| Independent accounts | 500 | 25 | 0 | 55 ms | Exactly 50000 credits, 500 processed events |
+| Independent accounts | 500 | 50 | 0 | 83 ms | Exactly 50000 credits, 500 processed events |
+| Independent accounts | 500 | 100 | 0 | 157 ms | Exactly 50000 credits, 500 processed events; 691 requests/s locally |
+| Duplicate burst | 200 | 50 | 0 | 57 ms | Exactly one grant, 100 credits |
+| Distinct payments to one account | 200 | 50 | 171 | 636 ms | All recovered on sequential redelivery; exactly 20000 credits, 200 processed events |
+
+Same-account contention is a real limitation: 171/200 initial requests failed under this burst. Recovery took 6.255 seconds including the original burst. This confirms safe retry recovery, **not** acceptance of that traffic without retries. No account was quarantined in these scenarios.
+
+A separate bounded read-only production `/status` smoke burst made 60 requests (20 each at concurrency 1/5/10): zero failures, database available, status `paused` throughout. At concurrency 10, p95 was 310 ms and maximum 345 ms. This checks only the public status path, not hosted payment-write capacity. Database snapshots before/after: memory 51% → 52%, connections 8/60 unchanged, rollbacks 61 unchanged, no restarts or exhaustion alerts. All three live controls were explicitly read back as `paused`.
+
+### Remaining limits
+
 - Automatic Stripe-to-hosted-function event delivery: the sandbox event was manually replayed locally with a test-only signature.
 - Calendar-time production annual renewal: the genuine annual boundary was tested using Stripe's sandbox clock, not a real charged production subscription.
 - Production peak traffic, managed restore time, provider outages and prolonged soak testing: require separate hosted staging and an authorized test budget.
