@@ -78,7 +78,7 @@
 
     var tag = document.createElement("span");
     tag.className = "edna-tag";
-    tag.textContent = "1.4.0-beta.1 · free beta";
+    tag.textContent = "1.4.1-main.1 · free beta";
     nav.appendChild(tag);
 
     document.body.insertBefore(nav, document.body.firstChild);

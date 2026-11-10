@@ -2,7 +2,7 @@
   "suite": "EDNA-1 Open Verification",
   "engine": {
     "name": "EDNA-1",
-    "version": "1.4.0-beta.1",
+    "version": "1.4.1-main.1",
     "file": "src/edna.js"
   },
   "methodology": "Synthetic event vectors replayed against the unmodified engine under a virtual clock with a seeded RNG (mulberry32). Deterministic and reproducible on any machine: node verification/run-tests.mjs",

@@ -37,7 +37,7 @@ quoting.
 |---|---|---|---|---|
 | 1 | Kimi agent (Moonshot AI), macOS, node v24.22.1 | 2026-11-08 | full suite on commit 0e3c1a7 (v1.3) | 4/5 vectors (confidences unchanged), 82/82 independent, 7/7 observe |
 | 2 | Kimi agent (Moonshot AI), macOS, node v24.22.1 | 2026-11-08 | full suite on commit 3109ef2 (v1.3.1) + Playwright browser session on deployed harness | 4/5 vectors (unchanged), 90/90 independent, 7/7 observe; live session: human_verified 0.999, challenges 3/3 trust 1.0, quantized bot taps rejected |
-| 3 | Kimi agent (Moonshot AI), macOS, node v24.22.1 | 2026-11-09 | full suite on commit e349f59 (v1.4.0-beta.1) + fresh-install smoke test from the published npm tarball (edna-engine@beta) | 103+7+27+33 = 170/170 across 5 suites; registry install 11/11 (engine, chain genesis/feed/status, response guidance, writing process) |
+| 3 | Kimi agent (Moonshot AI), macOS, node v24.22.1 | 2026-11-09 | full suite on commit e349f59 (v1.4.1-main.1) + fresh-install smoke test from the published npm tarball (edna-engine@beta) | 103+7+27+33 = 170/170 across 5 suites; registry install 11/11 (engine, chain genesis/feed/status, response guidance, writing process) |
 | 4 | | | | |
 
 *(Rows 1–2: sessions executed by the EDNA maintainer's AI tooling — kept for
