@@ -13,7 +13,8 @@
 - [x] Hourly authenticated monitor active; manual callback reports operational; customer diagnostics and quarantine controls added.
 - [x] Document support, recovery and incident escalation; verify account creation, live checkout start, cancellation and mobile notices.
 - [ ] External outage alert delivery and incident delegation — blocked: user skipped recipient/responder question.
-- [ ] Full settled purchase/renewal and load/restore drills — blocked: no authorized payment or suitable high-volume/backup test environment.
+- [x] Complete isolated purchase, all license tiers, fixture renewal, concurrency and recovery tests; genuine Stripe sandbox checkout returns to /app with activated balance; backup/restore verified.
+- [ ] Production capacity, real timed renewal and automatic Stripe delivery/hosted restore drills — blocked: separate hosted staging environment and authorized infrastructure test budget are unavailable; isolated results are not a production scaling guarantee.
 
 # SEO findings
 - [x] Clarify homepage search title and description against actual product claims.
