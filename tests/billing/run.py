@@ -50,16 +50,17 @@ try:
  def run(args): subprocess.run(args,cwd=root,check=True)
  run(['bun','test','supabase/functions/edna-mcp/payment-rules.test.ts','supabase/functions/edna-mcp/automation-control.test.ts'])
  run(['deno','test','supabase/functions/edna-mcp/webhook-signature.test.ts'])
- for file in ['flow-and-load.test.ts','scale.test.ts']:
+ peak_only = os.environ.get('OPENOS_TEST_PEAK_ONLY') == '1'
+ for file in (['peak.test.ts'] if peak_only else ['flow-and-load.test.ts','scale.test.ts']):
   run(['deno','run','--no-check','--allow-env','--allow-net','--allow-read','--allow-write','tests/billing/'+file])
- run(['python3','tests/billing/purchase.py'])
- if os.environ.get('OPENOS_TEST_ANNUAL') == '1':
+ if not peak_only: run(['python3','tests/billing/purchase.py'])
+ if not peak_only and os.environ.get('OPENOS_TEST_ANNUAL') == '1':
   run(['deno','run','--no-check','--allow-env','--allow-net','--allow-read','--allow-write','tests/billing/annual-renewal.ts'])
  subprocess.run(['pg_dump','-Fc','-f','/tmp/openos-validation/backup.dump'],env=pg,check=True)
  subprocess.run(['psql','-c','CREATE DATABASE openos_restore'],env=pg,check=True)
  restore={**pg,'PGDATABASE':'openos_restore'}
  subprocess.run(['pg_restore','--exit-on-error','-d','openos_restore','/tmp/openos-validation/backup.dump'],env=restore,check=True)
- run(['deno','run','--no-check','--allow-env','--allow-net','--allow-read','tests/billing/verify-restore.ts'])
+ if not peak_only: run(['deno','run','--no-check','--allow-env','--allow-net','--allow-read','tests/billing/verify-restore.ts'])
 finally:
  p.terminate()
  subprocess.run(['pg_ctl','-D','/tmp/openos-validation/pg','stop'],env=env,preexec_fn=demote,check=True)
