@@ -212,7 +212,7 @@ export default function ProductApp() {
                 <span className={`h-1.5 w-1.5 rounded-full ${human ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                 HUMAN {confidence}%
               </span>
-              <a href="./overview/" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Overview</a>
+              <a href="/" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Overview</a>
             </div>
           </div>
         </header>

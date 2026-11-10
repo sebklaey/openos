@@ -148,7 +148,7 @@ const TABS = [
       { code: MCP_CONFIG, lang: 'json · mcp config' },
       { code: MCP_TOOLS, lang: 'tool surface' },
     ],
-    note: 'MCP server access is part of the commercial program — available after beta.',
+    note: 'MCP server access is part of the commercial program.',
   },
   {
     id: 'sdk',

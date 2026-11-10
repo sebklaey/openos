@@ -4,7 +4,7 @@ const PILLARS = [
     title: 'Human Sensing',
     question: 'Is a human present — and how do they feel right now?',
     desc: 'Sixteen behavioral channels produce a live presence-and-engagement score (0–99.9%) that grows with every interaction. The AI\u2019s window into the person on the other side.',
-    tag: 'LIVE IN BETA',
+    tag: 'LIVE MODE',
     tagColor: 'text-aqua border-aqua/30',
   },
   {
@@ -12,7 +12,7 @@ const PILLARS = [
     title: 'Behavior Recognition',
     question: 'Is this behavior human or machine?',
     desc: 'Statistical classification across 16 channels plus synthetic-cadence anomaly detection. Verified against published vectors: signature and cheap-evasion bots are caught; statistical mimicry is a documented open boundary (challenge-response v1.1).',
-    tag: 'LIVE IN BETA',
+    tag: 'LIVE MODE',
     tagColor: 'text-aqua border-aqua/30',
   },
   {

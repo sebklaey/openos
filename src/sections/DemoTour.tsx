@@ -17,7 +17,7 @@ const STOPS = [
   {
     n: '03',
     title: 'Sensor Bridge',
-    desc: 'Stream live human sensoric to your AI via MCP — free beta endpoint. Typing bursts, pauses, corrections and writing dynamics become an AI-readable context.',
+    desc: 'Stream live human sensoric to your AI via MCP . Typing bursts, pauses, corrections and writing dynamics become an AI-readable context.',
     href: './sensor/',
     cta: 'Open the bridge',
   },
@@ -80,9 +80,9 @@ export default function DemoTour() {
           ))}
 
           <div className="flex flex-col justify-center rounded-xl border border-dashed border-azure/30 bg-gradient-to-br from-azure/5 via-violet/5 to-aqua/5 p-6">
-            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-aqua">Free beta</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-aqua">Live Mode</p>
             <p className="mt-3 font-display text-lg font-bold text-onyx">
-              Evaluation only — not for production or commercial use.
+              Get the engine on GitHub.
             </p>
           </div>
         </div>

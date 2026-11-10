@@ -79,7 +79,7 @@ export default function Footer() {
             © 2026 <a href="https://sebklaey.com" target="_blank" rel="noopener noreferrer" className="hover:underline">SEBKLAEY©</a> Agency - EDNA Engine · All biometric processing happens on-device. Only quantized, non-identifying signals are transmitted with explicit consent.
           </p>
           <p className="font-mono text-[10px] leading-relaxed text-muted-foreground">
-            Free beta — commercial licensing after beta
+            Live Mode
           </p>
         </div>
       </div>
