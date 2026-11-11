@@ -44,6 +44,9 @@
   var VERIFIED = "human_verified";
   var FULL_CONFIDENCE = 0.999;
   var CHECKPOINT_INTERVAL = 16;
+  // EDNA identity enrollment: the chain must accumulate at least 3 minutes of
+  // FULL human verification before an identity anchor can be sealed.
+  var ENROLL_MIN_MS = 180000;
 
   var cryptoApi =
     typeof crypto !== "undefined" && crypto.subtle ? crypto : null;
@@ -253,6 +256,14 @@
     var lastVerification = "none";
     var pausedFor = 0;
 
+    // ── EDNA identity enrollment state (edna_identity_create / _verify) ──
+    var verifiedMs = 0;        // verified dwell accumulated since genesis
+    var verifyStreak = 0;      // consecutive 100% pattern matches
+    var identityBlock = null;  // device-signed anchor { blockHash, sig, vaultDigest, atSegment, verifiedMs }
+    var identityAuth = null;   // granted after 3× 100% verify: { handle, ednaId, at, chainHead }
+    var identityLogins = 0;    // successful EDNA ID logins — each one grows the chain
+    var lastLoginGrowthAt = 0; // throttle: ≥10 s between login-growth segments
+
     function isFullVerification(proof) {
       return (
         proof &&
@@ -426,7 +437,14 @@
           await closeSegment("pause");
           pausedFor = t - lastEventAt;
         }
+        var prevEventAt = lastEventAt;
         lastEventAt = t;
+        // Enrollment clock: verified dwell accumulates ONLY while the engine
+        // reports full human verification, and one feed() call adds at most
+        // 2 s — a pause or one lucky long gap never builds identity time.
+        if (isFullVerification(proof) && prevEventAt != null && t > prevEventAt) {
+          verifiedMs += Math.min(t - prevEventAt, 2000);
+        }
         liveConfidencePath.push(proof ? proof.confidence : 0);
         if (liveConfidencePath.length > 300) liveConfidencePath.shift();
         if (!isFullVerification(proof)) {
@@ -478,6 +496,123 @@
         await closeSegment("challenge", String(challengeId).substr(0, 16));
         lastVerification = "verified";
         return { woven: true };
+      },
+
+      // ── EDNA identity enrollment (edna_identity_create / edna_identity_verify) ──
+      /** Pure status — works on-device AND on verify-only imported chains. */
+      enrollStatus: function () {
+        return {
+          genesis: !!genesisHash,
+          ednaId: ednaId,
+          deviceKeyId: deviceKeyId,
+          verifiedMs: verifiedMs,
+          requiredMs: ENROLL_MIN_MS,
+          remainingMs: Math.max(0, ENROLL_MIN_MS - verifiedMs),
+          ready: !!genesisHash && verifiedMs >= ENROLL_MIN_MS,
+          identity: identityBlock
+            ? { blockHash: identityBlock.blockHash, atSegment: identityBlock.atSegment, verifiedMs: identityBlock.verifiedMs }
+            : null,
+          authenticated: !!identityAuth,
+          identityLogins: identityLogins,
+        };
+      },
+
+      /**
+       * Seal the on-device identity anchor (edna_identity_create). REQUIRES the
+       * device private key — the signed block can only ever be created on the
+       * user's own device. The chain must have accumulated ≥ ENROLL_MIN_MS of
+       * full human verification since genesis (~3+ minutes of organic
+       * Chladni-pattern hash-chain growth, adaptive bundling included).
+       */
+      enrollIdentity: async function () {
+        if (!genesisHash) throw new Error("enrollIdentity: call genesis() first");
+        if (!devicePrivateKey)
+          throw new Error("enrollIdentity: no device private key — the identity anchor must be sealed on the user's device (imported chains are verify-only)");
+        if (verifiedMs < ENROLL_MIN_MS)
+          return { status: "building", verifiedMs: verifiedMs, requiredMs: ENROLL_MIN_MS, remainingMs: ENROLL_MIN_MS - verifiedMs, note: "keep interacting — the Chladni chain needs ≥3 minutes of full human verification before an identity can be sealed" };
+        if (identityBlock)
+          return { status: "created", ednaId: ednaId, deviceKeyId: deviceKeyId, blockHash: identityBlock.blockHash, atSegment: identityBlock.atSegment, verifiedMs: identityBlock.verifiedMs, alreadySealed: true };
+        var vaultDigest = await sha256Hex("edna2|vault|" + canon(vault ? vault.signals : {}));
+        var blockHash = await sha256Hex(["edna2|identity|", ednaId, handleCommit, head, vaultDigest].join("|"));
+        identityBlock = {
+          blockHash: blockHash,
+          sig: await signHex(devicePrivateKey, blockHash),
+          vaultDigest: vaultDigest,
+          atSegment: counter,
+          verifiedMs: verifiedMs,
+        };
+        return { status: "created", ednaId: ednaId, deviceKeyId: deviceKeyId, blockHash: blockHash, atSegment: counter, verifiedMs: verifiedMs, requiredMs: ENROLL_MIN_MS };
+      },
+
+      /** Verify the sealed identity block against the device public key. */
+      verifyIdentityBlock: async function () {
+        if (!identityBlock) return { ok: false, reason: "no identity block — call enrollIdentity() on the user's device first" };
+        if (!devicePublicJwk) return { ok: false, reason: "no device public key in this chain state" };
+        var ok = await verifyHex(devicePublicJwk, identityBlock.blockHash, identityBlock.sig);
+        return { ok: ok, blockHash: identityBlock.blockHash, deviceKeyId: deviceKeyId };
+      },
+
+      /**
+       * Identity verify (edna_identity_verify): matches a presented handle
+       * against the device-signed handle commitment AND the current live
+       * Chladni pattern against the account vault. Only a 100% channel match
+       * counts; THREE consecutive 100% matches authenticate the session into
+       * the EDNA ID account (identityAuth = the "login"). Any miss resets the
+       * streak — verification is continuous, not one-shot.
+       */
+      verifyIdentity: async function (handle, liveAggregatedWindow) {
+        if (!genesisHash) return { status: "no_chain", hint: "call genesis() first" };
+        if (!devicePublicJwk || !handleCommit) return { err: "no identity anchored — run genesis() first" };
+        var norm = String(handle || "").trim().toLowerCase();
+        if (!norm) return { err: "handle required" };
+        var handleMatch = await verifyHex(devicePublicJwk, "edna2|handle|" + norm + "|" + deviceKeyId, handleCommit);
+        var o = vault ? overlap(liveAggregatedWindow, vault.signals, 0.05) : { match: 0, matchingChannels: 0, totalChannels: 0 };
+        if (handleMatch && o.match === 1 && o.totalChannels > 0) {
+          verifyStreak++;
+          // ── successful EDNA ID login: the identity chain keeps growing ──
+          // Every authenticated 100% match is woven into the vault and sealed
+          // as its own segment, so the chain gets stronger with every login
+          // for as long as the user stays active on the device. Growth needs
+          // the device key — verify-only imports count the login, the sealing
+          // itself always happens on the user's device.
+          if (verifyStreak >= 3 || identityAuth) {
+            identityLogins++;
+            // live chain growth: the matched window is woven into the vault
+            // and sealed as its own segment — throttled to one segment per
+            // 10 s so verify-polling cannot flood the append-only log.
+            var tNow = now();
+            try {
+              if (tNow - lastLoginGrowthAt >= 10000) {
+                lastLoginGrowthAt = tNow;
+                if (openMicro.length === 0) openSince = tNow;
+                openMicro.push({ confidence: FULL_CONFIDENCE, kind: "identity_login" });
+                openPatterns.push(quantSignals(typeof liveAggregatedWindow === "object" && liveAggregatedWindow ? liveAggregatedWindow : {}));
+                var loginSeg = await closeSegment("identity_login");
+                if (loginSeg) lastVerification = "verified";
+              }
+            } catch (e) { /* verify-only import: count the login, seal on-device */ }
+          }
+        } else verifyStreak = 0;
+        if (verifyStreak >= 3 && !identityAuth) {
+          identityAuth = {
+            handle: norm,
+            ednaId: ednaId,
+            at: new Date(now()).toISOString(),
+            chainHead: head,
+            basis: "3 consecutive 100% Chladni-pattern matches against the account vault + handle commitment verified",
+          };
+        }
+        return {
+          handleMatch: handleMatch,
+          match: o.match,
+          matchingChannels: o.matchingChannels,
+          totalChannels: o.totalChannels,
+          streak: verifyStreak,
+          requiredStreak: 3,
+          authenticated: !!identityAuth,
+          identityAuth: identityAuth,
+          honestLimit: "Authenticates continuity of THIS device-bound behavioral identity — never a real-world identity by itself.",
+        };
       },
 
       /**
@@ -539,6 +674,10 @@
           lastVerification: lastVerification,
           pausedFor: pausedFor,
           sessions: sessions,
+          verifiedMs: verifiedMs,
+          identityReady: !!genesisHash && verifiedMs >= ENROLL_MIN_MS,
+          identityBlock: identityBlock ? identityBlock.blockHash : null,
+          identityAuthenticated: !!identityAuth,
         };
       },
 
@@ -639,6 +778,12 @@
           checkpoints: checkpoints,
           chainLog: chainLog,
           rollingWindow: rollingWindow,
+          verifiedMs: verifiedMs,
+          verifyStreak: verifyStreak,
+          identityBlock: identityBlock,
+          identityAuth: identityAuth,
+          identityLogins: identityLogins,
+          lastLoginGrowthAt: lastLoginGrowthAt,
         };
       },
 
@@ -660,6 +805,12 @@
         checkpoints = state.checkpoints || [];
         chainLog = state.chainLog || [];
         rollingWindow = state.rollingWindow || [];
+        verifiedMs = state.verifiedMs || 0;
+        verifyStreak = state.verifyStreak || 0;
+        identityBlock = state.identityBlock || null;
+        identityAuth = state.identityAuth || null;
+        identityLogins = state.identityLogins || 0;
+        lastLoginGrowthAt = state.lastLoginGrowthAt || 0;
         devicePrivateKey = null; // cannot extend without the original key
         sessionStart = now();
         lastEventAt = null;
@@ -692,6 +843,12 @@
         openPatterns = [];
         liveConfidencePath = [];
         lastVerification = "none";
+        verifiedMs = 0;
+        verifyStreak = 0;
+        identityBlock = null;
+        identityAuth = null;
+        identityLogins = 0;
+        lastLoginGrowthAt = 0;
         return { revoked: true, segmentsDestroyed: n };
       },
     };
@@ -701,7 +858,8 @@
 
   return {
     createChain: createChain,
-    VERSION: "2.0.0-draft.2",
+    ENROLL_MIN_MS: ENROLL_MIN_MS,
+    VERSION: "2.1.0-draft",
     _internals: { quantSignals: quantSignals, meanSignal: meanSignal, overlap: overlap },
   };
 });

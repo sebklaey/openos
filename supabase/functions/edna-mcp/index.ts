@@ -35,7 +35,7 @@ const EDNAIDChain = (globalThis as any).EDNAIDChain
 const EDNAResponse = (globalThis as any).EDNAResponse
 
 const PROTOCOL_VERSION = '2024-11-05'
-const SERVER_INFO = { name: 'edna-mcp-supabase', version: '1.4.1-main.1' }
+const SERVER_INFO = { name: 'edna-mcp-supabase', version: '1.4.2-main.1' }
 const OFFICIAL_SITE = 'https://openos.space'
 const CONTACT = OFFICIAL_SITE + '/app#account'
 
@@ -82,6 +82,8 @@ const TOOLS: Array<{ name: string; description: string; inputSchema: { type: str
   { name: 'edna.id.integrity', description: 'EDNA ID (production): verify signatures + linkage over full log and checkpoint chain.', inputSchema: { type: 'object', properties: { checkpointsOnly: { type: 'boolean' } } } },
   { name: 'edna.id.export_state', description: 'EDNA ID (production): local state export — no private key, no raw signals, no plaintext handle.', inputSchema: { type: 'object', properties: {} } },
   { name: 'edna.id.revoke', description: 'EDNA ID (production): real LOCAL deletion — key, vault, model, log destroyed.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'edna_identity_create', description: 'EDNA ID (production): seal the device-signed identity anchor — only after edna.id.genesis and ≥3 minutes of full human verification on the Chladni hash chain. The seal is a device-key signature; it can only be created on the user\'s device (this endpoint validates it).', inputSchema: { type: 'object', properties: {} } },
+  { name: 'edna_identity_verify', description: 'EDNA ID (production): verify a handle against the genesis handle commitment + live Chladni pattern vs account vault. Three consecutive 100% matches authenticate the session into the EDNA ID account (behavioral login); any miss resets the streak.', inputSchema: { type: 'object', properties: { handle: { type: 'string' }, signals: { type: 'object' } }, required: ['handle'] } },
   { name: 'edna.get_response_guidance', description: 'Adaptive Response Layer (production): overridable mode (FLOW/FOCUS/EXPLORE/EXECUTE/REFLECT) from consented dynamics. The humanness score is NEVER an input.', inputSchema: { type: 'object', properties: {} } },
   { name: 'edna.get_writing_process', description: 'Writing-process channel (production): HOW the current message came to be — typing bursts, thinking pauses (the reason is never inferred), correction runs, tempo dynamics and a quantized 12-step timeline. Never content, never key identity.', inputSchema: { type: 'object', properties: {} } },
   { name: 'edna.get_live_brief', description: 'One-call live brief for continuous perception: current proof + human context + writing process + response guidance in a single pull. Call before each answer while an EDNA session is streaming.', inputSchema: { type: 'object', properties: {} } },
@@ -352,7 +354,7 @@ async function callTool(name: string, args: any, state: any) {
       if (args.context && typeof args.context === 'object') state.latestContext = { ...args.context, submittedAt: state.latestProof.timestamp }
       if (args.reading && typeof args.reading === 'object') state.latestReading = args.reading
       if (args.process && typeof args.process === 'object') state.latestProcess = { ...args.process, submittedAt: state.latestProof.timestamp }
-      return { ok: true, received: state.latestProof.timestamp, product: 'EDNA MCP main-live production v1.4.1-main.1 (Supabase/Lovable) — commercial use requires paid credits or an annual license (EPCAL-1.0)' }
+      return { ok: true, received: state.latestProof.timestamp, product: 'EDNA MCP main-live production v1.4.2-main.1 (Supabase/Lovable) — commercial use requires paid credits or an annual license (EPCAL-1.0)' }
     }
     case 'edna.get_human_proof':
       if (!state.latestProof) return { status: 'no_data', hint: 'no proof submitted yet' }
@@ -413,6 +415,20 @@ async function callTool(name: string, args: any, state: any) {
       state.idChain = null
       state.idConsent = { granted: false, scope: null, at: null }
       return { ...r, note: 'Complete LOCAL deletion — copies that already left this device cannot be retracted.' }
+    }
+    case 'edna_identity_create': {
+      if (!state.idChain) return { status: 'no_chain', hint: 'edna_identity_create requires genesis first — call edna.id.genesis' }
+      const es = state.idChain.enrollStatus()
+      if (!es.ready) return { status: 'building', verifiedMs: es.verifiedMs, requiredMs: es.requiredMs, remainingMs: es.remainingMs, note: 'keep interacting — the Chladni chain needs ≥3 minutes of full human verification before an identity can be sealed', consent: state.idConsent }
+      const blockCheck = await state.idChain.verifyIdentityBlock()
+      return { status: 'created', ednaId: es.ednaId, deviceKeyId: es.deviceKeyId, verifiedMs: es.verifiedMs, requiredMs: es.requiredMs, identityBlock: es.identity, deviceSignatureValid: blockCheck.ok, consent: state.idConsent, note: 'The anchor itself is sealed on the user\'s device (device-key signature); this endpoint validates the exported, signed state.' }
+    }
+    case 'edna_identity_verify': {
+      if (!state.idChain) return { status: 'no_chain', hint: 'edna_identity_verify requires genesis first — call edna.id.genesis' }
+      if (!state.latestProof && !args.signals) return { status: 'no_data', hint: 'submit a proof via edna.submit_proof first, or pass signals explicitly' }
+      const live = args.signals || state.latestProof.signals || {}
+      const v = await state.idChain.verifyIdentity(String(args.handle || ''), live)
+      return { ...v, loggedIn: !!v.identityAuth, consent: state.idConsent }
     }
     case 'edna.get_response_guidance': {
       if (!state.latestContext) return { status: 'no_data', hint: 'no human context submitted yet' }
