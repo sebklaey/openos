@@ -1,7 +1,7 @@
 {
   "name": "EDNA",
-  "title": "EDNA — Behavioral Biometric Human Sensoric for AI",
-  "version": "1.4.1-main.1",
+  "title": "OpenOS EDNA Engine — Human Sensing for AI & EDNA ID Account Login",
+  "version": "1.4.2-main.1",
   "kind": "MCP-native behavioral human sensoric product with EDNA ID continuity, React PWA, Supabase backend and Stripe billing — main live production",
   "official": {
     "site": "https://openos.space",
@@ -27,7 +27,13 @@
     "rawBiometricsLeaveDevice": false,
     "processing": "EDNA-1 capture, scoring and classification run 100% on-device in the browser sandbox",
     "offDeviceData": "only explicit, consent-gated quantized signals, scores, descriptive context, hash patterns and chain exports",
-    "neverTransferred": ["keystroke content", "message text", "raw pointer paths", "raw motion traces", "raw biometric traces"]
+    "neverTransferred": [
+      "keystroke content",
+      "message text",
+      "raw pointer paths",
+      "raw motion traces",
+      "raw biometric traces"
+    ]
   },
   "components": {
     "engine": "src/edna.js",
@@ -47,7 +53,11 @@
   "mcp": {
     "transport": "Streamable HTTP",
     "auth": "Authorization: Bearer edna2_... or X-EDNA-Key: edna2_... (production; Free-Beta keys edna1_... are revoked)",
-    "freeMethods": ["initialize", "ping", "tools/list"],
+    "freeMethods": [
+      "initialize",
+      "ping",
+      "tools/list"
+    ],
     "metering": "1 credit per valid tools/call unless an active annual license includes usage",
     "tools": [
       "edna.submit_proof",
@@ -65,39 +75,93 @@
       "edna.id.verify_resume",
       "edna.id.integrity",
       "edna.id.export_state",
-      "edna.id.revoke"
+      "edna.id.revoke",
+      "edna_identity_create",
+      "edna_identity_verify"
     ]
   },
   "billing": {
     "currency": "EUR",
-    "credit": { "priceCents": 1, "usage": "1 MCP tool call / API usage", "minimumPack": 100 },
+    "credit": {
+      "priceCents": 1,
+      "usage": "1 MCP tool call / API usage",
+      "minimumPack": 100
+    },
     "annualLicenses": [
-      { "tier": "pro", "name": "Professional", "priceCents": 990000 },
-      { "tier": "business", "name": "Business", "priceCents": 2990000 },
-      { "tier": "resale", "name": "Enterprise Resale", "priceCents": 9900000 }
+      {
+        "tier": "pro",
+        "name": "Professional",
+        "priceCents": 990000
+      },
+      {
+        "tier": "business",
+        "name": "Business",
+        "priceCents": 2990000
+      },
+      {
+        "tier": "resale",
+        "name": "Enterprise Resale",
+        "priceCents": 9900000
+      }
     ],
     "stripe": {
       "checkoutRoute": "POST /billing/checkout",
       "webhookRoute": "POST /stripe/webhook",
-      "secretsStayServerSide": ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"]
+      "secretsStayServerSide": [
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET"
+      ]
     }
   },
   "ledger": {
     "suite": "CNSA-2.0 subset",
-    "algorithms": ["SHA-384", "AES-256-GCM", "HKDF-SHA384", "ECDSA-P384"],
-    "entryTypes": ["purchase", "grant", "consume", "refund", "license"],
+    "algorithms": [
+      "SHA-384",
+      "AES-256-GCM",
+      "HKDF-SHA384",
+      "ECDSA-P384"
+    ],
+    "entryTypes": [
+      "purchase",
+      "grant",
+      "consume",
+      "refund",
+      "license"
+    ],
     "latestTest": "17/17 passed"
   },
   "signals": [
-    "timingDistribution", "timingEntropy", "autocorrelation", "naturalDrift",
-    "pathCurvature", "speedVariation", "scrollBehavior", "deviceMotion",
-    "contactArea", "clickDuration", "readingPauses", "interactionMap",
-    "motionCharacter", "corrections", "typingBursts", "eventRate"
+    "timingDistribution",
+    "timingEntropy",
+    "autocorrelation",
+    "naturalDrift",
+    "pathCurvature",
+    "speedVariation",
+    "scrollBehavior",
+    "deviceMotion",
+    "contactArea",
+    "clickDuration",
+    "readingPauses",
+    "interactionMap",
+    "motionCharacter",
+    "corrections",
+    "typingBursts",
+    "eventRate"
   ],
   "deployment": {
-    "sameFrontendFor": ["https://openos.space"],
-    "sharedBackend": ["EDNA Cloudflare MCP/Billing Worker", "Supabase project", "Stripe account"],
-    "frontendEnv": ["VITE_EDNA_MCP_URL", "VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY"],
+    "sameFrontendFor": [
+      "https://openos.space"
+    ],
+    "sharedBackend": [
+      "EDNA Cloudflare MCP/Billing Worker",
+      "Supabase project",
+      "Stripe account"
+    ],
+    "frontendEnv": [
+      "VITE_EDNA_MCP_URL",
+      "VITE_SUPABASE_URL",
+      "VITE_SUPABASE_ANON_KEY"
+    ],
     "pwa": true
   },
   "verification": {
@@ -106,6 +170,43 @@
     "results": "verification/test-results.json",
     "aiLog": "verification/ai-verification-log.md",
     "ledgerTest": "verification/test-ledger.mjs",
-    "browserDemos": ["/verify/", "/field-test/", "/chain/", "/sensor/"]
+    "browserDemos": [
+      "/verify/",
+      "/field-test/",
+      "/chain/",
+      "/sensor/"
+    ]
+  },
+  "identityAccountLogin": {
+    "name": "EDNA ID Account Login",
+    "url": "https://openos.space/chain/",
+    "scope": "Local, device-bound behavioral identity verification; separate from billing/MCP account-key authentication",
+    "prerequisites": [
+      "EDNA ID handle",
+      "Explicit on-device consent"
+    ],
+    "steps": [
+      "Enter handle and click Log in",
+      "Move mouse and type naturally",
+      "Follow human-signal confidence and local EDNA ID readiness",
+      "Watch Match 1, Match 2 and Match 3",
+      "Automatically authenticate after three consecutive 100% behavioral-pattern matches"
+    ],
+    "requiredConsecutiveMatches": 3,
+    "requiredMatchPercent": 100,
+    "timeoutSeconds": 180,
+    "cancelSupported": true,
+    "wrongHandle": "Stops the attempt",
+    "lowerMatch": "Resets the consecutive-match streak",
+    "processing": "On-device; raw mouse paths and typed content are not transmitted",
+    "limitations": [
+      "Does not prove real-world identity",
+      "Does not replace the billing/MCP account key",
+      "Does not transfer credits or licenses"
+    ],
+    "mcpTools": [
+      "edna_identity_create",
+      "edna_identity_verify"
+    ]
   }
 }
