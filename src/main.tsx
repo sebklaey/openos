@@ -17,7 +17,7 @@ const isAppEntry = /\/(src|assets)\/[^/]*$/.test(modulePath)
 const basename = isAppEntry ? modulePath.replace(/(src|assets)\/[^/]*$/, '') : '/'
 
 // Legacy GitHub Pages addresses (/EDNA/…) always open the homepage.
-if (/^\/EDNA(\/|$)/i.test(window.location.pathname)) {
+if (isLegacyEdnaPath(window.location.pathname)) {
   window.location.replace('/')
 }
 
