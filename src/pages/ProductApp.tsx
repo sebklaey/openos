@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
 import { EDNA_MCP_URL, LICENSE_TIERS, formatEuro } from '@/lib/config'
-import { accountLedger, accountStatus, createAccount, createCheckout, mcpCall, paymentResult, serviceStatus } from '@/lib/ednaApi'
+import { accountLedger, accountStatus, createAccount, createCheckout, mcpCall, oauthSession, paymentResult, serviceStatus } from '@/lib/ednaApi'
+import { supabase } from '@/integrations/supabase/client'
+import { oauthReturnPath } from '@/lib/oauth-return-path'
 import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
 import MeshBackground from '@/components/MeshBackground'
 
@@ -53,6 +55,12 @@ export default function ProductApp() {
   const [verifyResult, setVerifyResult] = useState<any | null>(null)
   const [lastSync, setLastSync] = useState<any | null>(null)
   const [operationalStatus, setOperationalStatus] = useState('Checking service')
+
+  const oauthNext = (() => {
+    const raw = new URLSearchParams(window.location.search).get('next')
+    const p = raw ? oauthReturnPath(raw) : '/'
+    return p.startsWith('/.lovable/oauth/consent') ? p : null
+  })()
 
   useEffect(() => {
     serviceStatus().then(result => setOperationalStatus(result.status.replaceAll('_', ' '))).catch(() => setOperationalStatus('Service temporarily unavailable'))
@@ -262,6 +270,14 @@ export default function ProductApp() {
       if (out && !out.authenticated && !out.err && out.handleMatch !== false && !loginCancel.current) setVerifyResult({ ...out, timeout: true })
       setChainResult(out)
       await updateChain()
+      if (out?.authenticated && oauthNext) {
+        const key = localStorage.getItem('ednaAccountKey') || accountKey
+        if (!key) throw new Error('Logged in — add your EDNA account key below to finish connecting your AI app.')
+        const s = await oauthSession(key)
+        const { error } = await supabase.auth.verifyOtp({ token_hash: s.tokenHash, type: 'magiclink' })
+        if (error) throw new Error('Connecting your AI app failed. Try again.')
+        window.location.href = oauthNext
+      }
     } finally { setLoggingIn(false) }
   })
 
