@@ -84,3 +84,8 @@ export async function mcpCall(accountKey: string, session: string, tool: string,
   const text = (data as any).result?.content?.[0]?.text || '{}'
   try { return JSON.parse(text) } catch { return { raw: text } }
 }
+
+/** Exchange a verified EDNA account key for an OAuth sign-in (AI client connect). */
+export function oauthSession(accountKey: string) {
+  return api<{ tokenHash: string; accountId: string }>('/oauth/session', { accountKey, body: {} })
+}

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
 import { EDNA_MCP_URL, LICENSE_TIERS, formatEuro } from '@/lib/config'
-import { accountLedger, accountStatus, createAccount, createCheckout, mcpCall, paymentResult, serviceStatus } from '@/lib/ednaApi'
+import { accountLedger, accountStatus, createAccount, createCheckout, mcpCall, oauthSession, paymentResult, serviceStatus } from '@/lib/ednaApi'
+import { supabase } from '@/integrations/supabase/client'
+import { oauthReturnPath } from '@/lib/oauth-return-path'
 import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
 import MeshBackground from '@/components/MeshBackground'
 
@@ -53,6 +55,12 @@ export default function ProductApp() {
   const [verifyResult, setVerifyResult] = useState<any | null>(null)
   const [lastSync, setLastSync] = useState<any | null>(null)
   const [operationalStatus, setOperationalStatus] = useState('Checking service')
+
+  const oauthNext = (() => {
+    const raw = new URLSearchParams(window.location.search).get('next')
+    const p = raw ? oauthReturnPath(raw) : '/'
+    return p.startsWith('/.lovable/oauth/consent') ? p : null
+  })()
 
   useEffect(() => {
     serviceStatus().then(result => setOperationalStatus(result.status.replaceAll('_', ' '))).catch(() => setOperationalStatus('Service temporarily unavailable'))
@@ -262,6 +270,14 @@ export default function ProductApp() {
       if (out && !out.authenticated && !out.err && out.handleMatch !== false && !loginCancel.current) setVerifyResult({ ...out, timeout: true })
       setChainResult(out)
       await updateChain()
+      if (out?.authenticated && oauthNext) {
+        const key = localStorage.getItem('ednaAccountKey') || accountKey
+        if (!key) throw new Error('Logged in — add your EDNA account key below to finish connecting your AI app.')
+        const s = await oauthSession(key)
+        const { error } = await supabase.auth.verifyOtp({ token_hash: s.tokenHash, type: 'magiclink' })
+        if (error) throw new Error('Connecting your AI app failed. Try again.')
+        window.location.href = oauthNext
+      }
     } finally { setLoggingIn(false) }
   })
 
@@ -437,8 +453,9 @@ export default function ProductApp() {
                 <button onClick={() => void verifyIntegrity()} className={`${BTN_SECONDARY} border-cyan-200 text-cyan-700 hover:bg-cyan-50`}>Integrity</button>
               </div>
 
-              <div className="mt-6 rounded-2xl border border-violet-200 bg-violet-50/50 p-5">
+              <div id="edna-login" className="mt-6 rounded-2xl border border-violet-200 bg-violet-50/50 p-5">
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">EDNA ID Account · Login</p>
+                {oauthNext && <p className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-800 ring-1 ring-blue-200">Your AI app wants to connect to OpenOS. Log in with your EDNA ID handle — after 3 × 100 % you continue automatically to approve the connection.</p>}
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">Enter your handle and click <b>Log in</b>. Then simply move your mouse and type naturally — EDNA matches your live pattern and logs you in automatically after <b>3 × 100 %</b> in a row.</p>
                 {(() => {
                   const authed = !!(enroll?.authenticated || verifyResult?.authenticated)
