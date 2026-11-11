@@ -96,6 +96,7 @@ for (const t of TOOLS) {
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS',
+  'Access-Control-Expose-Headers': 'WWW-Authenticate',
   'Access-Control-Allow-Headers': 'Content-Type,Authorization,MCP-Protocol-Version,MCP-Session-Id,Accept,X-EDNA-Session,X-EDNA-Key,stripe-signature,apikey',
 }
 
@@ -780,7 +781,7 @@ async function handleRequest(req: Request): Promise<Response> {
   switch (msg.method) {
     case 'initialize':
       return json({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: {} }, serverInfo: SERVER_INFO,
-        instructions: `EDNA MCP main live production v${SERVER_INFO.version} hosted on Supabase/Lovable (EDNA-1 + EDNA ID + Response Layer + Writing Process). PAID PRODUCT: pass your production account key (Authorization: Bearer edna2_… or X-EDNA-Key) — create one at ${OFFICIAL_SPACE_HOST}/. Free-Beta keys (edna1_…) are revoked. Usage: 1 credit per tool call (€0.01) or included with an active annual license. Consent enforced: submit_proof needs scope.mcp, edna.id.* needs scope.id. State is keyed by session: pass session (tool argument) or X-EDNA-Session header.` } })
+        instructions: `EDNA MCP main live production v${SERVER_INFO.version} hosted on Supabase/Lovable (EDNA-1 + EDNA ID + Response Layer + Writing Process). PAID PRODUCT: connect with OAuth (sign in with your EDNA ID handle at ${OFFICIAL_SPACE_HOST}) or pass a production account key (Authorization: Bearer edna2_…). Free-Beta keys (edna1_…) are revoked. Usage: 1 credit per tool call (€0.01) or included with an active annual license. Consent enforced: submit_proof needs scope.mcp, edna.id.* needs scope.id. State is keyed by session: pass session (tool argument) or X-EDNA-Session header.` } })
     case 'notifications/initialized':
     case 'notifications/cancelled':
       return new Response(null, { status: 202 })
