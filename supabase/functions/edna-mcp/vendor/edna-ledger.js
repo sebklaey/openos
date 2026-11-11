@@ -112,6 +112,9 @@
     var entries = [];      // stored form: { i, prevHash, hash, iv, ct, sig }
     var head = "0".repeat(96);  // 96 hex chars = 48 bytes = SHA-384
     var balance = 0;
+    var entryCount = 0;    // chain length — tracked even in header-only mode
+    var headerOnly = false; // true after importHeader: no entries in memory (scale path)
+    var appended = [];     // entries appended since import/load: { type, amount, entry }
     var dataKeyPromise = null;
 
     function dataKey() {
@@ -138,7 +141,7 @@
         var e = new Error("insufficient_credits"); e.code = "insufficient_credits"; e.balance = balance; throw e;
       }
 
-      var index = entries.length;
+      var index = headerOnly ? entryCount : entries.length;
       var plaintext = {
         i: index, type: type, amount: amount,
         balanceAfter: type === "consume" ? balance - amount : type === "license" ? balance : balance + amount,
@@ -153,10 +156,14 @@
       var sig = signingKeyJwk ? await p384Sign(signingKeyJwk, hash) : null;
 
       var entry = { i: index, prevHash: prevHash, hash: hash, iv: enc.iv, ct: enc.ct, sig: sig };
-      entries.push(entry);
+      if (!headerOnly) entries.push(entry);
+      appended.push({ type: type, amount: amount, entry: entry });
+      entryCount = index + 1;
       head = hash;
       balance = plaintext.balanceAfter;
-      return { entry: publicEntry(entry), plaintext: plaintext };
+      // fullEntry carries iv/ct for append-only persistence (scale path);
+      // entry stays the public form (no ciphertext) for callers and tests.
+      return { entry: publicEntry(entry), fullEntry: entry, plaintext: plaintext };
     }
 
     function publicEntry(e) {
@@ -167,7 +174,38 @@
       append: append,
       get balance() { return balance; },
       get head() { return head; },
-      get length() { return entries.length; },
+      get length() { return headerOnly ? entryCount : entries.length; },
+
+      /** Header-only import (scale path): head/balance/count without entries.
+       *  Appends work (index from count); verifyChain needs loadEntries first. */
+      importHeader: function (state) {
+        if (!state || state.v !== 1) throw new Error("ledger: unsupported state version");
+        entries = [];
+        entryCount = typeof state.count === "number" ? state.count : 0;
+        head = state.head || "0".repeat(96);
+        balance = typeof state.balance === "number" ? state.balance : 0;
+        headerOnly = true;
+        return { ok: true, headerOnly: true, entries: entryCount, head: head, balance: balance };
+      },
+
+      /** Load stored entries (audit/export path) and verify the full chain. */
+      loadEntries: async function (list) {
+        entries = list || [];
+        entryCount = entries.length;
+        headerOnly = false;
+        return this.verifyChain();
+      },
+
+      /** Full stored-form entries appended since chain index n (for persistence). */
+      entriesSince: function (n) {
+        return appended
+          .filter(function (a) { return a.entry.i >= n; })
+          .map(function (a) {
+            var e = a.entry;
+            return { i: e.i, prevHash: e.prevHash, hash: e.hash, iv: e.iv, ct: e.ct, sig: e.sig,
+                     _type: a.type, _amount: a.amount };
+          });
+      },
 
       /** Decrypt + return this account's full ledger (owner-side read). */
       async exportDecrypted() {
@@ -180,15 +218,18 @@
         return out;
       },
 
-      /** Stored (encrypted) form for Durable Object persistence. */
+      /** Stored (encrypted) form for persistence. Header-only when scaled. */
       exportState: function () {
-        return { v: 1, accountId: accountId, head: head, balance: balance, entries: entries };
+        return { v: 1, accountId: accountId, head: head, balance: balance, count: entryCount,
+                 entries: headerOnly ? [] : entries };
       },
 
-      /** Rebuild from persisted state. */
+      /** Rebuild from persisted state (legacy full snapshot). */
       async importState(state) {
         if (!state || state.v !== 1) throw new Error("ledger: unsupported state version");
         entries = state.entries || [];
+        entryCount = typeof state.count === "number" ? state.count : entries.length;
+        headerOnly = false;
         head = state.head || "0".repeat(96);
         balance = typeof state.balance === "number" ? state.balance : 0;
         return this.verifyChain();
@@ -196,6 +237,7 @@
 
       /** Verify hash linkage over all entries (tamper/evidence check). */
       async verifyChain() {
+        if (headerOnly) return { ok: false, reason: "header_only — load entries first" };
         var prev = "0".repeat(96);
         for (var e of entries) {
           if (e.prevHash !== prev) return { ok: false, brokenAt: e.i, reason: "prevHash mismatch" };
