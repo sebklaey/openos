@@ -49,6 +49,8 @@ export default function ProductApp() {
   const [chainStatus, setChainStatus] = useState<any | null>(null)
   const [chainResult, setChainResult] = useState<any | null>(null)
   const chainRef = useRef<any | null>(null)
+  const [enroll, setEnroll] = useState<any | null>(null)
+  const [verifyResult, setVerifyResult] = useState<any | null>(null)
   const [lastSync, setLastSync] = useState<any | null>(null)
   const [operationalStatus, setOperationalStatus] = useState('Checking service')
 
@@ -149,9 +151,19 @@ export default function ProductApp() {
   })
 
   const updateChain = async () => {
-    if (!chainRef.current) { setChainStatus(null); return }
+    if (!chainRef.current) { setChainStatus(null); setEnroll(null); return }
     setChainStatus({ ...chainRef.current.status(), identityConfidence: chainRef.current.identityConfidence?.() })
+    setEnroll(chainRef.current.enrollStatus ? chainRef.current.enrollStatus() : null)
   }
+
+  // live identity-enrollment progress while a chain exists (building → sealed)
+  useEffect(() => {
+    if (!chainRef.current) return
+    const timer = setInterval(() => {
+      if (chainRef.current?.enrollStatus) setEnroll(chainRef.current.enrollStatus())
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [chainStatus?.ednaId, chainStatus?.identityBlock])
 
   const genesis = () => run('edna-id-genesis', async () => {
     if (!proof) throw new Error('Interact with the page first so EDNA has a proof.')
@@ -188,6 +200,25 @@ export default function ProductApp() {
     setChainResult(chainRef.current.revokeAll())
     chainRef.current = null
     setChainStatus(null)
+    setEnroll(null)
+    setVerifyResult(null)
+  })
+
+  const identityCreate = () => run('edna-id-identity-create', async () => {
+    if (!chainRef.current) throw new Error('Create the EDNA ID chain first (Genesis).')
+    if (typeof chainRef.current.enrollIdentity !== 'function') throw new Error('Chain module outdated — reload the page.')
+    setChainResult(await chainRef.current.enrollIdentity())
+    setEnroll(chainRef.current.enrollStatus ? chainRef.current.enrollStatus() : null)
+    await updateChain()
+  })
+
+  const identityVerify = () => run('edna-id-identity-verify', async () => {
+    if (!chainRef.current) throw new Error('Create the EDNA ID chain first (Genesis).')
+    if (!proof) throw new Error('Interact with the page first so EDNA has a live proof.')
+    const out = await chainRef.current.verifyIdentity(handle, proof.signals || {})
+    setVerifyResult(out)
+    setChainResult(out)
+    await updateChain()
   })
 
   const syncSupabase = () => run('supabase-sync', async () => {
@@ -199,7 +230,7 @@ export default function ProductApp() {
       proof: proof ? { confidence: proof.confidence, classification: proof.classification, event_count: proof.eventCount } : null,
       chain_export: chainRef.current && typeof chainRef.current.exportState === 'function' ? chainRef.current.exportState() : null,
       ledger_head: status?.ledgerHead || null,
-      app_version: '1.4.1-main.1',
+      app_version: '1.4.2-main.1',
     })
     setLastSync(out)
     setInfo(`Supabase sync stored for account ${String(out.account_id || '').slice(0, 16)}… at ${out.synced_at || ''}`)
@@ -314,6 +345,8 @@ export default function ProductApp() {
                   <option value="edna.get_response_guidance">edna.get_response_guidance</option>
                   <option value="edna.get_writing_process">edna.get_writing_process</option>
                   <option value="edna.get_verification_info">edna.get_verification_info</option>
+                  <option value="edna_identity_create">edna_identity_create</option>
+                  <option value="edna_identity_verify">edna_identity_verify</option>
                 </select>
               </div>
 
@@ -337,6 +370,42 @@ export default function ProductApp() {
                 <button onClick={() => void verifyIntegrity()} className={`${BTN_SECONDARY} border-cyan-200 text-cyan-700 hover:bg-cyan-50`}>Integrity</button>
               </div>
               <button onClick={() => void revokeChain()} className="mt-2 w-full rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50">Revoke local ID</button>
+
+              <div className="mt-6 border-t border-violet-200/70 pt-5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-700">EDNA ID Account · identity tools</p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                  <b>Identity create</b> seals a device-signed anchor after ≥ 3 minutes of organic human-verified
+                  interaction — pauses farm nothing. <b>Identity verify</b> matches your handle + live Chladni pattern
+                  against the sealed vault: <b>3 consecutive 100&nbsp;% matches log you in</b>, and every successful
+                  login appends a growth segment, so the chain keeps strengthening while you stay active.
+                </p>
+                {enroll && (
+                  <div className="mt-4">
+                    <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                      <span>Verified interaction</span>
+                      <span className="tabular-nums">{Math.round((enroll.verifiedMs ?? 0) / 1000)}s / {Math.round((enroll.requiredMs ?? 180000) / 1000)}s</span>
+                    </div>
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-200/80">
+                      <div className={`h-full rounded-full transition-[width] duration-700 ${enroll.state === 'sealed' ? 'bg-emerald-500' : 'bg-gradient-to-r from-violet-500 to-blue-500'}`} style={{ width: `${Math.min(100, Math.round(((enroll.verifiedMs ?? 0) / (enroll.requiredMs ?? 180000)) * 100))}%` }} />
+                    </div>
+                    <p className="mt-1.5 text-[11px] font-medium text-slate-500">
+                      {enroll.state === 'sealed' ? 'Identity anchor sealed on this device.' : enroll.state === 'building' ? 'Building — keep interacting organically.' : 'Not started — run Genesis first, then Identity create.'}
+                      {typeof enroll.identityLogins === 'number' && enroll.identityLogins > 0 && <> · <span className="text-violet-700">{enroll.identityLogins} EDNA ID login{enroll.identityLogins === 1 ? '' : 's'} sealed into the chain</span></>}
+                    </p>
+                  </div>
+                )}
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <button onClick={() => void identityCreate()} disabled={!chainRef.current} className={`${BTN_SECONDARY} border-violet-200 text-violet-700 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-40`}>Identity create</button>
+                  <button onClick={() => void identityVerify()} disabled={!chainRef.current || !proof} className={`${BTN_SECONDARY} border-blue-200 text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40`}>Identity verify / Login</button>
+                </div>
+                {verifyResult && !verifyResult.err && (
+                  <div className={`mt-3 rounded-xl border p-3 text-xs ${verifyResult.authenticated || verifyResult.streak >= 3 ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : verifyResult.match === 1 ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+                    <b>{verifyResult.authenticated ? 'Authenticated — logged in to the EDNA ID Account.' : verifyResult.handleMatch === false ? 'Handle mismatch — this handle is not bound to the sealed identity.' : verifyResult.match === 1 ? `100 % match — streak ${verifyResult.streak}/3.` : `Pattern match ${Math.round((verifyResult.match ?? 0) * 100)} % (${verifyResult.matchingChannels}/${verifyResult.totalChannels} channels) — streak reset.`}</b>
+                    <span className="mt-1 block font-mono text-[11px] opacity-80">handleMatch {String(verifyResult.handleMatch)} · match {Math.round((verifyResult.match ?? 0) * 100)} % · streak {verifyResult.streak ?? 0}/3</span>
+                  </div>
+                )}
+                {verifyResult?.err && <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{verifyResult.err}</p>}
+              </div>
               <div className="mt-6">
                 <p className={LABEL}>Chain status</p>
                 <pre className={`${PRE} bg-violet-50/60 text-violet-900 ring-violet-200/70`}>{chainStatus ? JSON.stringify(chainStatus, null, 2) : chainResult ? JSON.stringify(chainResult, null, 2) : 'No local EDNA ID chain yet. Reach HUMAN VERIFIED, then run Genesis.'}</pre>
