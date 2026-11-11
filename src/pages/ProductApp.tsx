@@ -222,6 +222,8 @@ export default function ProductApp() {
     try {
       const started = Date.now()
       let out: any = null
+      const windowBuf: Record<string, number>[] = []
+      let lastProof: any = null
       while (!loginCancel.current && Date.now() - started < 180000) {
         const p = proofRef.current
         if (!chainRef.current && p?.classification === 'human_verified' && (p.confidence == null || p.confidence >= 0.999 - 1e-9)) {
@@ -233,8 +235,21 @@ export default function ProductApp() {
           await updateChain()
         }
         if (chainRef.current && p) {
-          try { await chainRef.current.feed(p) } catch { /* feed is best-effort */ }
-          out = await chainRef.current.verifyIdentity(h, p.signals || {})
+          if (p !== lastProof) {
+            lastProof = p
+            try { await chainRef.current.feed(p) } catch { /* feed is best-effort */ }
+            windowBuf.push(p.signals || {})
+            if (windowBuf.length > 12) windowBuf.shift()
+          }
+          // Aggregated live window (rolling mean, 2-decimal like the vault) so natural
+          // jitter between single proofs does not reset the match streak.
+          const agg: Record<string, number> = {}
+          const keys = new Set(windowBuf.flatMap((w) => Object.keys(w)))
+          keys.forEach((k) => {
+            const vals = windowBuf.map((w) => w[k]).filter((v) => typeof v === 'number')
+            if (vals.length) agg[k] = Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100
+          })
+          out = await chainRef.current.verifyIdentity(h, agg)
           setVerifyResult(out)
           if (out?.err || out?.authenticated || out?.handleMatch === false) break
         } else {
