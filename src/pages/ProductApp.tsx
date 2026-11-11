@@ -210,6 +210,8 @@ export default function ProductApp() {
   })
 
   const [loggingIn, setLoggingIn] = useState(false)
+  const [genesisConsent, setGenesisConsent] = useState(false)
+  const [loginConsent, setLoginConsent] = useState(false)
   const proofRef = useRef(proof)
   useEffect(() => { proofRef.current = proof }, [proof])
   const loginCancel = useRef(false)
@@ -399,37 +401,64 @@ export default function ProductApp() {
             </div>
 
             <div id="identity" className={`${CARD} scroll-mt-24 border-t-4 border-t-violet-500`}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-700">EDNA ID · Local chain</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">Continuity layer</h2>
-              <label className="mt-5" htmlFor="edna-handle">
-                <span className={LABEL}>Handle</span>
-                <input id="edna-handle" value={handle} onChange={(e) => setHandle(e.target.value.slice(0, 64))} className={INPUT} />
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-700">EDNA ID · Genesis account</p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight">Create your EDNA ID</h2>
+              {(() => {
+                const pct = Math.round((proof?.confidence ?? 0) * 1000) / 10
+                const full = human && (proof?.confidence ?? 0) >= 0.999 - 1e-9
+                const msg = !proof ? 'waiting for interaction — move mouse and type' : full ? 'human verified — ready for Genesis' : human ? 'human pattern detected — raising confidence, keep interacting' : 'analysing interaction — keep interacting'
+                return (
+                  <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold ${full ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-cyan-200 bg-cyan-50 text-cyan-700'}`}><span className={`h-2.5 w-2.5 rounded-full ${full ? 'bg-emerald-500' : 'bg-cyan-600'}`} />{msg}</span>
+                      <span className="font-mono text-sm text-slate-600 tabular-nums">{proof?.classification ?? 'no_proof'} · {pct.toFixed(1)}%</span>
+                    </div>
+                    <div className="relative mt-4 h-2 overflow-hidden rounded-full bg-slate-200">
+                      <div className="h-full rounded-full bg-gradient-to-r from-blue-700 to-violet-600 transition-[width] duration-500" style={{ width: `${Math.min(100, pct)}%` }} />
+                      <div className="absolute inset-y-0 right-[0.1%] w-0.5 bg-orange-500" />
+                    </div>
+                    <p className="mt-3 text-sm text-slate-500">{human ? 'The engine already classifies you as human — confidence is building toward the 99.9% full-verification mark (orange line). Keep interacting organically.' : 'Move your mouse and type naturally so the engine can classify you.'}</p>
+                  </div>
+                )
+              })()}
+              <label className="mt-5 flex items-start gap-3 text-sm leading-relaxed text-slate-700">
+                <input type="checkbox" checked={genesisConsent} onChange={(e) => setGenesisConsent(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 rounded border-slate-300" />
+                <span><b>Explicit consent.</b> I understand that EDNA ID generates a cryptographic key pair in my browser, observes my interaction locally, and builds a behavioral hash chain that is stored <b>only on this device</b>. No raw behavioral data and no private key ever leaves this device. I can inspect every chain event below and destroy everything with <i>Revoke</i> at any time.</span>
               </label>
-              <div className="mt-5 grid grid-cols-2 gap-2">
-                <button onClick={() => void genesis()} disabled={!proof || proof.classification !== 'human_verified'} className={`${BTN_PRIMARY} bg-violet-600 hover:bg-violet-700 active:bg-violet-800`}>Genesis</button>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <input id="edna-handle" aria-label="Handle" placeholder="Choose a handle (e.g. satoshi)" value={handle} onChange={(e) => setHandle(e.target.value.slice(0, 64))} className={`${INPUT} mt-0 min-w-0 flex-1`} />
+                <button onClick={() => void genesis()} disabled={!genesisConsent || !handle.trim() || !proof || proof.classification !== 'human_verified'} className={`${BTN_PRIMARY} bg-gradient-to-r from-blue-600 to-violet-600 disabled:cursor-not-allowed disabled:opacity-50`}>Create EDNA ID (Genesis)</button>
+                <button onClick={() => void revokeChain()} className={`${BTN_SECONDARY} border-slate-300 text-blue-700 hover:bg-blue-50`}>Reset demo</button>
+              </div>
+              <p className="mt-3 text-sm text-slate-500">The handle is bound to the device key by a signature (a <i>handle commit</i>) — it is never sent anywhere and never stored in plaintext in the chain.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
                 <button onClick={() => void feedChain()} className={`${BTN_SECONDARY} border-violet-200 text-violet-700 hover:bg-violet-50`}>Feed proof</button>
                 <button onClick={() => void verifyResume()} className={`${BTN_SECONDARY} border-blue-200 text-blue-700 hover:bg-blue-50`}>Verify resume</button>
                 <button onClick={() => void verifyIntegrity()} className={`${BTN_SECONDARY} border-cyan-200 text-cyan-700 hover:bg-cyan-50`}>Integrity</button>
               </div>
-              <button onClick={() => void revokeChain()} className="mt-2 w-full rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-50">Revoke local ID</button>
 
-              <div className="mt-6 border-t border-violet-200/70 pt-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-700">EDNA ID Account · Login</p>
+              <div className="mt-6 rounded-2xl border border-violet-200 bg-violet-50/50 p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">EDNA ID Account · Login</p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">Enter your handle and click <b>Log in</b>. Then simply move your mouse and type naturally — EDNA matches your live pattern and logs you in automatically after <b>3 × 100 %</b> in a row.</p>
                 {(() => {
                   const authed = !!(enroll?.authenticated || verifyResult?.authenticated)
                   const streak = Math.min(3, verifyResult?.streak ?? 0)
                   const matchPct = Math.round((verifyResult?.match ?? 0) * 100)
                   const waiting = verifyResult?.waiting
                   return (
-                    <div className="mt-3 rounded-2xl border border-violet-200 bg-white p-4">
-                      <label htmlFor="edna-login-handle"><span className={LABEL}>Handle</span>
-                        <input id="edna-login-handle" value={handle} disabled={loggingIn} onChange={(e) => setHandle(e.target.value.slice(0, 64))} className={INPUT} />
+                    <div className="mt-4">
+                      <div className="flex gap-3">
+                        <input id="edna-login-handle" aria-label="EDNA ID handle" placeholder="EDNA ID handle" value={handle} disabled={loggingIn} onChange={(e) => setHandle(e.target.value.slice(0, 64))} onKeyDown={(e) => { if (e.key === 'Enter' && loginConsent && handle.trim() && !loggingIn && !authed) void identityLogin() }} className={`${INPUT} mt-0 min-w-0 flex-1`} />
+                        {!loggingIn ? (
+                          <button onClick={() => void identityLogin()} disabled={!handle.trim() || authed || !loginConsent} className={`${BTN_PRIMARY} bg-gradient-to-r from-blue-600 to-violet-600 disabled:cursor-not-allowed disabled:opacity-50`}>{authed ? 'Logged in ✓' : 'Log in'}</button>
+                        ) : (
+                          <button onClick={() => { loginCancel.current = true }} className={`${BTN_SECONDARY} border-slate-200 text-slate-600`}>Cancel</button>
+                        )}
+                      </div>
+                      <label className="mt-3 flex items-center gap-3 text-sm text-slate-600">
+                        <input type="checkbox" checked={loginConsent} onChange={(e) => setLoginConsent(e.target.checked)} className="h-5 w-5 rounded border-slate-300" />
+                        I consent to on-device EDNA processing (keys and chain stay on this device).
                       </label>
-                      {!loggingIn ? (
-                        <button onClick={() => void identityLogin()} disabled={!handle.trim() || authed} className={`${BTN_PRIMARY} mt-3 w-full bg-violet-600 hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50`}>{authed ? 'Logged in ✓' : 'Log in'}</button>
-                      ) : (
-                        <button onClick={() => { loginCancel.current = true }} className={`${BTN_SECONDARY} mt-3 w-full border-slate-200 text-slate-600`}>Cancel</button>
-                      )}
                       {(loggingIn || verifyResult) && !authed && (
                         <div className="mt-4">
                           <p className="text-sm font-semibold text-slate-800">{waiting ? 'Move your mouse and type naturally…' : verifyResult?.handleMatch === false ? 'Wrong handle for this EDNA ID.' : verifyResult?.err ? verifyResult.err : verifyResult?.timeout ? 'Not matched yet — press Log in to try again.' : 'Keep moving mouse and keyboard — matching your pattern…'}</p>
