@@ -10,6 +10,11 @@ import App from './App.tsx'
 const moduleSrc = document.querySelector('script[type="module"]')?.getAttribute('src') ?? '/'
 const basename = new URL(moduleSrc, window.location.href).pathname.replace(/assets\/[^/]*$/, '')
 
+// Legacy GitHub Pages addresses (/EDNA/…) always open the homepage.
+if (/^\/EDNA(\/|$)/i.test(window.location.pathname)) {
+  window.location.replace('/')
+}
+
 const root = document.getElementById('root')
 if (!root) throw new Error('Application root is missing')
 createRoot(root).render(
