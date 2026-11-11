@@ -453,8 +453,9 @@ export default function ProductApp() {
                 <button onClick={() => void verifyIntegrity()} className={`${BTN_SECONDARY} border-cyan-200 text-cyan-700 hover:bg-cyan-50`}>Integrity</button>
               </div>
 
-              <div className="mt-6 rounded-2xl border border-violet-200 bg-violet-50/50 p-5">
+              <div id="edna-login" className="mt-6 rounded-2xl border border-violet-200 bg-violet-50/50 p-5">
                 <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-700">EDNA ID Account · Login</p>
+                {oauthNext && <p className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-medium text-blue-800 ring-1 ring-blue-200">Your AI app wants to connect to OpenOS. Log in with your EDNA ID handle — after 3 × 100 % you continue automatically to approve the connection.</p>}
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">Enter your handle and click <b>Log in</b>. Then simply move your mouse and type naturally — EDNA matches your live pattern and logs you in automatically after <b>3 × 100 %</b> in a row.</p>
                 {(() => {
                   const authed = !!(enroll?.authenticated || verifyResult?.authenticated)
