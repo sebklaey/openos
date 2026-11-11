@@ -256,7 +256,7 @@ export default function ProductApp() {
               EDNA runs locally in your browser. Accounts, payment confirmation and encrypted state are managed by Lovable Cloud.
               Raw biometric data never leaves this device.
             </p>
-            <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+            <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 text-sm tabular-nums sm:grid-cols-4">
               <div><p className="text-slate-500">Classification</p><p className="font-semibold text-slate-900">{proof?.classification || 'gathering_data'}</p></div>
               <div><p className="text-slate-500">Local events</p><p className="font-semibold text-slate-900">{proof?.eventCount ?? 0}</p></div>
               <div><p className="text-slate-500">Elapsed</p><p className="font-semibold text-slate-900">{Math.round((proof?.elapsed ?? 0) * 10) / 10}s</p></div>
@@ -265,7 +265,7 @@ export default function ProductApp() {
           </section>
 
           {Boolean(info || error) && <div className="mt-6 space-y-3">{info && <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{info}</p>}<ErrorText error={error} /></div>}
-          {busy && <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">Running · {busy}</p>}
+          <p aria-live="polite" className="mt-4 h-4 truncate text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">{busy ? `Running · ${busy}` : ''}</p>
           <div role="status" className="mt-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 text-sm text-muted-foreground">
             <span>Service · {operationalStatus}</span>
             <a className="text-primary underline underline-offset-4" href="/operations.md" target="_blank" rel="noopener noreferrer">Support &amp; security</a>
@@ -295,7 +295,7 @@ export default function ProductApp() {
                   return (
                     <div key={key} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
                       <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
-                        <span>{label}</span><span>{typeof value === 'number' ? `${pct}%` : '··'}</span>
+                        <span className="truncate">{label}</span><span className="tabular-nums">{typeof value === 'number' ? `${pct}%` : '··'}</span>
                       </div>
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/80">
                         <div className="h-full rounded-full bg-gradient-to-r from-blue-500 to-violet-500 transition-[width] duration-500" style={{ width: `${pct}%` }} />
