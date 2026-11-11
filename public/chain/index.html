@@ -610,8 +610,6 @@
       $("keyid-val").textContent = g.deviceKeyId;
       $("genesis-val").textContent = g.genesisHash;
       ["verify-integ-btn","pause-btn","resume-btn","bot-btn","export-btn","revoke-btn"].forEach(function (id) { $(id).disabled = false; });
-      $("id-create-btn").disabled = false;
-      $("id-verify-btn").disabled = false;
       setPill("resumed", "chain anchored — keep interacting");
       log("genesis · EDNA ID " + g.ednaId + " · device key " + g.deviceKeyId, "ok");
       renderAll();
@@ -711,7 +709,7 @@
     var r = chain.revokeAll();
     started = false;
     setPill("stalled", "revoked — " + r.segmentsDestroyed + " segments destroyed locally");
-    ["verify-integ-btn","pause-btn","resume-btn","bot-btn","export-btn","revoke-btn","genesis-btn","id-create-btn","id-verify-btn"].forEach(function (id) { $(id).disabled = true; });
+    ["verify-integ-btn","pause-btn","resume-btn","bot-btn","export-btn","revoke-btn","genesis-btn"].forEach(function (id) { $(id).disabled = true; });
     acSetPill("stalled", "revoked — create a new EDNA ID to restart");
     showResult("revokeAll: " + r.segmentsDestroyed + " segments destroyed. The device key is gone; this EDNA ID cannot be extended again.");
     log("REVOKED · " + r.segmentsDestroyed + " segments destroyed · key destroyed", "warn");
