@@ -9,6 +9,7 @@
 - [x] Replace obsolete GitHub paths in Sensor Bridge and shared demo navigation; verify all four destinations in-browser.
 
 # Autonomous operation
+- [x] Enable explicitly authorized live checkout and payment/license activation (2026-11-11); database controls read back enabled/enabled/paused. Actual /app Buy button opened Stripe's €1 payment form without submitting payment; 12 regression tests passed. Hourly monitoring remains paused; no settled production purchase was tested.
 - [x] Run increased isolated peak-load steps (2400 requests, up to 100 concurrent) and a bounded hosted public-status burst (60 reads, up to 10 concurrent); exact grants/recovery verified, all live controls paused. Same-account burst required 171 redeliveries; full hosted payment peak capacity remains blocked below.
 - [x] Inspect current production resource capacity and verify genuine Stripe sandbox annual renewal (EUR 9900 paid, exactly one renewed license, correct expiry); live controls remain paused.
 - [x] Pause automatic activation, checkout and hourly monitoring until explicit owner authorization; retain payment events for later processing; live controls paused and schedule inactive verified.
