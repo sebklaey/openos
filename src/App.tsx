@@ -11,6 +11,8 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/app" element={<ProductApp />} />
       <Route path="/overview" element={<Navigate to="/" replace />} />
+      {/* Legacy GitHub Pages addresses (/EDNA/…) always land on the homepage. */}
+      <Route path="/EDNA/*" element={<Navigate to="/" replace />} />
     </Routes>
     </>
   )
