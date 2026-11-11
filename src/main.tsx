@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router'
 import { HelmetProvider } from 'react-helmet-async'
 import './index.css'
 import App from './App.tsx'
+import { isLegacyEdnaPath } from './lib/legacy-redirect.ts'
 
 // Derive the router basename from where this module is actually served
 // (e.g. /EDNA/ on GitHub Pages, / locally) so client-side routes match.
