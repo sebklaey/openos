@@ -417,6 +417,24 @@ export type Database = {
         }
         Relationships: []
       }
+      edna_oauth_links: {
+        Row: {
+          account_id: string
+          created_at: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       edna_operations: {
         Row: {
           checked_at: string
