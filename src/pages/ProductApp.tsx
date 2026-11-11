@@ -232,15 +232,15 @@ export default function ProductApp() {
               <a href="#account" className="transition hover:text-blue-700">Account &amp; Billing</a>
               <a href="#backend" className="transition hover:text-blue-700">Backend</a>
             </nav>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <span className="hidden rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-600 sm:inline">
+            <div className="ml-auto flex min-w-0 flex-nowrap items-center gap-2">
+              <span className="hidden min-w-0 max-w-[16rem] truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-600 lg:inline-block">
                 MCP · {EDNA_MCP_URL.replace('https://', '')}
               </span>
-              <span className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-semibold ${human ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+              <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-semibold tabular-nums ${human ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${human ? 'bg-emerald-500' : 'bg-slate-400'}`} />
-                HUMAN {confidence}%
+                HUMAN <span className="inline-block w-[5ch] text-right">{confidence}%</span>
               </span>
-              <a href="/" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Overview</a>
+              <a href="/" className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Overview</a>
             </div>
           </div>
         </header>
