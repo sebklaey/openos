@@ -158,11 +158,32 @@ export default function ProductApp() {
     setStatus(await accountStatus(accountKey))
   })
 
+  const CHAIN_KEY = 'ednaIdChainState'
   const updateChain = async () => {
     if (!chainRef.current) { setChainStatus(null); setEnroll(null); return }
     setChainStatus({ ...chainRef.current.status(), identityConfidence: chainRef.current.identityConfidence?.() })
+    try { localStorage.setItem(CHAIN_KEY, JSON.stringify(chainRef.current.exportState())) } catch { /* not initialized */ }
     setEnroll(chainRef.current.enrollStatus ? chainRef.current.enrollStatus() : null)
   }
+
+  // restore the locally saved EDNA ID chain after a reload
+  useEffect(() => {
+    let tries = 0
+    const t = setInterval(async () => {
+      const ctor = (window as any).EDNAIDChain
+      const raw = localStorage.getItem(CHAIN_KEY)
+      if (chainRef.current || !raw || ++tries > 40) return clearInterval(t)
+      if (!ctor) return
+      clearInterval(t)
+      try {
+        const chain = ctor.createChain({})
+        await chain.importState(JSON.parse(raw))
+        chainRef.current = chain
+        await updateChain()
+      } catch { /* corrupted state stays ignored */ }
+    }, 250)
+    return () => clearInterval(t)
+  }, [])
 
   // live identity-enrollment progress while a chain exists (building → sealed)
   useEffect(() => {
@@ -212,6 +233,7 @@ export default function ProductApp() {
     if (!chainRef.current) throw new Error('Create the EDNA ID chain first.')
     setChainResult(chainRef.current.revokeAll())
     chainRef.current = null
+    localStorage.removeItem(CHAIN_KEY)
     setChainStatus(null)
     setEnroll(null)
     setVerifyResult(null)
