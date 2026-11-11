@@ -212,15 +212,6 @@ export default function ProductApp() {
     await updateChain()
   })
 
-  const identityVerify = () => run('edna-id-identity-verify', async () => {
-    if (!chainRef.current) throw new Error('Create the EDNA ID chain first (Genesis).')
-    if (!proof) throw new Error('Interact with the page first so EDNA has a live proof.')
-    const out = await chainRef.current.verifyIdentity(handle, proof.signals || {})
-    setVerifyResult(out)
-    setChainResult(out)
-    await updateChain()
-  })
-
   const [loggingIn, setLoggingIn] = useState(false)
   const proofRef = useRef(proof)
   useEffect(() => { proofRef.current = proof }, [proof])
