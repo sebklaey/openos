@@ -169,8 +169,13 @@ export default function ProductApp() {
     if (!proof) throw new Error('Interact with the page first so EDNA has a proof.')
     const chainCtor = (window as any).EDNAIDChain
     if (!chainCtor) throw new Error('EDNA ID chain script is not loaded.')
+    const full = (x: any) => x?.classification === 'human_verified' && (x.confidence == null || x.confidence >= 0.999 - 1e-9)
+    const started = Date.now()
+    while (!full(proofRef.current) && Date.now() - started < 60000) await new Promise((r) => setTimeout(r, 250))
+    const p = proofRef.current
+    if (!full(p)) throw new Error('Genesis needs 100% human confidence — keep moving the mouse and typing naturally, then press Genesis again.')
     const chain = chainCtor.createChain({})
-    const out = await chain.genesis(handle, proof)
+    const out = await chain.genesis(handle, p)
     chainRef.current = chain
     setChainResult(out)
     await updateChain()
@@ -219,7 +224,7 @@ export default function ProductApp() {
       let out: any = null
       while (!loginCancel.current && Date.now() - started < 180000) {
         const p = proofRef.current
-        if (!chainRef.current && p?.classification === 'human_verified') {
+        if (!chainRef.current && p?.classification === 'human_verified' && (p.confidence == null || p.confidence >= 0.999 - 1e-9)) {
           const ctor = (window as any).EDNAIDChain
           if (!ctor) throw new Error('EDNA ID engine not loaded — reload the page.')
           const chain = ctor.createChain({})
