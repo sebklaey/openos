@@ -20,3 +20,5 @@
 
 # Search metadata
 - React Helmet owns a single self-referencing canonical and route-specific metadata for SPA pages; index.html keeps homepage metadata as the static crawler fallback because social crawlers do not execute React.
+# MCP OAuth
+- AI clients authenticate to edna-mcp with managed OAuth tokens (client_id required) mapped via server-only edna_oauth_links to an EDNA account; sign-in happens through the EDNA handle login on /app, which exchanges the local account key for a session, so billing stays on the EDNA ledger.
