@@ -27,4 +27,4 @@
 - [x] Chain page: EDNA ID login as visible process (handle → Log in → interact → auto 3×100%)
 
 # EDNA ID Account Login metadata
-- [ ] Update and validate homepage/app/Chain search descriptions, structured data and mirrored AI-readable login facts without changing the login behavior.
+- [x] Update homepage/app/Chain search descriptions, structured data and mirrored AI-readable login facts without changing login behavior; browser verified single search/social descriptions and all six AI-data endpoints (HTTP 200, valid JSON). Publication not requested.
