@@ -724,6 +724,7 @@
   $("id-create-btn").addEventListener("click", async function () {
     this.disabled = true;
     try {
+      if (typeof chain.enrollIdentity !== "function") throw new Error("Engine version outdated — please reload the page once (Ctrl/Cmd+Shift+R).");
       var r = await chain.enrollIdentity();
       if (r.status === "building") {
         acShow("progress", "Identity anchor is <b>building</b> — " + Math.round(r.remainingMs / 1000) + "s of organic human-verified interaction still needed. Keep moving, typing and scrolling; pauses farm nothing.");
