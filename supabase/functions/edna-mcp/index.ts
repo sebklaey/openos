@@ -21,6 +21,7 @@
 // License: EPCAL-1.0 — Copyright (c) 2026 Sebastian Kläy (@sebklaey). All rights reserved.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5'
 import { verifyStripeSignature } from './webhook-signature.ts'
 import { activeLicense, retryConflict } from './payment-rules.ts'
 import { recordEvent, processEvent, runOperations } from './operations.ts'
@@ -489,8 +490,53 @@ async function keyFromRequest(req: Request, url: URL): Promise<string | null> {
   return (req.headers.get('X-EDNA-Key') || '').trim() || null
 }
 
+// ── OAuth (AI clients) ──
+const PROJECT_REF = (Deno.env.get('SUPABASE_URL') || '').match(/https:\/\/([a-z0-9]+)\./)?.[1] || 'fbxzacsslrrmivdzjctx'
+const OAUTH_ISSUER = `https://${PROJECT_REF}.supabase.co/auth/v1`
+const MCP_RESOURCE = `https://${PROJECT_REF}.supabase.co/functions/v1/edna-mcp/mcp`
+const RESOURCE_METADATA = `https://${PROJECT_REF}.supabase.co/functions/v1/edna-mcp/.well-known/oauth-protected-resource`
+const JWKS = createRemoteJWKSet(new URL(OAUTH_ISSUER + '/.well-known/jwks.json'))
+const oauthChallenge = (msg: string) => json({ error: msg, code: 'oauth_required' }, 401, {
+  'WWW-Authenticate': `Bearer resource_metadata="${RESOURCE_METADATA}"`,
+})
+async function accountFromOAuth(token: string): Promise<string | null> {
+  try {
+    const { payload } = await jwtVerify(token, JWKS, { issuer: OAUTH_ISSUER, audience: 'authenticated' })
+    if (!payload.sub || !(payload as any).client_id) return null // only OAuth-issued tokens, never copied sessions
+    const { data } = await db().from('edna_oauth_links').select('account_id').eq('user_id', payload.sub).maybeSingle()
+    return data?.account_id || null
+  } catch { return null }
+}
+const oauthEmail = (accountId: string) => `${accountId}@accounts.openos.space`
+async function oauthSession(accountKey: string) {
+  const st = await accountLogin(accountKey)
+  if ('err' in st) return { err: st.err }
+  const accountId = await accountIdFromKey(accountKey)
+  const svc = db()
+  const email = oauthEmail(accountId)
+  const { data: link } = await svc.from('edna_oauth_links').select('user_id').eq('account_id', accountId).maybeSingle()
+  if (!link) {
+    const { data: created, error } = await svc.auth.admin.createUser({ email, email_confirm: true, user_metadata: { edna_account: accountId } })
+    let userId = created?.user?.id
+    if (error || !userId) {
+      const { data: list } = await svc.auth.admin.listUsers({ page: 1, perPage: 1000 })
+      userId = list?.users?.find((u: any) => u.email === email)?.id
+    }
+    if (!userId) return { err: 'sign-in temporarily unavailable' }
+    await svc.from('edna_oauth_links').upsert({ user_id: userId, account_id: accountId })
+  }
+  const { data: gen, error: genErr } = await svc.auth.admin.generateLink({ type: 'magiclink', email })
+  if (genErr || !gen?.properties?.hashed_token) return { err: 'sign-in temporarily unavailable' }
+  return { tokenHash: gen.properties.hashed_token, accountId }
+}
+
 async function requireAccount(req: Request, url: URL) {
   const key = await keyFromRequest(req, url)
+  if (key && key.split('.').length === 3) {
+    const accountId = await accountFromOAuth(key)
+    if (!accountId) return { error: oauthChallenge('OAuth token invalid or not linked to an EDNA account — reconnect OpenOS') }
+    return { key: null as string | null, accountId }
+  }
   if (!key || !/^edna[12]_[0-9a-f]{32}$/.test(key)) {
     return { error: json({ error: `account key required — create a production account at ${OFFICIAL_SITE}/ and pass Authorization: Bearer edna2_… or X-EDNA-Key`, code: 'account_key_required' }, 401) }
   }
@@ -647,6 +693,18 @@ async function handleRequest(req: Request): Promise<Response> {
 
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
 
+  if (route === '/.well-known/oauth-protected-resource' || route === '/mcp/.well-known/oauth-protected-resource') {
+    return json({ resource: MCP_RESOURCE, authorization_servers: [OAUTH_ISSUER], bearer_methods_supported: ['header'], resource_name: 'OpenOS' })
+  }
+
+  if (route === '/oauth/session' && req.method === 'POST') {
+    const key = await keyFromRequest(req, url)
+    if (!key || !/^edna2_[0-9a-f]{32}$/.test(key)) return json({ error: 'EDNA account key required', code: 'account_key_required' }, 401)
+    const out = await oauthSession(key)
+    if ('err' in out) return json({ error: out.err, code: 'oauth_session_failed' }, 403)
+    return json(out)
+  }
+
   if (route === '/account/create' && req.method === 'POST') {
     let body: any = {}
     try { body = await req.json() } catch { /* optional body */ }
@@ -711,6 +769,7 @@ async function handleRequest(req: Request): Promise<Response> {
   if (route !== '/mcp') return json({ error: `not found — MCP endpoint is ${base}/mcp, official site ${OFFICIAL_SITE}` }, 404)
 
   if (req.method === 'DELETE') return json({})
+  if (!(req.headers.get('Authorization') || req.headers.get('X-EDNA-Key'))) return oauthChallenge('Sign in with OpenOS (OAuth) to use EDNA tools')
 
   let msg: any = null
   if (req.method !== 'GET') {
