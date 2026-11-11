@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { getEdna } from '@/hooks/useEdna'
 import { Logo } from './Nav'
+import { openCookieSettings } from '@/components/CookieConsent'
 
 const LINKS = [
   { href: 'https://github.com/sebklaey/EDNA', label: 'GitHub' },
   { href: 'https://github.com/sebklaey/EDNA/blob/main/LICENSE', label: 'EPCAL-1.0 License' },
   { href: 'https://sebklaey.app', label: 'SEBKLAEY Agency' },
-  { href: 'mailto:sebklay@me.com', label: 'sebklay@me.com' },
 ]
 
 export default function Footer() {
@@ -52,6 +52,9 @@ export default function Footer() {
                 {l.label} →
               </a>
             ))}
+            <button type="button" onClick={openCookieSettings} className="text-left font-mono text-[12px] text-onyx/80 transition-colors hover:text-azure">
+              Cookie settings →
+            </button>
           </div>
 
           <div className="flex flex-col gap-3">
