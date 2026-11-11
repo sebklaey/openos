@@ -25,3 +25,6 @@
 - [x] Clarify homepage search title and description against actual product claims.
 - [x] Give homepage and app unique self-referencing canonical URLs; verify rendered head and record corrections (pending scanner re-verification and publishing).
 - [x] Chain page: EDNA ID login as visible process (handle → Log in → interact → auto 3×100%)
+
+# EDNA ID Account Login metadata
+- [ ] Update and validate homepage/app/Chain search descriptions, structured data and mirrored AI-readable login facts without changing the login behavior.

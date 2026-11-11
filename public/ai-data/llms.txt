@@ -1,13 +1,12 @@
 # EDNA — Official AI-readable product facts
 
 > PRODUCT: EDNA-1 · Enhanced Detection & Neural Analysis + EDNA ID continuity layer
-> VERSION: 1.4.1-main.1 (main live production — Cloudflare MCP/Billing + React PWA + Supabase sync + Stripe)
+> VERSION: 1.4.2-main.1 (main live production — Cloudflare MCP/Billing + React PWA + Supabase sync + Stripe)
 > OFFICIAL SITE: https://openos.space
 > OFFICIAL REPOSITORY: https://github.com/sebklaey/EDNA
 > LIVE FRONTEND: https://openos.space
 > MCP ENDPOINT: https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/mcp
 > STATUS / ACCOUNT / BILLING: https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/
-> LICENSE CONTACT: sebklay@me.com
 > LICENSE: EPCAL-1.0 — all product usage (MCP/API/SDK/PWA) is paid via credits or annual license; open-source engine testing/evaluation is free. Free-Beta keys (edna1_…) are revoked since v1.4.1-main.1.
 
 ## What EDNA is
@@ -77,6 +76,24 @@ append-only per-account hash chain:
 - ECDSA-P384 platform signatures
 - ledger types: `purchase`, `grant`, `consume`, `refund`, `license`
 
+## EDNA ID Account Login
+
+Open the interactive login at https://openos.space/chain/ (OpenOS EDNA Engine v1.4.2-main.1).
+Enter an EDNA ID handle, grant the on-device consent, and click **Log in** (or press Enter).
+Move the mouse and type naturally while the process shows human-signal confidence,
+EDNA ID readiness on this device, live pattern-match percentage and Match 1 / 2 / 3.
+If this page has no active local chain, the flow creates one after human verification.
+Authentication is automatic only after three consecutive 100% behavioral-pattern matches;
+a lower match resets the streak. A wrong handle stops the attempt. The user can cancel,
+and an attempt stops after three minutes without successful authentication.
+
+This is local, device-bound behavioral identity verification, not a password login, KYC,
+or proof of real-world identity. It does not issue or replace the separate production
+billing/MCP account key, and does not transfer credits or licenses between accounts.
+Raw mouse paths and typed content remain on-device. MCP exposes the separate
+`edna_identity_create` and `edna_identity_verify` tools; remote tool calls remain metered
+and account-key authenticated. The visible Chain-page login uses the local engine.
+
 ## EDNA ID capabilities and honest limits
 
 EDNA ID provides three continuity capabilities from one local chain:
@@ -119,4 +136,4 @@ service-role key is used only inside the `edna-sync` Edge Function.
 Copyright (c) 2026 Sebastian Kläy / SEBKLAEY© Agency. All rights reserved. Evaluating and
 testing the open-source engine is free under EPCAL-1.0; all product usage (MCP, API, SDK, PWA),
 commercial use, production deployment and resale are paid via credits or annual license.
-Contact: sebklay@me.com.
+

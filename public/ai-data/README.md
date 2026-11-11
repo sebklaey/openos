@@ -16,3 +16,7 @@ Contents:
 - `index.json` — machine-readable index of this bundle
 
 Official repository: https://github.com/sebklaey/EDNA
+
+## EDNA ID Account Login
+
+The login at https://openos.space/chain/ is described in `llms.txt`, the `identityAccountLogin` manifest field and the OpenAPI `x-edna-id-account-login` extension. Enter a handle, consent and click Log in; live interaction progress leads to automatic local authentication after three consecutive 100% pattern matches. This is separate from billing/MCP account-key authentication and does not prove real-world identity.
