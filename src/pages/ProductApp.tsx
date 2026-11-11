@@ -426,7 +426,7 @@ export default function ProductApp() {
                 <span><b>Explicit consent.</b> I understand that EDNA ID generates a cryptographic key pair in my browser, observes my interaction locally, and builds a behavioral hash chain that is stored <b>only on this device</b>. No raw behavioral data and no private key ever leaves this device. I can inspect every chain event below and destroy everything with <i>Revoke</i> at any time.</span>
               </label>
               <div className="mt-4 flex flex-wrap gap-3">
-                <input id="edna-handle" aria-label="Handle" placeholder="Choose a handle (e.g. satoshi)" value={handle} onChange={(e) => setHandle(e.target.value.slice(0, 64))} className={`${INPUT} mt-0 min-w-0 flex-1`} />
+                <input id="edna-handle" aria-label="Handle" placeholder="Choose a handle (e.g. satoshi)" value={handle} onChange={(e) => setHandle(e.target.value.slice(0, 64))} className={`${INPUT.replace("mt-2 w-full ", "")} min-w-0 flex-1`} />
                 <button onClick={() => void genesis()} disabled={!genesisConsent || !handle.trim() || !proof || proof.classification !== 'human_verified'} className={`${BTN_PRIMARY} bg-gradient-to-r from-blue-600 to-violet-600 disabled:cursor-not-allowed disabled:opacity-50`}>Create EDNA ID (Genesis)</button>
                 <button onClick={() => void revokeChain()} className={`${BTN_SECONDARY} border-slate-300 text-blue-700 hover:bg-blue-50`}>Reset demo</button>
               </div>
@@ -448,7 +448,7 @@ export default function ProductApp() {
                   return (
                     <div className="mt-4">
                       <div className="flex gap-3">
-                        <input id="edna-login-handle" aria-label="EDNA ID handle" placeholder="EDNA ID handle" value={handle} disabled={loggingIn} onChange={(e) => setHandle(e.target.value.slice(0, 64))} onKeyDown={(e) => { if (e.key === 'Enter' && loginConsent && handle.trim() && !loggingIn && !authed) void identityLogin() }} className={`${INPUT} mt-0 min-w-0 flex-1`} />
+                        <input id="edna-login-handle" aria-label="EDNA ID handle" placeholder="EDNA ID handle" value={handle} disabled={loggingIn} onChange={(e) => setHandle(e.target.value.slice(0, 64))} onKeyDown={(e) => { if (e.key === 'Enter' && loginConsent && handle.trim() && !loggingIn && !authed) void identityLogin() }} className={`${INPUT.replace("mt-2 w-full ", "")} min-w-0 flex-1`} />
                         {!loggingIn ? (
                           <button onClick={() => void identityLogin()} disabled={!handle.trim() || authed || !loginConsent} className={`${BTN_PRIMARY} bg-gradient-to-r from-blue-600 to-violet-600 disabled:cursor-not-allowed disabled:opacity-50`}>{authed ? 'Logged in ✓' : 'Log in'}</button>
                         ) : (
