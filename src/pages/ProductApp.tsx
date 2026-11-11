@@ -204,31 +204,40 @@ export default function ProductApp() {
     setVerifyResult(null)
   })
 
-  const identityCreate = () => run('edna-id-identity-create', async () => {
-    if (!chainRef.current) throw new Error('Create the EDNA ID chain first (Genesis).')
-    if (typeof chainRef.current.enrollIdentity !== 'function') throw new Error('Chain module outdated — reload the page.')
-    setChainResult(await chainRef.current.enrollIdentity())
-    setEnroll(chainRef.current.enrollStatus ? chainRef.current.enrollStatus() : null)
-    await updateChain()
-  })
-
   const [loggingIn, setLoggingIn] = useState(false)
   const proofRef = useRef(proof)
   useEffect(() => { proofRef.current = proof }, [proof])
-  const identityLogin = () => run('edna-id-identity-verify', async () => {
-    if (!chainRef.current) throw new Error('Create your EDNA ID first (Genesis).')
-    if (!handle.trim()) throw new Error('Enter your handle first.')
+  const loginCancel = useRef(false)
+  const identityLogin = () => run('edna-id-login', async () => {
+    const h = handle.trim()
+    if (!h) throw new Error('Enter your handle first.')
+    loginCancel.current = false
     setLoggingIn(true)
+    setVerifyResult(null)
     try {
+      const started = Date.now()
       let out: any = null
-      for (let i = 0; i < 6; i++) {
+      while (!loginCancel.current && Date.now() - started < 180000) {
         const p = proofRef.current
-        if (!p) throw new Error('Interact with the page first so EDNA has a live proof.')
-        out = await chainRef.current.verifyIdentity(handle, p.signals || {})
-        setVerifyResult(out)
-        if (out?.err || out?.authenticated || out?.handleMatch === false) break
-        await new Promise((r) => setTimeout(r, 1200))
+        if (!chainRef.current && p?.classification === 'human_verified') {
+          const ctor = (window as any).EDNAIDChain
+          if (!ctor) throw new Error('EDNA ID engine not loaded — reload the page.')
+          const chain = ctor.createChain({})
+          await chain.genesis(h, p)
+          chainRef.current = chain
+          await updateChain()
+        }
+        if (chainRef.current && p) {
+          try { await chainRef.current.feed(p) } catch { /* feed is best-effort */ }
+          out = await chainRef.current.verifyIdentity(h, p.signals || {})
+          setVerifyResult(out)
+          if (out?.err || out?.authenticated || out?.handleMatch === false) break
+        } else {
+          setVerifyResult({ waiting: true, confidence: p?.confidence ?? 0 })
+        }
+        await new Promise((r) => setTimeout(r, 1000))
       }
+      if (out && !out.authenticated && !out.err && out.handleMatch !== false && !loginCancel.current) setVerifyResult({ ...out, timeout: true })
       setChainResult(out)
       await updateChain()
     } finally { setLoggingIn(false) }
@@ -387,51 +396,42 @@ export default function ProductApp() {
               <div className="mt-6 border-t border-violet-200/70 pt-5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-700">EDNA ID Account · Login</p>
                 {(() => {
-                  const human = proof?.classification === 'human_verified'
-                  const hasChain = !!chainRef.current
-                  const sealed = !!enroll?.identity
                   const authed = !!(enroll?.authenticated || verifyResult?.authenticated)
-                  const pct = Math.min(100, Math.round(((enroll?.verifiedMs ?? 0) / (enroll?.requiredMs ?? 180000)) * 100))
-                  const steps = [
-                    { n: 1, title: 'Human verified', done: human, hint: human ? 'Live EDNA proof is human.' : 'Move, type and scroll naturally until HUMAN VERIFIED.' },
-                    { n: 2, title: 'Create EDNA ID (Genesis)', done: hasChain, hint: hasChain ? 'Local chain created on this device.' : 'Choose a handle above and press Genesis.' },
-                    { n: 3, title: 'Seal identity', done: sealed, hint: sealed ? 'Identity anchor sealed with your device key.' : enroll?.ready ? 'Ready — press "Seal identity".' : hasChain ? `Keep interacting · ${Math.round((enroll?.remainingMs ?? 180000) / 1000)}s left` : 'Needs ≥ 3 min of verified interaction after Genesis.' },
-                    { n: 4, title: 'Log in', done: authed, hint: authed ? 'Logged in to your EDNA ID Account.' : 'Handle + live pattern must match 3× in a row.' },
-                  ]
-                  const current = steps.find((x) => !x.done)?.n ?? 5
+                  const streak = Math.min(3, verifyResult?.streak ?? 0)
+                  const matchPct = Math.round((verifyResult?.match ?? 0) * 100)
+                  const waiting = verifyResult?.waiting
                   return (
-                    <>
-                      <ol className="mt-3 space-y-2">
-                        {steps.map((st) => (
-                          <li key={st.n} className={`flex gap-3 rounded-xl border p-3 transition ${st.done ? 'border-emerald-200 bg-emerald-50/70' : st.n === current ? 'border-violet-300 bg-violet-50 ring-2 ring-violet-200' : 'border-slate-200 bg-white opacity-60'}`}>
-                            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${st.done ? 'bg-emerald-500 text-white' : st.n === current ? 'bg-violet-600 text-white' : 'bg-slate-200 text-slate-500'}`}>{st.done ? '✓' : st.n}</span>
-                            <span className="min-w-0">
-                              <span className="block text-sm font-semibold text-slate-800">{st.title}</span>
-                              <span className="block text-[11px] text-slate-500">{st.hint}</span>
-                              {st.n === 3 && hasChain && !sealed && (
-                                <span className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-slate-200"><span className="block h-full rounded-full bg-gradient-to-r from-violet-500 to-blue-500 transition-[width] duration-700" style={{ width: `${pct}%` }} /></span>
-                              )}
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
-                      <div className="mt-4 grid grid-cols-2 gap-2">
-                        <button onClick={() => void identityCreate()} disabled={!hasChain || sealed || !enroll?.ready} className={`${BTN_SECONDARY} border-violet-200 text-violet-700 hover:bg-violet-50 disabled:cursor-not-allowed disabled:opacity-40`}>{sealed ? 'Identity sealed ✓' : 'Seal identity'}</button>
-                        <button onClick={() => void identityLogin()} disabled={!hasChain || !proof || loggingIn} className={`${BTN_PRIMARY} bg-blue-600 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40`}>{loggingIn ? `Verifying ${verifyResult?.streak ?? 0}/3…` : authed ? 'Logged in ✓' : 'Log in'}</button>
-                      </div>
+                    <div className="mt-3 rounded-2xl border border-violet-200 bg-white p-4">
+                      <label htmlFor="edna-login-handle"><span className={LABEL}>Handle</span>
+                        <input id="edna-login-handle" value={handle} disabled={loggingIn} onChange={(e) => setHandle(e.target.value.slice(0, 64))} className={INPUT} />
+                      </label>
+                      {!loggingIn ? (
+                        <button onClick={() => void identityLogin()} disabled={!handle.trim() || authed} className={`${BTN_PRIMARY} mt-3 w-full bg-violet-600 hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50`}>{authed ? 'Logged in ✓' : 'Log in'}</button>
+                      ) : (
+                        <button onClick={() => { loginCancel.current = true }} className={`${BTN_SECONDARY} mt-3 w-full border-slate-200 text-slate-600`}>Cancel</button>
+                      )}
+                      {(loggingIn || verifyResult) && !authed && (
+                        <div className="mt-4">
+                          <p className="text-sm font-semibold text-slate-800">{waiting ? 'Move your mouse and type naturally…' : verifyResult?.handleMatch === false ? 'Wrong handle for this EDNA ID.' : verifyResult?.err ? verifyResult.err : verifyResult?.timeout ? 'Not matched yet — press Log in to try again.' : 'Keep moving mouse and keyboard — matching your pattern…'}</p>
+                          <div className="mt-3 flex items-center gap-2">
+                            {[0, 1, 2].map((i) => (
+                              <span key={i} className={`flex h-9 flex-1 items-center justify-center rounded-lg text-xs font-bold transition-all duration-500 ${i < streak ? 'bg-emerald-500 text-white scale-100' : i === streak && loggingIn ? 'animate-pulse bg-violet-100 text-violet-700' : 'bg-slate-100 text-slate-400'}`}>{i < streak ? '100 % ✓' : `Match ${i + 1}`}</span>
+                            ))}
+                          </div>
+                          <div className="mt-3 flex justify-between font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                            <span>{waiting ? 'Human signal' : 'Live pattern match'}</span>
+                            <span className="tabular-nums">{waiting ? `${Math.round((verifyResult?.confidence ?? 0) * 100)} %` : `${matchPct} % · ${verifyResult?.matchingChannels ?? 0}/${verifyResult?.totalChannels ?? 0} ch`}</span>
+                          </div>
+                          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-200"><div className={`h-full rounded-full transition-[width] duration-500 ${matchPct === 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-violet-500 to-blue-500'}`} style={{ width: `${waiting ? Math.round((verifyResult?.confidence ?? 0) * 100) : matchPct}%` }} /></div>
+                        </div>
+                      )}
                       {authed && (
-                        <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-                          <b>Logged in as {handle}.</b>
-                          <span className="mt-1 block font-mono text-[11px] opacity-80">{enroll?.identityLogins ?? 0} login{(enroll?.identityLogins ?? 0) === 1 ? '' : 's'} sealed into the chain</span>
+                        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+                          <b>✓ Logged in as {handle}</b>
+                          <span className="mt-1 block text-xs">3 × 100 % pattern match · {enroll?.identityLogins ?? 0} login{(enroll?.identityLogins ?? 0) === 1 ? '' : 's'} sealed into the chain</span>
                         </div>
                       )}
-                      {!authed && verifyResult && !verifyResult.err && !loggingIn && (
-                        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                          <b>{verifyResult.handleMatch === false ? 'Wrong handle — this handle is not bound to your EDNA ID.' : `Pattern match ${Math.round((verifyResult.match ?? 0) * 100)} % (${verifyResult.matchingChannels}/${verifyResult.totalChannels} channels) — keep interacting naturally and try again.`}</b>
-                        </div>
-                      )}
-                      {verifyResult?.err && <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{verifyResult.err}</p>}
-                    </>
+                    </div>
                   )
                 })()}
               </div>
