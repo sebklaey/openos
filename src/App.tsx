@@ -3,6 +3,7 @@ import Home from './pages/Home'
 import ProductApp from './pages/ProductApp'
 import OAuthConsent from './pages/OAuthConsent'
 import PageMetadata from './components/PageMetadata'
+import CookieConsent from './components/CookieConsent'
 
 export default function App() {
   return (
@@ -16,6 +17,7 @@ export default function App() {
       {/* Legacy GitHub Pages addresses (/EDNA/…) always land on the homepage. */}
       <Route path="/EDNA/*" element={<Navigate to="/" replace />} />
     </Routes>
+    <CookieConsent />
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { openCookieSettings } from '@/components/CookieConsent'
 import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
 import { EDNA_MCP_URL, LICENSE_TIERS, formatEuro } from '@/lib/config'
@@ -605,7 +606,7 @@ export default function ProductApp() {
 
           {/* ── Footer ───────────────────────────────────────────── */}
           <footer className="mt-14 flex flex-col gap-3 border-t border-slate-200/80 pt-8 text-sm text-slate-500 md:flex-row md:items-center md:justify-between">
-            <p>© 2026 <a href="https://sebklaey.com" target="_blank" rel="noopener noreferrer" className="hover:underline">SEBKLAEY©</a> Agency - EDNA Engine · All biometric processing happens on-device. Only quantized, non-identifying signals are transmitted with explicit consent.</p>
+            <p>© 2026 <a href="https://sebklaey.com" target="_blank" rel="noopener noreferrer" className="hover:underline">SEBKLAEY©</a> Agency - EDNA Engine · All biometric processing happens on-device. Only quantized, non-identifying signals are transmitted with explicit consent. <button type="button" onClick={openCookieSettings} className="underline">Cookie settings</button></p>
           </footer>
         </div>
       </div>
