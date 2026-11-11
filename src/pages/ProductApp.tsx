@@ -204,14 +204,6 @@ export default function ProductApp() {
     setVerifyResult(null)
   })
 
-  const identityCreate = () => run('edna-id-identity-create', async () => {
-    if (!chainRef.current) throw new Error('Create the EDNA ID chain first (Genesis).')
-    if (typeof chainRef.current.enrollIdentity !== 'function') throw new Error('Chain module outdated — reload the page.')
-    setChainResult(await chainRef.current.enrollIdentity())
-    setEnroll(chainRef.current.enrollStatus ? chainRef.current.enrollStatus() : null)
-    await updateChain()
-  })
-
   const [loggingIn, setLoggingIn] = useState(false)
   const proofRef = useRef(proof)
   useEffect(() => { proofRef.current = proof }, [proof])
