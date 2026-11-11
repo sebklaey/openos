@@ -539,7 +539,13 @@ async function stripeCreateCheckout(opts: {
 }
 
 async function stripeVerifyWebhook(rawBody: string, sigHeader: string | null) {
-  return verifyStripeSignature(rawBody, sigHeader, Deno.env.get('STRIPE_WEBHOOK_SECRET'))
+  let r: any = { ok: false, reason: 'webhook not configured' }
+  for (const k of ['STRIPE_WEBHOOK_SECRET', 'PAYMENTS_LIVE_WEBHOOK_SECRET']) {
+    r = await verifyStripeSignature(rawBody, sigHeader, Deno.env.get(k))
+    if (r.ok) return r
+  }
+  if (!r.ok) console.error('webhook signature rejected', r.reason)
+  return r
 }
 
 // ── Routes ──
@@ -597,7 +603,19 @@ async function handleRequest(req: Request): Promise<Response> {
     const body = await req.json().catch(() => null)
     if (!/^cs_[A-Za-z0-9_]{1,200}$/.test(body?.sessionId || '')) return json({ error: 'Valid checkout session required' }, 400)
     const svc = db()
-    const { data: events, error } = await svc.from('edna_payment_events').select('status,error_code').eq('account_id', auth.accountId).eq('object_id', body.sessionId)
+    let { data: events, error } = await svc.from('edna_payment_events').select('status,error_code').eq('account_id', auth.accountId).eq('object_id', body.sessionId)
+    if (!error && !events?.some((event: any) => event.status === 'processed')) {
+      // Webhook may be delayed or misrouted: pull the genuine signed-in-Stripe event via the authenticated API.
+      try {
+        const list = await createStripeClient('live').events.list({ types: ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], created: { gte: Math.floor(Date.now() / 1000) - 86400 }, limit: 100 })
+        for (const evt of list.data as any[]) {
+          if (evt.data?.object?.id !== body.sessionId || evt.data.object.metadata?.accountId !== auth.accountId) continue
+          await recordEvent(svc, evt)
+          await processEvent(svc, evt.id, accountGrantPurchase)
+        }
+        ;({ data: events, error } = await svc.from('edna_payment_events').select('status,error_code').eq('account_id', auth.accountId).eq('object_id', body.sessionId))
+      } catch (e) { console.error('billing reconcile failed', String(e)) }
+    }
     if (error) return json({ error: 'Payment verification temporarily unavailable' }, 503)
     const done = events?.some((event: any) => event.status === 'processed' && !event.error_code)
     const failed = events?.some((event: any) => event.error_code === 'payment_failed')
