@@ -29,7 +29,7 @@
       "@id": "https://github.com/sebklaey/EDNA#edna-id",
       "name": "EDNA ID — Chladni Chain",
       "alternateName": "EDNA Human Continuity Layer",
-      "version": "2.0.0-draft.2",
+      "version": "2.1.0-draft",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Any (browser with WebCrypto)",
       "url": "https://github.com/sebklaey/EDNA/blob/main/EDNA-2-SPEC.md",
@@ -177,6 +177,20 @@
   .pl-hint { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
   #proof-live.verified .pl-hint { color: #065f46; }
 
+  /* ── EDNA ID Account · identity tools ── */
+  .account { margin-top: 20px; background: linear-gradient(180deg,#f5f3ff,#eef2ff); border: 1px solid #c7b8f5; border-radius: var(--radius); padding: 20px 22px; }
+  .account h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #5b21b6; }
+  .account p.desc { font-size: 13px; color: #475569; margin: 0 0 14px; line-height: 1.55; }
+  .account .ac-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .account .ac-result { margin-top: 12px; font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 10px; display: none; }
+  .account .ac-result.show { display: block; }
+  .account .ac-result.ok { background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; }
+  .account .ac-result.progress { background: #eff6ff; color: #1e40af; border: 1px solid #93c5fd; }
+  .account .ac-result.warn { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; }
+  .account .ac-result.err { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+  .account .ac-meta { font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 400; opacity: .85; margin-top: 4px; }
+  .account .ac-bar-label { display: flex; justify-content: space-between; font-family: "JetBrains Mono", monospace; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: #6d28d9; margin-bottom: 4px; }
+
   .idcard { display: none; margin-top: 18px; background: #0f172a; color: #dbe7ff; border-radius: var(--radius); padding: 20px 22px; }
   .idcard.show { display: block; }
   .idcard .lbl { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: #8ea6d6; margin-bottom: 2px; }
@@ -320,7 +334,7 @@
     <div class="wrap">
       <h2>Interactive Chain Demo</h2>
       <p class="sub">
-        This runs the real <span class="mono">edna.js</span> (v1.3.1) and <span class="mono">edna-chain.js</span> (v2.0.0-draft.2)
+        This runs the real <span class="mono">edna.js</span> (v1.4.2-main.1) and <span class="mono">edna-chain.js</span> (v2.1.0-draft)
         in your browser — the same files as in the repository. Move, type and scroll on this page: every proof the engine
         emits is fed into the chain. Nothing is transmitted; open your devtools network tab and watch.
       </p>
@@ -377,6 +391,26 @@
         <button class="btn danger" id="revoke-btn" disabled>Revoke — destroy everything</button>
       </div>
       <div class="result-line" id="action-result"></div>
+
+      <!-- EDNA ID Account · identity tools (v1.4.2-main.1) -->
+      <div class="account" id="account-panel">
+        <h3>EDNA ID Account · Identity Tools</h3>
+        <p class="desc">
+          <b>Identity create</b> seals a device-signed identity anchor into the chain — but only after
+          <b>≥ 3 minutes of organic human-verified interaction</b> (pauses farm nothing). <b>Identity verify / Login</b>
+          matches your handle and the live Chladni pattern against the sealed vault: <b>3 consecutive 100 % matches
+          authenticate you into the EDNA ID Account</b>. Every successful login appends an
+          <span class="mono">identity_login</span> growth segment — the chain keeps strengthening while you stay active.
+        </p>
+        <div class="ac-bar-label"><span>Verified interaction toward identity anchor</span><span id="ac-prog-text">0s / 180s</span></div>
+        <div class="pl-bar" style="margin-top:0"><div class="pl-fill" id="ac-fill"></div></div>
+        <div class="ac-row" style="margin-top:14px">
+          <button class="btn" id="id-create-btn" disabled>Identity create</button>
+          <button class="btn ghost" id="id-verify-btn" disabled>Identity verify / Login</button>
+          <span class="status-pill" id="ac-pill"><span class="led"></span><span id="ac-label">run Genesis first</span></span>
+        </div>
+        <div class="ac-result" id="ac-result" aria-live="polite"></div>
+      </div>
 
       <div class="grid">
         <div class="card">
@@ -555,6 +589,8 @@
       $("keyid-val").textContent = g.deviceKeyId;
       $("genesis-val").textContent = g.genesisHash;
       ["verify-integ-btn","pause-btn","resume-btn","bot-btn","export-btn","revoke-btn"].forEach(function (id) { $(id).disabled = false; });
+      $("id-create-btn").disabled = false;
+      $("id-verify-btn").disabled = false;
       setPill("resumed", "chain anchored — keep interacting");
       log("genesis · EDNA ID " + g.ednaId + " · device key " + g.deviceKeyId, "ok");
       renderAll();
@@ -654,10 +690,87 @@
     var r = chain.revokeAll();
     started = false;
     setPill("stalled", "revoked — " + r.segmentsDestroyed + " segments destroyed locally");
-    ["verify-integ-btn","pause-btn","resume-btn","bot-btn","export-btn","revoke-btn","genesis-btn"].forEach(function (id) { $(id).disabled = true; });
+    ["verify-integ-btn","pause-btn","resume-btn","bot-btn","export-btn","revoke-btn","genesis-btn","id-create-btn","id-verify-btn"].forEach(function (id) { $(id).disabled = true; });
+    acSetPill("stalled", "revoked — create a new EDNA ID to restart");
     showResult("revokeAll: " + r.segmentsDestroyed + " segments destroyed. The device key is gone; this EDNA ID cannot be extended again.");
     log("REVOKED · " + r.segmentsDestroyed + " segments destroyed · key destroyed", "warn");
     renderAll();
+  });
+
+  // ── EDNA ID Account · identity tools ──
+  function acShow(cls, html) {
+    var el = $("ac-result");
+    el.className = "ac-result show " + cls;
+    el.innerHTML = html;
+  }
+  function acSetPill(state, label) {
+    $("ac-pill").className = "status-pill " + state;
+    $("ac-label").textContent = label;
+  }
+
+  // live enrollment progress (verifiedMs / ENROLL_MIN_MS) + login counter
+  setInterval(function () {
+    if (!started || typeof chain.enrollStatus !== "function") return;
+    var st = chain.enrollStatus();
+    var pct = Math.min(100, Math.round((st.verifiedMs / st.requiredMs) * 100));
+    $("ac-fill").style.width = pct + "%";
+    $("ac-fill").classList.toggle("full", st.state === "sealed");
+    $("ac-prog-text").textContent = Math.round(st.verifiedMs / 1000) + "s / " + Math.round(st.requiredMs / 1000) + "s" +
+      (st.identityLogins ? " · " + st.identityLogins + " EDNA ID login" + (st.identityLogins === 1 ? "" : "s") + " sealed" : "");
+    if (st.state === "sealed") acSetPill("verified", "identity anchor sealed on this device");
+    else if (st.state === "building") acSetPill("resumed", "identity building — " + Math.round(st.remainingMs / 1000) + "s of verified interaction left");
+  }, 500);
+
+  $("id-create-btn").addEventListener("click", async function () {
+    this.disabled = true;
+    try {
+      var r = await chain.enrollIdentity();
+      if (r.status === "building") {
+        acShow("progress", "Identity anchor is <b>building</b> — " + Math.round(r.remainingMs / 1000) + "s of organic human-verified interaction still needed. Keep moving, typing and scrolling; pauses farm nothing.");
+        log("identity enrollment building · " + Math.round(r.verifiedMs / 1000) + "s / " + Math.round(r.requiredMs / 1000) + "s verified", "c");
+      } else {
+        acShow("ok", "Identity anchor <b>sealed</b> on this device.<div class=\"ac-meta\">ednaId " + r.ednaId + " · anchor block " + r.blockHash.slice(0, 24) + "… · device key " + r.deviceKeyId + "</div>");
+        log("IDENTITY ANCHOR SEALED · " + r.ednaId, "ok");
+      }
+    } catch (e) {
+      acShow("err", "Identity create failed: " + (e && e.message ? e.message : e));
+      log("identity create failed: " + (e && e.message ? e.message : e), "warn");
+    } finally {
+      this.disabled = false;
+      renderAll();
+    }
+  });
+
+  $("id-verify-btn").addEventListener("click", async function () {
+    this.disabled = true;
+    try {
+      var handle = $("handle").value.trim();
+      var proof = edna.getHumanProof();
+      var v = await chain.verifyIdentity(handle, proof.signals || {});
+      if (v.err) { acShow("err", v.err); log("identity verify: " + v.err, "warn"); return; }
+      if (v.handleMatch === false) {
+        acShow("err", "Handle mismatch — \"" + handle + "\" is not bound to the sealed identity commitment.");
+        log("identity verify: handle mismatch", "warn");
+        return;
+      }
+      var pct = Math.round((v.match || 0) * 100);
+      if (v.authenticated) {
+        acShow("ok", "<b>Authenticated — logged in to the EDNA ID Account as " + (v.identityAuth && v.identityAuth.handle ? v.identityAuth.handle : handle) + ".</b><div class=\"ac-meta\">3 consecutive 100 % Chladni-pattern matches against the account vault · handle commitment verified · every login now grows the chain</div>");
+        log("EDNA ID LOGIN · authenticated as " + (v.identityAuth && v.identityAuth.handle ? v.identityAuth.handle : handle), "ok");
+      } else if (v.match === 1) {
+        acShow("progress", "100 % pattern match — streak <b>" + v.streak + "/3</b>. Verify again to continue the login streak.");
+        log("identity verify · 100% match · streak " + v.streak + "/3", "c");
+      } else {
+        acShow("warn", "Pattern match " + pct + " % (" + v.matchingChannels + "/" + v.totalChannels + " channels) — below the 100 % bar. Streak reset to 0.");
+        log("identity verify · match " + pct + "% · streak reset", "warn");
+      }
+    } catch (e) {
+      acShow("err", "Identity verify failed: " + (e && e.message ? e.message : e));
+      log("identity verify failed: " + (e && e.message ? e.message : e), "warn");
+    } finally {
+      this.disabled = false;
+      renderAll();
+    }
   });
 
   // ── rendering ──
