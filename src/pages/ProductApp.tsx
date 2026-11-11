@@ -173,7 +173,7 @@ export default function ProductApp() {
     const t = setInterval(async () => {
       const ctor = (window as any).EDNAIDChain
       const raw = localStorage.getItem(CHAIN_KEY)
-      if (chainRef.current || !raw || ++tries > 40) return clearInterval(t)
+      if (chainRef.current || !raw || ++tries > 240) return clearInterval(t)
       if (!ctor) return
       clearInterval(t)
       try {
