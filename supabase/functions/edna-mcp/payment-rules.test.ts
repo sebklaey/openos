@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test'
-import { purchaseFromSession, activeLicense, retryConflict } from './payment-rules'
+import { purchaseFromSession, activeLicense, retryConflict } from './payment-rules.ts'
 const session = { id: 'cs_test_example', metadata: { accountId: 'a'.repeat(32), kind: 'credits', quantity: '100' }, currency: 'eur', amount_total: 100, payment_status: 'paid' }
 describe('automated payment activation', () => {
   test('a settled purchase grants its exact credit quantity', () => expect(purchaseFromSession(session)?.quantity).toBe(100))

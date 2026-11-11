@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { automationPaused } from './automation-control'
+import { automationPaused } from './automation-control.ts'
 function db(status?: string, error: any = null) {
   return { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: status ? { status } : null, error }) }) }) }) }
 }
