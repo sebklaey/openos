@@ -127,6 +127,13 @@
       "when": 1794496287902,
       "tag": "0017_edna_pair_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794503067201,
+      "tag": "0018_openos_eval_licenses",
+      "breakpoints": true
     }
   ]
 }

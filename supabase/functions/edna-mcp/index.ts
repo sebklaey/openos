@@ -710,6 +710,42 @@ async function latestChainExport(svc: ReturnType<typeof db>, accountId: string) 
   return ex
 }
 
+// ── CNSA-2.0 license tokens (ECDSA P-384 + SHA-384) for hardened engine builds ──
+// The private key is born in the DB (lazy-init, service-role only) and never
+// leaves the server. Tokens are offline-verifiable by the embedded public key.
+async function licenseSigningKey(svc: ReturnType<typeof db>) {
+  const { data } = await svc.from('openos_license_signing_keys').select('kid, jwk').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  if (data?.jwk?.d) return data
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-384' }, true, ['sign', 'verify'])
+  const jwk: any = await crypto.subtle.exportKey('jwk', pair.privateKey)
+  const kid = 'elk_' + (await sha384Hex(JSON.stringify(jwk))).slice(0, 16)
+  jwk.kid = kid; jwk.alg = 'ES384'; jwk.key_ops = ['sign', 'verify']
+  const { error } = await svc.from('openos_license_signing_keys').insert({ kid, jwk })
+  if (error) {
+    const { data: retry } = await svc.from('openos_license_signing_keys').select('kid, jwk').order('created_at', { ascending: false }).limit(1).maybeSingle()
+    if (retry?.jwk?.d) return retry
+    throw new Error('license signing key unavailable')
+  }
+  return { kid, jwk }
+}
+
+const b64u = (bytes: ArrayBuffer | Uint8Array) => {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
+  let s = ''
+  for (const x of b) s += String.fromCharCode(x)
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+async function mintLicenseToken(svc: ReturnType<typeof db>, domains: string[], tier: string, days: number) {
+  const keyRow = await licenseSigningKey(svc)
+  const key = await crypto.subtle.importKey('jwk', keyRow.jwk, { name: 'ECDSA', namedCurve: 'P-384' }, false, ['sign'])
+  const now = Math.floor(Date.now() / 1000)
+  const payload = { v: 1, domains, tier, iat: now, exp: now + days * 86400 }
+  const payloadBytes = new TextEncoder().encode(JSON.stringify(payload))
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-384' }, key, payloadBytes)
+  return { token: 'edl1_' + b64u(payloadBytes) + '.' + b64u(sig), expiresAt: new Date((now + days * 86400) * 1000).toISOString(), tier }
+}
+
 async function requireAccount(req: Request, url: URL) {
   const key = await keyFromRequest(req, url)
   if (key && key.split('.').length === 3) {
@@ -1207,6 +1243,43 @@ async function handleRequest(req: Request): Promise<Response> {
     const { data: t } = await db().from('openos_access_tokens').select('account_id, client_id, scope, expires_at').eq('token_hash', await sha384Hex(m[1])).maybeSingle()
     if (!t || new Date(t.expires_at).getTime() < Date.now()) return json({ error: 'invalid or expired token', code: 'invalid_token' }, 401)
     return json({ sub: t.account_id, client_id: t.client_id, scope: t.scope, iss: LOGIN_ISSUER })
+  }
+
+  if (route === '/login/license_pubkey' && req.method === 'GET') {
+    const keyRow = await licenseSigningKey(db())
+    const pub: any = { kty: keyRow.jwk.kty, crv: keyRow.jwk.crv, x: keyRow.jwk.x, y: keyRow.jwk.y, kid: keyRow.kid, alg: 'ES384', key_ops: ['verify'], ext: true }
+    return json(pub)
+  }
+
+  if (route === '/login/eval_license' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required: { domain }' }, 400) }
+    const domain = String(body.domain || '').trim().toLowerCase()
+    if (!/^(?!.*\.\.)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(domain) || domain.length > 100) {
+      return json({ error: 'a valid domain is required (e.g. app.example.com)', code: 'invalid_domain' }, 400)
+    }
+    const svc = db()
+    // Owner path: a valid EDNA account key unlocks production tokens & custom duration.
+    const authKey = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim()
+    let isOwner = false
+    if (/^edna2_[0-9a-f]{32}$/.test(authKey)) {
+      const st = await accountLogin(authKey)
+      isOwner = !('err' in st)
+    }
+    const tier = isOwner && body.tier === 'production' ? 'production' : 'evaluation'
+    const days = isOwner ? Math.min(Math.max(parseInt(body.days) || 365, 1), 3650) : 30
+    if (!isOwner) {
+      const { count } = await svc.from('openos_eval_licenses').select('id', { count: 'exact', head: true }).eq('domain', domain).gt('expires_at', new Date().toISOString())
+      if ((count ?? 0) >= 3) return json({ error: 'this domain already has 3 active evaluation tokens — contact us for a production license', code: 'rate_limited' }, 429)
+    }
+    const minted = await mintLicenseToken(svc, [domain], tier, days)
+    const { error } = await svc.from('openos_eval_licenses').insert({ id: loginId('evl'), domain, tier, expires_at: minted.expiresAt })
+    if (error) return json({ error: 'license issuance failed — try again' }, 500)
+    return json({
+      token: minted.token, domain, tier, expires_at: minted.expiresAt,
+      embed: `<script src="https://openos.space/edna.js" data-edna-license="${minted.token}"></script>`,
+      note: tier === 'evaluation' ? '30-day evaluation, locked to ' + domain + ' — production licenses per EPCAL-1.0 contract' : 'production token — keep it with your deployment',
+    })
   }
 
   if (route === '/login/jwks' && req.method === 'GET') {

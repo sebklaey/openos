@@ -23,6 +23,64 @@ const Step = ({ n, title, children }: { n: string; title: string; children: Reac
   </div>
 )
 
+const MCP_BASE = 'https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp'
+
+function EvalLicense() {
+  const [domain, setDomain] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ token: string; embed: string; expires_at: string } | null>(null)
+  const [error, setError] = useState('')
+
+  const mint = async () => {
+    const d = domain.trim().toLowerCase()
+    if (!d) { setError('Enter the domain the engine should run on.'); return }
+    setBusy(true); setError(''); setResult(null)
+    try {
+      const res = await fetch(`${MCP_BASE}/login/eval_license`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ domain: d }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'License issuance failed.')
+      setResult(data)
+    } catch (e: any) {
+      setError(e?.message || 'License issuance failed. Try again.')
+    } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="mt-5 rounded-3xl border border-slate-200 bg-slate-50 p-6">
+      {result ? (
+        <div>
+          <p className="text-sm font-semibold text-emerald-600">✓ Evaluation license issued (valid until {new Date(result.expires_at).toLocaleDateString()})</p>
+          <Code title="html · embed this">{result.embed}</Code>
+          <p className="mt-3 text-xs text-slate-500">Locked to your domain. The token verifies fully offline against the public key embedded in the engine build.</p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <input
+            type="text"
+            value={domain}
+            onChange={(e) => setDomain(e.target.value.slice(0, 100))}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !busy) mint() }}
+            placeholder="app.yourdomain.com"
+            className="min-w-0 flex-1 rounded-2xl border border-slate-300 bg-white px-4 py-3 font-mono text-sm text-slate-900 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+          />
+          <button
+            onClick={mint}
+            disabled={busy || !domain.trim()}
+            className="rounded-2xl bg-[#0b0e17] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-px disabled:opacity-40"
+          >
+            {busy ? 'Signing…' : 'Get 30-day token'}
+          </button>
+        </div>
+      )}
+      {error && <p className="mt-2.5 text-[13px] leading-snug text-rose-600">{error}</p>}
+    </div>
+  )
+}
+
 const OpenOSMark = ({ className = 'h-5 w-5' }: { className?: string }) => (
   <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
     <defs>
@@ -160,6 +218,13 @@ const user = await verifyIdToken(tokens.id_token, { audience: 'ocl_…' })
             </tbody>
           </table>
         </div>
+
+        <h2 className="mt-16 text-xl font-bold tracking-tight">Evaluation license — self-service</h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          The production engine builds are license-gated (CNSA 2.0, ECDSA P-384): they run only on licensed
+          domains. Enter yours and get a 30-day evaluation token instantly — signed server-side, no signup.
+        </p>
+        <EvalLicense />
 
         <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm leading-relaxed text-slate-600">
           <strong className="text-slate-800">Rules that protect your users:</strong> redirect URIs must exactly match the registered
