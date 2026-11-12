@@ -5,6 +5,7 @@ import { useEdna } from '@/hooks/useEdna'
 import { accountStatus, createAccount } from '@/lib/ednaApi'
 import { syncEdnaState } from '@/lib/supabase'
 import FlickBall from '@/components/FlickBall'
+import { createLoginKey, signLogin } from '@/lib/deviceLoginKey'
 
 type BeginInfo = { request_id: string; client_name: string; scope: string }
 type VerifyState = {
@@ -89,6 +90,29 @@ export default function LoginAuthorize() {
       const startData = await startRes.json()
       if (!startRes.ok) throw new Error(startData.code === 'unknown_handle' ? 'This handle has no EDNA ID yet — create one with Genesis below.' : startData.error || 'Login could not be started.')
 
+      // Fast path: this device holds the EDNA login key → sign the single-use
+      // request once a live human is detected. No 3× pattern streak needed.
+      if (startData.device_login) {
+        const sig = await signLogin(info!.request_id, h)
+        if (sig) {
+          setVerify({ waiting: true })
+          const t0 = Date.now()
+          while (!cancelRef.current && Date.now() - t0 < 60000) {
+            const p = proofRef.current
+            if (p?.classification === 'human_verified') break
+            await new Promise((r) => setTimeout(r, 200))
+          }
+          if (cancelRef.current) return
+          const dv = await fetch(`${EDNA_MCP_URL}/login/device_verify`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ request_id: info!.request_id, handle: h, signature: sig, human: proofRef.current?.classification === 'human_verified' }),
+          })
+          const dd = await dv.json()
+          if (dv.ok && dd.authenticated && dd.redirect) { window.location.href = dd.redirect; return }
+          if (!dv.ok && dd.code !== 'bad_signature') throw new Error(dd.error || 'Verification failed.')
+        }
+      }
+
       const started = Date.now()
       const windowBuf: Record<string, number>[] = []
       let lastProof: any = null
@@ -166,7 +190,8 @@ export default function LoginAuthorize() {
         if (p && p !== last) { last = p; try { await chain.feed(p) } catch { /* best-effort */ } }
         await new Promise((r) => setTimeout(r, 500))
       }
-      const exported = chain.exportState()
+      const exported: any = chain.exportState()
+      exported.loginPublicJwk = await createLoginKey(h)
       localStorage.setItem('ednaIdChainState', JSON.stringify(exported))
       setGStep('Securing your EDNA ID account…')
       let key = localStorage.getItem('ednaAccountKey') || ''
