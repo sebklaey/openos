@@ -49,7 +49,7 @@ export default function DevelopersLogin() {
     if (params.get('error') === 'access_denied') setDenied(true)
   }, [params])
 
-  const loginUrl = `https://openos.space/auth/authorize?client_id=${OPENOS_CLIENT_ID}&redirect_uri=${encodeURIComponent(LOGIN_REDIRECT)}&scope=profile&state=live`
+  const loginUrl = `${window.location.origin}/auth/authorize?client_id=${OPENOS_CLIENT_ID}&redirect_uri=${encodeURIComponent(LOGIN_REDIRECT)}&scope=profile&state=live`
 
   return (
     <main className="min-h-screen bg-white text-slate-900">
@@ -89,7 +89,13 @@ export default function DevelopersLogin() {
               >
                 <OpenOSMark /> Login with OpenOS
               </a>
-              <p className="mt-2 text-xs text-slate-500">Your EDNA ID handle + your live behavior — no password, no key.</p>
+              <a
+                href={`${loginUrl}&mode=genesis`}
+                className="ml-3 inline-flex items-center gap-2.5 rounded-2xl border border-indigo-200 bg-white px-5 py-3 text-sm font-semibold text-indigo-700 transition hover:-translate-y-px"
+              >
+                Create EDNA ID (Genesis)
+              </a>
+              <p className="mt-2 text-xs text-slate-500">No EDNA ID yet? Create your EDNA ID Account with Genesis — then log in with your handle + live behavior.</p>
             </div>
           )}
         </div>
