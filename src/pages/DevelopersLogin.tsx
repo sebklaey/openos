@@ -168,8 +168,8 @@ const user = await verifyIdToken(tokens.id_token, { audience: 'ocl_…' })
           live Chladni pattern (3 consecutive 100% matches against their own synced vault) — no password, no account key.
           EDNA ID is created free at{' '}
           <a href="/app#account" className="text-indigo-600 hover:underline">openos.space/app</a>.
-          SDK source & license (EPCAL-1.0):{' '}
-          <a href="https://github.com/sebklaey/openos/tree/main/sdk/openos-login" className="text-indigo-600 hover:underline">github.com/sebklaey/openos · sdk/openos-login</a>.
+          License (EPCAL-1.0):{' '}
+          <a href="/EPCAL-1.0.txt" className="text-indigo-600 hover:underline">openos.space/EPCAL-1.0.txt</a> — the SDK is distributed to licensed customers.
         </div>
       </div>
     </main>

@@ -4,8 +4,7 @@ import { Logo } from './Nav'
 import { openCookieSettings } from '@/components/CookieConsent'
 
 const LINKS = [
-  { href: 'https://github.com/sebklaey/EDNA', label: 'GitHub' },
-  { href: 'https://github.com/sebklaey/EDNA/blob/main/LICENSE', label: 'EPCAL-1.0 License' },
+  { href: '/EPCAL-1.0.txt', label: 'EPCAL-1.0 License' },
   { href: 'https://sebklaey.app', label: 'SEBKLAEY Agency' },
 ]
 

@@ -4,7 +4,7 @@
  *
  * Copyright (c) 2026 SEBKLAEY© Agency — Sebastian Kläy (@sebklaey)
  * Licensed under EPCAL-1.0 (EDNA-1 Proprietary Commercial & Acquisition License)
- * https://github.com/sebklaey/EDNA
+ * https://openos.space
  *
  * IMPORTANT: Any product using this library must display the
  * Human Proof Seal visibly to end users. See LICENSE for details.
@@ -1520,7 +1520,7 @@
       var color = score >= 99 ? "#4ADE80" : "#2563EB";
 
       el.innerHTML =
-        '<a href="https://github.com/sebklaey/EDNA" target="_blank" rel="noopener" ' +
+        '<a href="https://openos.space" target="_blank" rel="noopener" ' +
         'style="display:inline-flex;align-items:center;gap:' +
         size * 0.2 +
         "px;background:rgba(10,10,15,0.8);border:1px solid rgba(37,99,235,0.25);" +

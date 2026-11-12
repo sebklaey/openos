@@ -83,12 +83,10 @@ export default function LoginWithOpenOS() {
                 <OpenOSMark /> Login with OpenOS — live
               </a>
               <a
-                href="https://github.com/sebklaey/openos/tree/main/sdk/openos-login"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/developers/login"
                 className="font-mono text-[11px] uppercase tracking-[0.15em] text-azure hover:underline"
               >
-                SDK on GitHub →
+                SDK & docs →
               </a>
             </div>
           </div>

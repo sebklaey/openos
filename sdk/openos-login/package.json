@@ -16,5 +16,5 @@
   "engines": { "node": ">=18" },
   "keywords": ["openos", "edna", "login", "passwordless", "oauth", "oidc", "identity", "human-verified"],
   "license": "SEE LICENSE IN https://openos.space/developers/login",
-  "repository": { "type": "git", "url": "https://github.com/sebklaey/openos.git", "directory": "sdk/openos-login" }
+  "repository": { "type": "git", "url": "https://github.com/sebklaey/openos-login.git" }
 }

@@ -2,7 +2,7 @@ const FREE_FEATURES = [
   'Evaluate and test the full engine — all 16 signals',
   'Non-commercial, non-production use only',
   'Human Proof Seal required in every deployment',
-  'Full source, test vectors and verification harness on GitHub',
+  'Live verification console and deterministic checks on openos.space',
   'Not permitted: commercial or production use',
 ]
 
@@ -67,12 +67,10 @@ export default function Licensing() {
               ))}
             </ul>
             <a
-              href="https://github.com/sebklaey/EDNA"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="#integrate"
               className="mt-8 rounded-md bg-azure px-6 py-3.5 text-center font-mono text-xs font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#1D4ED8]"
             >
-              Get the Engine on GitHub
+              Integrate the engine
             </a>
           </div>
 
@@ -110,7 +108,7 @@ export default function Licensing() {
             — part of every commercial contract.
           </p>
           <a
-            href="https://github.com/sebklaey/EDNA/blob/main/LICENSE"
+            href="/EPCAL-1.0.txt"
             target="_blank"
             rel="noopener noreferrer"
             className="shrink-0 font-mono text-[11px] uppercase tracking-[0.15em] text-azure transition-colors hover:text-[#1D4ED8]"

@@ -122,7 +122,7 @@ export default function Nav() {
               </a>
             ))}
             <a
-              href="https://github.com/sebklaey/EDNA"
+              href="#integrate"
               onClick={() => setOpen(false)}
               target="_blank"
               rel="noopener noreferrer"

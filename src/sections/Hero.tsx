@@ -58,9 +58,7 @@ export default function Hero() {
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <a
-                href="https://github.com/sebklaey/EDNA"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#integrate"
                 className="rounded-md bg-azure px-6 py-3.5 font-mono text-xs font-bold uppercase tracking-[0.12em] text-white shadow-[0_1px_2px_rgba(37,99,235,0.35),inset_0_1px_0_rgba(255,255,255,0.25)] transition-colors hover:bg-[#1D4ED8]"
               >
                 Get the Engine
