@@ -18,6 +18,7 @@ const post = async (path: string, body: unknown) => {
 export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
   const handle = (localStorage.getItem('ednaHandle') || '').trim()
   const [devices, setDevices] = useState<Dev[]>([])
+  const [peerHeard, setPeerHeard] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
@@ -30,10 +31,11 @@ export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
     if (!sig) return []
     const d = await post('/device/list', { handle, ts, signature: hexOf(sig) }).catch(() => ({ devices: [] }))
     setDevices(d.devices || [])
+    if (d.pending?.[0]) setPeerHeard(String(d.pending[0]))
     return (d.devices || []) as Dev[]
   }, [handle])
 
-  useEffect(() => { loadDevices(); return () => stopRef.current() }, [loadDevices])
+  useEffect(() => { loadDevices(); const iv = setInterval(loadDevices, 5000); return () => { clearInterval(iv); stopRef.current() } }, [loadDevices])
 
   const pair = async () => {
     setError(''); setDone('')
@@ -75,6 +77,7 @@ export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
           const peer = new TextDecoder().decode(got.slice(68))
           if (peer && peer !== handle.toLowerCase() && !heard) {
             heard = true
+            setPeerHeard(peer)
             const peerTs = new DataView(got.buffer, got.byteOffset + 64, 4).getUint32(0)
             const r = await post('/device/pair', { handle, ts, signature: hexOf(sig), peer_handle: peer, peer_ts: peerTs, peer_signature: hexOf(got.slice(0, 64)), label: navigator.platform || 'Device' })
             submitted = true
@@ -109,9 +112,19 @@ export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
       {done && <p className="mt-4 text-sm text-emerald-300">{done}</p>}
       <div className="mt-6">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Connected devices</p>
-        {devices.length === 0 ? <p className="mt-2 text-xs text-slate-500">Only this device.</p> : (
+        {(() => {
+          const list = [...devices]
+          if (handle && !list.some((d) => d.handle.toLowerCase() === handle.toLowerCase())) list.unshift({ handle, label: 'This device', since: '', main: false } as Dev)
+          if (peerHeard && !list.some((d) => d.handle.toLowerCase() === peerHeard)) list.push({ handle: peerHeard, label: busy ? 'Pairing…' : 'Heard', since: '', main: false } as Dev)
+          return list
+        })().length === 0 ? <p className="mt-2 text-xs text-slate-500">Only this device.</p> : (
           <ul className="mt-2 space-y-2">
-            {devices.map((d, i) => (
+            {(() => {
+              const list = [...devices]
+              if (handle && !list.some((d) => d.handle.toLowerCase() === handle.toLowerCase())) list.unshift({ handle, label: 'This device', since: '', main: false } as Dev)
+              if (peerHeard && !list.some((d) => d.handle.toLowerCase() === peerHeard)) list.push({ handle: peerHeard, label: busy ? 'Pairing…' : 'Heard', since: '', main: false } as Dev)
+              return list
+            })().map((d, i) => (
               <li key={i} className="flex items-center justify-between rounded-lg border border-slate-800 px-3 py-2 text-xs">
                 <span><span className="font-mono text-cyan-300">{d.handle || '—'}</span> <span className="text-slate-500">· {d.label}</span></span>
                 <span className="text-slate-500">{d.handle.toLowerCase() === handle.toLowerCase() ? 'this device' : d.since ? new Date(d.since).toLocaleDateString() : ''}</span>
