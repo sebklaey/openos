@@ -103,7 +103,7 @@ export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
       <h1 className="text-xl font-semibold">Pair device</h1>
       <p className="mt-2 text-xs leading-relaxed text-slate-400">Log in on both devices with their own EDNA ID, put them next to each other at home, and press <b>Pair device</b> on both. The two accounts become one.</p>
       {handle && <p className="mt-3 text-xs text-slate-500">This device: <span className="font-mono text-cyan-300">{handle}</span></p>}
-      {!busy && <button className="mt-5 w-full rounded-xl bg-cyan-500/90 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-cyan-400" onClick={pair}>Pair device</button>}
+      {!busy && <button className="mt-5 w-full rounded-2xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-4 py-3.5 text-sm font-semibold text-white hover:brightness-110" onClick={pair}>Pair device</button>}
       {busy && <>
         <p className="mt-5 rounded-lg border border-cyan-900 bg-cyan-950/40 p-3 text-xs text-cyan-200">{busy}</p>
         <button className="mt-2 w-full text-xs text-slate-500 underline" onClick={() => { stopRef.current(); setBusy('') }}>Cancel</button>
