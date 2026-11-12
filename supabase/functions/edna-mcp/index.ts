@@ -299,7 +299,7 @@ async function accountCharge(accountId: string, tool: string) {
     return { charged: 0, reason: 'included in active license ' + active.tier, usageCount: Number(row.usage_count) + 1, license: active.tier }
   }
 
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 12; attempt++) {
     const hs = headerState(row)
     const ledger = newLedger(accountId)
     ledger.importHeader(hs)
@@ -320,7 +320,9 @@ async function accountCharge(accountId: string, tool: string) {
       return { err: 'Account update unavailable', code: 'activation_retry' }
     }
     if (rpcErr || res === 'head_conflict') {
-      // index or head conflict — another charge landed first; refresh mirrors and retry
+      // index or head conflict — another charge landed first; back off with
+      // jitter, refresh mirrors and retry (immediate retries just collide again)
+      await new Promise(r => setTimeout(r, Math.min(400, 20 * 2 ** attempt) * (0.5 + Math.random())))
       const fresh = await svc.from('edna_mcp_accounts')
         .select('balance, ledger_head, ledger_count, ledger_state, usage_count')
         .eq('account_id', accountId).maybeSingle()
