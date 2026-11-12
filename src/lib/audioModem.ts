@@ -68,7 +68,8 @@ export async function receive(onStatus?: (s: string) => void): Promise<{ promise
   const src = ctx.createMediaStreamSource(stream)
   const proc = ctx.createScriptProcessor(4096, 1, 1)
   const maxLen = Math.floor(sr * 40)
-  const buf = new Float32Array(maxLen), n = 0
+  const buf = new Float32Array(maxLen)
+  let n = 0
   let stopped = false
   const stop = () => { stopped = true; proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop()); ctx.close().catch(() => {}) }
   const promise = new Promise<Uint8Array>((resolve, reject) => {
@@ -134,6 +135,6 @@ export const b64u = {
 
 /** 6-digit comparison code both screens show — stops a stranger's device from sneaking in. */
 export async function compareCode(bytes: Uint8Array) {
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource))
   return String(((h[0] << 16) | (h[1] << 8) | h[2]) % 1000000).padStart(6, '0')
 }
