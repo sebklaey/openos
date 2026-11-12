@@ -45,7 +45,7 @@ export default function DevelopersLogin() {
 
   useEffect(() => {
     const code = params.get('code')
-    if (code) setAuthCode(code)
+    if (code) { setAuthCode(code); window.location.replace(`/account?code=${encodeURIComponent(code)}`) }
     if (params.get('error') === 'access_denied') setDenied(true)
   }, [params])
 
