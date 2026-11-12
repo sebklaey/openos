@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 
 // The registered OpenOS client powering the live button below.
 // The flow ends at the code callback here (token exchange is server-side only).
-const OPENOS_CLIENT_ID = 'ocl_a03e579de5a6663d5f72483'
+const OPENOS_CLIENT_ID = 'ocl_d430bb6ee1f563c5d1f00a67'
 const LOGIN_REDIRECT = 'https://openos.space/developers/login'
 
 const Code = ({ title, children }: { title: string; children: string }) => (
