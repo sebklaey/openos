@@ -1,0 +1,13 @@
+# Cloudflare Pages cache policy
+# Default: revalidate every load (ETag) — engine builds, HTML and public JS
+# always stay fresh; stale code is never served.
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Hashed Vite bundles change name on every deploy — cache them forever.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Service worker must update immediately on deploy.
+/sw.js
+  Cache-Control: no-cache
