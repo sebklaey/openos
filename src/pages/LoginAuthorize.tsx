@@ -402,6 +402,11 @@ export default function LoginAuthorize() {
                     <button type="button" onClick={() => { setMode('genesis'); setError('') }} className="text-cyan-300 underline decoration-slate-700 underline-offset-2 hover:text-cyan-200">Create yours with Genesis</button>
                     {' '}— free, on your own device.
                   </p>
+                  <p className="mt-2 text-[11px] leading-relaxed text-slate-600">
+                    New device?{' '}
+                    <a href="/devices/link" className="text-cyan-300 underline decoration-slate-700 underline-offset-2 hover:text-cyan-200">Link it to your EDNA ID by sound</a>
+                    {' '}— offline, at home.
+                  </p>
                 </div>
                   </>
                 )}

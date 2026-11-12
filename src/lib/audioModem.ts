@@ -68,7 +68,7 @@ export async function receive(onStatus?: (s: string) => void): Promise<{ promise
   const src = ctx.createMediaStreamSource(stream)
   const proc = ctx.createScriptProcessor(4096, 1, 1)
   const maxLen = Math.floor(sr * 40)
-  let buf = new Float32Array(maxLen), n = 0
+  const buf = new Float32Array(maxLen), n = 0
   let stopped = false
   const stop = () => { stopped = true; proc.disconnect(); src.disconnect(); stream.getTracks().forEach((t) => t.stop()); ctx.close().catch(() => {}) }
   const promise = new Promise<Uint8Array>((resolve, reject) => {
@@ -78,9 +78,8 @@ export async function receive(onStatus?: (s: string) => void): Promise<{ promise
       if (stopped) return
       const d = e.inputBuffer.getChannelData(0)
       if (n + d.length > maxLen) { // drop oldest half
-        const keep = Math.floor(maxLen / 2)
-        buf.copyWithin(0, n - keep, n); n = keep; scan = Math.max(0, scan - (maxLen - keep - (maxLen - n)))
-        scan = Math.min(scan, n)
+        const keep = Math.floor(maxLen / 2), shift = n - keep
+        buf.copyWithin(0, shift, n); n = keep; scan = Math.max(0, scan - shift)
       }
       buf.set(d, n); n += d.length
       try { tryDecode() } catch (err) { stop(); reject(err) }
