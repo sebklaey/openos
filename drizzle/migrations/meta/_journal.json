@@ -64,6 +64,13 @@
       "when": 1794459399008,
       "tag": "0008_edna_mcp_ledger_scale",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794460327778,
+      "tag": "0009_edna_mcp_ledger_scale",
+      "breakpoints": true
     }
   ]
 }
