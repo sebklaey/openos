@@ -133,7 +133,7 @@ export default function LoginAuthorize() {
   // EDNA ID Account Genesis directly inside "Login with OpenOS":
   // local device-key chain (same as the engine) + account + vault sync, so the
   // new handle can immediately log in with 3 × 100 %.
-  const [mode, setMode] = useState<'login' | 'genesis'>('login')
+  const [mode, setMode] = useState<'login' | 'genesis'>(() => (params.get('mode') === 'genesis' ? 'genesis' : 'login'))
   const [gConsent, setGConsent] = useState(false)
   const [gBusy, setGBusy] = useState(false)
   const [gStep, setGStep] = useState('')
