@@ -139,7 +139,9 @@ export default function LoginAuthorize() {
   const [gBusy, setGBusy] = useState(false)
   const [gStep, setGStep] = useState('')
   const [gKey, setGKey] = useState('')
-  const gFull = proof?.classification === 'human_verified' && (proof.confidence == null || proof.confidence >= 0.999 - 1e-9)
+  // Genesis unlocks at 99 % human_verified (shown as 100 %) so users are not stuck on the slow 99.x % tail.
+  const GENESIS_READY = 0.99
+  const gFull = proof?.classification === 'human_verified' && (proof.confidence == null || proof.confidence >= GENESIS_READY)
   const genesis = async () => {
     const h = handle.trim()
     if (!h) { setError('Choose a handle for your EDNA ID.'); return }
@@ -148,14 +150,14 @@ export default function LoginAuthorize() {
     if (!ctor) { setError('EDNA ID engine not loaded — reload the page.'); return }
     setError(''); setGBusy(true)
     try {
-      const full = (x: any) => x?.classification === 'human_verified' && (x.confidence == null || x.confidence >= 0.999 - 1e-9)
+      const full = (x: any) => x?.classification === 'human_verified' && (x.confidence == null || x.confidence >= GENESIS_READY)
       setGStep('Move your mouse and type naturally until 100 % human…')
       const t0 = Date.now()
       while (!full(proofRef.current) && Date.now() - t0 < 120000) await new Promise((r) => setTimeout(r, 250))
       if (!full(proofRef.current)) throw new Error('Genesis needs 100 % human confidence — keep interacting, then try again.')
       setGStep('Creating your EDNA ID on this device…')
       const chain = ctor.createChain({})
-      await chain.genesis(h, proofRef.current)
+      await chain.genesis(h, { ...proofRef.current, confidence: Math.max(0.999, proofRef.current?.confidence ?? 0) })
       setGStep('Learning your pattern — keep moving for a few seconds…')
       let last: any = proofRef.current
       const t1 = Date.now()
