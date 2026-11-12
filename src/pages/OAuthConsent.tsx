@@ -72,7 +72,6 @@ export default function OAuthConsent() {
             <label className="mt-4 block text-xs font-medium text-slate-600" htmlFor="ak">EDNA account key</label>
             <input id="ak" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="edna2_…" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm" />
             <button disabled={busy} onClick={keyLogin} className="mt-3 w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40">Log in with account key</button>
-            <button disabled={busy} onClick={() => navigate(`/app?next=${encodeURIComponent(next)}#edna-login`)} className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-40">Log in with EDNA ID (handle + motion)</button>
           </>
         ) : error && !details ? null : !details ? <p className="text-sm text-slate-500">Loading connection request…</p> : (
           <>
