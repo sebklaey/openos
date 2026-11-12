@@ -35,3 +35,18 @@ export async function signLogin(requestId: string, handle: string): Promise<stri
     return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('')
   } catch { return null }
 }
+
+export async function hasLoginKey(handle: string): Promise<boolean> {
+  try { return !!(await tx('readonly', (s) => s.get(norm(handle)))) } catch { return false }
+}
+
+/** Sign an arbitrary message with this device's login key (raw r||s, 64 bytes). */
+export async function signBytes(handle: string, message: string): Promise<Uint8Array | null> {
+  try {
+    const key = (await tx('readonly', (s) => s.get(norm(handle)))) as CryptoKey | undefined
+    if (!key) return null
+    return new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(message)))
+  } catch { return null }
+}
+
+export const linkMessage = (handle: string, x: string, y: string, ts: number) => `openos-link|${norm(handle)}|${x}|${y}|${ts}`

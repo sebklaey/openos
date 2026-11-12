@@ -677,6 +677,24 @@ async function accountIdByHandle(svc: ReturnType<typeof db>, norm: string) {
   return data[0].account_id as string
 }
 
+async function verifyP256(x: string, y: string, sigHex: string, msg: string) {
+  try {
+    if (!/^[0-9a-f]{128}$/.test(sigHex)) return false
+    const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x, y }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
+    const sig = new Uint8Array(sigHex.match(/../g)!.map((b) => parseInt(b, 16)))
+    return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, new TextEncoder().encode(msg))
+  } catch { return false }
+}
+
+// All login keys of one EDNA ID: the Genesis device + devices linked offline by sound.
+async function accountDeviceKeys(svc: ReturnType<typeof db>, accountId: string, ex: any) {
+  const keys: { x: string; y: string }[] = []
+  if (ex?.loginPublicJwk?.x) keys.push({ x: ex.loginPublicJwk.x, y: ex.loginPublicJwk.y })
+  const { data } = await svc.from('edna_linked_devices').select('key_x, key_y').eq('account_id', accountId).limit(10)
+  for (const d of data || []) keys.push({ x: d.key_x, y: d.key_y })
+  return keys
+}
+
 async function latestChainExport(svc: ReturnType<typeof db>, accountId: string) {
   const { data } = await svc.from('edna_chain_snapshots').select('chain_export').eq('account_id', accountId).order('id', { ascending: false }).limit(1).maybeSingle()
   const ex: any = data?.chain_export
@@ -916,7 +934,7 @@ async function handleRequest(req: Request): Promise<Response> {
     if (!ex) return json({ error: 'no Chladni chain synced for this EDNA ID yet — open the OpenOS app, reach HUMAN VERIFIED and sync once', code: 'no_chain_synced' }, 409)
     const { error } = await svc.from('openos_auth_requests').update({ handle_norm: norm, verify_streak: 0, verify_attempts: 0 }).eq('id', r.id).is('code', null)
     if (error) return json({ error: 'could not start handle login — try again' }, 500)
-    return json({ ok: true, channels: Object.keys(ex.vault.signals).length, required_streak: 3, device_login: !!ex.loginPublicJwk })
+    return json({ ok: true, channels: Object.keys(ex.vault.signals).length, required_streak: 3, device_login: (await accountDeviceKeys(svc, accountId, ex)).length > 0 })
   }
 
   // Fast device-key login: the device's non-extractable login key signs the
@@ -941,12 +959,9 @@ async function handleRequest(req: Request): Promise<Response> {
     const ex = await latestChainExport(svc, accountId)
     if (!ex?.loginPublicJwk) return json({ error: 'no device login key for this EDNA ID', code: 'bad_signature' }, 400)
     let ok = false
-    try {
-      const jwk = ex.loginPublicJwk
-      const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
-      const sig = new Uint8Array(sigHex.match(/../g)!.map((b) => parseInt(b, 16)))
-      ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, new TextEncoder().encode(`openos-login|${r.id}|${norm}`))
-    } catch { ok = false }
+    for (const k of await accountDeviceKeys(svc, accountId, ex)) {
+      if (await verifyP256(k.x, k.y, sigHex, `openos-login|${r.id}|${norm}`)) { ok = true; break }
+    }
     if (!ok) return json({ error: 'device signature invalid', code: 'bad_signature' }, 401)
     const code = 'oac_' + hex(24)
     const { data: won } = await svc.from('openos_auth_requests').update({ account_id: accountId, code }).eq('id', r.id).is('code', null).select('id')
@@ -955,6 +970,34 @@ async function handleRequest(req: Request): Promise<Response> {
     u.searchParams.set('code', code)
     if (r.state) u.searchParams.set('state', r.state)
     return json({ authenticated: true, redirect: u.toString(), basis: 'device-bound ECDSA P-256 signature over single-use login request + live human verification' })
+  }
+
+  // Offline device linking (sound, physical proximity): an already-trusted device
+  // of this EDNA ID signs the new device's public key at home; the new device
+  // submits that endorsement once it is online.
+  if (route === '/device/link' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required' }, 400) }
+    const norm = String(body.handle || '').trim().toLowerCase()
+    const x = String(body.x || ''), y = String(body.y || ''), sig = String(body.signature || '')
+    const ts = Number(body.ts) || 0
+    const label = String(body.label || 'Linked device').slice(0, 60)
+    if (!norm || !/^[A-Za-z0-9_-]{43}$/.test(x) || !/^[A-Za-z0-9_-]{43}$/.test(y)) return json({ error: 'invalid device key', code: 'bad_request' }, 400)
+    if (Math.abs(Date.now() / 1000 - ts) > 7 * 86400) return json({ error: 'link expired — pair the devices again', code: 'link_expired' }, 410)
+    const svc = db()
+    const accountId = await accountIdByHandle(svc, norm)
+    if (!accountId) return json({ error: 'unknown handle', code: 'unknown_handle' }, 404)
+    const ex = await latestChainExport(svc, accountId)
+    const keys = await accountDeviceKeys(svc, accountId, ex)
+    if (keys.some((k) => k.x === x && k.y === y)) return json({ linked: true, already: true })
+    if (keys.length >= 6) return json({ error: 'maximum number of devices reached', code: 'device_limit' }, 409)
+    const msg = `openos-link|${norm}|${x}|${y}|${ts}`
+    let by: string | null = null
+    for (const k of keys) if (await verifyP256(k.x, k.y, sig, msg)) { by = k.x; break }
+    if (!by) return json({ error: 'endorsement not signed by a device of this EDNA ID', code: 'bad_signature' }, 401)
+    const { error } = await svc.from('edna_linked_devices').insert({ account_id: accountId, device_label: label, key_x: x, key_y: y, endorsed_by_x: by, endorsement_sig: sig, endorsed_at: new Date(ts * 1000).toISOString() })
+    if (error) return json({ error: 'could not save device link — try again' }, 500)
+    return json({ linked: true })
   }
 
   if (route === '/login/verify' && req.method === 'POST') {

@@ -324,6 +324,42 @@ export type Database = {
         }
         Relationships: []
       }
+      edna_linked_devices: {
+        Row: {
+          account_id: string
+          created_at: string
+          device_label: string
+          endorsed_at: string
+          endorsed_by_x: string
+          endorsement_sig: string
+          id: string
+          key_x: string
+          key_y: string
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          device_label: string
+          endorsed_at: string
+          endorsed_by_x: string
+          endorsement_sig: string
+          id?: string
+          key_x: string
+          key_y: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          device_label?: string
+          endorsed_at?: string
+          endorsed_by_x?: string
+          endorsement_sig?: string
+          id?: string
+          key_x?: string
+          key_y?: string
+        }
+        Relationships: []
+      }
       edna_mcp_accounts: {
         Row: {
           account_id: string
