@@ -319,6 +319,8 @@ export default function ProductApp() {
     setInfo(`Supabase sync stored for account ${String(out.account_id || '').slice(0, 16)}… at ${out.synced_at || ''}`)
   })
 
+  // Genesis + account login now live in "Login with OpenOS" (/auth/authorize); chain helpers kept for MCP sync.
+  void [revokeChain, loggingIn, genesisConsent, setGenesisConsent, loginConsent, setLoginConsent, identityLogin, setHandle, chainResult, enroll, verifyResult, genesis, feedChain, verifyResume, verifyIntegrity]
   const confidence = Math.round((proof?.confidence ?? 0) * 1000) / 10
   const activeTier = status?.activeLicense?.tier as string | undefined
   const signals = proof?.signals ?? {}
