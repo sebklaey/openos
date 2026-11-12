@@ -172,14 +172,15 @@ async function accountStatusFromRow(row: any) {
   return {
     accountId: row.account_id, handle: row.handle,
     balance: row.balance, ledgerHead: row.ledger_head,
-    ledgerEntries: row.ledger_state?.entries?.length ?? row.ledger_state?.length ?? 0,
+    ledgerEntries: row.ledger_count ?? row.ledger_state?.count ?? row.ledger_state?.entries?.length ?? 0,
     usageCount: row.usage_count,
     licenses,
     activeLicense: licenses.find((l: any) => l.status === 'active') || null,
   }
 }
 
-/** Run an account op with ledger reconstruction + optimistic persist. */
+/** Run a rare account op (purchase/grant/license) with ledger reconstruction
+ *  from the append-only entry table + optimistic persist (0004). */
 async function accountOp(accountId: string, op: (ledger: any, row: any) => Promise<any>, eventId?: string): Promise<any> {
   return retryConflict(() => accountOpOnce(accountId, op, eventId))
 }
@@ -190,24 +191,37 @@ async function accountOpOnce(accountId: string, op: (ledger: any, row: any) => P
   if (!row) return { err: 'account not found', code: 'invalid_key' }
   const ledger = newLedger(accountId)
   if (row.quarantined) return { err: 'Account protected', code: 'account_quarantined' }
+  const hs = headerState(row)
+  ledger.importHeader(hs)
+  const baseCount = hs.count
   let verified = false
-  try { verified = (await ledger.importState(row.ledger_state))?.ok === true } catch { verified = false }
+  try { verified = (await ledger.loadEntries(await loadChainEntries(svc, accountId, row)))?.ok === true } catch { verified = false }
   if (!verified) {
     await svc.from('edna_mcp_accounts').update({ quarantined: true }).eq('account_id', accountId)
     return { err: 'Ledger integrity alert; account protected', code: 'ledger_integrity_failed' }
   }
   const result = await op(ledger, row)
   if (result && result.err !== undefined && result.err !== null && result.__noPersist) return result
-  // Persist atomically with a revision check, including the payment marker.
+  // Persist new chain entries first (append-only table, one row each); a
+  // conflicting index means another writer won — surface as a retryable conflict.
+  const newEntries = typeof ledger.entriesSince === 'function' ? ledger.entriesSince(baseCount) : []
+  for (const e of newEntries) {
+    const delta = e._type === 'consume' ? -e._amount : e._type === 'license' ? 0 : e._amount
+    const { data: res, error: rpcErr } = await svc.rpc('edna_append_entry_atomic', {
+      p_account: accountId, p_prev_head: e.prevHash, p_entry: e,
+      p_new_head: e.hash, p_balance_delta: delta, p_meter: false,
+    })
+    if (rpcErr) return { err: 'Account update unavailable', code: 'activation_retry' }
+    if (res !== 'ok') return { err: 'concurrent update — retry the request', code: 'concurrency_conflict' }
+  }
+  // Mirror patch: account metadata only — balance/head/count are owned by the RPC.
   const patch: Record<string, unknown> = {
     ledger_state: ledger.exportState ? ledger.exportState() : row.ledger_state,
-    balance: ledger.balance,
     usage_count: row.usage_count,
     licenses: row.licenses,
     login_fails: row.login_fails,
     locked_until: row.locked_until,
   }
-  if (ledger.head !== undefined) patch.ledger_head = ledger.head
   const { data: committed, error: upErr } = await svc.rpc('edna_commit_account', { p_account: accountId, p_revision: row.revision, p_patch: patch, p_event: eventId || null })
   if (upErr) return { err: 'Account update unavailable', code: 'activation_retry' }
   if (!committed) return { err: 'concurrent update — retry the request', code: 'concurrency_conflict' }
@@ -239,24 +253,88 @@ async function accountCreate(accountKey: string, handle: string) {
   }
 }
 
+const ZERO_HEAD = '0'.repeat(96)
+
+/** Load this account's chain entries from the append-only table
+ *  (legacy fallback: pre-0004 snapshots carried them inside ledger_state). */
+async function loadChainEntries(svc: any, accountId: string, row: any): Promise<any[]> {
+  const { data } = await svc.from('edna_mcp_ledger_entries').select('entry')
+    .eq('account_id', accountId).order('i', { ascending: true })
+  const fromTable = (data || []).map((r: any) => r.entry)
+  if (fromTable.length) return fromTable
+  const legacy = row?.ledger_state?.entries
+  return Array.isArray(legacy) ? legacy : []
+}
+
+function headerState(row: any) {
+  return {
+    v: 1,
+    accountId: row.account_id,
+    head: row.ledger_head || row.ledger_state?.head || ZERO_HEAD,
+    balance: Number(row.balance ?? row.ledger_state?.balance ?? 0),
+    count: Number(row.ledger_count ?? row.ledger_state?.count ?? row.ledger_state?.entries?.length ?? 0),
+  }
+}
+
+/**
+ * Meter one usage unit — O(1) fast path (0004): no chain rebuild, no
+ * ledger_state rewrite. The signed entry is appended via one atomic RPC that
+ * moves balance + head + count + meter in a single transaction; a concurrent
+ * charge degrades to a cheap head-refresh retry instead of a failed call.
+ * Rare ops (purchases, grants, licenses) still go through accountOp below.
+ */
 async function accountCharge(accountId: string, tool: string) {
-  return accountOp(accountId, async (ledger: any, row: any) => {
-    const st = await accountStatusFromRow(row)
-    if (st.activeLicense) {
-      row.usage_count = Number(row.usage_count) + 1
-      return { charged: 0, reason: 'included in active license ' + st.activeLicense.tier, usageCount: row.usage_count, license: st.activeLicense.tier, __noPersist: false }
-    }
+  const svc = db()
+  let { data: row, error } = await svc.from('edna_mcp_accounts')
+    .select('account_id, balance, ledger_head, ledger_count, ledger_state, licenses, usage_count, quarantined')
+    .eq('account_id', accountId).maybeSingle()
+  if (error) return { err: error.message }
+  if (!row) return { err: 'account not found', code: 'invalid_key' }
+  if (row.quarantined) return { err: 'Account protected', code: 'account_quarantined' }
+
+  const active = (row.licenses || []).map((l: any) => ({ ...l, status: l.status === 'revoked' ? 'revoked' : activeLicense(l) ? 'active' : 'expired' }))
+    .find((l: any) => l.status === 'active')
+  if (active) {
+    await svc.rpc('edna_meter_included', { p_account: accountId })
+    return { charged: 0, reason: 'included in active license ' + active.tier, usageCount: Number(row.usage_count) + 1, license: active.tier }
+  }
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const hs = headerState(row)
+    const ledger = newLedger(accountId)
+    ledger.importHeader(hs)
+    let appended: any
     try {
-      await ledger.append({ type: 'consume', amount: 1, detail: { tool: tool || 'mcp' } })
-      row.usage_count = Number(row.usage_count) + 1
-      return { charged: 1, usageCount: row.usage_count }
+      appended = await ledger.append({ type: 'consume', amount: 1, detail: { tool: tool || 'mcp' } })
     } catch (e: any) {
       if (e?.code === 'insufficient_credits') {
-        return { err: 'out of credits — buy credits or an annual license: ' + OFFICIAL_SITE + '/', code: 'insufficient_credits', balance: e.balance, __noPersist: true }
+        return { err: 'out of credits — buy credits or an annual license: ' + OFFICIAL_SITE + '/', code: 'insufficient_credits', balance: e.balance }
       }
       throw e
     }
-  })
+    const { data: res, error: rpcErr } = await svc.rpc('edna_append_entry_atomic', {
+      p_account: accountId, p_prev_head: hs.head, p_entry: appended.fullEntry,
+      p_new_head: ledger.head, p_balance_delta: -1, p_meter: true,
+    })
+    if (rpcErr && !String(rpcErr.message || '').includes('index_conflict')) {
+      return { err: 'Account update unavailable', code: 'activation_retry' }
+    }
+    if (rpcErr || res === 'head_conflict') {
+      // index or head conflict — another charge landed first; refresh mirrors and retry
+      const fresh = await svc.from('edna_mcp_accounts')
+        .select('balance, ledger_head, ledger_count, ledger_state, usage_count')
+        .eq('account_id', accountId).maybeSingle()
+      if (fresh.error || !fresh.data) return { err: 'Account update unavailable', code: 'activation_retry' }
+      row = { ...row, ...fresh.data }
+      continue
+    }
+    if (res === 'ok') return { charged: 1, balance: hs.balance - 1, usageCount: Number(row.usage_count) + 1, ledgerHead: ledger.head }
+    if (res === 'insufficient') {
+      return { err: 'out of credits — buy credits or an annual license: ' + OFFICIAL_SITE + '/', code: 'insufficient_credits', balance: hs.balance }
+    }
+    if (res === 'not_found') return { err: 'account not found', code: 'invalid_key' }
+  }
+  return { err: 'concurrent update — retry the request', code: 'concurrency_conflict' }
 }
 
 async function accountGrantPurchase(accountId: string, arg: { kind: string; quantity: number; tier?: string; stripeSessionId?: string; subscriptionId?: string; validUntil?: string }, eventId?: string) {
@@ -288,13 +366,17 @@ async function accountGrantPurchase(accountId: string, arg: { kind: string; quan
 
 async function accountLedgerView(accountId: string) {
   const svc = db()
-  const { data: row, error } = await svc.from('edna_mcp_accounts').select('ledger_state').eq('account_id', accountId).maybeSingle()
+  const { data: row, error } = await svc.from('edna_mcp_accounts')
+    .select('account_id, balance, ledger_head, ledger_count, ledger_state')
+    .eq('account_id', accountId).maybeSingle()
   if (error) return { err: error.message }
   if (!row) return { err: 'account not found', code: 'invalid_key' }
   const ledger = newLedger(accountId)
-  const integrity = await ledger.importState(row.ledger_state)
+  ledger.importHeader(headerState(row))
+  // Full verification replays every stored entry (audit path, not hot path).
+  const integrity = await ledger.loadEntries(await loadChainEntries(svc, accountId, row))
   if (integrity?.ok !== true) return { err: 'Ledger integrity alert', code: 'ledger_integrity_failed' }
-  return { entries: await ledger.exportDecrypted(), chain: await ledger.verifyChain() }
+  return { entries: await ledger.exportDecrypted(), chain: integrity }
 }
 
 // ── Signup gate (was: EdnaSignupGate Durable Object) ──
