@@ -11,6 +11,7 @@ import { createPasskey, deviceIdentityHandle } from '@/lib/passkeyLogin'
 import { exportIdentityBackup, importIdentityBackup } from '@/lib/identityBackup'
 import MeshBackground from '@/components/MeshBackground'
 import AboutOpenOS from '@/components/AboutOpenOS'
+import EvalLicense from '@/components/EvalLicense'
 
 const SIGNAL_LABELS: Array<[string, string]> = [
   ['timingDistribution', 'Timing'], ['timingEntropy', 'Entropy'], ['autocorrelation', 'Autocorr'],
@@ -639,6 +640,14 @@ export default function ProductApp() {
                     <button onClick={() => { setTier(l.tier); void buy({ kind: 'license', tier: l.tier }) }} className="mt-4 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-700">Buy via Stripe</button>
                   </div>
                 ))}
+              </div>
+              <div className="mt-6 border-t border-slate-200 pt-5">
+                <p className={LABEL}>Evaluation license — self-service</p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                  Production engine builds are license-gated (CNSA 2.0, ECDSA P-384): they run only on licensed
+                  domains. Enter yours and get a 30-day evaluation token instantly — signed server-side, no signup.
+                </p>
+                <EvalLicense />
               </div>
             </div>
 
