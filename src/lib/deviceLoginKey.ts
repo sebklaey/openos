@@ -42,6 +42,21 @@ export async function hasLoginKey(handle: string): Promise<boolean> {
   try { return !!(await tx('readonly', (s) => s.get(norm(handle)))) } catch { return false }
 }
 
+/** Any handle this device already carries a login key for (1 device = 1 EDNA ID). */
+export async function anyLoginKeyHandle(): Promise<string | null> {
+  try {
+    const db = await open()
+    return await new Promise((res) => {
+      const q = db.transaction(STORE).objectStore(STORE).getAllKeys()
+      q.onsuccess = () => {
+        const found = (q.result as IDBValidKey[]).find((k) => typeof k === 'string' && !(k as string).startsWith('pub:'))
+        res(typeof found === 'string' ? found : null)
+      }
+      q.onerror = () => res(null)
+    })
+  } catch { return null }
+}
+
 /** Sign an arbitrary message with this device's login key (raw r||s, 64 bytes). */
 export async function signBytes(handle: string, message: string): Promise<Uint8Array | null> {
   try {

@@ -234,11 +234,9 @@ async function accountOpOnce(accountId: string, op: (ledger: any, row: any) => P
 async function accountCreate(accountKey: string, handle: string) {
   const accountId = await accountIdFromKey(accountKey)
   const svc = db()
-  if (handle) {
-    const esc = handle.trim().toLowerCase().replace(/[\\%_]/g, (c) => '\\' + c)
-    const { data: taken } = await svc.from('edna_mcp_accounts').select('account_id').ilike('handle', esc).limit(1)
-    if (taken && taken.length) return { err: 'handle already taken — choose another EDNA ID handle' }
-  }
+  // Handles are friendly, non-unique names (many users may share the same
+  // name; a second device may reuse the first device's handle). Identity is
+  // carried by the chain + device keys, never by the handle alone.
   const ledger = newLedger(accountId)
   if (PRICING.welcomeCredits > 0) {
     await ledger.append({ type: 'grant', amount: PRICING.welcomeCredits, detail: { reason: 'welcome', kind: 'signup' } })
@@ -685,6 +683,23 @@ async function accountIdByHandleRaw(svc: ReturnType<typeof db>, norm: string) {
   return data[0].account_id as string
 }
 
+// Handles are friendly, NON-UNIQUE names — every "Max Müller" may use their own
+// name, and a second device may reuse the first device's handle. The handle is
+// only a light hint; the real identity check is the vault pattern + device keys.
+// All login endpoints therefore iterate EVERY candidate account with that
+// handle and let the cryptographic / behavioral match decide.
+async function accountCandidatesByHandle(svc: ReturnType<typeof db>, norm: string): Promise<string[]> {
+  const esc = norm.replace(/[\\%_]/g, (c) => '\\' + c)
+  const { data } = await svc.from('edna_mcp_accounts').select('account_id').ilike('handle', esc).order('created_at', { ascending: false }).limit(50)
+  const mains: string[] = []
+  for (const row of data || []) {
+    const { data: m } = await svc.from('edna_linked_devices').select('account_id').eq('merged_account_id', row.account_id).neq('kind', 'passkey').limit(1).maybeSingle()
+    const main = (m?.account_id as string) || (row.account_id as string)
+    if (!mains.includes(main)) mains.push(main)
+  }
+  return mains
+}
+
 async function verifyP256(x: string, y: string, sigHex: string, msg: string) {
   try {
     if (!/^[0-9a-f]{128}$/.test(sigHex)) return false
@@ -698,9 +713,87 @@ async function verifyP256(x: string, y: string, sigHex: string, msg: string) {
 async function accountDeviceKeys(svc: ReturnType<typeof db>, accountId: string, ex: any) {
   const keys: { x: string; y: string }[] = []
   if (ex?.loginPublicJwk?.x) keys.push({ x: ex.loginPublicJwk.x, y: ex.loginPublicJwk.y })
-  const { data } = await svc.from('edna_linked_devices').select('key_x, key_y').eq('account_id', accountId).limit(10)
+  const { data } = await svc.from('edna_linked_devices').select('key_x, key_y').eq('account_id', accountId).neq('kind', 'passkey').limit(10)
   for (const d of data || []) keys.push({ x: d.key_x, y: d.key_y })
   return keys
+}
+
+// ── WebAuthn passkeys (platform authenticator: Touch ID / Face ID / Android biometrics) ──
+// Passkeys live in the OS keychain / secure enclave, not in browser storage —
+// deleting the PWA or clearing site data cannot remove them. Public halves are
+// stored as P-256 points (key_x/key_y) in edna_linked_devices with kind='passkey'
+// plus mirrored inside the chain snapshot export, so a paired-device account
+// restore carries them along.
+const B64U_DEC = (s: string) => {
+  const b64 = s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))
+}
+const B64U_ENC = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+// Fixed DER prefix of a P-256 ECDSA SubjectPublicKeyInfo; the key is prefix || 04 || x || y.
+const SPKI_P256_PREFIX = '3059301306072a8648ce3d020106082a8648ce3d030107034200'
+function spkiToXY(spki: Uint8Array): { x: string; y: string } | null {
+  const hex = [...spki].map((b) => b.toString(16).padStart(2, '0')).join('')
+  if (!hex.startsWith(SPKI_P256_PREFIX) || hex.length !== SPKI_P256_PREFIX.length + 130) return null
+  const point = hex.slice(SPKI_P256_PREFIX.length)
+  if (!point.startsWith('04')) return null
+  return { x: point.slice(2, 66), y: point.slice(66, 130) }
+}
+function xyToSpki(x: string, y: string): Uint8Array {
+  return new Uint8Array((SPKI_P256_PREFIX + '04' + x + y).match(/../g)!.map((b) => parseInt(b, 16)))
+}
+// WebAuthn ECDSA signatures are DER-encoded; WebCrypto expects raw r||s.
+function derToRawEcdsa(der: Uint8Array): Uint8Array | null {
+  try {
+    if (der[0] !== 0x30) return null
+    let i = der[1] & 0x80 ? 2 + (der[1] & 0x7f) : 2
+    if (der[i] !== 0x02) return null
+    let r = der.slice(i + 2, i + 2 + der[i + 1])
+    const j = i + 2 + der[i + 1]
+    if (der[j] !== 0x02) return null
+    let s = der.slice(j + 2, j + 2 + der[j + 1])
+    if (r.length === 33 && r[0] === 0) r = r.slice(1)
+    if (s.length === 33 && s[0] === 0) s = s.slice(1)
+    if (r.length > 32 || s.length > 32) return null
+    const out = new Uint8Array(64)
+    out.set(r, 32 - r.length); out.set(s, 64 - s.length)
+    return out
+  } catch { return null }
+}
+async function accountPasskeys(svc: ReturnType<typeof db>, accountId: string, ex: any): Promise<{ credentialId: string; x: string; y: string }[]> {
+  const out: { credentialId: string; x: string; y: string }[] = []
+  const seen = new Set<string>()
+  for (const p of Array.isArray(ex?.passkeys) ? ex.passkeys : []) {
+    if (typeof p?.credentialId !== 'string' || typeof p?.spki !== 'string' || seen.has(p.credentialId)) continue
+    const xy = spkiToXY(B64U_DEC(p.spki))
+    if (xy) { seen.add(p.credentialId); out.push({ credentialId: p.credentialId, ...xy }) }
+  }
+  const { data } = await svc.from('edna_linked_devices').select('credential_id, key_x, key_y').eq('account_id', accountId).eq('kind', 'passkey').limit(10)
+  for (const d of data || []) {
+    if (!d.credential_id || seen.has(d.credential_id)) continue
+    seen.add(d.credential_id)
+    out.push({ credentialId: d.credential_id, x: d.key_x, y: d.key_y })
+  }
+  return out
+}
+async function verifyPasskeyAssertion(x: string, y: string, pk: any, expectedMessage: string): Promise<boolean> {
+  try {
+    const clientDataBytes = B64U_DEC(String(pk.clientDataJSON || ''))
+    const clientData = JSON.parse(new TextDecoder().decode(clientDataBytes))
+    if (clientData.type !== 'webauthn.get') return false
+    if (clientData.challenge !== B64U_ENC(new TextEncoder().encode(expectedMessage))) return false
+    if (!['https://openos.space', 'https://www.openos.space', 'https://app.openos.space'].includes(String(clientData.origin || ''))) return false
+    const authData = B64U_DEC(String(pk.authenticatorData || ''))
+    if (authData.length < 37) return false
+    const flags = authData[32]
+    if (!(flags & 0x01) || !(flags & 0x04)) return false // user present + user verified required
+    const signed = new Uint8Array(authData.length + 32)
+    signed.set(authData)
+    signed.set(new Uint8Array(await crypto.subtle.digest('SHA-256', clientDataBytes)), authData.length)
+    const key = await crypto.subtle.importKey('spki', xyToSpki(x, y), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
+    const raw = derToRawEcdsa(B64U_DEC(String(pk.signature || '')))
+    if (!raw) return false
+    return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, raw, signed)
+  } catch { return false }
 }
 
 async function latestChainExport(svc: ReturnType<typeof db>, accountId: string) {
@@ -975,13 +1068,24 @@ async function handleRequest(req: Request): Promise<Response> {
     const { data: r } = await svc.from('openos_auth_requests').select('id, expires_at, code').eq('id', String(body.request_id || '')).maybeSingle()
     if (!r) return json({ error: 'unknown login request', code: 'invalid_request' }, 404)
     if (r.code || new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'login request expired or already answered — start again from the app', code: 'request_expired' }, 410)
-    const accountId = await accountIdByHandle(svc, norm)
-    if (!accountId) return json({ error: 'unknown handle — create your EDNA ID on openos.space first (Genesis)', code: 'unknown_handle' }, 404)
-    const ex = await latestChainExport(svc, accountId)
-    if (!ex) return json({ error: 'no Chladni chain synced for this EDNA ID yet — open the OpenOS app, reach HUMAN VERIFIED and sync once', code: 'no_chain_synced' }, 409)
+    const candidates = await accountCandidatesByHandle(svc, norm)
+    if (!candidates.length) return json({ error: 'unknown handle — create your EDNA ID on openos.space first (Genesis)', code: 'unknown_handle' }, 404)
+    // Any candidate with a synced chain makes the handle usable; device_login is
+    // offered when any candidate has device keys or passkeys.
+    let channels = 0
+    let deviceLogin = false
+    let anyChain = false
+    for (const cand of candidates) {
+      const ex = await latestChainExport(svc, cand)
+      if (!ex) continue
+      anyChain = true
+      channels = Math.max(channels, Object.keys(ex.vault.signals).length)
+      if (!deviceLogin) deviceLogin = (await accountDeviceKeys(svc, cand, ex)).length > 0 || (await accountPasskeys(svc, cand, ex)).length > 0
+    }
+    if (!anyChain) return json({ error: 'no Chladni chain synced for this EDNA ID yet — open the OpenOS app, reach HUMAN VERIFIED and sync once', code: 'no_chain_synced' }, 409)
     const { error } = await svc.from('openos_auth_requests').update({ handle_norm: norm, verify_streak: 0, verify_attempts: 0 }).eq('id', r.id).is('code', null)
     if (error) return json({ error: 'could not start handle login — try again' }, 500)
-    return json({ ok: true, channels: Object.keys(ex.vault.signals).length, required_streak: 3, device_login: (await accountDeviceKeys(svc, accountId, ex)).length > 0 })
+    return json({ ok: true, channels, required_streak: 3, device_login: deviceLogin })
   }
 
   // Fast device-key login: the device's non-extractable login key signs the
@@ -991,8 +1095,8 @@ async function handleRequest(req: Request): Promise<Response> {
     let body: any = {}
     try { body = await req.json() } catch { return json({ error: 'JSON body required' }, 400) }
     const norm = String(body.handle || '').trim().toLowerCase()
-    const sigHex = String(body.signature || '')
-    if (!/^[0-9a-f]{128}$/.test(sigHex)) return json({ error: 'invalid signature', code: 'bad_signature' }, 400)
+    const hasPasskey = body.passkey && typeof body.passkey === 'object'
+    if (!hasPasskey && !/^[0-9a-f]{128}$/.test(String(body.signature || ''))) return json({ error: 'invalid signature', code: 'bad_signature' }, 400)
     if (body.human !== true) return json({ error: 'live human verification required', code: 'not_human' }, 400)
     const svc = db()
     const { data: r } = await svc.from('openos_auth_requests').select('id, redirect_uri, state, expires_at, code, handle_norm, verify_attempts').eq('id', String(body.request_id || '')).maybeSingle()
@@ -1001,15 +1105,29 @@ async function handleRequest(req: Request): Promise<Response> {
     if (norm !== r.handle_norm) return json({ error: 'handle does not match this login request', code: 'handle_mismatch' }, 400)
     if (r.verify_attempts >= 240) return json({ error: 'too many attempts — start the login again', code: 'rate_limited' }, 429)
     await svc.from('openos_auth_requests').update({ verify_attempts: r.verify_attempts + 1 }).eq('id', r.id).is('code', null)
-    const accountId = await accountIdByHandle(svc, norm)
-    if (!accountId) return json({ error: 'unknown handle', code: 'unknown_handle' }, 404)
-    const ex = await latestChainExport(svc, accountId)
-    if (!ex?.loginPublicJwk) return json({ error: 'no device login key for this EDNA ID', code: 'bad_signature' }, 400)
-    let ok = false
-    for (const k of await accountDeviceKeys(svc, accountId, ex)) {
-      if (await verifyP256(k.x, k.y, sigHex, `openos-login|${r.id}|${norm}`)) { ok = true; break }
+    // Resolve among ALL accounts carrying this (non-unique) handle: the first
+    // candidate whose registered passkey or device key verifies the signature
+    // is the account being logged into.
+    let accountId: string | null = null
+    if (hasPasskey) {
+      const credId = String(body.passkey.credentialId || '')
+      outerPass: for (const cand of await accountCandidatesByHandle(svc, norm)) {
+        const ex = await latestChainExport(svc, cand)
+        const cred = (await accountPasskeys(svc, cand, ex)).find((p) => p.credentialId === credId)
+        if (cred && await verifyPasskeyAssertion(cred.x, cred.y, body.passkey, `openos-login|${r.id}|${norm}`)) { accountId = cand; break outerPass }
+      }
+      if (!accountId) return json({ error: 'passkey not registered for this EDNA ID or assertion invalid', code: 'bad_signature' }, 401)
+    } else {
+      const sigHex = String(body.signature || '')
+      outerKey: for (const cand of await accountCandidatesByHandle(svc, norm)) {
+        const ex = await latestChainExport(svc, cand)
+        if (!ex?.loginPublicJwk && !(await accountDeviceKeys(svc, cand, ex)).length) continue
+        for (const k of await accountDeviceKeys(svc, cand, ex)) {
+          if (await verifyP256(k.x, k.y, sigHex, `openos-login|${r.id}|${norm}`)) { accountId = cand; break outerKey }
+        }
+      }
+      if (!accountId) return json({ error: 'device signature invalid', code: 'bad_signature' }, 401)
     }
-    if (!ok) return json({ error: 'device signature invalid', code: 'bad_signature' }, 401)
     const code = 'oac_' + hex(24)
     const { data: won } = await svc.from('openos_auth_requests').update({ account_id: accountId, code }).eq('id', r.id).is('code', null).select('id')
     if (!won?.length) return json({ error: 'login request expired or already answered — start again from the app', code: 'request_expired' }, 410)
@@ -1030,12 +1148,16 @@ async function handleRequest(req: Request): Promise<Response> {
       const norm = String(h || '').trim().toLowerCase()
       const t = Number(ts) || 0
       if (!norm || Math.abs(Date.now() / 1000 - t) > 600) return null
-      const own = await accountIdByHandleRaw(svc, norm)
-      if (!own) return null
-      const ex = await latestChainExport(svc, own)
-      const k = ex?.loginPublicJwk
-      if (!k?.x || !(await verifyP256(k.x, k.y, String(sig || ''), `openos-pair|${norm}|${t}`))) return null
-      return { norm, own, main: (await accountIdByHandle(svc, norm))!, x: k.x as string, y: k.y as string, sig: String(sig) }
+      // Non-unique handles: the signature itself picks the right account.
+      for (const own of await accountCandidatesByHandle(svc, norm)) {
+        const ex = await latestChainExport(svc, own)
+        for (const k of await accountDeviceKeys(svc, own, ex)) {
+          if (await verifyP256(k.x, k.y, String(sig || ''), `openos-pair|${norm}|${t}`)) {
+            return { norm, own, main: own, x: k.x as string, y: k.y as string, sig: String(sig) }
+          }
+        }
+      }
+      return null
     }
     const a = await side(body.handle, body.ts, body.signature)
     const b = await side(body.peer_handle, body.peer_ts, body.peer_signature)
@@ -1059,6 +1181,22 @@ async function handleRequest(req: Request): Promise<Response> {
     await svc.from('edna_linked_devices').update({ account_id: main.main }).eq('account_id', joiner.main)
     const { error } = await svc.from('edna_linked_devices').insert({ account_id: main.main, device_label: String(body.label || 'Device').slice(0, 60), key_x: joiner.x, key_y: joiner.y, endorsed_by_x: main.x, endorsement_sig: main.sig, endorsed_at: new Date().toISOString(), merged_account_id: joiner.main })
     if (error) return json({ error: 'could not save pairing — try again' }, 500)
+    // Credits and usage of the joined account flow into the main account, so
+    // nothing is lost when two EDNA IDs become one. Hash-chain-safe entries on
+    // both ledgers keep integrity verification intact.
+    const { data: joinerAcc } = await svc.from('edna_mcp_accounts').select('balance, usage_count').eq('account_id', joiner.main).maybeSingle()
+    const joinerBalance = Number(joinerAcc?.balance || 0)
+    if (joinerBalance > 0) {
+      const out = await accountOp(joiner.main, async (ledger: any) => { await ledger.append({ type: 'consume', amount: joinerBalance, detail: { reason: 'account_merge', into: main.norm } }); return {} })
+      if (out?.err) return json({ error: 'account merge settlement failed — nothing was lost, try again', code: 'merge_settlement_failed' }, 500)
+      const inn = await accountOp(main.main, async (ledger: any) => { await ledger.append({ type: 'grant', amount: joinerBalance, detail: { reason: 'account_merge', from: joiner.norm } }); return {} })
+      if (inn?.err) return json({ error: 'account merge settlement failed — nothing was lost, try again', code: 'merge_settlement_failed' }, 500)
+    }
+    if (Number(joinerAcc?.usage_count || 0) > 0) {
+      const { data: mainAcc } = await svc.from('edna_mcp_accounts').select('usage_count').eq('account_id', main.main).maybeSingle()
+      await svc.from('edna_mcp_accounts').update({ usage_count: Number(mainAcc?.usage_count || 0) + Number(joinerAcc!.usage_count || 0) }).eq('account_id', main.main)
+      await svc.from('edna_mcp_accounts').update({ usage_count: 0 }).eq('account_id', joiner.main)
+    }
     await svc.from('edna_pair_requests').delete().eq('pair_key', pairKey)
     return json({ paired: true })
   }
@@ -1072,21 +1210,34 @@ async function handleRequest(req: Request): Promise<Response> {
     const norm = String(body.handle || '').trim().toLowerCase()
     const t = Number(body.ts) || 0
     if (!norm || Math.abs(Date.now() / 1000 - t) > 600) return json({ error: 'expired', code: 'bad_signature' }, 401)
-    const own = await accountIdByHandleRaw(svc, norm)
-    const ex = own ? await latestChainExport(svc, own) : null
-    const k = ex?.loginPublicJwk
-    if (!k?.x || !(await verifyP256(k.x, k.y, String(body.signature || ''), `openos-pair|${norm}|${t}`))) return json({ error: 'device signature invalid', code: 'bad_signature' }, 401)
+    // Non-unique handles: the fresh own-device signature selects the account.
+    let k: { x: string; y: string } | null = null
+    let normMain: string | null = null
+    for (const cand of await accountCandidatesByHandle(svc, norm)) {
+      const ex = await latestChainExport(svc, cand)
+      for (const key of await accountDeviceKeys(svc, cand, ex)) {
+        if (await verifyP256(key.x, key.y, String(body.signature || ''), `openos-pair|${norm}|${t}`)) { k = key; normMain = cand; break }
+      }
+      if (k) break
+    }
+    if (!k || !normMain) return json({ error: 'device signature invalid', code: 'bad_signature' }, 401)
     await svc.from('edna_pair_requests').delete().lt('created_at', new Date(Date.now() - 900000).toISOString())
     const { data: rows } = await svc.from('edna_pair_requests').select('pair_key, submitted_by').like('pair_key', `%${norm.replace(/[%_]/g, '')}%`)
     const pr = (rows || []).find((r: any) => r.pair_key.split('|').includes(norm) && !(r.submitted_by || []).includes(norm))
     if (!pr) return json({ paired: false, waiting: true })
     const peerNorm = pr.pair_key.split('|').find((h: string) => h !== norm)
-    const peerOwn = await accountIdByHandleRaw(svc, peerNorm)
-    const pex = peerOwn ? await latestChainExport(svc, peerOwn) : null
-    const pk = pex?.loginPublicJwk
-    if (!pk?.x) return json({ paired: false, waiting: true })
-    const a = { norm, main: (await accountIdByHandle(svc, norm))!, x: k.x as string, y: k.y as string, sig: String(body.signature) }
-    const b = { norm: peerNorm, main: (await accountIdByHandle(svc, peerNorm))!, x: pk.x as string, y: pk.y as string, sig: '' }
+    // Peer side: first key of any account carrying the peer handle (its own
+    // frame was already verified when the peer submitted it).
+    let pk: { x: string; y: string } | null = null
+    let peerMain: string | null = null
+    for (const cand of await accountCandidatesByHandle(svc, peerNorm || '')) {
+      const pex = await latestChainExport(svc, cand)
+      const keys = await accountDeviceKeys(svc, cand, pex)
+      if (keys.length) { pk = keys[0]; peerMain = cand; break }
+    }
+    if (!pk || !peerMain) return json({ paired: false, waiting: true })
+    const a = { norm, main: normMain, x: k.x as string, y: k.y as string, sig: String(body.signature) }
+    const b = { norm: peerNorm, main: peerMain, x: pk.x as string, y: pk.y as string, sig: '' }
     if (a.main === b.main) { await svc.from('edna_pair_requests').delete().eq('pair_key', pr.pair_key); return json({ paired: true, already: true }) }
     const { data: accs } = await svc.from('edna_mcp_accounts').select('account_id, created_at').in('account_id', [a.main, b.main])
     const age = (id: string) => new Date(accs?.find((r: any) => r.account_id === id)?.created_at || 0).getTime()
@@ -1108,12 +1259,17 @@ async function handleRequest(req: Request): Promise<Response> {
     const norm = String(body.handle || '').trim().toLowerCase()
     const t = Number(body.ts) || 0
     if (!norm || Math.abs(Date.now() / 1000 - t) > 300) return json({ error: 'expired', code: 'bad_request' }, 400)
-    const main = await accountIdByHandle(svc, norm)
-    if (!main) return json({ error: 'unknown handle', code: 'unknown_handle' }, 404)
+    // Non-unique handles: the device signature selects the account.
+    let main: string | null = null
+    for (const cand of await accountCandidatesByHandle(svc, norm)) {
+      const ex = await latestChainExport(svc, cand)
+      for (const key of await accountDeviceKeys(svc, cand, ex)) {
+        if (await verifyP256(key.x, key.y, String(body.signature || ''), `openos-devices|${norm}|${t}`)) { main = cand; break }
+      }
+      if (main) break
+    }
+    if (!main) return json({ error: 'device signature invalid', code: 'bad_signature' }, 401)
     const ex = await latestChainExport(svc, main)
-    let ok = false
-    for (const k of await accountDeviceKeys(svc, main, ex)) if (await verifyP256(k.x, k.y, String(body.signature || ''), `openos-devices|${norm}|${t}`)) { ok = true; break }
-    if (!ok) return json({ error: 'device signature invalid', code: 'bad_signature' }, 401)
     const { data: acc } = await svc.from('edna_mcp_accounts').select('handle, created_at').eq('account_id', main).maybeSingle()
     const { data: rows } = await svc.from('edna_linked_devices').select('device_label, merged_account_id, created_at').eq('account_id', main).order('created_at').limit(10)
     const ids = (rows || []).map((r: any) => r.merged_account_id).filter(Boolean)
@@ -1138,27 +1294,34 @@ async function handleRequest(req: Request): Promise<Response> {
     if (!norm || !/^[A-Za-z0-9_-]{43}$/.test(x) || !/^[A-Za-z0-9_-]{43}$/.test(y)) return json({ error: 'invalid device key', code: 'bad_request' }, 400)
     if (Math.abs(Date.now() / 1000 - ts) > 7 * 86400) return json({ error: 'link expired — pair the devices again', code: 'link_expired' }, 410)
     const svc = db()
-    const accountId = await accountIdByHandle(svc, norm)
-    if (!accountId) return json({ error: 'unknown handle', code: 'unknown_handle' }, 404)
-    const ex = await latestChainExport(svc, accountId)
-    const keys = await accountDeviceKeys(svc, accountId, ex)
+    // Non-unique handles: the endorsement signature selects the account.
+    const msg = `openos-link|${norm}|${x}|${y}|${ts}`
+    let accountId: string | null = null
+    let by: string | null = null
+    let keys: { x: string; y: string }[] = []
+    for (const cand of await accountCandidatesByHandle(svc, norm)) {
+      const ex = await latestChainExport(svc, cand)
+      const ks = await accountDeviceKeys(svc, cand, ex)
+      for (const k of ks) if (await verifyP256(k.x, k.y, sig, msg)) { accountId = cand; by = k.x; keys = ks; break }
+      if (accountId) break
+    }
+    if (!accountId || !by) return json({ error: 'endorsement not signed by a device of this EDNA ID', code: 'bad_signature' }, 401)
     if (keys.some((k) => k.x === x && k.y === y)) return json({ linked: true, already: true })
     if (keys.length >= 6) return json({ error: 'maximum number of devices reached', code: 'device_limit' }, 409)
-    const msg = `openos-link|${norm}|${x}|${y}|${ts}`
-    let by: string | null = null
-    for (const k of keys) if (await verifyP256(k.x, k.y, sig, msg)) { by = k.x; break }
-    if (!by) return json({ error: 'endorsement not signed by a device of this EDNA ID', code: 'bad_signature' }, 401)
     // 1 device = 1 EDNA ID: the new device proves ownership of its own EDNA ID
     // (its Genesis login key must equal the endorsed key and sign the merge).
     let merged: string | null = null
     const ownNorm = String(body.own_handle || '').trim().toLowerCase()
     if (ownNorm) {
-      if (ownNorm === norm) return json({ error: 'use the EDNA ID of this device, not the main account', code: 'bad_request' }, 400)
-      const ownId = await accountIdByHandleRaw(svc, ownNorm)
-      if (!ownId) return json({ error: 'this device has no EDNA ID yet — do Genesis on it first', code: 'unknown_handle' }, 404)
+      // Same handle on both devices is fine (handles are non-unique): the
+      // device's own account is selected by its login key, not by the name.
+      let ownId: string | null = null
+      for (const cand of await accountCandidatesByHandle(svc, ownNorm)) {
+        const ownEx = await latestChainExport(svc, cand)
+        if (ownEx?.loginPublicJwk?.x === x && ownEx?.loginPublicJwk?.y === y) { ownId = cand; break }
+      }
+      if (!ownId) return json({ error: 'device key does not belong to this device\'s EDNA ID (or this device has no EDNA ID yet — do Genesis on it first)', code: 'bad_signature' }, 401)
       if (ownId === accountId) return json({ linked: true, already: true })
-      const ownEx = await latestChainExport(svc, ownId)
-      if (ownEx?.loginPublicJwk?.x !== x || ownEx?.loginPublicJwk?.y !== y) return json({ error: 'device key does not belong to this device\'s EDNA ID', code: 'bad_signature' }, 401)
       if (!(await verifyP256(x, y, String(body.merge_signature || ''), `openos-merge|${ownNorm}|${norm}|${ts}`))) return json({ error: 'merge not signed by this device', code: 'bad_signature' }, 401)
       const { data: already } = await svc.from('edna_linked_devices').select('account_id').eq('merged_account_id', ownId).limit(1).maybeSingle()
       if (already) return json({ error: 'this EDNA ID is already paired with an account', code: 'already_merged' }, 409)
@@ -1179,19 +1342,28 @@ async function handleRequest(req: Request): Promise<Response> {
     if (r.code || new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'login request expired or already answered — start again from the app', code: 'request_expired' }, 410)
     if (norm !== r.handle_norm) return json({ error: 'handle does not match this login request', code: 'handle_mismatch' }, 400)
     if (r.verify_attempts >= 240) return json({ error: 'too many attempts — start the login again', code: 'rate_limited' }, 429)
-    const accountId = await accountIdByHandle(svc, norm)
-    if (!accountId) return json({ error: 'unknown handle', code: 'unknown_handle' }, 404)
-    const ex = await latestChainExport(svc, accountId)
-    if (!ex) return json({ error: 'no Chladni chain synced for this EDNA ID — sync once from the OpenOS app', code: 'no_chain_synced' }, 409)
+    const candidates = await accountCandidatesByHandle(svc, norm)
+    if (!candidates.length) return json({ error: 'unknown handle', code: 'unknown_handle' }, 404)
+    // Every account with this (non-unique) handle is tested against the live
+    // pattern; the account whose vault matches 100 % is the one logging in.
+    let accountId: string | null = null
     let v: any = null
-    try {
-      const chain = EDNAIDChain.createChain({})
-      await chain.importState(ex)
-      v = await chain.verifyIdentity(norm, body.signals && typeof body.signals === 'object' ? body.signals : {})
-    } catch {
-      return json({ error: 'chain state unreadable — sync again from the OpenOS app', code: 'chain_unreadable' }, 409)
+    let anyChain = false
+    for (const cand of candidates) {
+      const ex = await latestChainExport(svc, cand)
+      if (!ex) continue
+      anyChain = true
+      try {
+        const chain = EDNAIDChain.createChain({})
+        await chain.importState(ex)
+        const res = await chain.verifyIdentity(norm, body.signals && typeof body.signals === 'object' ? body.signals : {})
+        if (res?.handleMatch && res.match === 1 && res.totalChannels > 0) { accountId = cand; v = res; break }
+        if (!v || (res?.match ?? 0) > (v?.match ?? 0)) v = res
+      } catch { /* unreadable candidate chain — try the next */ }
     }
-    const pass = v.handleMatch && v.match === 1 && v.totalChannels > 0
+    if (!anyChain) return json({ error: 'no Chladni chain synced for this EDNA ID — sync once from the OpenOS app', code: 'no_chain_synced' }, 409)
+    if (!v) return json({ error: 'chain state unreadable — sync again from the OpenOS app', code: 'chain_unreadable' }, 409)
+    const pass = !!accountId
     const streak = pass ? r.verify_streak + 1 : 0
     const attempts = r.verify_attempts + 1
     if (streak >= 3) {

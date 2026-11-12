@@ -1,11 +1,13 @@
 import { openCookieSettings } from '@/components/CookieConsent'
 import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
-import { EDNA_MCP_URL, LICENSE_TIERS, formatEuro } from '@/lib/config'
+import { EDNA_MCP_URL, LICENSE_TIERS, SUPABASE_URL, SUPABASE_ANON_KEY, formatEuro } from '@/lib/config'
 import { accountLedger, accountStatus, createAccount, createCheckout, mcpCall, oauthSession, paymentResult, serviceStatus } from '@/lib/ednaApi'
 import { supabase } from '@/integrations/supabase/client'
 import { oauthReturnPath } from '@/lib/oauth-return-path'
 import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
+import { createLoginKey } from '@/lib/deviceLoginKey'
+import { createPasskey, deviceIdentityHandle } from '@/lib/passkeyLogin'
 import MeshBackground from '@/components/MeshBackground'
 import AboutOpenOS from '@/components/AboutOpenOS'
 
@@ -116,6 +118,9 @@ export default function ProductApp() {
   })
 
   const create = () => run('create-account', async () => {
+    // 1 device = 1 EDNA ID: no second account on a device that already carries one.
+    const existing = await deviceIdentityHandle()
+    if (existing && existing !== handle.trim().toLowerCase()) throw new Error(`This device already carries the EDNA ID “${existing}” — one account per device.`)
     const out = await createAccount(handle)
     saveAccountKey(out.accountKey)
     setNewKey(out.accountKey)
@@ -199,6 +204,9 @@ export default function ProductApp() {
 
   const genesis = () => run('edna-id-genesis', async () => {
     if (!proof) throw new Error('Interact with the page first so EDNA has a proof.')
+    // 1 device = 1 EDNA ID.
+    const existing = await deviceIdentityHandle()
+    if (existing && existing !== handle.trim().toLowerCase()) throw new Error(`This device already carries the EDNA ID “${existing}” — one account per device.`)
     const chainCtor = (window as any).EDNAIDChain
     if (!chainCtor) throw new Error('EDNA ID chain script is not loaded.')
     const full = (x: any) => x?.classification === 'human_verified' && (x.confidence == null || x.confidence >= 0.999 - 1e-9)
@@ -211,6 +219,53 @@ export default function ProductApp() {
     chainRef.current = chain
     setChainResult(out)
     await updateChain()
+    // Full device enrollment at genesis: non-extractable login key + OS passkey,
+    // merged into the chain state and synced, so handle login works from this
+    // device and survives cache clears (passkey lives in the OS keychain).
+    try {
+      const st = JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}')
+      st.loginPublicJwk = await createLoginKey(handle)
+      const pk = await createPasskey(handle)
+      if (pk) st.passkeys = [...(Array.isArray(st.passkeys) ? st.passkeys : []), pk]
+      localStorage.setItem(CHAIN_KEY, JSON.stringify(st))
+      if (accountKey) await syncEdnaState(accountKey, { handle, chain_export: st, app_version: '1.4.2-main.1' })
+      setInfo(pk ? 'EDNA ID created — device key + passkey (Touch ID / Face ID) secured.' : 'EDNA ID created — device key secured (passkey not available on this device).')
+    } catch { /* identity exists locally; sync can be repeated later */ }
+  })
+
+  // Restore on a wiped / new device: pull the latest identity backup (chain,
+  // vault, device keys, passkeys) from the server and continue locally.
+  const restoreIdentity = () => run('edna-id-restore', async () => {
+    if (!accountKey) throw new Error('Add your account key first.')
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/edna-sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+      body: JSON.stringify({ accountKey, mode: 'restore' }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error((data as any).error || 'No identity backup found for this account.')
+    localStorage.setItem(CHAIN_KEY, JSON.stringify(data.chain_export))
+    const ctor = (window as any).EDNAIDChain
+    const chain = ctor.createChain({})
+    await chain.importState(data.chain_export)
+    chainRef.current = chain
+    await updateChain()
+    setInfo(`Identity restored from backup (${new Date(data.backed_up_at).toLocaleString('de-CH')}). Now add this device: press Genesis once to enroll its device key + passkey.`)
+  })
+
+  // Add a passkey to an existing EDNA ID on this device (OS keychain —
+  // survives PWA deletion and cache clears; syncs via iCloud / Google).
+  const enrollPasskey = () => run('passkey-enroll', async () => {
+    if (!accountKey) throw new Error('Add your account key first.')
+    const h = handle.trim()
+    if (!h) throw new Error('Enter your handle first.')
+    const pk = await createPasskey(h)
+    if (!pk) throw new Error('Passkey creation was cancelled or is not available on this device.')
+    const st = JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}')
+    st.passkeys = [...(Array.isArray(st.passkeys) ? st.passkeys : []).filter((p: any) => p?.credentialId !== pk.credentialId), pk]
+    localStorage.setItem(CHAIN_KEY, JSON.stringify(st))
+    await syncEdnaState(accountKey, { handle: h, chain_export: st, app_version: '1.4.2-main.1' })
+    setInfo('Passkey active — this device logs in with Touch ID / Face ID / fingerprint, even after cache clears.')
   })
 
   const feedChain = () => run('edna-id-feed', async () => {
@@ -441,6 +496,25 @@ export default function ProductApp() {
               <div className="mt-6">
                 <p className={LABEL}>MCP result</p>
                 <pre className={PRE}>{mcpResult ? JSON.stringify(mcpResult, null, 2) : 'No MCP result yet. Add an account key, submit a proof, then call a tool.'}</pre>
+              </div>
+            </div>
+
+            <div className={CARD}>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">EDNA ID · Device identity</p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight">This device’s identity</h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                One EDNA ID per device. Genesis seals your identity here; the passkey lives in the OS keychain
+                (Touch ID / Face ID / fingerprint) and survives cache clears and PWA deletion. A wiped or new
+                device restores from the encrypted server backup and re-enrolls its keys.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button onClick={() => void genesis()} className={BTN_PRIMARY}>Genesis on this device</button>
+                <button onClick={() => void restoreIdentity()} className={BTN_SECONDARY}>Restore from backup</button>
+                <button onClick={() => void enrollPasskey()} className={BTN_SECONDARY}>Activate passkey</button>
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-3 text-sm tabular-nums">
+                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">Handle</span><b className="mt-0.5 block truncate font-mono">{handle || '—'}</b></div>
+                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">Chain</span><b className="mt-0.5 block truncate font-mono">{chainStatus?.status || chainStatus?.ednaId || (chainStatus ? 'active' : 'not on this device')}</b></div>
               </div>
             </div>
 

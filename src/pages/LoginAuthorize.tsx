@@ -6,6 +6,7 @@ import { accountStatus, createAccount } from '@/lib/ednaApi'
 import { syncEdnaState } from '@/lib/supabase'
 import FlickBall from '@/components/FlickBall'
 import { createLoginKey, signLogin } from '@/lib/deviceLoginKey'
+import { createPasskey, deviceIdentityHandle, hasPasskey, signWithPasskey } from '@/lib/passkeyLogin'
 
 type BeginInfo = { request_id: string; client_name: string; scope: string }
 type VerifyState = {
@@ -93,6 +94,26 @@ export default function LoginAuthorize() {
       // Fast path: this device holds the EDNA login key → sign the single-use
       // request once a live human is detected. No 3× pattern streak needed.
       if (startData.device_login) {
+        // Passkey first (OS keychain — survives PWA deletion / cache clears).
+        if (hasPasskey(h)) {
+          setVerify({ waiting: true })
+          const t0 = Date.now()
+          while (!cancelRef.current && Date.now() - t0 < 60000) {
+            if (proofRef.current?.classification === 'human_verified') break
+            await new Promise((r) => setTimeout(r, 200))
+          }
+          if (cancelRef.current) return
+          const assertion = await signWithPasskey(info!.request_id, h)
+          if (assertion) {
+            const dv = await fetch(`${EDNA_MCP_URL}/login/device_verify`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ request_id: info!.request_id, handle: h, passkey: assertion, human: proofRef.current?.classification === 'human_verified' }),
+            })
+            const dd = await dv.json()
+            if (dv.ok && dd.authenticated && dd.redirect) { window.location.href = dd.redirect; return }
+            if (!dv.ok && dd.code !== 'bad_signature') throw new Error(dd.error || 'Verification failed.')
+          }
+        }
         const sig = await signLogin(info!.request_id, h)
         if (sig) {
           setVerify({ waiting: true })
@@ -170,6 +191,13 @@ export default function LoginAuthorize() {
     const h = handle.trim()
     if (!h) { setError('Choose a handle for your EDNA ID.'); return }
     if (!gConsent) { setError('Please give your consent for the on-device EDNA ID.'); return }
+    // 1 device = 1 EDNA ID: a device that already carries an identity (chain,
+    // login key or passkey) cannot create a second account on it.
+    const existing = await deviceIdentityHandle()
+    if (existing && existing !== h.toLowerCase()) {
+      setError(`This device already carries the EDNA ID “${existing}” — one account per device. Log in with it, or pair devices under that account instead.`)
+      return
+    }
     const ctor = (window as any).EDNAIDChain
     if (!ctor) { setError('EDNA ID engine not loaded — reload the page.'); return }
     setError(''); setGBusy(true)
@@ -206,6 +234,11 @@ export default function LoginAuthorize() {
       }
       const exported: any = chain.exportState()
       exported.loginPublicJwk = await createLoginKey(h)
+      // Passkey (Touch ID / Face ID / Android biometrics): lives in the OS
+      // keychain, survives PWA deletion + cache clears, syncs via iCloud/Google.
+      setGStep('Secure your EDNA ID with Touch ID / Face ID / fingerprint…')
+      const pk = await createPasskey(h)
+      if (pk) exported.passkeys = [pk]
       localStorage.setItem('ednaIdChainState', JSON.stringify(exported))
       setGStep('Securing your EDNA ID account…')
       let key = localStorage.getItem('ednaAccountKey') || ''
