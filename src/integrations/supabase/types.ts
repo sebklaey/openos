@@ -331,6 +331,7 @@ export type Database = {
           created_at: string
           handle: string | null
           key_hash: string
+          ledger_count: number
           ledger_head: string | null
           ledger_state: Json
           licenses: Json
@@ -347,6 +348,7 @@ export type Database = {
           created_at?: string
           handle?: string | null
           key_hash: string
+          ledger_count?: number
           ledger_head?: string | null
           ledger_state?: Json
           licenses?: Json
@@ -363,6 +365,7 @@ export type Database = {
           created_at?: string
           handle?: string | null
           key_hash?: string
+          ledger_count?: number
           ledger_head?: string | null
           ledger_state?: Json
           licenses?: Json
@@ -374,6 +377,35 @@ export type Database = {
           usage_count?: number
         }
         Relationships: []
+      }
+      edna_mcp_ledger_entries: {
+        Row: {
+          account_id: string
+          created_at: string
+          entry: Json
+          i: number
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          entry: Json
+          i: number
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          entry?: Json
+          i?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edna_mcp_ledger_entries_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "edna_mcp_accounts"
+            referencedColumns: ["account_id"]
+          },
+        ]
       }
       edna_mcp_sessions: {
         Row: {
@@ -1415,6 +1447,17 @@ export type Database = {
     }
     Functions: {
       deduct_credit: { Args: { p_user_id: string }; Returns: boolean }
+      edna_append_entry_atomic: {
+        Args: {
+          p_account: string
+          p_balance_delta: number
+          p_entry: Json
+          p_meter?: boolean
+          p_new_head: string
+          p_prev_head: string
+        }
+        Returns: string
+      }
       edna_commit_account: {
         Args: {
           p_account: string
@@ -1424,6 +1467,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      edna_meter_included: { Args: { p_account: string }; Returns: string }
       has_active_subscription: {
         Args: { check_env?: string; user_uuid: string }
         Returns: boolean
