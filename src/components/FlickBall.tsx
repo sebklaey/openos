@@ -8,7 +8,7 @@ export default function FlickBall() {
   useEffect(() => {
     const el = box.current!, b = ball.current!
     const R = 18
-    let x = 60, y = 60, vx = 3, vy = 2, drag = false, lx = 0, ly = 0, lt = 0, raf = 0
+    let x = 60, y = 60, vx = 3, vy = 2, drag = false, sx = 0, sy = 0, lx = 0, ly = 0, lt = 0, raf = 0
     const tick = () => {
       const w = el.clientWidth, h = el.clientHeight
       if (!drag) {
@@ -20,7 +20,7 @@ export default function FlickBall() {
       raf = requestAnimationFrame(tick)
     }
     const pos = (e: PointerEvent) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
-    const down = (e: PointerEvent) => { const [px, py] = pos(e); if (Math.hypot(px - x, py - y) > R + 12) return; drag = true; lx = px; ly = py; lt = performance.now(); el.setPointerCapture(e.pointerId) }
+    const down = (e: PointerEvent) => { const [px, py] = pos(e); if (Math.hypot(px - x, py - y) > R + 12) return; drag = true; lx = px; ly = py; sx = px; sy = py; lt = performance.now(); el.setPointerCapture(e.pointerId) }
     const move = (e: PointerEvent) => {
       if (!drag) return
       const [px, py] = pos(e), now = performance.now(), dt = Math.max(1, now - lt) / 16
@@ -28,7 +28,12 @@ export default function FlickBall() {
       x = Math.min(el.clientWidth - R, Math.max(R, px)); y = Math.min(el.clientHeight - R, Math.max(R, py))
       lx = px; ly = py; lt = now
     }
-    const up = () => { drag = false; vx = Math.max(-40, Math.min(40, vx)); vy = Math.max(-40, Math.min(40, vy)) }
+    const up = () => {
+      if (!drag) return
+      drag = false
+      // plain click (no drag) → ball shoots off in a random direction
+      if (Math.hypot(lx - sx, ly - sy) < 6) { const a = Math.random() * Math.PI * 2, sp = 18 + Math.random() * 14; vx = Math.cos(a) * sp; vy = Math.sin(a) * sp; return }
+      vx = Math.max(-40, Math.min(40, vx)); vy = Math.max(-40, Math.min(40, vy)) }
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up)
     raf = requestAnimationFrame(tick)
     return () => { cancelAnimationFrame(raf); el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up) }
