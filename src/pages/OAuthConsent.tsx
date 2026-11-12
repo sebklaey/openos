@@ -13,7 +13,7 @@ const oauth = () => (supabase.auth as unknown as { oauth: OAuthApi }).oauth
 export default function OAuthConsent() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  void navigate; void next
+  void navigate
   const id = params.get('authorization_id')
   const [details, setDetails] = useState<any>(null)
   const [error, setError] = useState('')
@@ -22,6 +22,7 @@ export default function OAuthConsent() {
   const [key, setKey] = useState(() => localStorage.getItem('ednaAccountKey') || '')
   const [reload, setReload] = useState(0)
   const next = `/.lovable/oauth/consent?authorization_id=${encodeURIComponent(id || '')}`
+  void next
 
   const keyLogin = async () => {
     const k = key.trim()
