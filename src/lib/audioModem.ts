@@ -17,7 +17,7 @@ function frame(payload: Uint8Array) {
 }
 
 /** Plays the payload repeatedly until stop() is called. */
-export function transmit(payload: Uint8Array) {
+export function transmit(payload: Uint8Array, gap: () => number = () => 1.2) {
   const ctx = new AudioContext()
   const f = frame(payload)
   const nibbles: number[] = []
@@ -46,7 +46,7 @@ export function transmit(payload: Uint8Array) {
     await ctx.resume()
     while (!stopped) {
       playOnce(ctx.currentTime + 0.05)
-      await new Promise((r) => setTimeout(r, (dur + 1.2) * 1000))
+      await new Promise((r) => setTimeout(r, (dur + gap()) * 1000))
     }
   })()
   return { seconds: dur, stop: () => { stopped = true; ctx.close().catch(() => {}) } }
