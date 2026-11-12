@@ -61,9 +61,9 @@ export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
         await wait((tx.seconds + 0.3) * 1000)
         tx.stop()
         if (stopped) break
+        let receiving = false
         // LISTEN (random 16–28 s; extended while a frame is being received)
         const rx = await receive((st) => { if (st.startsWith('Signal')) { receiving = true; setBusy('Signal from the other device — receiving…') } })
-        let receiving = false
         stopCur = rx.stop
         const until = Date.now() + 16000 + Math.random() * 12000
         const got = await Promise.race([rx.promise, (async () => {
