@@ -298,6 +298,7 @@ export default function LoginAuthorize() {
                   placeholder="your-handle"
                   className="mt-2 w-full rounded-2xl border border-slate-700/80 bg-slate-900/60 px-4 py-3 text-[15px] tracking-wide text-cyan-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-50"
                 />
+                <FlickBall />
 
                 <label className="mt-4 flex cursor-pointer items-start gap-3 text-[12px] leading-snug text-slate-400">
                   <input
