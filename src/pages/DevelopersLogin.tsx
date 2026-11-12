@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
-// Registered demo client for the live button below. Filled after first deploy;
-// the demo ends at the code callback (token exchange is server-side only).
-const DEMO_CLIENT_ID = 'ocl_0eeb9d26d067b558dca060d8'
-const DEMO_REDIRECT = 'https://openos.space/developers/login'
+// The registered OpenOS client powering the live button below.
+// The flow ends at the code callback here (token exchange is server-side only).
+const OPENOS_CLIENT_ID = 'ocl_a03e579de5a6663d5f72483'
+const LOGIN_REDIRECT = 'https://openos.space/developers/login'
 
 const Code = ({ title, children }: { title: string; children: string }) => (
   <div className="overflow-hidden rounded-2xl border border-slate-200">
@@ -40,18 +40,16 @@ const OpenOSMark = ({ className = 'h-5 w-5' }: { className?: string }) => (
 
 export default function DevelopersLogin() {
   const [params] = useSearchParams()
-  const [demoCode, setDemoCode] = useState('')
-  const [demoDenied, setDemoDenied] = useState(false)
+  const [authCode, setAuthCode] = useState('')
+  const [denied, setDenied] = useState(false)
 
   useEffect(() => {
     const code = params.get('code')
-    if (code) setDemoCode(code)
-    if (params.get('error') === 'access_denied') setDemoDenied(true)
+    if (code) setAuthCode(code)
+    if (params.get('error') === 'access_denied') setDenied(true)
   }, [params])
 
-  const demoUrl = DEMO_CLIENT_ID
-    ? `https://openos.space/auth/authorize?client_id=${DEMO_CLIENT_ID}&redirect_uri=${encodeURIComponent(DEMO_REDIRECT)}&scope=profile&state=demo`
-    : ''
+  const loginUrl = `https://openos.space/auth/authorize?client_id=${OPENOS_CLIENT_ID}&redirect_uri=${encodeURIComponent(LOGIN_REDIRECT)}&scope=profile&state=live`
 
   return (
     <main className="min-h-screen bg-white text-slate-900">
@@ -66,35 +64,33 @@ export default function DevelopersLogin() {
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
           Passwordless sign-in for your product — one button, like “Sign in with Google”, except every login
           is backed by an <strong>EDNA ID</strong>: human continuity proven on the user's own device.
-          No passwords, no emails, nothing to phish.
+          The user types their handle and moves the mouse — no passwords, no keys, nothing to phish.
         </p>
 
-        {/* Live demo */}
+        {/* Live */}
         <div className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Live demo</p>
-          {demoCode ? (
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Live — try it now</p>
+          {authCode ? (
             <div className="mt-3">
               <p className="text-sm font-semibold text-emerald-600">✓ Signed in with OpenOS</p>
               <p className="mt-1 text-sm text-slate-600">
-                Your app just received an authorization code (<code className="rounded bg-slate-200 px-1 font-mono text-xs">{demoCode.slice(0, 12)}…</code>).
+                Your app just received an authorization code (<code className="rounded bg-slate-200 px-1 font-mono text-xs">{authCode.slice(0, 12)}…</code>).
                 Your server would now exchange it for an <code className="rounded bg-slate-200 px-1 font-mono text-xs">id_token</code> identifying
-                the user — demo ends here, nothing was stored.
+                the user — the flow ends here, nothing was stored.
               </p>
             </div>
-          ) : demoDenied ? (
+          ) : denied ? (
             <p className="mt-3 text-sm text-slate-600">You cancelled the login — that choice is part of the flow too. Reload to try again.</p>
-          ) : DEMO_CLIENT_ID ? (
+          ) : (
             <div className="mt-4">
               <a
-                href={demoUrl}
+                href={loginUrl}
                 className="inline-flex items-center gap-2.5 rounded-2xl bg-[#0b0e17] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-px"
               >
                 <OpenOSMark /> Login with OpenOS
               </a>
-              <p className="mt-2 text-xs text-slate-500">Uses your free EDNA account key — no password.</p>
+              <p className="mt-2 text-xs text-slate-500">Your EDNA ID handle + your live behavior — no password, no key.</p>
             </div>
-          ) : (
-            <p className="mt-3 text-sm text-slate-500">The live demo button activates with the first registered demo client.</p>
           )}
         </div>
 
@@ -107,7 +103,7 @@ export default function DevelopersLogin() {
           </Step>
 
           <Step n="2" title="Add the button">
-            <p className="text-sm text-slate-600">The official button — or any element calling <code className="rounded bg-slate-100 px-1 font-mono text-xs">login()</code>.</p>
+            <p className="text-sm text-slate-600">The official button — or any element calling <code className="rounded bg-slate-100 px-1 font-mono text-xs">login()</code>. Your users sign in with their EDNA ID handle and a natural mouse movement. That is the whole login.</p>
             <Code title="html">{`<div id="openos-login"></div>
 <script type="module">
   import { renderButton } from '@openos/login'
@@ -146,7 +142,8 @@ const user = await verifyIdToken(tokens.id_token, { audience: 'ocl_…' })
                 ['/login/register', 'POST', 'Register app → client_id + one-time secret'],
                 ['/login/begin', 'POST', 'Open a login request (consent page)'],
                 ['/login/request', 'GET', 'Public request info for the consent page'],
-                ['/login/approve', 'POST', 'User approves with EDNA key → code'],
+                ['/login/handle_start', 'POST', 'Start EDNA ID login: handle → challenge'],
+                ['/login/verify', 'POST', 'Live Chladni pattern vs vault — 3 × 100 % → code'],
                 ['/login/token', 'POST', 'Code + secret → access_token + id_token'],
                 ['/login/userinfo', 'GET', 'Bearer token → profile'],
                 ['/login/jwks', 'GET', 'Public ES256 keys (OIDC-compatible)'],
@@ -160,8 +157,9 @@ const user = await verifyIdToken(tokens.id_token, { audience: 'ocl_…' })
         <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm leading-relaxed text-slate-600">
           <strong className="text-slate-800">Rules that protect your users:</strong> redirect URIs must exactly match the registered
           allowlist (https only, localhost exempt for development) · authorization codes are single-use and live 10 minutes ·
-          id_tokens are ES256-signed, verifiable offline via JWKS · users authenticate with their EDNA account key
-          (<code className="rounded bg-slate-200 px-1 font-mono text-xs">edna2_…</code>) — created free at{' '}
+          id_tokens are ES256-signed, verifiable offline via JWKS · users authenticate with their EDNA ID handle and their
+          live Chladni pattern (3 consecutive 100% matches against their own synced vault) — no password, no account key.
+          EDNA ID is created free at{' '}
           <a href="/app#account" className="text-indigo-600 hover:underline">openos.space/app</a>.
           SDK source & license (EPCAL-1.0):{' '}
           <a href="https://github.com/sebklaey/openos/tree/main/sdk/openos-login" className="text-indigo-600 hover:underline">github.com/sebklaey/openos · sdk/openos-login</a>.

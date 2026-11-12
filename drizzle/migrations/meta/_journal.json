@@ -92,6 +92,13 @@
       "when": 1794465561585,
       "tag": "0012_openos_login",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794474511817,
+      "tag": "0013_openos_login_handle_chain",
+      "breakpoints": true
     }
   ]
 }

@@ -75,11 +75,12 @@ const user = await fetchUserInfo(tokens.access_token)   // { sub, scope, … }
 | `/login/register` | POST | Register app → `client_id` + one-time `client_secret` |
 | `/login/begin` | POST | Validate + open a login request (the consent page does this) |
 | `/login/request?id=` | GET | Public info for the consent page |
-| `/login/approve` | POST | User approves with EDNA account key → code |
+| `/login/handle_start` | POST | EDNA ID login: handle → challenge |
+| `/login/verify` | POST | Live Chladni pattern vs vault — 3 × 100 % → code |
 | `/login/token` | POST | Code + secret → `access_token` + `id_token` |
 | `/login/userinfo` | GET | Bearer access token → profile |
 | `/login/jwks` | GET | Public ES256 keys |
 
-Rules: `redirect_uri` must exactly match a registered URI (https only; `http://localhost` allowed for development). Codes are single-use and expire after 10 minutes. Users sign in with their EDNA account key (`edna2_…`) — created free at [openos.space/app](https://openos.space/app#account).
+Rules: `redirect_uri` must exactly match a registered URI (https only; `http://localhost` allowed for development). Codes are single-use and expire after 10 minutes. Users sign in with their EDNA ID handle and their live behavior (3 consecutive 100% Chladni-pattern matches against their own vault — no password, no key). EDNA ID is created free at [openos.space/app](https://openos.space/app#account).
 
 License: EPCAL-1.0 — see [openos.space/developers/login](https://openos.space/developers/login).

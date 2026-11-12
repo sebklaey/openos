@@ -1,8 +1,16 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { EDNA_MCP_URL } from '@/lib/config'
+import { useEdna } from '@/hooks/useEdna'
 
 type BeginInfo = { request_id: string; client_name: string; scope: string }
+type VerifyState = {
+  handleMatch?: boolean
+  matchingChannels?: number
+  totalChannels?: number
+  streak?: number
+  waiting?: boolean
+}
 
 const OpenOSMark = ({ className = 'h-10 w-10' }: { className?: string }) => (
   <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
@@ -22,7 +30,6 @@ const OpenOSMark = ({ className = 'h-10 w-10' }: { className?: string }) => (
 
 export default function LoginAuthorize() {
   const [params] = useSearchParams()
-  const navigate = useNavigate()
   const clientId = params.get('client_id') || ''
   const redirectUri = params.get('redirect_uri') || ''
   const scope = params.get('scope') || 'profile'
@@ -31,8 +38,15 @@ export default function LoginAuthorize() {
   const [info, setInfo] = useState<BeginInfo | null>(null)
   const [fatal, setFatal] = useState('')
   const [error, setError] = useState('')
-  const [key, setKey] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [handle, setHandle] = useState(() => localStorage.getItem('ednaHandle') || '')
+  const [consent, setConsent] = useState(false)
+  const [verifying, setVerifying] = useState(false)
+  const [verify, setVerify] = useState<VerifyState | null>(null)
+  const cancelRef = useRef(false)
+
+  const proof = useEdna(1000)
+  const proofRef = useRef(proof)
+  useEffect(() => { proofRef.current = proof }, [proof])
 
   useEffect(() => {
     if (!clientId || !redirectUri) { setFatal('This login link is incomplete. Start again from the app you came from.'); return }
@@ -52,22 +66,65 @@ export default function LoginAuthorize() {
     })()
   }, [clientId, redirectUri, scope, state])
 
-  const approve = async () => {
-    const k = key.trim()
-    if (!/^edna2_[0-9a-f]{32}$/.test(k)) { setError('Paste your EDNA account key (starts with edna2_).'); return }
-    setBusy(true); setError('')
+  // EDNA ID identity login: handle + live Chladni chain. The user types their
+  // handle and simply moves the mouse / touches the trackpad — the engine reads
+  // the live pattern, the server matches it against the synced account vault
+  // (edna_identity_verify semantics): 3 consecutive 100% matches = logged in.
+  const login = async () => {
+    const h = handle.trim()
+    if (!h) { setError('Enter your EDNA ID handle.'); return }
+    if (!consent) { setError('Please allow the one-time identity check for this login.'); return }
+    setError(''); setVerifying(true); setVerify(null)
+    cancelRef.current = false
+    localStorage.setItem('ednaHandle', h)
     try {
-      const res = await fetch(`${EDNA_MCP_URL}/login/approve`, {
+      const startRes = await fetch(`${EDNA_MCP_URL}/login/handle_start`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ request_id: info!.request_id, key: k }),
+        body: JSON.stringify({ request_id: info!.request_id, handle: h }),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Approval failed.')
-      window.location.href = data.redirect
+      const startData = await startRes.json()
+      if (!startRes.ok) throw new Error(startData.error || 'Login could not be started.')
+
+      const started = Date.now()
+      const windowBuf: Record<string, number>[] = []
+      let lastProof: any = null
+      while (!cancelRef.current && Date.now() - started < 180000) {
+        const p = proofRef.current
+        if (p) {
+          if (p !== lastProof) {
+            lastProof = p
+            windowBuf.push(p.signals || {})
+            if (windowBuf.length > 12) windowBuf.shift()
+          }
+          // Rolling mean over the live window (2-decimal, like the vault) so
+          // natural jitter between proofs does not break the streak.
+          const agg: Record<string, number> = {}
+          const keys = new Set(windowBuf.flatMap((w) => Object.keys(w)))
+          keys.forEach((k) => {
+            const vals = windowBuf.map((w) => w[k]).filter((v) => typeof v === 'number')
+            if (vals.length) agg[k] = Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100
+          })
+          const res = await fetch(`${EDNA_MCP_URL}/login/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ request_id: info!.request_id, handle: h, signals: agg }),
+          })
+          const data = await res.json()
+          if (!res.ok) throw new Error(data.error || 'Verification failed.')
+          if (data.authenticated && data.redirect) { window.location.href = data.redirect; return }
+          setVerify(data)
+          if (data.handleMatch === false) break
+        } else {
+          setVerify({ waiting: true })
+        }
+        await new Promise((r) => setTimeout(r, 1000))
+      }
+      if (!cancelRef.current) setError('Not matched yet — press Log in to try again.')
     } catch (e: any) {
-      setError(e?.message || 'Approval failed. Try again.')
-      setBusy(false)
+      setError(e?.message || 'Login failed. Try again.')
+    } finally {
+      setVerifying(false)
     }
   }
 
@@ -81,6 +138,8 @@ export default function LoginAuthorize() {
   }
 
   const scopes = (info?.scope || scope).split(/[\s,]+/).filter(Boolean)
+  const streak = verify?.streak ?? 0
+  const confidence = Math.round((proof?.confidence ?? 0) * 100)
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07090f] p-6 text-slate-200">
@@ -96,7 +155,7 @@ export default function LoginAuthorize() {
               <OpenOSMark />
               <div>
                 <p className="text-[15px] font-semibold tracking-tight text-white">OpenOS</p>
-                <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-500">Passwordless login</p>
+                <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-slate-500">EDNA ID identity login</p>
               </div>
             </div>
 
@@ -116,7 +175,7 @@ export default function LoginAuthorize() {
                   Sign in to <span className="bg-gradient-to-r from-indigo-300 to-cyan-300 bg-clip-text text-transparent">{info.client_name}</span>
                 </h1>
                 <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
-                  with your EDNA ID account. No password, no email — your human-verified identity is the login.
+                  with your EDNA ID. No password, no key — your handle and your live behavior are the login.
                 </p>
 
                 <div className="mt-5 flex flex-wrap gap-2">
@@ -127,31 +186,74 @@ export default function LoginAuthorize() {
                   ))}
                 </div>
 
-                <label htmlFor="oak" className="mt-7 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                  EDNA account key
+                <label htmlFor="edna-handle" className="mt-7 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                  EDNA ID handle
                 </label>
                 <input
-                  id="oak"
-                  type="password"
-                  autoComplete="off"
+                  id="edna-handle"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="off"
                   spellCheck={false}
-                  value={key}
-                  onChange={(e) => setKey(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' && !busy) approve() }}
-                  placeholder="edna2_…"
-                  className="mt-2 w-full rounded-2xl border border-slate-700/80 bg-slate-900/60 px-4 py-3 font-mono text-[13px] tracking-wider text-cyan-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20"
+                  value={handle}
+                  disabled={verifying}
+                  onChange={(e) => setHandle(e.target.value.slice(0, 64))}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !verifying) login() }}
+                  placeholder="your-handle"
+                  className="mt-2 w-full rounded-2xl border border-slate-700/80 bg-slate-900/60 px-4 py-3 text-[15px] tracking-wide text-cyan-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-50"
                 />
+
+                <label className="mt-4 flex cursor-pointer items-start gap-3 text-[12px] leading-snug text-slate-400">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    disabled={verifying}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-600 accent-cyan-400"
+                  />
+                  <span>I allow a one-time match of my live interaction pattern against my EDNA ID for this login. No raw input ever leaves this device.</span>
+                </label>
+
+                {verifying && (
+                  <div className="mt-5 rounded-2xl border border-slate-700/60 bg-slate-900/50 p-4">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[13px] font-medium text-slate-300">
+                        {verify?.handleMatch === false
+                          ? 'Wrong handle for this EDNA ID.'
+                          : verify?.waiting
+                            ? 'Waiting for interaction…'
+                            : 'Matching your live pattern…'}
+                      </p>
+                      <span className="font-mono text-[11px] tabular-nums text-cyan-300">HUMAN {confidence}%</span>
+                    </div>
+                    <div className="mt-3 flex items-center gap-2">
+                      {[1, 2, 3].map((i) => (
+                        <span
+                          key={i}
+                          className={`h-2 flex-1 rounded-full transition-colors duration-300 ${streak >= i ? 'bg-gradient-to-r from-indigo-400 to-cyan-400' : 'bg-slate-800'}`}
+                        />
+                      ))}
+                      <span className="ml-1 font-mono text-[11px] text-slate-500">{streak}/3</span>
+                    </div>
+                    <p className="mt-3 text-[12px] leading-snug text-slate-500">
+                      {verify?.handleMatch === false
+                        ? 'Check the spelling — the handle is bound to your EDNA ID by signature.'
+                        : 'Move your mouse or touch the trackpad naturally — 3 × 100 % in a row and you are in.'}
+                    </p>
+                  </div>
+                )}
+
                 {error && <p className="mt-2.5 text-[13px] leading-snug text-rose-400">{error}</p>}
 
                 <button
-                  disabled={busy}
-                  onClick={approve}
+                  disabled={verifying || !handle.trim()}
+                  onClick={login}
                   className="mt-5 w-full rounded-2xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-950/50 transition hover:from-indigo-400 hover:to-cyan-400 active:scale-[0.99] disabled:opacity-40"
                 >
-                  {busy ? 'Verifying…' : `Continue to ${info.client_name}`}
+                  {verifying ? 'Verifying your identity…' : `Log in to ${info.client_name}`}
                 </button>
                 <button
-                  disabled={busy}
+                  disabled={verifying}
                   onClick={deny}
                   className="mt-2.5 w-full rounded-2xl border border-slate-700/70 px-4 py-3 text-sm font-medium text-slate-400 transition hover:border-slate-600 hover:text-slate-300 disabled:opacity-40"
                 >
@@ -159,15 +261,9 @@ export default function LoginAuthorize() {
                 </button>
 
                 <div className="mt-7 border-t border-slate-800/80 pt-5 text-center">
-                  <button
-                    onClick={() => navigate(`/app?next=${encodeURIComponent(`/auth/authorize?${params.toString()}`)}#edna-login`)}
-                    className="text-[13px] font-medium text-cyan-300/90 transition hover:text-cyan-200"
-                  >
-                    Use EDNA ID (handle + motion) instead →
-                  </button>
-                  <p className="mt-3 text-[11px] leading-relaxed text-slate-600">
-                    No account yet?{' '}
-                    <a href="/app#account" className="text-slate-400 underline decoration-slate-700 underline-offset-2 hover:text-slate-300">Create your EDNA ID</a>
+                  <p className="text-[11px] leading-relaxed text-slate-600">
+                    No EDNA ID yet?{' '}
+                    <a href="/app#account" className="text-slate-400 underline decoration-slate-700 underline-offset-2 hover:text-slate-300">Create yours with Genesis</a>
                     {' '}— free, on your own device.
                   </p>
                 </div>

@@ -13,7 +13,7 @@
 //   POST /billing/checkout
 //   POST /stripe/webhook
 //   Login with OpenOS (passwordless IdP, SDK @openos/login):
-//   POST /login/register | /login/begin | /login/approve | /login/token
+//   POST /login/register | /login/begin | /login/handle_start | /login/verify | /login/token
 //   GET  /login/request | /login/userinfo | /login/jwks
 //
 // Auth: Authorization: Bearer edna2_…  or  X-EDNA-Key / ?key=.
@@ -620,9 +620,12 @@ async function oauthSession(accountKey: string) {
 
 // ── Login with OpenOS (passwordless identity provider, SDK @openos/login) ──
 // Authorization-code flow: /login/register → /login/begin → consent page on
-// openos.space → /login/approve (account key, passwordless) → code →
-// /login/token → opaque access token + ES256 id_token (verified via
-// /login/jwks). No passwords anywhere in the flow.
+// openos.space → /login/handle_start + /login/verify (EDNA ID handle + live
+// Chladni chain — the user types their handle and simply moves the mouse;
+// 3 consecutive 100% pattern matches against the synced account vault
+// authenticate the login) → code → /login/token → opaque access token +
+// ES256 id_token (verified via /login/jwks). No passwords, no account keys
+// anywhere in the flow.
 const LOGIN_ISSUER = `https://${PROJECT_REF}.supabase.co/functions/v1/edna-mcp`
 const hex = (n: number) => {
   const rnd = crypto.getRandomValues(new Uint8Array(n))
@@ -653,6 +656,22 @@ async function loginSigningKey(svc: ReturnType<typeof db>) {
     throw new Error('signing key unavailable')
   }
   return { kid, jwk }
+}
+
+// EDNA ID account login: resolve an account by its Genesis handle and load the
+// latest synced Chladni chain export (device pubkey + handle commitment + vault).
+async function accountIdByHandle(svc: ReturnType<typeof db>, norm: string) {
+  const esc = norm.replace(/[\\%_]/g, (c) => '\\' + c)
+  const { data } = await svc.from('edna_mcp_accounts').select('account_id').ilike('handle', esc).limit(2)
+  if (!data || data.length !== 1) return null
+  return data[0].account_id as string
+}
+
+async function latestChainExport(svc: ReturnType<typeof db>, accountId: string) {
+  const { data } = await svc.from('edna_chain_snapshots').select('chain_export').eq('account_id', accountId).order('id', { ascending: false }).limit(1).maybeSingle()
+  const ex: any = data?.chain_export
+  if (!ex || typeof ex !== 'object' || !ex.devicePublicJwk || !ex.handleCommit || !ex.vault?.signals || !Object.keys(ex.vault.signals).length) return null
+  return ex
 }
 
 async function requireAccount(req: Request, url: URL) {
@@ -872,25 +891,61 @@ async function handleRequest(req: Request): Promise<Response> {
     return json({ client_name: c?.name || 'An app', scope: r.scope, redirect_host: host, expires_at: r.expires_at })
   }
 
-  if (route === '/login/approve' && req.method === 'POST') {
+  if (route === '/login/handle_start' && req.method === 'POST') {
     let body: any = {}
-    try { body = await req.json() } catch { return json({ error: 'JSON body required: { request_id, key }' }, 400) }
-    const key = String(body.key || '').trim()
-    if (!/^edna2_[0-9a-f]{32}$/.test(key)) return json({ error: 'a valid EDNA account key is required (edna2_…) — no password, just your key', code: 'account_key_required' }, 401)
-    const st = await accountLogin(key)
-    if ('err' in st) return json({ error: st.err, code: st.code || 'login_failed' }, 403)
-    const accountId = await accountIdFromKey(key)
+    try { body = await req.json() } catch { return json({ error: 'JSON body required: { request_id, handle }' }, 400) }
+    const norm = String(body.handle || '').trim().toLowerCase()
+    if (!norm || norm.length > 64) return json({ error: 'your EDNA ID handle is required', code: 'handle_required' }, 400)
     const svc = db()
-    const { data: r } = await svc.from('openos_auth_requests').select('id, redirect_uri, state, expires_at, code').eq('id', String(body.request_id || '')).maybeSingle()
+    const { data: r } = await svc.from('openos_auth_requests').select('id, expires_at, code').eq('id', String(body.request_id || '')).maybeSingle()
     if (!r) return json({ error: 'unknown login request', code: 'invalid_request' }, 404)
     if (r.code || new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'login request expired or already answered — start again from the app', code: 'request_expired' }, 410)
-    const code = 'oac_' + hex(24)
-    const { error } = await svc.from('openos_auth_requests').update({ account_id: accountId, code }).eq('id', r.id).is('code', null)
-    if (error) return json({ error: 'approval failed — try again' }, 500)
-    const u = new URL(r.redirect_uri)
-    u.searchParams.set('code', code)
-    if (r.state) u.searchParams.set('state', r.state)
-    return json({ redirect: u.toString() })
+    const accountId = await accountIdByHandle(svc, norm)
+    if (!accountId) return json({ error: 'unknown handle — create your EDNA ID on openos.space first (Genesis)', code: 'unknown_handle' }, 404)
+    const ex = await latestChainExport(svc, accountId)
+    if (!ex) return json({ error: 'no Chladni chain synced for this EDNA ID yet — open the OpenOS app, reach HUMAN VERIFIED and sync once', code: 'no_chain_synced' }, 409)
+    const { error } = await svc.from('openos_auth_requests').update({ handle_norm: norm, verify_streak: 0, verify_attempts: 0 }).eq('id', r.id).is('code', null)
+    if (error) return json({ error: 'could not start handle login — try again' }, 500)
+    return json({ ok: true, channels: Object.keys(ex.vault.signals).length, required_streak: 3 })
+  }
+
+  if (route === '/login/verify' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required: { request_id, handle, signals }' }, 400) }
+    const norm = String(body.handle || '').trim().toLowerCase()
+    const svc = db()
+    const { data: r } = await svc.from('openos_auth_requests').select('id, redirect_uri, state, expires_at, code, handle_norm, verify_streak, verify_attempts').eq('id', String(body.request_id || '')).maybeSingle()
+    if (!r || !r.handle_norm) return json({ error: 'unknown login request — start with your handle first', code: 'invalid_request' }, 404)
+    if (r.code || new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'login request expired or already answered — start again from the app', code: 'request_expired' }, 410)
+    if (norm !== r.handle_norm) return json({ error: 'handle does not match this login request', code: 'handle_mismatch' }, 400)
+    if (r.verify_attempts >= 240) return json({ error: 'too many attempts — start the login again', code: 'rate_limited' }, 429)
+    const accountId = await accountIdByHandle(svc, norm)
+    if (!accountId) return json({ error: 'unknown handle', code: 'unknown_handle' }, 404)
+    const ex = await latestChainExport(svc, accountId)
+    if (!ex) return json({ error: 'no Chladni chain synced for this EDNA ID — sync once from the OpenOS app', code: 'no_chain_synced' }, 409)
+    let v: any = null
+    try {
+      const chain = EDNAIDChain.createChain({})
+      await chain.importState(ex)
+      v = await chain.verifyIdentity(norm, body.signals && typeof body.signals === 'object' ? body.signals : {})
+    } catch {
+      return json({ error: 'chain state unreadable — sync again from the OpenOS app', code: 'chain_unreadable' }, 409)
+    }
+    const pass = v.handleMatch && v.match === 1 && v.totalChannels > 0
+    const streak = pass ? r.verify_streak + 1 : 0
+    const attempts = r.verify_attempts + 1
+    if (streak >= 3) {
+      const code = 'oac_' + hex(24)
+      const { data: won } = await svc.from('openos_auth_requests').update({ account_id: accountId, code, verify_streak: streak, verify_attempts: attempts }).eq('id', r.id).is('code', null).select('id')
+      if (!won?.length) return json({ error: 'login request expired or already answered — start again from the app', code: 'request_expired' }, 410)
+      const u = new URL(r.redirect_uri)
+      u.searchParams.set('code', code)
+      if (r.state) u.searchParams.set('state', r.state)
+      return json({ authenticated: true, streak, requiredStreak: 3, redirect: u.toString(), basis: '3 consecutive 100% Chladni-pattern matches against the account vault + handle commitment verified' })
+    }
+    const { error } = await svc.from('openos_auth_requests').update({ verify_streak: streak, verify_attempts: attempts }).eq('id', r.id).is('code', null)
+    if (error) return json({ error: 'verification failed — try again' }, 500)
+    return json({ authenticated: false, handleMatch: !!v.handleMatch, match: v.match, matchingChannels: v.matchingChannels, totalChannels: v.totalChannels, streak, requiredStreak: 3 })
   }
 
   if (route === '/login/token' && req.method === 'POST') {

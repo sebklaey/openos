@@ -37,8 +37,8 @@ const STEPS = [
   },
   {
     n: '02',
-    title: 'The user approves — passwordless',
-    text: 'On the OpenOS consent screen the user pastes their EDNA account key. No password, no e-mail, no signup form.',
+    title: 'The user logs in — handle + motion',
+    text: 'On the OpenOS consent screen the user types their EDNA ID handle and simply moves the mouse. Three consecutive 100% Chladni-pattern matches against their own vault — that is the login.',
   },
   {
     n: '03',
@@ -80,7 +80,7 @@ export default function LoginWithOpenOS() {
                 href="/developers/login"
                 className="inline-flex items-center gap-2.5 rounded-2xl bg-[#0b0e17] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-px"
               >
-                <OpenOSMark /> Login with OpenOS — live demo
+                <OpenOSMark /> Login with OpenOS — live
               </a>
               <a
                 href="https://github.com/sebklaey/openos/tree/main/sdk/openos-login"

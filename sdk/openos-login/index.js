@@ -2,7 +2,7 @@
  * @openos/login — Login with OpenOS: passwordless, human-verified sign-in.
  * Dependency-free ESM. Works in browsers and Node.js >= 18.
  *
- * Flow: renderButton/login → user approves at openos.space (EDNA account key,
+ * Flow: renderButton/login → user signs in at openos.space (EDNA ID handle + live Chladni chain,
  * no password) → redirect back with ?code=… → exchangeCode (server-side) →
  * access_token + ES256 id_token (verifyIdToken or any OIDC lib via /login/jwks).
  */
