@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { EDNA_MCP_URL } from '@/lib/config'
 import { useEdna } from '@/hooks/useEdna'
-import { createAccount } from '@/lib/ednaApi'
+import { accountStatus, createAccount } from '@/lib/ednaApi'
 import { syncEdnaState } from '@/lib/supabase'
 import FlickBall from '@/components/FlickBall'
 
@@ -87,7 +87,7 @@ export default function LoginAuthorize() {
         body: JSON.stringify({ request_id: info!.request_id, handle: h }),
       })
       const startData = await startRes.json()
-      if (!startRes.ok) throw new Error(startData.error || 'Login could not be started.')
+      if (!startRes.ok) throw new Error(startData.code === 'unknown_handle' ? 'This handle has no EDNA ID yet — create one with Genesis below.' : startData.error || 'Login could not be started.')
 
       const started = Date.now()
       const windowBuf: Record<string, number>[] = []
@@ -170,6 +170,14 @@ export default function LoginAuthorize() {
       localStorage.setItem('ednaIdChainState', JSON.stringify(exported))
       setGStep('Securing your EDNA ID account…')
       let key = localStorage.getItem('ednaAccountKey') || ''
+      // Reuse a stored key only when its account already carries this handle —
+      // otherwise the login server could never find the new handle.
+      if (key) {
+        try {
+          const st = await accountStatus(key)
+          if ((st.handle || '').trim().toLowerCase() !== h.toLowerCase()) key = ''
+        } catch { key = '' }
+      }
       if (!key) {
         const acc = await createAccount(h)
         key = acc.accountKey
