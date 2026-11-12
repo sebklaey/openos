@@ -846,10 +846,13 @@ export type Database = {
           code_used: boolean
           created_at: string
           expires_at: string
+          handle_norm: string | null
           id: string
           redirect_uri: string
           scope: string
           state: string | null
+          verify_attempts: number
+          verify_streak: number
         }
         Insert: {
           account_id?: string | null
@@ -858,10 +861,13 @@ export type Database = {
           code_used?: boolean
           created_at?: string
           expires_at?: string
+          handle_norm?: string | null
           id: string
           redirect_uri: string
           scope?: string
           state?: string | null
+          verify_attempts?: number
+          verify_streak?: number
         }
         Update: {
           account_id?: string | null
@@ -870,10 +876,13 @@ export type Database = {
           code_used?: boolean
           created_at?: string
           expires_at?: string
+          handle_norm?: string | null
           id?: string
           redirect_uri?: string
           scope?: string
           state?: string | null
+          verify_attempts?: number
+          verify_streak?: number
         }
         Relationships: [
           {
