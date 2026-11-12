@@ -5,6 +5,7 @@
 # Edge function rules
  
 - Each Deno function config enables automatic npm dependency resolution and disables lockfile generation so runtime declaration imports typecheck without rewriting function sources or introducing incompatible deployment locks.
+- Each function's npm imports are installed into that function's own node_modules (`deno install --entrypoint index.ts` inside the function folder) so the typecheck resolves them; the folder is gitignored, so repo syncs stay clean.
 - MCP Stripe signatures are verified by a local tested helper using the full UTF-8 signing secret; missing ledger master keys fail closed to prevent predictable encryption.
 - Billing is owned by the account-authenticated MCP endpoint and the shared gateway Stripe client; the older checkout endpoint only delegates to avoid divergent payment rules.
 - Payment events use a server-only minimal inbox; account changes and processed markers commit atomically under a revision check to prevent duplicate grants and lost concurrent writes.
