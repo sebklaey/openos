@@ -49,7 +49,7 @@ export default function DevelopersLogin() {
     if (params.get('error') === 'access_denied') setDenied(true)
   }, [params])
 
-  const loginUrl = `https://openos.space/auth/authorize?client_id=${OPENOS_CLIENT_ID}&redirect_uri=${encodeURIComponent(LOGIN_REDIRECT)}&scope=profile&state=live`
+  const loginUrl = `${window.location.origin}/auth/authorize?client_id=${OPENOS_CLIENT_ID}&redirect_uri=${encodeURIComponent(LOGIN_REDIRECT)}&scope=profile&state=live`
 
   return (
     <main className="min-h-screen bg-white text-slate-900">
