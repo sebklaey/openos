@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 
 // Registered demo client for the live button below. Filled after first deploy;
 // the demo ends at the code callback (token exchange is server-side only).
-const DEMO_CLIENT_ID = ''
+const DEMO_CLIENT_ID = 'ocl_0eeb9d26d067b558dca060d8'
 const DEMO_REDIRECT = 'https://openos.space/developers/login'
 
 const Code = ({ title, children }: { title: string; children: string }) => (
