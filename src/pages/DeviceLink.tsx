@@ -21,7 +21,7 @@ async function submitPending() {
   return null
 }
 
-export default function DeviceLink() {
+export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
   const [role, setRole] = useState<Role>('pick')
   const [handle, setHandle] = useState(() => localStorage.getItem('ednaHandle') || '')
   const [step, setStep] = useState('')
@@ -112,8 +112,7 @@ export default function DeviceLink() {
 
   const btn = 'w-full rounded-xl bg-cyan-500/90 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-40'
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-10 text-slate-200">
-      <div className="mx-auto max-w-md rounded-3xl border border-slate-800 bg-slate-900/60 p-7">
+      <div className="mx-auto max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-7 text-slate-200">
         <h1 className="text-xl font-semibold">Link another device</h1>
         <p className="mt-2 text-xs leading-relaxed text-slate-400">One EDNA ID, several devices. Each device gets its own key that can never be copied. The devices pair <b>offline by sound</b> and only work when they are right next to each other. Do this <b>at home, in a quiet room</b> — never in public.</p>
 
@@ -149,8 +148,11 @@ export default function DeviceLink() {
         )}
         {error && <p className="mt-4 text-xs text-rose-300">{error}</p>}
         {done && <p className="mt-4 text-sm text-emerald-300">{done}</p>}
-        <p className="mt-8 text-center text-[11px] text-slate-600"><Link to="/developers/login" className="underline">Back to login</Link></p>
+        {!embedded && <p className="mt-8 text-center text-[11px] text-slate-600"><Link to="/developers/login" className="underline">Back to login</Link></p>}
       </div>
-    </main>
   )
+}
+
+export default function DeviceLink() {
+  return <main className="min-h-screen bg-slate-950 px-4 py-10"><DeviceLinkPanel /></main>
 }

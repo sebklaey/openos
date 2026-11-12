@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { DeviceLinkPanel } from './DeviceLink'
 
 // The registered OpenOS client powering the live button below.
 // The flow ends at the code callback here (token exchange is server-side only).
@@ -78,6 +79,10 @@ export default function DevelopersLogin() {
                 Your server would now exchange it for an <code className="rounded bg-slate-200 px-1 font-mono text-xs">id_token</code> identifying
                 the user — the flow ends here, nothing was stored.
               </p>
+              <div className="mt-6">
+                <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">EDNA ID Account · Device pairing</p>
+                <DeviceLinkPanel embedded />
+              </div>
             </div>
           ) : denied ? (
             <p className="mt-3 text-sm text-slate-600">You cancelled the login — that choice is part of the flow too. Reload to try again.</p>
