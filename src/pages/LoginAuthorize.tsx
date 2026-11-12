@@ -4,6 +4,7 @@ import { EDNA_MCP_URL } from '@/lib/config'
 import { useEdna } from '@/hooks/useEdna'
 import { createAccount } from '@/lib/ednaApi'
 import { syncEdnaState } from '@/lib/supabase'
+import FlickBall from '@/components/FlickBall'
 
 type BeginInfo = { request_id: string; client_name: string; scope: string }
 type VerifyState = {
@@ -244,6 +245,7 @@ export default function LoginAuthorize() {
                     <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-cyan-300">EDNA ID Account · Genesis</p>
                     <label htmlFor="edna-genesis-handle" className="mt-4 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Choose your handle</label>
                     <input id="edna-genesis-handle" type="text" autoCapitalize="off" spellCheck={false} value={handle} disabled={gBusy || gStep === 'done'} onChange={(e) => setHandle(e.target.value.slice(0, 64))} placeholder="your-handle" className="mt-2 w-full rounded-2xl border border-slate-700/80 bg-slate-900/60 px-4 py-3 text-[15px] tracking-wide text-cyan-100 placeholder:text-slate-600 outline-none focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-50" />
+                    <FlickBall />
                     <div className="mt-4 rounded-2xl border border-slate-700/60 bg-slate-900/50 p-4">
                       <div className="flex justify-between text-[12px] text-slate-400"><span>{proof?.classification ?? 'waiting for interaction'}</span><span className="font-mono tabular-nums text-cyan-300">HUMAN {Math.round((proof?.confidence ?? 0) * 1000) / 10}%</span></div>
                       <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-cyan-400 transition-[width] duration-500" style={{ width: `${Math.min(100, (proof?.confidence ?? 0) * 100)}%` }} /></div>
