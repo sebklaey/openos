@@ -82,6 +82,10 @@ export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
           }
         }
         setBusy(heard ? 'Heard the other device ✓ — sending this device so it hears us too…' : 'Pairing… keep both devices next to each other (volume up, microphone allowed).')
+        if (!submitted) {
+          const c = await post('/device/pair/confirm', { handle, ts, signature: hexOf(sig), label: navigator.platform || 'Device' }).catch(() => null)
+          if (c?.paired) { submitted = true; break }
+        }
         if (submitted) { const list = await loadDevices(); if (list.length > before) break }
       }
       stopRef.current(); setBusy('')
