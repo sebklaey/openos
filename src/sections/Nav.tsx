@@ -69,9 +69,6 @@ export default function Nav() {
         <a href="#top" className="flex items-center gap-3" aria-label="EDNA home">
           <Logo />
           <span className="font-display text-lg font-bold tracking-tight text-onyx">EDNA</span>
-          <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground sm:inline">
-            Human Sensoric Engine
-          </span>
         </a>
 
         <nav className="hidden items-center gap-7 lg:flex" aria-label="Main">
