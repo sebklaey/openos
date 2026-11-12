@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { EDNA_MCP_URL } from '@/lib/config'
 import { useEdna } from '@/hooks/useEdna'
-import { createLoginKey, hasLoginKey, linkMessage, signBytes } from '@/lib/deviceLoginKey'
+import { aliasLoginKey, hasLoginKey, linkMessage, loginPublicJwk, mergeMessage, signBytes } from '@/lib/deviceLoginKey'
 import { b64u, compareCode, receive, transmit } from '@/lib/audioModem'
 
 // Offline device linking by sound. 1 device = 1 own non-copyable key; all
@@ -16,7 +16,11 @@ async function submitPending() {
   if (!raw) return null
   const res = await fetch(`${EDNA_MCP_URL}/device/link`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw })
   const d = await res.json().catch(() => ({}))
-  if (res.ok && d.linked) { localStorage.removeItem(PENDING); return 'ok' }
+  if (res.ok && d.linked) {
+    const b = JSON.parse(raw)
+    if (b.own_handle) await aliasLoginKey(b.own_handle, b.handle)
+    localStorage.removeItem(PENDING); return 'ok'
+  }
   if (res.status >= 400 && res.status < 500) { localStorage.removeItem(PENDING); throw new Error(d.error || 'Link rejected.') }
   return null
 }
@@ -24,6 +28,7 @@ async function submitPending() {
 export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
   const [role, setRole] = useState<Role>('pick')
   const [handle, setHandle] = useState(() => localStorage.getItem('ednaHandle') || '')
+  const [ownHandle, setOwnHandle] = useState('')
   const [step, setStep] = useState('')
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -51,10 +56,13 @@ export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
     if (!h) { setError('Enter your EDNA ID handle.'); return }
     if (!quiet) { setError('Please confirm you are at home in a quiet room.'); return }
     setError(''); setDone('')
+    const own = ownHandle.trim()
+    if (!own) { setError('Enter the EDNA ID of THIS device (do Genesis on it first).'); return }
+    if (own.toLowerCase() === h.toLowerCase()) { setError('Each device has its own EDNA ID — enter this device\'s handle, not the main account.'); return }
     try {
-      if (await hasLoginKey(h)) { setError('This device already holds a key for this EDNA ID — it is already linked.'); return }
-      localStorage.setItem('ednaHandle', h)
-      const jwk = await createLoginKey(h)
+      if (await hasLoginKey(h)) { setError('This device is already paired with this account.'); return }
+      const jwk = await loginPublicJwk(own)
+      if (!jwk?.x || !jwk.y) { setError('This device has no EDNA ID key for "' + own + '". Do Genesis on this device first, then pair.'); return }
       const pub = new Uint8Array([...b64u.dec(jwk.x!), ...b64u.dec(jwk.y!)])
       setCode(await compareCode(pub))
       setStep('Sending this device\'s key by sound… Hold it next to your trusted device.')
@@ -66,11 +74,13 @@ export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
       if (reply.length !== 68) throw new Error('Unexpected reply — start again.')
       const sig = reply.slice(0, 64)
       const ts = new DataView(reply.buffer, reply.byteOffset + 64, 4).getUint32(0)
-      const body = JSON.stringify({ handle: h, x: jwk.x, y: jwk.y, ts, signature: Array.from(sig).map((b) => b.toString(16).padStart(2, '0')).join(''), label: navigator.platform || 'Linked device' })
+      const msig = await signBytes(own, mergeMessage(own, h, ts))
+      if (!msig) throw new Error('This device could not sign the pairing.')
+      const body = JSON.stringify({ handle: h, own_handle: own, merge_signature: Array.from(msig).map((b) => b.toString(16).padStart(2, '0')).join(''), x: jwk.x, y: jwk.y, ts, signature: Array.from(sig).map((b) => b.toString(16).padStart(2, '0')).join(''), label: navigator.platform || 'Linked device' })
       localStorage.setItem(PENDING, body)
       setStep('')
       const r = await submitPending().catch((e) => { throw e })
-      setDone(r ? 'This device is now linked to your EDNA ID. You can log in on it.' : 'Paired offline. The link is saved as soon as this device is online.')
+      setDone(r ? 'Both EDNA IDs are now joined in one account. Log in on this device with either handle.' : 'Paired offline. The link is saved as soon as this device is online.')
     } catch (e: any) { setStep(''); setError(e?.message || 'Pairing failed.') }
   }
 
