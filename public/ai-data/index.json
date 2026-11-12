@@ -2,7 +2,7 @@
   "name": "EDNA official AI-readable data bundle",
   "version": "1.4.2-main.1",
   "official": "https://openos.space",
-  "repository": "https://github.com/sebklaey/EDNA",
+  "repository": "https://github.com/sebklaey/EDNA-verification",
   "files": [
     {
       "path": "./llms.txt",

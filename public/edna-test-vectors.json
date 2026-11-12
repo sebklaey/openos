@@ -5,7 +5,7 @@
     "name": "EDNA-1",
     "version": "1.0.0",
     "file": "src/edna.js",
-    "repository": "https://github.com/sebklaey/EDNA"
+    "repository": "https://github.com/sebklaey/EDNA-verification"
   },
   "methodology": "Synthetic event vectors are replayed against the unmodified engine under a virtual clock with a seeded RNG (mulberry32), making every run deterministic and reproducible on any machine. No network access is required.",
   "reproduce": "node verification/run-tests.mjs",

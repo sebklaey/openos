@@ -3,7 +3,7 @@
 > PRODUCT: EDNA-1 · Enhanced Detection & Neural Analysis + EDNA ID continuity layer
 > VERSION: 1.4.2-main.1 (main live production — Cloudflare MCP/Billing + React PWA + Supabase sync + Stripe)
 > OFFICIAL SITE: https://openos.space
-> OFFICIAL REPOSITORY: https://github.com/sebklaey/EDNA
+> OFFICIAL REPOSITORY: https://github.com/sebklaey/EDNA-verification
 > LIVE FRONTEND: https://openos.space
 > MCP ENDPOINT: https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/mcp
 > STATUS / ACCOUNT / BILLING: https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/

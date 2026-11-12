@@ -7,5 +7,5 @@
   "api": { "type": "openapi", "url": "https://openos.space/ai-data/openapi.json" },
   "auth": { "type": "user_http", "authorization_type": "bearer" },
   "contact_email": "sebklay@me.com",
-  "legal_info_url": "https://github.com/sebklaey/EDNA/blob/main/LICENSE"
+  "legal_info_url": "https://github.com/sebklaey/EDNA-verification/blob/main/LICENSE"
 }

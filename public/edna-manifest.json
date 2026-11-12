@@ -5,7 +5,7 @@
   "kind": "MCP-native behavioral human sensoric product with EDNA ID continuity, React PWA, Supabase backend and Stripe billing — main live production",
   "official": {
     "site": "https://openos.space",
-    "repository": "https://github.com/sebklaey/EDNA",
+    "repository": "https://github.com/sebklaey/EDNA-verification",
     "openos": "https://openos.space",
     "mcp": "https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/mcp",
     "accountAndBilling": "https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/"
@@ -21,7 +21,7 @@
     "copyright": "Copyright (c) 2026 Sebastian Kläy (@sebklaey). All Rights Reserved.",
     "evaluation": "testing/evaluation of the open-source engine only — all product usage (MCP/API/SDK/PWA) is paid via credits or annual license",
     "commercial": "written license contract required for production, enterprise and resale",
-    "url": "https://github.com/sebklaey/EDNA/blob/main/LICENSE"
+    "url": "https://github.com/sebklaey/EDNA-verification-verification/blob/main/LICENSE"
   },
   "privacy": {
     "rawBiometricsLeaveDevice": false,

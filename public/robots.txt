@@ -7,6 +7,6 @@ Allow: /
 # https://openos.space/ai-data/
 # https://openos.space/edna-test-vectors.json
 # Independent verification: https://openos.space/verify/
-# Repository (source of truth): https://github.com/sebklaey/EDNA
+# Repository (source of truth): https://github.com/sebklaey/EDNA-verification
 
 Sitemap: https://openos.space/sitemap.xml

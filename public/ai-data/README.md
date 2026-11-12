@@ -15,7 +15,7 @@ Contents:
 - `openapi.json` — MCP/account/billing API description
 - `index.json` — machine-readable index of this bundle
 
-Official repository: https://github.com/sebklaey/EDNA
+Official repository: https://github.com/sebklaey/EDNA-verification
 
 ## EDNA ID Account Login
 
