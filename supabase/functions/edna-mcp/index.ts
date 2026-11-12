@@ -916,7 +916,45 @@ async function handleRequest(req: Request): Promise<Response> {
     if (!ex) return json({ error: 'no Chladni chain synced for this EDNA ID yet — open the OpenOS app, reach HUMAN VERIFIED and sync once', code: 'no_chain_synced' }, 409)
     const { error } = await svc.from('openos_auth_requests').update({ handle_norm: norm, verify_streak: 0, verify_attempts: 0 }).eq('id', r.id).is('code', null)
     if (error) return json({ error: 'could not start handle login — try again' }, 500)
-    return json({ ok: true, channels: Object.keys(ex.vault.signals).length, required_streak: 3 })
+    return json({ ok: true, channels: Object.keys(ex.vault.signals).length, required_streak: 3, device_login: !!ex.loginPublicJwk })
+  }
+
+  // Fast device-key login: the device's non-extractable login key signs the
+  // server-issued single-use request id + handle; the key's public half was
+  // synced at Genesis. Requires a live human-verified proof on the device.
+  if (route === '/login/device_verify' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required' }, 400) }
+    const norm = String(body.handle || '').trim().toLowerCase()
+    const sigHex = String(body.signature || '')
+    if (!/^[0-9a-f]{128}$/.test(sigHex)) return json({ error: 'invalid signature', code: 'bad_signature' }, 400)
+    if (body.human !== true) return json({ error: 'live human verification required', code: 'not_human' }, 400)
+    const svc = db()
+    const { data: r } = await svc.from('openos_auth_requests').select('id, redirect_uri, state, expires_at, code, handle_norm, verify_attempts').eq('id', String(body.request_id || '')).maybeSingle()
+    if (!r || !r.handle_norm) return json({ error: 'unknown login request — start with your handle first', code: 'invalid_request' }, 404)
+    if (r.code || new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'login request expired or already answered — start again from the app', code: 'request_expired' }, 410)
+    if (norm !== r.handle_norm) return json({ error: 'handle does not match this login request', code: 'handle_mismatch' }, 400)
+    if (r.verify_attempts >= 240) return json({ error: 'too many attempts — start the login again', code: 'rate_limited' }, 429)
+    await svc.from('openos_auth_requests').update({ verify_attempts: r.verify_attempts + 1 }).eq('id', r.id).is('code', null)
+    const accountId = await accountIdByHandle(svc, norm)
+    if (!accountId) return json({ error: 'unknown handle', code: 'unknown_handle' }, 404)
+    const ex = await latestChainExport(svc, accountId)
+    if (!ex?.loginPublicJwk) return json({ error: 'no device login key for this EDNA ID', code: 'bad_signature' }, 400)
+    let ok = false
+    try {
+      const jwk = ex.loginPublicJwk
+      const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
+      const sig = new Uint8Array(sigHex.match(/../g)!.map((b) => parseInt(b, 16)))
+      ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, new TextEncoder().encode(`openos-login|${r.id}|${norm}`))
+    } catch { ok = false }
+    if (!ok) return json({ error: 'device signature invalid', code: 'bad_signature' }, 401)
+    const code = 'oac_' + hex(24)
+    const { data: won } = await svc.from('openos_auth_requests').update({ account_id: accountId, code }).eq('id', r.id).is('code', null).select('id')
+    if (!won?.length) return json({ error: 'login request expired or already answered — start again from the app', code: 'request_expired' }, 410)
+    const u = new URL(r.redirect_uri)
+    u.searchParams.set('code', code)
+    if (r.state) u.searchParams.set('state', r.state)
+    return json({ authenticated: true, redirect: u.toString(), basis: 'device-bound ECDSA P-256 signature over single-use login request + live human verification' })
   }
 
   if (route === '/login/verify' && req.method === 'POST') {
