@@ -1081,7 +1081,9 @@ async function handleRequest(req: Request): Promise<Response> {
     const { data: hs } = ids.length ? await svc.from('edna_mcp_accounts').select('account_id, handle').in('account_id', ids) : { data: [] as any[] }
     const devices = [{ handle: acc?.handle || '', label: 'Main device', since: acc?.created_at, main: true },
       ...(rows || []).map((r: any) => ({ handle: hs?.find((h: any) => h.account_id === r.merged_account_id)?.handle || '', label: r.device_label, since: r.created_at, main: false }))]
-    return json({ devices })
+    const { data: prs } = await svc.from('edna_pair_requests').select('pair_key').like('pair_key', `%${norm.replace(/[%_]/g, '')}%`)
+    const pending = (prs || []).map((r: any) => r.pair_key.split('|')).filter((p: string[]) => p.includes(norm)).map((p: string[]) => p.find((h) => h !== norm)).filter(Boolean)
+    return json({ devices, pending })
   }
 
   // Offline device linking (sound, physical proximity): an already-trusted device

@@ -18,6 +18,7 @@ const post = async (path: string, body: unknown) => {
 export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
   const handle = (localStorage.getItem('ednaHandle') || '').trim()
   const [devices, setDevices] = useState<Dev[]>([])
+  const [peerHeard, setPeerHeard] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
@@ -30,11 +31,11 @@ export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
     if (!sig) return []
     const d = await post('/device/list', { handle, ts, signature: hexOf(sig) }).catch(() => ({ devices: [] }))
     setDevices(d.devices || [])
+    if (d.pending?.[0]) setPeerHeard(String(d.pending[0]))
     return (d.devices || []) as Dev[]
   }, [handle])
 
   useEffect(() => { loadDevices(); const iv = setInterval(loadDevices, 5000); return () => { clearInterval(iv); stopRef.current() } }, [loadDevices])
-  const [peerHeard, setPeerHeard] = useState('')
 
   const pair = async () => {
     setError(''); setDone('')
