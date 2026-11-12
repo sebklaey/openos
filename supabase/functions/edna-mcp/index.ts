@@ -62,7 +62,7 @@ const SIGNUP_TOTAL_LIMIT = Number(Deno.env.get('SIGNUP_TOTAL_LIMIT') || 250)
 
 const VERIFICATION_INFO = {
   claim: 'Every published EDNA-1 claim is independently testable.',
-  repository: 'https://github.com/sebklaey/EDNA',
+  repository: 'https://github.com/sebklaey/EDNA-verification',
   engine: 'src/edna.js',
   harness: 'node verification/run-tests.mjs',
   vectors: 'verification/edna-test-vectors.json',
@@ -861,7 +861,7 @@ async function handleRequest(req: Request): Promise<Response> {
 <p>Server <b>${SERVER_INFO.name} v${SERVER_INFO.version}</b> · MCP protocol <code>${PROTOCOL_VERSION}</code></p>
 <p>MCP endpoint: <code>POST ${base}/mcp</code><br>Health: <code>GET ${base}/healthz</code></p>
 <p>Accounts, credits and annual licenses are managed on the official site:<br><a href="${OFFICIAL_SITE}">${OFFICIAL_SITE}</a> · license contact: <a href="mailto:${CONTACT}">${CONTACT}</a></p>
-<p><a href="https://github.com/sebklaey/EDNA">Open-source verification (GitHub)</a></p>
+<p><a href="https://github.com/sebklaey/EDNA-verification">Public verification data (GitHub)</a></p>
 <p style="color:#91a5c7;font-size:13px">License: EPCAL-1.0 · Free-Beta keys (edna1_…) revoked · © 2026 Sebastian Kläy / SEBKLAEY© Agency</p>
 </div></main></body></html>`, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
   }
