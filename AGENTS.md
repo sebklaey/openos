@@ -28,3 +28,4 @@
 - Google Ads tag and page-view conversion load only via src/lib/google-ads.ts after the shared consent module grants advertising (basic consent route), so no ad data is sent before an explicit choice.
 - Handle login prefers a per-device non-extractable ECDSA key (IndexedDB, public JWK synced at Genesis) signing the single-use request id plus live human proof; the 3x Chladni-streak remains the fallback for devices without the key.
 - Extra devices link offline by an audio FSK handshake (trusted device signs the new device's own login key after a 6-digit code compare + live human check); the server stores endorsed keys in edna_linked_devices, because QR codes can be photographed and copied.
+- Each device keeps its own EDNA ID (own Genesis); pairing merges it into the main account via edna_linked_devices.merged_account_id after the device proves its Genesis key, so either handle logs into the one account.
