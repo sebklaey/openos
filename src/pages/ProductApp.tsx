@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client'
 import { oauthReturnPath } from '@/lib/oauth-return-path'
 import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
 import MeshBackground from '@/components/MeshBackground'
+import AboutOpenOS from '@/components/AboutOpenOS'
 
 const SIGNAL_LABELS: Array<[string, string]> = [
   ['timingDistribution', 'Timing'], ['timingEntropy', 'Entropy'], ['autocorrelation', 'Autocorr'],
@@ -56,6 +57,7 @@ export default function ProductApp() {
   const [verifyResult, setVerifyResult] = useState<any | null>(null)
   const [lastSync, setLastSync] = useState<any | null>(null)
   const [operationalStatus, setOperationalStatus] = useState('Checking service')
+  const [aboutOpen, setAboutOpen] = useState(false)
 
   const oauthNext = (() => {
     const raw = new URLSearchParams(window.location.search).get('next')
@@ -355,10 +357,12 @@ export default function ProductApp() {
                 <span className={`h-1.5 w-1.5 rounded-full ${human ? 'bg-emerald-500' : 'bg-slate-400'}`} />
                 HUMAN <span className="inline-block w-[5ch] text-right">{confidence}%</span>
               </span>
+              <button onClick={() => setAboutOpen(true)} className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Über OpenOS</button>
               <a href="/" className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Overview</a>
             </div>
           </div>
         </header>
+        <AboutOpenOS open={aboutOpen} onClose={() => setAboutOpen(false)} />
 
         <div className="mx-auto max-w-7xl px-5 pb-16 md:px-8">
           {/* ── Hero ─────────────────────────────────────────────── */}
@@ -368,7 +372,7 @@ export default function ProductApp() {
               Human Sensoric · EDNA ID · Billing
             </h1>
             <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-slate-600">
-              EDNA runs locally in your browser. Accounts, payment confirmation and encrypted state are managed by Lovable Cloud.
+              EDNA runs locally in your browser. Accounts, payment confirmation and encrypted state are managed by OpenOS Cloud (EU-hosted).
               Raw biometric data never leaves this device.
             </p>
             <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-3 text-sm tabular-nums sm:grid-cols-4">
@@ -511,7 +515,7 @@ export default function ProductApp() {
                 <p className={LABEL}>Sync status</p>
                 <pre className={`${PRE} bg-emerald-50/60 text-emerald-900 ring-emerald-200/70`}>{lastSync ? JSON.stringify(lastSync, null, 2) : accountKey ? 'Account linked via key. Press Sync to store state.' : 'Add your account key to enable sync.'}</pre>
               </div>
-              <p className="mt-5 text-xs leading-relaxed text-slate-500">Payment confirmation and license activation are processed automatically by Lovable Cloud.</p>
+              <p className="mt-5 text-xs leading-relaxed text-slate-500">Payment confirmation and license activation are processed automatically by OpenOS Cloud.</p>
             </div>
           </section>
 

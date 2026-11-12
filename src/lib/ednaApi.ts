@@ -43,8 +43,8 @@ export function accountLedger(accountKey: string) {
   return api<{ entries: Array<any>; chain: any }>('/account/ledger', { accountKey })
 }
 
-// Stripe checkout runs as a Supabase Edge Function on the Lovable-managed
-// project (Stripe secret lives there via the Lovable Stripe integration).
+// Stripe checkout runs as a Supabase Edge Function on the self-hosted
+// project (Stripe secret lives there as an Edge Function secret).
 // The Stripe webhook posts fulfillment to the EDNA ledger worker, which
 // appends the purchase to the account's credit hash-chain.
 export async function createCheckout(accountKey: string, payload: { kind: 'credits'; quantity: number } | { kind: 'license'; tier: string }) {

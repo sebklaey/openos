@@ -5,7 +5,7 @@ export function isSupabaseConfigured(): boolean {
 }
 
 /**
- * Sync consent-gated app state to the Lovable Supabase project.
+ * Sync consent-gated app state to the self-hosted Supabase project (EU).
  * The EDNA account key is the only credential — no Supabase Auth login.
  * The edna-sync Edge Function derives the account id from the key
  * (same derivation as the EDNA ledger worker) and writes server-side.

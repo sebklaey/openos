@@ -63,7 +63,7 @@ export default function CookieConsent() {
         <div className="mt-4 space-y-3 text-sm">
           {gpc && <p className="text-muted-foreground">Your browser's privacy signal applies, so optional tracking stays off.</p>}
           <div className="flex items-center justify-between"><span>Necessary</span><span className="text-muted-foreground">Always on</span></div>
-          <label className="flex items-center justify-between gap-3"><span>Analytics, provided by Lovable</span><Switch checked={analytics && !gpc} disabled={gpc} onCheckedChange={setAnalytics} /></label>
+          <label className="flex items-center justify-between gap-3"><span>Analytics (Google Tag, consent-gated)</span><Switch checked={analytics && !gpc} disabled={gpc} onCheckedChange={setAnalytics} /></label>
           <label className="flex items-center justify-between gap-3"><span>Advertising, provided by Google</span><Switch checked={advertising && !gpc} disabled={gpc} onCheckedChange={setAdvertising} /></label>
           <Button className="w-full" onClick={() => { saveChoices({ analytics: analytics ? "granted" : "denied", advertising: advertising ? "granted" : "denied" }); close(); }}>Save choices</Button>
         </div>
