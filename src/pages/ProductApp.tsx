@@ -25,12 +25,12 @@ const LICENSE_NAMES: Record<string, string> = {
   pro: 'Professional', business: 'Business', resale: 'Enterprise Resale',
 }
 
-const CARD = 'rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]'
+const CARD = 'min-w-0 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]'
 const LABEL = 'block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500'
 const INPUT = 'mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10'
 const BTN_PRIMARY = 'rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 active:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40'
 const BTN_SECONDARY = 'rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40'
-const PRE = 'mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200/80'
+const PRE = 'mt-3 max-h-72 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200/80'
 
 function ErrorText({ error }: { error: unknown }) {
   if (!error) return null
@@ -485,7 +485,7 @@ export default function ProductApp() {
           </div>
 
           {/* ── Sensoric Engine + EDNA ID ────────────────────────── */}
-          <section id="sensor" className="mt-10 grid scroll-mt-24 gap-6">
+          <section id="sensor" className="mt-10 grid scroll-mt-24 grid-cols-1 gap-6">
             <div className={CARD}>
               <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div>
@@ -591,7 +591,7 @@ export default function ProductApp() {
           </section>
 
           {/* ── Account · Billing · Backend ──────────────────────── */}
-          <section id="account" className="mt-6 grid scroll-mt-24 gap-6 lg:grid-cols-3">
+          <section id="account" className="mt-6 grid scroll-mt-24 grid-cols-1 gap-6 lg:grid-cols-3">
             <div className={`${CARD} border-t-4 border-t-blue-600`}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700">Account · Credits · Stripe</p>
               <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Customer account</h2>
