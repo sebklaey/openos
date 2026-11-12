@@ -6,6 +6,48 @@ This is the source of the EDNA overview page served at
 The other demo pages (`verify/`, `sensor/`, `chain/`, `field-test/`) are hand-written
 and live directly in `docs/`; the global demo menu is `docs/nav.js`.
 
+## Login with OpenOS — passwordless, human-verified sign-in
+
+OpenOS is an **identity provider**: any product can embed a **“Login with OpenOS”**
+button — like *Sign in with Google*, except every login is backed by an **EDNA ID**,
+human continuity proven on the user's own device. No passwords, no e-mails, nothing
+to phish.
+
+- Standard **OAuth 2.0 authorization-code flow** (OIDC-lite)
+- `id_token` is an **ES256 JWT**, verifiable against the public JWKS endpoint —
+  no shared secrets in your frontend
+- One-time codes (10-minute TTL), opaque 30-day access tokens
+- Consent UI lives at [`/auth/authorize`](https://openos.space/auth/authorize);
+  docs + live demo at [`/developers/login`](https://openos.space/developers/login)
+
+### Integrate in minutes
+
+```ts
+import { renderButton, login } from '@openos/login'
+
+// The official button — dark or light, en or de
+renderButton('#login', { clientId: 'ocl_…', theme: 'dark', lang: 'en' })
+
+// …or drive the flow yourself
+const { idToken, user } = await login({
+  clientId: 'ocl_…',
+  redirectUri: 'https://yourapp.com/callback',
+})
+```
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/login/register` | POST | Register your app → `client_id` + `client_secret` |
+| `/login/begin` | POST | Start an authorization request |
+| `/login/approve` | POST | User approves with EDNA account key → one-time code |
+| `/login/token` | POST | Exchange code → `id_token` + `access_token` |
+| `/login/userinfo` | GET | Subject + scopes for an access token |
+| `/login/jwks` | GET | Public ES256 signing keys |
+
+Endpoint base: `https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp`.
+The SDK lives in [`sdk/openos-login/`](sdk/openos-login/) (dependency-free ESM,
+`verifyIdToken` uses WebCrypto + JWKS).
+
 ## Develop
 
 ```bash
