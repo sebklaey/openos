@@ -25,7 +25,7 @@ const LICENSE_NAMES: Record<string, string> = {
   pro: 'Professional', business: 'Business', resale: 'Enterprise Resale',
 }
 
-const CARD = 'rounded-2xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]'
+const CARD = 'rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]'
 const LABEL = 'block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500'
 const INPUT = 'mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10'
 const BTN_PRIMARY = 'rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 active:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40'
@@ -443,7 +443,7 @@ export default function ProductApp() {
               <a href="#account" className="transition hover:text-blue-700">Account &amp; Billing</a>
               <a href="#backend" className="transition hover:text-blue-700">Backend</a>
             </nav>
-            <div className="ml-auto flex min-w-0 flex-nowrap items-center gap-2">
+            <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
               <span className="hidden min-w-0 max-w-[16rem] truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-600 lg:inline-block">
                 MCP · {EDNA_MCP_URL.replace('https://', '')}
               </span>
@@ -462,7 +462,7 @@ export default function ProductApp() {
           {/* ── Hero ─────────────────────────────────────────────── */}
           <section className="border-b border-slate-200/80 pb-10 pt-12">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-blue-700">EDNA Product Console</p>
-            <h1 className="mt-3 max-w-3xl font-display text-4xl font-bold leading-[1.08] tracking-tight text-slate-900 md:text-5xl">
+            <h1 className="mt-3 max-w-3xl font-display text-3xl font-bold leading-[1.08] tracking-tight text-slate-900 sm:text-4xl md:text-5xl">
               Human Sensoric · EDNA ID · Billing
             </h1>
             <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-slate-600">
@@ -490,7 +490,7 @@ export default function ProductApp() {
               <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">EDNA-1 · Enhanced Detection &amp; Neural Analysis</p>
-                  <h2 className="mt-2 text-2xl font-bold tracking-tight">Behavioral sensor stream</h2>
+                  <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Behavioral sensor stream</h2>
                   <p className="mt-1 text-sm text-slate-600">
                     16 local signal channels · session <span className="font-mono text-blue-700">{sessionId}</span>
                   </p>
@@ -540,7 +540,7 @@ export default function ProductApp() {
 
             <div className={CARD}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">EDNA ID · Device identity</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">This device’s identity</h2>
+              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">This device’s identity</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
                 One EDNA ID per device. Genesis seals your identity here; the passkey lives in the OS keychain
                 (Touch ID / Face ID / fingerprint) and survives cache clears and PWA deletion. A wiped or new
@@ -594,7 +594,7 @@ export default function ProductApp() {
           <section id="account" className="mt-6 grid scroll-mt-24 gap-6 lg:grid-cols-3">
             <div className={`${CARD} border-t-4 border-t-blue-600`}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700">Account · Credits · Stripe</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">Customer account</h2>
+              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Customer account</h2>
               <p className="mt-2 text-sm text-slate-600">The account key is your login. It is shown once and cannot be recovered.</p>
               <label className="mt-5 block" htmlFor="account-key">
                 <span className={LABEL}>Account key</span>
@@ -607,11 +607,11 @@ export default function ProductApp() {
                 <button onClick={() => void loadLedger()} className={BTN_SECONDARY}>Ledger</button>
                 <button onClick={() => { saveAccountKey(''); setStatus(null); setLedger([]); }} className={BTN_SECONDARY}>Clear</button>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">Balance</span><b className="mt-1 block text-2xl font-bold tracking-tight">{status?.balance ?? '—'}</b></div>
-                <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">Usage</span><b className="mt-1 block text-2xl font-bold tracking-tight">{status?.usageCount ?? '—'}</b></div>
-                <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">Ledger</span><b className="mt-1 block truncate font-mono text-sm">{status?.ledgerHead || '—'}</b></div>
-                <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">License</span><b className="mt-1 block text-lg font-bold">{activeTier ? LICENSE_NAMES[activeTier] : 'None'}</b></div>
+              <div className="mt-6 grid grid-cols-2 gap-2 sm:gap-3">
+                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 sm:p-4"><span className="text-xs font-medium text-slate-500">Balance</span><b className="mt-1 block text-xl font-bold tracking-tight sm:text-2xl">{status?.balance ?? '—'}</b></div>
+                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 sm:p-4"><span className="text-xs font-medium text-slate-500">Usage</span><b className="mt-1 block text-xl font-bold tracking-tight sm:text-2xl">{status?.usageCount ?? '—'}</b></div>
+                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 sm:p-4"><span className="text-xs font-medium text-slate-500">Ledger</span><b className="mt-1 block truncate font-mono text-sm">{status?.ledgerHead || '—'}</b></div>
+                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 sm:p-4"><span className="text-xs font-medium text-slate-500">License</span><b className="mt-1 block text-base font-bold sm:text-lg">{activeTier ? LICENSE_NAMES[activeTier] : 'None'}</b></div>
               </div>
               <div className="mt-6">
                 <p className={LABEL}>Ledger head</p>
@@ -621,7 +621,7 @@ export default function ProductApp() {
 
             <div className={`${CARD} border-t-4 border-t-sky-500`}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">Stripe checkout</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">Credits &amp; annual licenses</h2>
+              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Credits &amp; annual licenses</h2>
               <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
                 <p className="text-sm text-slate-700">Usage credit: <b>{formatEuro(1)}</b> / MCP tool call · minimum pack 100</p>
                 <div className="mt-4 flex gap-2">
@@ -632,9 +632,9 @@ export default function ProductApp() {
               <div className="mt-5 space-y-3">
                 {LICENSE_TIERS.map((l) => (
                   <div key={l.tier} className={`rounded-xl border p-4 transition ${tier === l.tier ? 'border-violet-300 bg-violet-50/70' : 'border-slate-200 bg-slate-50/40'}`}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div><h3 className="font-bold tracking-tight">{l.name}</h3><p className="mt-1 text-xs leading-relaxed text-slate-600">{l.scope}</p></div>
-                      <b className="text-right text-slate-900">{formatEuro(l.priceCents)}<span className="block text-xs font-medium text-slate-500">/year</span></b>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1"><h3 className="font-bold tracking-tight">{l.name}</h3><p className="mt-1 text-xs leading-relaxed text-slate-600">{l.scope}</p></div>
+                      <b className="shrink-0 text-right text-slate-900">{formatEuro(l.priceCents)}<span className="block text-xs font-medium text-slate-500">/year</span></b>
                     </div>
                     <button onClick={() => { setTier(l.tier); void buy({ kind: 'license', tier: l.tier }) }} className="mt-4 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-700">Buy via Stripe</button>
                   </div>
@@ -644,7 +644,7 @@ export default function ProductApp() {
 
             <div id="backend" className={`${CARD} scroll-mt-24 border-t-4 border-t-emerald-500`}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700">Supabase backend</p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight">Encrypted state sync</h2>
+              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Encrypted state sync</h2>
               <p className="mt-2 text-sm text-slate-600">
                 Status: <b className={isSupabaseConfigured() ? 'text-emerald-700' : 'text-amber-700'}>{isSupabaseConfigured() ? 'configured' : 'not configured'}</b>
               </p>
