@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { EDNA_MCP_URL } from '@/lib/config'
 import { useEdna } from '@/hooks/useEdna'
+import { createAccount } from '@/lib/ednaApi'
+import { syncEdnaState } from '@/lib/supabase'
 
 type BeginInfo = { request_id: string; client_name: string; scope: string }
 type VerifyState = {
@@ -128,6 +130,57 @@ export default function LoginAuthorize() {
     }
   }
 
+  // EDNA ID Account Genesis directly inside "Login with OpenOS":
+  // local device-key chain (same as the engine) + account + vault sync, so the
+  // new handle can immediately log in with 3 × 100 %.
+  const [mode, setMode] = useState<'login' | 'genesis'>('login')
+  const [gConsent, setGConsent] = useState(false)
+  const [gBusy, setGBusy] = useState(false)
+  const [gStep, setGStep] = useState('')
+  const [gKey, setGKey] = useState('')
+  const genesis = async () => {
+    const h = handle.trim()
+    if (!h) { setError('Choose a handle for your EDNA ID.'); return }
+    if (!gConsent) { setError('Please give your consent for the on-device EDNA ID.'); return }
+    const ctor = (window as any).EDNAIDChain
+    if (!ctor) { setError('EDNA ID engine not loaded — reload the page.'); return }
+    setError(''); setGBusy(true)
+    try {
+      const full = (x: any) => x?.classification === 'human_verified' && (x.confidence == null || x.confidence >= 0.999 - 1e-9)
+      setGStep('Move your mouse and type naturally until 100 % human…')
+      const t0 = Date.now()
+      while (!full(proofRef.current) && Date.now() - t0 < 120000) await new Promise((r) => setTimeout(r, 250))
+      if (!full(proofRef.current)) throw new Error('Genesis needs 100 % human confidence — keep interacting, then try again.')
+      setGStep('Creating your EDNA ID on this device…')
+      const chain = ctor.createChain({})
+      await chain.genesis(h, proofRef.current)
+      setGStep('Learning your pattern — keep moving for a few seconds…')
+      let last: any = proofRef.current
+      const t1 = Date.now()
+      while (Date.now() - t1 < 12000) {
+        const p = proofRef.current
+        if (p && p !== last) { last = p; try { await chain.feed(p) } catch { /* best-effort */ } }
+        await new Promise((r) => setTimeout(r, 500))
+      }
+      const exported = chain.exportState()
+      localStorage.setItem('ednaIdChainState', JSON.stringify(exported))
+      setGStep('Securing your EDNA ID account…')
+      let key = localStorage.getItem('ednaAccountKey') || ''
+      if (!key) {
+        const acc = await createAccount(h)
+        key = acc.accountKey
+        localStorage.setItem('ednaAccountKey', key)
+        setGKey(key)
+      }
+      await syncEdnaState(key, { handle: h, chain_export: exported, app_version: '1.4.2-main.1' })
+      localStorage.setItem('ednaHandle', h)
+      setGStep('done')
+    } catch (e: any) {
+      setGStep('')
+      setError(e?.message || 'Genesis failed. Try again.')
+    } finally { setGBusy(false) }
+  }
+
   const deny = () => {
     try {
       const u = new URL(redirectUri)
@@ -186,6 +239,36 @@ export default function LoginAuthorize() {
                   ))}
                 </div>
 
+                {mode === 'genesis' ? (
+                  <div className="mt-6">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-cyan-300">EDNA ID Account · Genesis</p>
+                    <label htmlFor="edna-genesis-handle" className="mt-4 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Choose your handle</label>
+                    <input id="edna-genesis-handle" type="text" autoCapitalize="off" spellCheck={false} value={handle} disabled={gBusy || gStep === 'done'} onChange={(e) => setHandle(e.target.value.slice(0, 64))} placeholder="your-handle" className="mt-2 w-full rounded-2xl border border-slate-700/80 bg-slate-900/60 px-4 py-3 text-[15px] tracking-wide text-cyan-100 placeholder:text-slate-600 outline-none focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-50" />
+                    <div className="mt-4 rounded-2xl border border-slate-700/60 bg-slate-900/50 p-4">
+                      <div className="flex justify-between text-[12px] text-slate-400"><span>{proof?.classification ?? 'waiting for interaction'}</span><span className="font-mono tabular-nums text-cyan-300">HUMAN {Math.round((proof?.confidence ?? 0) * 1000) / 10}%</span></div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-cyan-400 transition-[width] duration-500" style={{ width: `${Math.min(100, (proof?.confidence ?? 0) * 100)}%` }} /></div>
+                      {gStep && gStep !== 'done' && <p className="mt-3 text-[12px] text-slate-300">{gStep}</p>}
+                    </div>
+                    {gStep === 'done' ? (
+                      <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-[13px] text-emerald-200">
+                        <b>✓ EDNA ID created for {handle}</b>
+                        {gKey && <p className="mt-2 text-[12px] text-emerald-100/80">Your account key (shown once — save it):<br /><code className="break-all font-mono text-[11px] text-white">{gKey}</code></p>}
+                        <button onClick={() => { setMode('login'); setGStep('') }} className="mt-3 w-full rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white">Continue to log in</button>
+                      </div>
+                    ) : (
+                      <>
+                        <label className="mt-4 flex cursor-pointer items-start gap-3 text-[12px] leading-snug text-slate-400">
+                          <input type="checkbox" checked={gConsent} disabled={gBusy} onChange={(e) => setGConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-600 accent-cyan-400" />
+                          <span>I consent: EDNA ID creates a key pair in my browser and a behavioral hash chain on this device. No raw input and no private key ever leaves this device.</span>
+                        </label>
+                        {error && <p className="mt-2.5 text-[13px] leading-snug text-rose-400">{error}</p>}
+                        <button disabled={gBusy || !handle.trim() || !gConsent} onClick={genesis} className="mt-5 w-full rounded-2xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-950/50 disabled:opacity-40">{gBusy ? 'Creating your EDNA ID…' : 'Create EDNA ID (Genesis)'}</button>
+                        <button disabled={gBusy} onClick={() => { setMode('login'); setError('') }} className="mt-2.5 w-full rounded-2xl border border-slate-700/70 px-4 py-3 text-sm font-medium text-slate-400 disabled:opacity-40">Back to log in</button>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <>
                 <label htmlFor="edna-handle" className="mt-7 block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                   EDNA ID handle
                 </label>
@@ -263,10 +346,12 @@ export default function LoginAuthorize() {
                 <div className="mt-7 border-t border-slate-800/80 pt-5 text-center">
                   <p className="text-[11px] leading-relaxed text-slate-600">
                     No EDNA ID yet?{' '}
-                    <a href="/app#account" className="text-slate-400 underline decoration-slate-700 underline-offset-2 hover:text-slate-300">Create yours with Genesis</a>
+                    <button type="button" onClick={() => { setMode('genesis'); setError('') }} className="text-cyan-300 underline decoration-slate-700 underline-offset-2 hover:text-cyan-200">Create yours with Genesis</button>
                     {' '}— free, on your own device.
                   </p>
                 </div>
+                  </>
+                )}
               </div>
             )}
           </div>
