@@ -527,6 +527,24 @@ export type Database = {
         }
         Relationships: []
       }
+      edna_pair_requests: {
+        Row: {
+          created_at: string
+          pair_key: string
+          submitted_by: string[]
+        }
+        Insert: {
+          created_at?: string
+          pair_key: string
+          submitted_by?: string[]
+        }
+        Update: {
+          created_at?: string
+          pair_key?: string
+          submitted_by?: string[]
+        }
+        Relationships: []
+      }
       edna_payment_events: {
         Row: {
           account_id: string | null

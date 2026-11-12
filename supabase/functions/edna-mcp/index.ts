@@ -980,6 +980,73 @@ async function handleRequest(req: Request): Promise<Response> {
     return json({ authenticated: true, redirect: u.toString(), basis: 'device-bound ECDSA P-256 signature over single-use login request + live human verification' })
   }
 
+  // One-button pairing: both logged-in devices exchange signed frames by sound;
+  // each submits {own sig, peer sig}. Accounts merge only after BOTH devices
+  // submitted (each heard the other = both present and both clicked).
+  if (route === '/device/pair' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required' }, 400) }
+    const svc = db()
+    const side = async (h: any, ts: any, sig: any) => {
+      const norm = String(h || '').trim().toLowerCase()
+      const t = Number(ts) || 0
+      if (!norm || Math.abs(Date.now() / 1000 - t) > 600) return null
+      const own = await accountIdByHandleRaw(svc, norm)
+      if (!own) return null
+      const ex = await latestChainExport(svc, own)
+      const k = ex?.loginPublicJwk
+      if (!k?.x || !(await verifyP256(k.x, k.y, String(sig || ''), `openos-pair|${norm}|${t}`))) return null
+      return { norm, own, main: (await accountIdByHandle(svc, norm))!, x: k.x as string, y: k.y as string, sig: String(sig) }
+    }
+    const a = await side(body.handle, body.ts, body.signature)
+    const b = await side(body.peer_handle, body.peer_ts, body.peer_signature)
+    if (!a || !b) return json({ error: 'pairing signal invalid or expired — press Pair device again on both devices', code: 'bad_signature' }, 401)
+    if (a.main === b.main) return json({ paired: true, already: true })
+    const pairKey = [a.norm, b.norm].sort().join('|')
+    await svc.from('edna_pair_requests').delete().lt('created_at', new Date(Date.now() - 900000).toISOString())
+    const { data: pr } = await svc.from('edna_pair_requests').select('submitted_by').eq('pair_key', pairKey).maybeSingle()
+    const by = new Set<string>(pr?.submitted_by || []); by.add(a.norm)
+    if (by.size < 2) {
+      await svc.from('edna_pair_requests').upsert({ pair_key: pairKey, submitted_by: [...by], created_at: pr ? undefined : new Date().toISOString() })
+      return json({ paired: false, waiting: true })
+    }
+    // Older account stays the main account; the other EDNA ID joins it.
+    const { data: accs } = await svc.from('edna_mcp_accounts').select('account_id, created_at').in('account_id', [a.main, b.main])
+    const age = (id: string) => new Date(accs?.find((r: any) => r.account_id === id)?.created_at || 0).getTime()
+    const [main, joiner] = age(a.main) <= age(b.main) ? [a, b] : [b, a]
+    const keys = await accountDeviceKeys(svc, main.main, await latestChainExport(svc, main.main))
+    if (keys.length >= 6) return json({ error: 'maximum number of devices reached', code: 'device_limit' }, 409)
+    // Move the joiner and every device already in its account to the main account.
+    await svc.from('edna_linked_devices').update({ account_id: main.main }).eq('account_id', joiner.main)
+    const { error } = await svc.from('edna_linked_devices').insert({ account_id: main.main, device_label: String(body.label || 'Device').slice(0, 60), key_x: joiner.x, key_y: joiner.y, endorsed_by_x: main.x, endorsement_sig: main.sig, endorsed_at: new Date().toISOString(), merged_account_id: joiner.main })
+    if (error) return json({ error: 'could not save pairing — try again' }, 500)
+    await svc.from('edna_pair_requests').delete().eq('pair_key', pairKey)
+    return json({ paired: true })
+  }
+
+  // Devices of the account — request signed by this device's own key.
+  if (route === '/device/list' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required' }, 400) }
+    const svc = db()
+    const norm = String(body.handle || '').trim().toLowerCase()
+    const t = Number(body.ts) || 0
+    if (!norm || Math.abs(Date.now() / 1000 - t) > 300) return json({ error: 'expired', code: 'bad_request' }, 400)
+    const main = await accountIdByHandle(svc, norm)
+    if (!main) return json({ error: 'unknown handle', code: 'unknown_handle' }, 404)
+    const ex = await latestChainExport(svc, main)
+    let ok = false
+    for (const k of await accountDeviceKeys(svc, main, ex)) if (await verifyP256(k.x, k.y, String(body.signature || ''), `openos-devices|${norm}|${t}`)) { ok = true; break }
+    if (!ok) return json({ error: 'device signature invalid', code: 'bad_signature' }, 401)
+    const { data: acc } = await svc.from('edna_mcp_accounts').select('handle, created_at').eq('account_id', main).maybeSingle()
+    const { data: rows } = await svc.from('edna_linked_devices').select('device_label, merged_account_id, created_at').eq('account_id', main).order('created_at').limit(10)
+    const ids = (rows || []).map((r: any) => r.merged_account_id).filter(Boolean)
+    const { data: hs } = ids.length ? await svc.from('edna_mcp_accounts').select('account_id, handle').in('account_id', ids) : { data: [] as any[] }
+    const devices = [{ handle: acc?.handle || '', label: 'Main device', since: acc?.created_at, main: true },
+      ...(rows || []).map((r: any) => ({ handle: hs?.find((h: any) => h.account_id === r.merged_account_id)?.handle || '', label: r.device_label, since: r.created_at, main: false }))]
+    return json({ devices })
+  }
+
   // Offline device linking (sound, physical proximity): an already-trusted device
   // of this EDNA ID signs the new device's public key at home; the new device
   // submits that endorsement once it is online.
