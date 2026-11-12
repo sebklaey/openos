@@ -113,6 +113,13 @@
       "when": 1794494756594,
       "tag": "0015_edna_linked_devices",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1794495861379,
+      "tag": "0016_linked_device_merged_account",
+      "breakpoints": true
     }
   ]
 }
