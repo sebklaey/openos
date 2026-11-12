@@ -26,6 +26,8 @@
 
 # Ads measurement
 - Google Ads tag and page-view conversion load only via src/lib/google-ads.ts after the shared consent module grants advertising (basic consent route), so no ad data is sent before an explicit choice.
-- Handle login prefers a per-device non-extractable ECDSA key (IndexedDB, public JWK synced at Genesis) signing the single-use request id plus live human proof; the 3x Chladni-streak remains the fallback for devices without the key.
+- Handle login prefers a per-device ECDSA key (IndexedDB, public JWK synced at Genesis) signing the single-use request id plus live human proof; the 3x Chladni-streak remains the fallback for devices without the key.
+- The device login key is exportable ONLY through the owner's encrypted identity backup (AES-GCM-256 file, PBKDF2 passphrase, src/lib/identityBackup.ts); day-to-day it never leaves the device unencrypted, and no server or third party (Apple/Google) holds a copy.
+- Passkeys accept platform authenticators (Touch ID / Face ID / Android biometrics) and the owner's own hardware security keys (YubiKey & co.) — no authenticatorAttachment restriction, so login works fully self-sovereign without an Apple/Google account.
 - Extra devices link offline by an audio FSK handshake (trusted device signs the new device's own login key after a 6-digit code compare + live human check); the server stores endorsed keys in edna_linked_devices, because QR codes can be photographed and copied.
 - Each device keeps its own EDNA ID; one-button sound pairing (/device/pair) merges two logged-in accounts only after BOTH devices submitted each other's signed frame (edna_pair_requests), older account stays main via edna_linked_devices.merged_account_id; device list is fetched with a device-key-signed request.

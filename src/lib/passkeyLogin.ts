@@ -1,10 +1,10 @@
-// EDNA ID passkey login (WebAuthn platform authenticator).
-// The private key lives in the OS secure enclave / keychain — Mac (Touch ID),
-// iPhone (Face ID), Android (screen lock / fingerprint). Deleting the PWA,
-// clearing the browser cache or wiping site data does NOT remove it; on top
-// of that, iCloud Keychain and Google Password Manager sync it to the user's
-// other devices. RP ID is the parent domain so the passkey works on
-// openos.space, www.openos.space and app.openos.space alike.
+// EDNA ID passkey login (WebAuthn). Works with platform authenticators —
+// Mac (Touch ID), iPhone (Face ID), Android (screen lock / fingerprint) —
+// and with the owner's own hardware security keys (YubiKey & co.), which need
+// no Apple/Google account at all. Deleting the PWA, clearing the browser
+// cache or wiping site data does NOT remove a platform passkey; hardware keys
+// live entirely outside the device. RP ID is the parent domain so the passkey
+// works on openos.space, www.openos.space and app.openos.space alike.
 import { loginMessage, anyLoginKeyHandle } from '@/lib/deviceLoginKey'
 
 const RP_ID = 'openos.space'
@@ -40,11 +40,10 @@ export interface PasskeyAssertion {
   signature: string
 }
 
-/** True when a platform authenticator (Touch ID / Face ID / Android biometrics) is available. */
+/** True when WebAuthn is available at all (platform authenticator OR hardware security key). */
 export async function passkeyAvailable(): Promise<boolean> {
   try {
-    if (!window.PublicKeyCredential) return false
-    return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+    return !!window.PublicKeyCredential
   } catch { return false }
 }
 
@@ -81,7 +80,11 @@ export async function createPasskey(handle: string): Promise<PasskeyCredential |
         rp: { id: RP_ID, name: RP_NAME },
         user: { id: new TextEncoder().encode(h.slice(0, 64)), name: h, displayName: `EDNA ID · ${h}` },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-        authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' },
+        // No authenticatorAttachment restriction: platform biometrics (Touch ID /
+        // Face ID / Android) AND the owner's own hardware security keys
+        // (YubiKey & co.) both work — a fully self-sovereign passkey option
+        // with no Apple / Google account in the loop.
+        authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
         attestation: 'none',
         timeout: 120000,
       },

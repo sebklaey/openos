@@ -22,11 +22,36 @@ const norm = (h: string) => h.trim().toLowerCase()
 export const loginMessage = (requestId: string, handle: string) => `openos-login|${requestId}|${norm(handle)}`
 
 export async function createLoginKey(handle: string): Promise<JsonWebKey> {
-  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify'])
+  // Extractable so the owner can export an encrypted identity backup file
+  // (self-sovereign restore without Apple/Google). Day-to-day the key still
+  // never leaves this device unencrypted — export happens only on explicit
+  // user action through the backup flow.
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
   await tx('readwrite', (s) => s.put(kp.privateKey, norm(handle)))
   const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey)
   await tx('readwrite', (s) => s.put(jwk, 'pub:' + norm(handle)))
   return jwk
+}
+
+/** Full keypair export for the encrypted identity backup (owner action only). */
+export async function exportLoginKeyPair(handle: string): Promise<{ privateJwk: JsonWebKey; publicJwk: JsonWebKey } | null> {
+  try {
+    const privKey = (await tx('readonly', (s) => s.get(norm(handle)))) as CryptoKey | undefined
+    const pub = (await tx('readonly', (s) => s.get('pub:' + norm(handle)))) as JsonWebKey | undefined
+    if (!privKey || !pub) return null
+    const privateJwk = await crypto.subtle.exportKey('jwk', privKey)
+    return { privateJwk, publicJwk: pub }
+  } catch { return null }
+}
+
+/** Reinstall a keypair from an identity backup file on this device. */
+export async function importLoginKeyPair(handle: string, privateJwk: JsonWebKey, publicJwk: JsonWebKey): Promise<boolean> {
+  try {
+    const priv = await crypto.subtle.importKey('jwk', privateJwk, { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign'])
+    await tx('readwrite', (s) => s.put(priv, norm(handle)))
+    await tx('readwrite', (s) => s.put(publicJwk, 'pub:' + norm(handle)))
+    return true
+  } catch { return false }
 }
 
 export async function signLogin(requestId: string, handle: string): Promise<string | null> {

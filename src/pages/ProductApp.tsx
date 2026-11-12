@@ -8,6 +8,7 @@ import { oauthReturnPath } from '@/lib/oauth-return-path'
 import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
 import { createLoginKey } from '@/lib/deviceLoginKey'
 import { createPasskey, deviceIdentityHandle } from '@/lib/passkeyLogin'
+import { exportIdentityBackup, importIdentityBackup } from '@/lib/identityBackup'
 import MeshBackground from '@/components/MeshBackground'
 import AboutOpenOS from '@/components/AboutOpenOS'
 
@@ -268,6 +269,44 @@ export default function ProductApp() {
     setInfo('Passkey active — this device logs in with Touch ID / Face ID / fingerprint, even after cache clears.')
   })
 
+  // Self-sovereign identity backup: encrypted file (AES-GCM-256 + owner
+  // passphrase) that lives outside the browser — survives cache clears, PWA
+  // deletion, even a lost/broken/stolen device. No Apple, no Google involved.
+  const [backupPass, setBackupPass] = useState('')
+  const backupFileRef = useRef<HTMLInputElement | null>(null)
+
+  const exportBackup = () => run('identity-backup-export', async () => {
+    const h = handle.trim()
+    if (!h) throw new Error('Enter your handle first.')
+    if (backupPass.length < 8) throw new Error('Choose a passphrase with at least 8 characters — it alone protects the backup file.')
+    const name = await exportIdentityBackup(h, backupPass)
+    if (!name) throw new Error('No EDNA ID on this device to back up — run Genesis first.')
+    setInfo(`Identity backup saved as ${name}. Store it somewhere safe (USB stick, safe) — it restores your EDNA ID on any device, no Apple or Google needed.`)
+  })
+
+  const importBackup = (file: File) => run('identity-backup-import', async () => {
+    if (backupPass.length < 1) throw new Error('Enter the backup passphrase first.')
+    const existing = await deviceIdentityHandle()
+    if (existing) throw new Error(`This device already carries the EDNA ID “${existing}” — one account per device.`)
+    const text = await file.text()
+    const res = await importIdentityBackup(text, backupPass)
+    if (!res) throw new Error('Backup could not be decrypted — wrong passphrase or corrupted file.')
+    const ctor = (window as any).EDNAIDChain
+    if (res.hasChain && ctor) {
+      const chain = ctor.createChain({})
+      await chain.importState(JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}'))
+      chainRef.current = chain
+      setHandle(res.handle)
+      localStorage.setItem('ednaHandle', res.handle)
+      await updateChain()
+    }
+    if (accountKey) {
+      const st = JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}')
+      await syncEdnaState(accountKey, { handle: res.handle, chain_export: st, app_version: '1.4.2-main.1' })
+    }
+    setInfo(`EDNA ID “${res.handle}” restored from your backup file${res.hasLoginKey ? ' — device key reinstalled' : ''}. This device is yours again.`)
+  })
+
   const feedChain = () => run('edna-id-feed', async () => {
     if (!chainRef.current) throw new Error('Create the EDNA ID chain first.')
     if (!proof) throw new Error('No local proof available yet.')
@@ -511,6 +550,37 @@ export default function ProductApp() {
                 <button onClick={() => void genesis()} className={BTN_PRIMARY}>Genesis on this device</button>
                 <button onClick={() => void restoreIdentity()} className={BTN_SECONDARY}>Restore from backup</button>
                 <button onClick={() => void enrollPasskey()} className={BTN_SECONDARY}>Activate passkey</button>
+              </div>
+              <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <p className={LABEL}>Self-sovereign backup · no Apple, no Google</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Export your EDNA ID as an encrypted file (AES-GCM-256, your passphrase) and keep it on a USB stick —
+                  it restores your identity on any device, even if every device is lost, broken or stolen.
+                  For login without Apple/Google you can also use your own hardware security key (YubiKey &amp; co.) as the passkey.
+                </p>
+                <input
+                  type="password"
+                  value={backupPass}
+                  onChange={(e) => setBackupPass(e.target.value)}
+                  placeholder="Backup passphrase (min. 8 characters)"
+                  autoComplete="off"
+                  className={INPUT}
+                />
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button onClick={() => void exportBackup()} className={BTN_SECONDARY}>Export backup file</button>
+                  <button onClick={() => backupFileRef.current?.click()} className={BTN_SECONDARY}>Import backup file</button>
+                  <input
+                    ref={backupFileRef}
+                    type="file"
+                    accept=".json,.ednaid.json,application/json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      if (f) void importBackup(f)
+                      e.target.value = ''
+                    }}
+                  />
+                </div>
               </div>
               <div className="mt-5 grid grid-cols-2 gap-3 text-sm tabular-nums">
                 <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">Handle</span><b className="mt-0.5 block truncate font-mono">{handle || '—'}</b></div>
