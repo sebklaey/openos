@@ -182,13 +182,27 @@ export default function LoginAuthorize() {
       setGStep('Creating your EDNA ID on this device…')
       const chain = ctor.createChain({})
       await chain.genesis(h, { ...proofRef.current, confidence: Math.max(0.999, proofRef.current?.confidence ?? 0) })
-      setGStep('Learning your pattern — keep moving for a few seconds…')
+      // Longer, varied Genesis: several guided movement styles so the vault
+      // learns the user's full range and recognises them reliably at login.
+      const stages = [
+        'Move your mouse / finger slowly in big circles',
+        'Now move fast and zig-zag across the screen',
+        'Flick the blue ball around several times',
+        'Tap / click quickly many times anywhere',
+        'Scroll up and down on the page',
+        'Move naturally, like you normally would',
+      ]
+      const STAGE_MS = 10000
       let last: any = proofRef.current
-      const t1 = Date.now()
-      while (Date.now() - t1 < 12000) {
-        const p = proofRef.current
-        if (p && p !== last) { last = p; try { await chain.feed(p) } catch { /* best-effort */ } }
-        await new Promise((r) => setTimeout(r, 500))
+      for (let i = 0; i < stages.length; i++) {
+        const t1 = Date.now()
+        while (Date.now() - t1 < STAGE_MS) {
+          const left = Math.ceil((STAGE_MS - (Date.now() - t1)) / 1000)
+          setGStep(`Step ${i + 1}/${stages.length}: ${stages[i]} — ${left}s`)
+          const p = proofRef.current
+          if (p && p !== last) { last = p; try { await chain.feed(p) } catch { /* best-effort */ } }
+          await new Promise((r) => setTimeout(r, 300))
+        }
       }
       const exported: any = chain.exportState()
       exported.loginPublicJwk = await createLoginKey(h)
