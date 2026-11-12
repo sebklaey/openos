@@ -1163,10 +1163,13 @@ async function handleRequest(req: Request): Promise<Response> {
     const b = await side(body.peer_handle, body.peer_ts, body.peer_signature)
     if (!a || !b) return json({ error: 'pairing signal invalid or expired — press Pair device again on both devices', code: 'bad_signature' }, 401)
     if (a.main === b.main) return json({ paired: true, already: true })
-    const pairKey = [a.norm, b.norm].sort().join('|')
+    // Pair state is keyed by ACCOUNT, not handle: handles are non-unique and a
+    // second device may carry the SAME handle as the first — with handle-based
+    // keys both submissions would collapse into one and the merge never fired.
+    const pairKey = [a.main, b.main].sort().join('|')
     await svc.from('edna_pair_requests').delete().lt('created_at', new Date(Date.now() - 900000).toISOString())
     const { data: pr } = await svc.from('edna_pair_requests').select('submitted_by').eq('pair_key', pairKey).maybeSingle()
-    const by = new Set<string>(pr?.submitted_by || []); by.add(a.norm)
+    const by = new Set<string>(pr?.submitted_by || []); by.add(a.main)
     if (by.size < 2) {
       await svc.from('edna_pair_requests').upsert({ pair_key: pairKey, submitted_by: [...by], created_at: pr ? undefined : new Date().toISOString() })
       return json({ paired: false, waiting: true })
@@ -1222,22 +1225,20 @@ async function handleRequest(req: Request): Promise<Response> {
     }
     if (!k || !normMain) return json({ error: 'device signature invalid', code: 'bad_signature' }, 401)
     await svc.from('edna_pair_requests').delete().lt('created_at', new Date(Date.now() - 900000).toISOString())
-    const { data: rows } = await svc.from('edna_pair_requests').select('pair_key, submitted_by').like('pair_key', `%${norm.replace(/[%_]/g, '')}%`)
-    const pr = (rows || []).find((r: any) => r.pair_key.split('|').includes(norm) && !(r.submitted_by || []).includes(norm))
+    // Pair state is account-keyed (handles are non-unique, see /device/pair).
+    const { data: rows } = await svc.from('edna_pair_requests').select('pair_key, submitted_by').like('pair_key', `%${normMain}%`)
+    const pr = (rows || []).find((r: any) => r.pair_key.split('|').includes(normMain) && !(r.submitted_by || []).includes(normMain))
     if (!pr) return json({ paired: false, waiting: true })
-    const peerNorm = pr.pair_key.split('|').find((h: string) => h !== norm)
-    // Peer side: first key of any account carrying the peer handle (its own
-    // frame was already verified when the peer submitted it).
-    let pk: { x: string; y: string } | null = null
-    let peerMain: string | null = null
-    for (const cand of await accountCandidatesByHandle(svc, peerNorm || '')) {
-      const pex = await latestChainExport(svc, cand)
-      const keys = await accountDeviceKeys(svc, cand, pex)
-      if (keys.length) { pk = keys[0]; peerMain = cand; break }
-    }
-    if (!pk || !peerMain) return json({ paired: false, waiting: true })
+    // Peer side: the other ACCOUNT in the pair — its own sound frame was
+    // already verified when the peer submitted it, so its first device key
+    // represents that side.
+    const peerMainId = pr.pair_key.split('|').find((id: string) => id !== normMain) || ''
+    const pex = await latestChainExport(svc, peerMainId)
+    const pkeys = await accountDeviceKeys(svc, peerMainId, pex)
+    const pk = pkeys[0] || null
+    if (!pk) return json({ paired: false, waiting: true })
     const a = { norm, main: normMain, x: k.x as string, y: k.y as string, sig: String(body.signature) }
-    const b = { norm: peerNorm, main: peerMain, x: pk.x as string, y: pk.y as string, sig: '' }
+    const b = { norm: peerMainId, main: peerMainId, x: pk.x as string, y: pk.y as string, sig: '' }
     if (a.main === b.main) { await svc.from('edna_pair_requests').delete().eq('pair_key', pr.pair_key); return json({ paired: true, already: true }) }
     const { data: accs } = await svc.from('edna_mcp_accounts').select('account_id, created_at').in('account_id', [a.main, b.main])
     const age = (id: string) => new Date(accs?.find((r: any) => r.account_id === id)?.created_at || 0).getTime()
@@ -1247,6 +1248,21 @@ async function handleRequest(req: Request): Promise<Response> {
     await svc.from('edna_linked_devices').update({ account_id: main.main }).eq('account_id', joiner.main)
     const { error } = await svc.from('edna_linked_devices').insert({ account_id: main.main, device_label: String(body.label || 'Device').slice(0, 60), key_x: joiner.x, key_y: joiner.y, endorsed_by_x: main.x, endorsement_sig: main.sig || a.sig, endorsed_at: new Date().toISOString(), merged_account_id: joiner.main })
     if (error) return json({ error: 'could not save pairing — try again' }, 500)
+    // Same settlement as /device/pair: the joined account's credits and usage
+    // flow into the main account — nothing is lost on either merge path.
+    const { data: joinerAcc } = await svc.from('edna_mcp_accounts').select('balance, usage_count').eq('account_id', joiner.main).maybeSingle()
+    const joinerBalance = Number(joinerAcc?.balance || 0)
+    if (joinerBalance > 0) {
+      const out = await accountOp(joiner.main, async (ledger: any) => { await ledger.append({ type: 'consume', amount: joinerBalance, detail: { reason: 'account_merge' } }); return {} })
+      if (out?.err) return json({ error: 'account merge settlement failed — nothing was lost, try again', code: 'merge_settlement_failed' }, 500)
+      const inn = await accountOp(main.main, async (ledger: any) => { await ledger.append({ type: 'grant', amount: joinerBalance, detail: { reason: 'account_merge' } }); return {} })
+      if (inn?.err) return json({ error: 'account merge settlement failed — nothing was lost, try again', code: 'merge_settlement_failed' }, 500)
+    }
+    if (Number(joinerAcc?.usage_count || 0) > 0) {
+      const { data: mainAcc } = await svc.from('edna_mcp_accounts').select('usage_count').eq('account_id', main.main).maybeSingle()
+      await svc.from('edna_mcp_accounts').update({ usage_count: Number(mainAcc?.usage_count || 0) + Number(joinerAcc!.usage_count || 0) }).eq('account_id', main.main)
+      await svc.from('edna_mcp_accounts').update({ usage_count: 0 }).eq('account_id', joiner.main)
+    }
     await svc.from('edna_pair_requests').delete().eq('pair_key', pr.pair_key)
     return json({ paired: true })
   }
@@ -1276,8 +1292,11 @@ async function handleRequest(req: Request): Promise<Response> {
     const { data: hs } = ids.length ? await svc.from('edna_mcp_accounts').select('account_id, handle').in('account_id', ids) : { data: [] as any[] }
     const devices = [{ handle: acc?.handle || '', label: 'Main device', since: acc?.created_at, main: true },
       ...(rows || []).map((r: any) => ({ handle: hs?.find((h: any) => h.account_id === r.merged_account_id)?.handle || '', label: r.device_label, since: r.created_at, main: false }))]
-    const { data: prs } = await svc.from('edna_pair_requests').select('pair_key').like('pair_key', `%${norm.replace(/[%_]/g, '')}%`)
-    const pending = (prs || []).map((r: any) => r.pair_key.split('|')).filter((p: string[]) => p.includes(norm)).map((p: string[]) => p.find((h) => h !== norm)).filter(Boolean)
+    // Pending pair requests are keyed by account id (handles are non-unique).
+    const { data: prs } = await svc.from('edna_pair_requests').select('pair_key').like('pair_key', `%${main}%`)
+    const peerIds = (prs || []).map((r: any) => r.pair_key.split('|')).filter((p: string[]) => p.includes(main)).map((p: string[]) => p.find((id) => id !== main)).filter(Boolean)
+    const { data: phs } = peerIds.length ? await svc.from('edna_mcp_accounts').select('account_id, handle').in('account_id', peerIds) : { data: [] as any[] }
+    const pending = peerIds.map((id) => phs?.find((h: any) => h.account_id === id)?.handle).filter(Boolean)
     return json({ devices, pending })
   }
 
