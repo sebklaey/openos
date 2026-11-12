@@ -31,4 +31,4 @@
 
 # Legacy /EDNA/ redirect
 - [x] Old /EDNA/… addresses open the homepage / on openos.space (static redirect pages for /EDNA/ and the four demo pages plus an app-level guard); browser verified /EDNA, /EDNA/, /EDNA/chain/, /EDNA/field-test/, /EDNA/whatever all land on /.
-- [ ] MCP OAuth consent: fix white screen; login via account key and EDNA ID login
+- [x] MCP OAuth consent: fix white screen; login via account key and EDNA ID login
