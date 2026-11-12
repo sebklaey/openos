@@ -85,6 +85,13 @@
       "when": 1794463791246,
       "tag": "0011_openos_login",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794465561585,
+      "tag": "0012_openos_login",
+      "breakpoints": true
     }
   ]
 }

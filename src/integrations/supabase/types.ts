@@ -803,6 +803,130 @@ export type Database = {
           },
         ]
       }
+      openos_access_tokens: {
+        Row: {
+          account_id: string
+          client_id: string
+          created_at: string
+          expires_at: string
+          scope: string
+          token_hash: string
+        }
+        Insert: {
+          account_id: string
+          client_id: string
+          created_at?: string
+          expires_at?: string
+          scope?: string
+          token_hash: string
+        }
+        Update: {
+          account_id?: string
+          client_id?: string
+          created_at?: string
+          expires_at?: string
+          scope?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "openos_access_tokens_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "openos_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      openos_auth_requests: {
+        Row: {
+          account_id: string | null
+          client_id: string
+          code: string | null
+          code_used: boolean
+          created_at: string
+          expires_at: string
+          id: string
+          redirect_uri: string
+          scope: string
+          state: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          client_id: string
+          code?: string | null
+          code_used?: boolean
+          created_at?: string
+          expires_at?: string
+          id: string
+          redirect_uri: string
+          scope?: string
+          state?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          client_id?: string
+          code?: string | null
+          code_used?: boolean
+          created_at?: string
+          expires_at?: string
+          id?: string
+          redirect_uri?: string
+          scope?: string
+          state?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "openos_auth_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "openos_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      openos_clients: {
+        Row: {
+          client_id: string
+          client_secret_hash: string
+          created_at: string
+          name: string
+          redirect_uris: string[]
+        }
+        Insert: {
+          client_id: string
+          client_secret_hash: string
+          created_at?: string
+          name: string
+          redirect_uris: string[]
+        }
+        Update: {
+          client_id?: string
+          client_secret_hash?: string
+          created_at?: string
+          name?: string
+          redirect_uris?: string[]
+        }
+        Relationships: []
+      }
+      openos_signing_keys: {
+        Row: {
+          created_at: string
+          jwk: Json
+          kid: string
+        }
+        Insert: {
+          created_at?: string
+          jwk: Json
+          kid: string
+        }
+        Update: {
+          created_at?: string
+          jwk?: Json
+          kid?: string
+        }
+        Relationships: []
+      }
       paired_edna_vectors: {
         Row: {
           created_at: string
