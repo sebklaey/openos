@@ -57,6 +57,13 @@
       "when": 1794457622828,
       "tag": "0007_restrict_deduct_credit",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794459399008,
+      "tag": "0008_edna_mcp_ledger_scale",
+      "breakpoints": true
     }
   ]
 }
