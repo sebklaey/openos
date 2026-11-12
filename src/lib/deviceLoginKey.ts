@@ -24,7 +24,9 @@ export const loginMessage = (requestId: string, handle: string) => `openos-login
 export async function createLoginKey(handle: string): Promise<JsonWebKey> {
   const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify'])
   await tx('readwrite', (s) => s.put(kp.privateKey, norm(handle)))
-  return crypto.subtle.exportKey('jwk', kp.publicKey)
+  const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey)
+  await tx('readwrite', (s) => s.put(jwk, 'pub:' + norm(handle)))
+  return jwk
 }
 
 export async function signLogin(requestId: string, handle: string): Promise<string | null> {
@@ -50,3 +52,21 @@ export async function signBytes(handle: string, message: string): Promise<Uint8A
 }
 
 export const linkMessage = (handle: string, x: string, y: string, ts: number) => `openos-link|${norm(handle)}|${x}|${y}|${ts}`
+
+export const mergeMessage = (ownHandle: string, mainHandle: string, ts: number) => `openos-merge|${norm(ownHandle)}|${norm(mainHandle)}|${ts}`
+
+/** Public key of this device's own login key (from its Genesis). */
+export async function loginPublicJwk(handle: string): Promise<JsonWebKey | null> {
+  try {
+    const priv = (await tx('readonly', (s) => s.get(norm(handle)))) as CryptoKey | undefined
+    if (!priv) return null
+    const pub = (await tx('readonly', (s) => s.get('pub:' + norm(handle)))) as JsonWebKey | undefined
+    return pub || null
+  } catch { return null }
+}
+
+/** After pairing, the same non-copyable key also answers logins for the main account handle. */
+export async function aliasLoginKey(fromHandle: string, toHandle: string) {
+  const key = await tx('readonly', (s) => s.get(norm(fromHandle)))
+  if (key) await tx('readwrite', (s) => s.put(key, norm(toHandle)))
+}
