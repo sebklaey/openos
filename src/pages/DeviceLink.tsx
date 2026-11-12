@@ -47,31 +47,41 @@ export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
       const payload = new Uint8Array(68 + hb.length)
       payload.set(sig); new DataView(payload.buffer).setUint32(64, ts); payload.set(hb, 68)
       setBusy('Pairing… keep both devices next to each other (volume up, microphone allowed).')
-      // Short frame, then a random listening pause, so the two devices take turns.
-      const tx = transmit(payload, () => 4 + Math.random() * 10)
-      let stopped = false, rxStop = () => {}
-      stopRef.current = () => { stopped = true; tx.stop(); rxStop() }
-      const deadline = Date.now() + 180000
-      let submitted = false
+      // Strict half-duplex: play our frame once, then stay silent and LISTEN for
+      // a random window (longer than one frame), so each device hears the other.
+      let stopped = false, stopCur = () => {}
+      stopRef.current = () => { stopped = true; stopCur() }
+      const deadline = Date.now() + 240000
+      let submitted = false, heard = false
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
       while (!stopped && Date.now() < deadline) {
-        if (!submitted) {
-          const rx = await receive()
-          rxStop = rx.stop
-          const got = await Promise.race([rx.promise, new Promise<null>((r) => setTimeout(() => r(null), 20000))])
-          rx.stop()
-          if (got && got.length > 68) {
-            const peer = new TextDecoder().decode(got.slice(68))
-            if (peer && peer !== handle.toLowerCase()) {
-              const peerTs = new DataView(got.buffer, got.byteOffset + 64, 4).getUint32(0)
-              const r = await post('/device/pair', { handle, ts, signature: hexOf(sig), peer_handle: peer, peer_ts: peerTs, peer_signature: hexOf(got.slice(0, 64)), label: navigator.platform || 'Device' })
-              submitted = true
-              if (r.paired) break
-              setBusy('Heard the other device — waiting for it to hear this one…')
-            }
+        // TALK once
+        const tx = transmit(payload, () => 9999)
+        stopCur = tx.stop
+        await wait((tx.seconds + 0.3) * 1000)
+        tx.stop()
+        if (stopped) break
+        let receiving = false
+        // LISTEN (random 16–28 s; extended while a frame is being received)
+        const rx = await receive((st) => { if (st.startsWith('Signal')) { receiving = true; setBusy('Signal from the other device — receiving…') } })
+        stopCur = rx.stop
+        const until = Date.now() + 16000 + Math.random() * 12000
+        const got = await Promise.race([rx.promise, (async () => {
+          while (!stopped && (Date.now() < until || (receiving && Date.now() < until + 20000))) await wait(250)
+          return null
+        })()])
+        rx.stop()
+        if (got && got.length > 68) {
+          const peer = new TextDecoder().decode(got.slice(68))
+          if (peer && peer !== handle.toLowerCase() && !heard) {
+            heard = true
+            const peerTs = new DataView(got.buffer, got.byteOffset + 64, 4).getUint32(0)
+            const r = await post('/device/pair', { handle, ts, signature: hexOf(sig), peer_handle: peer, peer_ts: peerTs, peer_signature: hexOf(got.slice(0, 64)), label: navigator.platform || 'Device' })
+            submitted = true
+            if (r.paired) break
           }
-        } else {
-          await new Promise((r) => setTimeout(r, 3000))
         }
+        setBusy(heard ? 'Heard the other device ✓ — sending this device so it hears us too…' : 'Pairing… keep both devices next to each other (volume up, microphone allowed).')
         if (submitted) { const list = await loadDevices(); if (list.length > before) break }
       }
       stopRef.current(); setBusy('')
