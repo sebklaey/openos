@@ -139,6 +139,7 @@ export default function LoginAuthorize() {
   const [gBusy, setGBusy] = useState(false)
   const [gStep, setGStep] = useState('')
   const [gKey, setGKey] = useState('')
+  const gFull = proof?.classification === 'human_verified' && (proof.confidence == null || proof.confidence >= 0.999 - 1e-9)
   const genesis = async () => {
     const h = handle.trim()
     if (!h) { setError('Choose a handle for your EDNA ID.'); return }
@@ -247,8 +248,8 @@ export default function LoginAuthorize() {
                     <input id="edna-genesis-handle" type="text" autoCapitalize="off" spellCheck={false} value={handle} disabled={gBusy || gStep === 'done'} onChange={(e) => setHandle(e.target.value.slice(0, 64))} placeholder="your-handle" className="mt-2 w-full rounded-2xl border border-slate-700/80 bg-slate-900/60 px-4 py-3 text-[15px] tracking-wide text-cyan-100 placeholder:text-slate-600 outline-none focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 disabled:opacity-50" />
                     <FlickBall />
                     <div className="mt-4 rounded-2xl border border-slate-700/60 bg-slate-900/50 p-4">
-                      <div className="flex justify-between text-[12px] text-slate-400"><span>{proof?.classification ?? 'waiting for interaction'}</span><span className="font-mono tabular-nums text-cyan-300">HUMAN {Math.round((proof?.confidence ?? 0) * 1000) / 10}%</span></div>
-                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-cyan-400 transition-[width] duration-500" style={{ width: `${Math.min(100, (proof?.confidence ?? 0) * 100)}%` }} /></div>
+                      <div className="flex justify-between text-[12px] text-slate-400"><span>{proof?.classification ?? 'waiting for interaction'}</span><span className="font-mono tabular-nums text-cyan-300">HUMAN {gFull ? '100' : (Math.floor((proof?.confidence ?? 0) * 1000) / 10).toFixed(1)}%</span></div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-cyan-400 transition-[width] duration-500" style={{ width: `${gFull ? 100 : Math.min(99, (proof?.confidence ?? 0) * 100)}%` }} /></div>
                       {gStep && gStep !== 'done' && <p className="mt-3 text-[12px] text-slate-300">{gStep}</p>}
                     </div>
                     {gStep === 'done' ? (
@@ -264,7 +265,7 @@ export default function LoginAuthorize() {
                           <span>I consent: EDNA ID creates a key pair in my browser and a behavioral hash chain on this device. No raw input and no private key ever leaves this device.</span>
                         </label>
                         {error && <p className="mt-2.5 text-[13px] leading-snug text-rose-400">{error}</p>}
-                        <button disabled={gBusy || !handle.trim() || !gConsent} onClick={genesis} className="mt-5 w-full rounded-2xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-950/50 disabled:opacity-40">{gBusy ? 'Creating your EDNA ID…' : 'Create EDNA ID (Genesis)'}</button>
+                        <button disabled={gBusy || !handle.trim() || !gConsent || !gFull} onClick={genesis} className="mt-5 w-full rounded-2xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-950/50 disabled:opacity-40">{gBusy ? 'Creating your EDNA ID…' : gFull ? 'Create EDNA ID (Genesis)' : 'Reach 100 % human to unlock Genesis'}</button>
                         <button disabled={gBusy} onClick={() => { setMode('login'); setError('') }} className="mt-2.5 w-full rounded-2xl border border-slate-700/70 px-4 py-3 text-sm font-medium text-slate-400 disabled:opacity-40">Back to log in</button>
                       </>
                     )}
