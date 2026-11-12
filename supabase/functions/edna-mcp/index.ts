@@ -934,7 +934,7 @@ async function handleRequest(req: Request): Promise<Response> {
     if (!ex) return json({ error: 'no Chladni chain synced for this EDNA ID yet — open the OpenOS app, reach HUMAN VERIFIED and sync once', code: 'no_chain_synced' }, 409)
     const { error } = await svc.from('openos_auth_requests').update({ handle_norm: norm, verify_streak: 0, verify_attempts: 0 }).eq('id', r.id).is('code', null)
     if (error) return json({ error: 'could not start handle login — try again' }, 500)
-    return json({ ok: true, channels: Object.keys(ex.vault.signals).length, required_streak: 3, device_login: !!ex.loginPublicJwk })
+    return json({ ok: true, channels: Object.keys(ex.vault.signals).length, required_streak: 3, device_login: (await accountDeviceKeys(svc, accountId, ex)).length > 0 })
   }
 
   // Fast device-key login: the device's non-extractable login key signs the
