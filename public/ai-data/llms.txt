@@ -5,8 +5,8 @@
 > OFFICIAL SITE: https://openos.space
 > OFFICIAL REPOSITORY: https://github.com/sebklaey/EDNA
 > LIVE FRONTEND: https://openos.space
-> MCP ENDPOINT: https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/mcp
-> STATUS / ACCOUNT / BILLING: https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/
+> MCP ENDPOINT: https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/mcp
+> STATUS / ACCOUNT / BILLING: https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/
 > LICENSE: EPCAL-1.0 — all product usage (MCP/API/SDK/PWA) is paid via credits or annual license; open-source engine testing/evaluation is free. Free-Beta keys (edna1_…) are revoked since v1.4.1-main.1.
 
 ## What EDNA is
@@ -47,7 +47,7 @@ Every valid `tools/call` requires a production customer account key (`edna2_…`
 `Authorization: Bearer edna2_...` or `X-EDNA-Key: edna2_...`
 
 Free-Beta keys (`edna1_…`) were revoked at Go-Live (v1.4.1-main.1) and are rejected with
-`beta_key_revoked`. Account keys are created at `https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/` and shown exactly once.
+`beta_key_revoked`. Account keys are created at `https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/` and shown exactly once.
 The service stores only SHA-384 of the key. Loss of the key means loss of the account, credits
 and licenses.
 
@@ -124,7 +124,7 @@ identity by itself; new devices create new EDNA IDs by design.
 The same React PWA is deployed at the official site `https://openos.space` (Lovable hosting, backed by
 Supabase and Stripe). Frontend environment values:
 
-- `VITE_EDNA_MCP_URL=https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp`
+- `VITE_EDNA_MCP_URL=https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp`
 - `VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co`
 - `VITE_SUPABASE_ANON_KEY=YOUR-PUBLIC-ANON-KEY`
 

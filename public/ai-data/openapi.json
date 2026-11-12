@@ -14,7 +14,7 @@
   },
   "servers": [
     {
-      "url": "https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp"
+      "url": "https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp"
     }
   ],
   "paths": {
@@ -80,7 +80,7 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "edna2_...",
-        "description": "Create a production account at https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/ and pass the one-time account key. Free-Beta keys (edna1_...) are revoked."
+        "description": "Create a production account at https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/ and pass the one-time account key. Free-Beta keys (edna1_...) are revoked."
       }
     }
   },

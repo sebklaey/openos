@@ -12,7 +12,15 @@ export function getConnectionApiKey(env: StripeEnv): string {
 }
 export function createStripeClient(env: StripeEnv): Stripe {
   const connectionApiKey = getConnectionApiKey(env);
-  const lovableApiKey = getEnv('LOVABLE_API_KEY');
+  const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+  if (!lovableApiKey) {
+    // Self-hosted Supabase: direct Stripe API — the key is a regular Stripe
+    // secret key (sk_live_… / sk_test_…), no Lovable gateway in between.
+    return new Stripe(connectionApiKey, {
+      apiVersion: '2026-03-25.dahlia',
+      httpClient: Stripe.createFetchHttpClient(),
+    });
+  }
   return new Stripe(connectionApiKey, {
     apiVersion: '2026-03-25.dahlia',
     httpClient: Stripe.createFetchHttpClient((input, init) => {

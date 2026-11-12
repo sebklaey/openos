@@ -23,7 +23,7 @@ const Step = ({ n, title, children }: { n: string; title: string; children: Reac
   </div>
 )
 
-const MCP_BASE = 'https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp'
+const MCP_BASE = 'https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp'
 
 function EvalLicense() {
   const [domain, setDomain] = useState('')
@@ -162,7 +162,7 @@ export default function DevelopersLogin() {
         <div className="mt-16">
           <Step n="1" title="Register your app">
             <p className="text-sm text-slate-600">One call. The <code className="rounded bg-slate-100 px-1 font-mono text-xs">client_secret</code> is shown once — store it on your server.</p>
-            <Code title="bash">{`curl -X POST https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/login/register \\
+            <Code title="bash">{`curl -X POST https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/login/register \\
   -H 'Content-Type: application/json' \\
   -d '{ "name": "My App", "redirect_uris": ["https://myapp.com/auth/callback"] }'`}</Code>
           </Step>

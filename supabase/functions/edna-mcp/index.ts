@@ -738,7 +738,10 @@ const b64u = (bytes: ArrayBuffer | Uint8Array) => {
 
 async function mintLicenseToken(svc: ReturnType<typeof db>, domains: string[], tier: string, days: number) {
   const keyRow = await licenseSigningKey(svc)
-  const key = await crypto.subtle.importKey('jwk', keyRow.jwk, { name: 'ECDSA', namedCurve: 'P-384' }, false, ['sign'])
+  // Deno/edge WebCrypto rejects a JWK whose key_ops differs from the requested
+  // usages — strip metadata so only the raw key material goes into importKey.
+  const { key_ops: _ko, ext: _ext, alg: _alg, kid: _kid, ...rawJwk } = keyRow.jwk as any
+  const key = await crypto.subtle.importKey('jwk', rawJwk, { name: 'ECDSA', namedCurve: 'P-384' }, false, ['sign'])
   const now = Math.floor(Date.now() / 1000)
   const payload = { v: 1, domains, tier, iat: now, exp: now + days * 86400 }
   const payloadBytes = new TextEncoder().encode(JSON.stringify(payload))
@@ -1402,8 +1405,8 @@ async function handleRequest(req: Request): Promise<Response> {
 }
 Deno.serve(async (req: Request) => {
   const requestId = crypto.randomUUID()
-  try { return await handleRequest(req) } catch {
-    console.error(JSON.stringify({ code: 'request_failed', requestId }))
+  try { return await handleRequest(req) } catch (err) {
+    console.error(JSON.stringify({ code: 'request_failed', requestId, error: String(err), stack: (err as Error)?.stack?.split('\n').slice(0, 3).join(' | ') }))
     return json({ error: 'Service temporarily unavailable. Your request was not confirmed; retry later.', code: 'request_failed', requestId }, 503)
   }
 })

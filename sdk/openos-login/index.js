@@ -8,7 +8,7 @@
  */
 
 export const DEFAULT_AUTHORIZE_URL = 'https://openos.space/auth/authorize'
-export const DEFAULT_ENDPOINT = 'https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp'
+export const DEFAULT_ENDPOINT = 'https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp'
 
 const MARK_SVG = `<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><defs><linearGradient id="__osg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818cf8"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><rect x="1" y="1" width="46" height="46" rx="14" fill="none" stroke="url(#__osg)" stroke-width="2"/><path d="M24 11a13 13 0 0 1 13 13" fill="none" stroke="url(#__osg)" stroke-width="2.4" stroke-linecap="round"/><path d="M24 17a7 7 0 0 1 7 7c0 3-1 5-2.4 6.8" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round"/><path d="M17 24a7 7 0 0 0 4.6 6.6M24 31a7 7 0 0 1-1.4-.2" fill="none" stroke="#818cf8" stroke-width="2.2" stroke-linecap="round"/><circle cx="24" cy="24" r="2.4" fill="url(#__osg)"/></svg>`
 

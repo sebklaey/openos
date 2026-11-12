@@ -7,7 +7,7 @@ Authorization-code flow against the OpenOS identity endpoints. Works in any fram
 ## 1 · Register your app (once)
 
 ```bash
-curl -X POST https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/login/register \
+curl -X POST https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/login/register \
   -H 'Content-Type: application/json' \
   -d '{ "name": "My App", "redirect_uris": ["https://myapp.com/auth/callback"] }'
 ```
@@ -60,7 +60,7 @@ const claims = await verifyIdToken(tokens.id_token, { audience: 'ocl_…' })
 // claims.sub = stable EDNA account id — your user key
 ```
 
-Any OIDC-capable library works too: JWKS at `GET /login/jwks`, issuer `https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp`.
+Any OIDC-capable library works too: JWKS at `GET /login/jwks`, issuer `https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp`.
 
 Long-lived profile lookup server-side:
 
