@@ -1,0 +1,20 @@
+{
+  "name": "@openos/login",
+  "version": "1.0.0",
+  "description": "Login with OpenOS — passwordless, human-verified sign-in (authorization-code flow) for any app.",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": ["index.js", "index.d.ts", "README.md"],
+  "engines": { "node": ">=18" },
+  "keywords": ["openos", "edna", "login", "passwordless", "oauth", "oidc", "identity", "human-verified"],
+  "license": "SEE LICENSE IN https://openos.space/developers/login",
+  "repository": { "type": "git", "url": "https://github.com/sebklaey/openos.git", "directory": "sdk/openos-login" }
+}

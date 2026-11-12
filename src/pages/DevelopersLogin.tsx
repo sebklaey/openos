@@ -1,0 +1,172 @@
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
+
+// Registered demo client for the live button below. Filled after first deploy;
+// the demo ends at the code callback (token exchange is server-side only).
+const DEMO_CLIENT_ID = ''
+const DEMO_REDIRECT = 'https://openos.space/developers/login'
+
+const Code = ({ title, children }: { title: string; children: string }) => (
+  <div className="overflow-hidden rounded-2xl border border-slate-200">
+    <div className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{title}</div>
+    <pre className="overflow-x-auto bg-[#0b0e17] p-4 text-[12.5px] leading-relaxed text-slate-200"><code>{children}</code></pre>
+  </div>
+)
+
+const Step = ({ n, title, children }: { n: string; title: string; children: React.ReactNode }) => (
+  <div className="flex gap-4">
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-cyan-500 text-sm font-bold text-white">{n}</div>
+    <div className="min-w-0 flex-1 pb-10">
+      <h3 className="text-lg font-semibold tracking-tight text-slate-900">{title}</h3>
+      <div className="mt-3 space-y-4">{children}</div>
+    </div>
+  </div>
+)
+
+const OpenOSMark = ({ className = 'h-5 w-5' }: { className?: string }) => (
+  <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+    <defs>
+      <linearGradient id="dsg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#818cf8" /><stop offset="1" stopColor="#22d3ee" />
+      </linearGradient>
+    </defs>
+    <rect x="1" y="1" width="46" height="46" rx="14" fill="none" stroke="url(#dsg)" strokeWidth="2" />
+    <path d="M24 11a13 13 0 0 1 13 13" fill="none" stroke="url(#dsg)" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M24 17a7 7 0 0 1 7 7c0 3-1 5-2.4 6.8" fill="none" stroke="#22d3ee" strokeWidth="2.2" strokeLinecap="round" />
+    <path d="M17 24a7 7 0 0 0 4.6 6.6M24 31a7 7 0 0 1-1.4-.2" fill="none" stroke="#818cf8" strokeWidth="2.2" strokeLinecap="round" />
+    <circle cx="24" cy="24" r="2.4" fill="url(#dsg)" />
+  </svg>
+)
+
+export default function DevelopersLogin() {
+  const [params] = useSearchParams()
+  const [demoCode, setDemoCode] = useState('')
+  const [demoDenied, setDemoDenied] = useState(false)
+
+  useEffect(() => {
+    const code = params.get('code')
+    if (code) setDemoCode(code)
+    if (params.get('error') === 'access_denied') setDemoDenied(true)
+  }, [params])
+
+  const demoUrl = DEMO_CLIENT_ID
+    ? `https://openos.space/auth/authorize?client_id=${DEMO_CLIENT_ID}&redirect_uri=${encodeURIComponent(DEMO_REDIRECT)}&scope=profile&state=demo`
+    : ''
+
+  return (
+    <main className="min-h-screen bg-white text-slate-900">
+      <div className="mx-auto max-w-3xl px-6 pb-24 pt-16">
+        <a href="/" className="text-sm font-medium text-slate-500 hover:text-slate-700">← openos.space</a>
+
+        <div className="mt-10 flex items-center gap-3">
+          <OpenOSMark className="h-12 w-12" />
+          <span className="rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-600">Identity · SDK</span>
+        </div>
+        <h1 className="mt-6 text-4xl font-bold tracking-tight">Login with OpenOS</h1>
+        <p className="mt-4 text-lg leading-relaxed text-slate-600">
+          Passwordless sign-in for your product — one button, like “Sign in with Google”, except every login
+          is backed by an <strong>EDNA ID</strong>: human continuity proven on the user's own device.
+          No passwords, no emails, nothing to phish.
+        </p>
+
+        {/* Live demo */}
+        <div className="mt-10 rounded-3xl border border-slate-200 bg-slate-50 p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Live demo</p>
+          {demoCode ? (
+            <div className="mt-3">
+              <p className="text-sm font-semibold text-emerald-600">✓ Signed in with OpenOS</p>
+              <p className="mt-1 text-sm text-slate-600">
+                Your app just received an authorization code (<code className="rounded bg-slate-200 px-1 font-mono text-xs">{demoCode.slice(0, 12)}…</code>).
+                Your server would now exchange it for an <code className="rounded bg-slate-200 px-1 font-mono text-xs">id_token</code> identifying
+                the user — demo ends here, nothing was stored.
+              </p>
+            </div>
+          ) : demoDenied ? (
+            <p className="mt-3 text-sm text-slate-600">You cancelled the login — that choice is part of the flow too. Reload to try again.</p>
+          ) : DEMO_CLIENT_ID ? (
+            <div className="mt-4">
+              <a
+                href={demoUrl}
+                className="inline-flex items-center gap-2.5 rounded-2xl bg-[#0b0e17] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-px"
+              >
+                <OpenOSMark /> Login with OpenOS
+              </a>
+              <p className="mt-2 text-xs text-slate-500">Uses your free EDNA account key — no password.</p>
+            </div>
+          ) : (
+            <p className="mt-3 text-sm text-slate-500">The live demo button activates with the first registered demo client.</p>
+          )}
+        </div>
+
+        <div className="mt-16">
+          <Step n="1" title="Register your app">
+            <p className="text-sm text-slate-600">One call. The <code className="rounded bg-slate-100 px-1 font-mono text-xs">client_secret</code> is shown once — store it on your server.</p>
+            <Code title="bash">{`curl -X POST https://fbxzacsslrrmivdzjctx.supabase.co/functions/v1/edna-mcp/login/register \\
+  -H 'Content-Type: application/json' \\
+  -d '{ "name": "My App", "redirect_uris": ["https://myapp.com/auth/callback"] }'`}</Code>
+          </Step>
+
+          <Step n="2" title="Add the button">
+            <p className="text-sm text-slate-600">The official button — or any element calling <code className="rounded bg-slate-100 px-1 font-mono text-xs">login()</code>.</p>
+            <Code title="html">{`<div id="openos-login"></div>
+<script type="module">
+  import { renderButton } from '@openos/login'
+  renderButton(document.getElementById('openos-login'), {
+    clientId: 'ocl_…',
+    redirectUri: 'https://myapp.com/auth/callback',
+    scope: 'profile',
+    state: crypto.randomUUID(),
+  })
+</script>`}</Code>
+          </Step>
+
+          <Step n="3" title="Exchange & verify (server-side)">
+            <Code title="typescript">{`import { parseCallback, exchangeCode, verifyIdToken } from '@openos/login'
+
+const { code } = parseCallback(callbackUrl)          // from the redirect
+const tokens = await exchangeCode({                  // server only!
+  code, clientId: process.env.OPENOS_CLIENT_ID,
+  clientSecret: process.env.OPENOS_CLIENT_SECRET,
+})
+const user = await verifyIdToken(tokens.id_token, { audience: 'ocl_…' })
+// user.sub = stable EDNA account id → your user key`}</Code>
+          </Step>
+        </div>
+
+        <h2 className="mt-8 text-xl font-bold tracking-tight">Endpoint reference</h2>
+        <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2.5">Endpoint</th><th className="px-4 py-2.5">Method</th><th className="px-4 py-2.5">Purpose</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 font-mono text-[12.5px]">
+              {[
+                ['/login/register', 'POST', 'Register app → client_id + one-time secret'],
+                ['/login/begin', 'POST', 'Open a login request (consent page)'],
+                ['/login/request', 'GET', 'Public request info for the consent page'],
+                ['/login/approve', 'POST', 'User approves with EDNA key → code'],
+                ['/login/token', 'POST', 'Code + secret → access_token + id_token'],
+                ['/login/userinfo', 'GET', 'Bearer token → profile'],
+                ['/login/jwks', 'GET', 'Public ES256 keys (OIDC-compatible)'],
+              ].map(([e, m, p]) => (
+                <tr key={e}><td className="px-4 py-2.5 text-indigo-600">{e}</td><td className="px-4 py-2.5">{m}</td><td className="px-4 py-2.5 font-sans text-slate-600">{p}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm leading-relaxed text-slate-600">
+          <strong className="text-slate-800">Rules that protect your users:</strong> redirect URIs must exactly match the registered
+          allowlist (https only, localhost exempt for development) · authorization codes are single-use and live 10 minutes ·
+          id_tokens are ES256-signed, verifiable offline via JWKS · users authenticate with their EDNA account key
+          (<code className="rounded bg-slate-200 px-1 font-mono text-xs">edna2_…</code>) — created free at{' '}
+          <a href="/app#account" className="text-indigo-600 hover:underline">openos.space/app</a>.
+          SDK source & license (EPCAL-1.0):{' '}
+          <a href="https://github.com/sebklaey/openos/tree/main/sdk/openos-login" className="text-indigo-600 hover:underline">github.com/sebklaey/openos · sdk/openos-login</a>.
+        </div>
+      </div>
+    </main>
+  )
+}

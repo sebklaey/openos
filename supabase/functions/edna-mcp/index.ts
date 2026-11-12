@@ -12,6 +12,9 @@
 //   POST /account/create | /account/login | /account/status | /account/ledger
 //   POST /billing/checkout
 //   POST /stripe/webhook
+//   Login with OpenOS (passwordless IdP, SDK @openos/login):
+//   POST /login/register | /login/begin | /login/approve | /login/token
+//   GET  /login/request | /login/userinfo | /login/jwks
 //
 // Auth: Authorization: Bearer edna2_…  or  X-EDNA-Key / ?key=.
 // Free-Beta keys (edna1_…) are revoked on every route.
@@ -21,7 +24,7 @@
 // License: EPCAL-1.0 — Copyright (c) 2026 Sebastian Kläy (@sebklaey). All rights reserved.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5'
+import { createRemoteJWKSet, jwtVerify, SignJWT, generateKeyPair, exportJWK, importJWK } from 'npm:jose@5'
 import { verifyStripeSignature } from './webhook-signature.ts'
 import { activeLicense, retryConflict } from './payment-rules.ts'
 import { recordEvent, processEvent, runOperations } from './operations.ts'
@@ -615,6 +618,43 @@ async function oauthSession(accountKey: string) {
   return { tokenHash: gen.properties.hashed_token, accountId }
 }
 
+// ── Login with OpenOS (passwordless identity provider, SDK @openos/login) ──
+// Authorization-code flow: /login/register → /login/begin → consent page on
+// openos.space → /login/approve (account key, passwordless) → code →
+// /login/token → opaque access token + ES256 id_token (verified via
+// /login/jwks). No passwords anywhere in the flow.
+const LOGIN_ISSUER = `https://${PROJECT_REF}.supabase.co/functions/v1/edna-mcp`
+const hex = (n: number) => {
+  const rnd = crypto.getRandomValues(new Uint8Array(n))
+  let s = ''
+  for (const b of rnd) s += b.toString(16).padStart(2, '0')
+  return s
+}
+const loginId = (prefix: string) => `${prefix}_${hex(12)}`
+const validRedirectUri = (u: string) => {
+  try {
+    const parsed = new URL(u)
+    if (parsed.protocol === 'https:') return true
+    return parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+  } catch { return false }
+}
+async function loginSigningKey(svc: ReturnType<typeof db>) {
+  const { data } = await svc.from('openos_signing_keys').select('kid, jwk').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  if (data?.jwk?.d) return data
+  const pair = await generateKeyPair('ES256', { extractable: true })
+  const jwk: any = await exportJWK(pair.privateKey)
+  const kid = 'osl_' + (await sha384Hex(JSON.stringify(jwk))).slice(0, 16)
+  jwk.kid = kid; jwk.alg = 'ES256'; jwk.use = 'sig'
+  const { error } = await svc.from('openos_signing_keys').insert({ kid, jwk })
+  if (error) {
+    // two isolates raced the lazy init — use the winner's key
+    const { data: retry } = await svc.from('openos_signing_keys').select('kid, jwk').order('created_at', { ascending: false }).limit(1).maybeSingle()
+    if (retry?.jwk?.d) return retry
+    throw new Error('signing key unavailable')
+  }
+  return { kid, jwk }
+}
+
 async function requireAccount(req: Request, url: URL) {
   const key = await keyFromRequest(req, url)
   if (key && key.split('.').length === 3) {
@@ -788,6 +828,115 @@ async function handleRequest(req: Request): Promise<Response> {
     const out = await oauthSession(key)
     if ('err' in out) return json({ error: out.err, code: 'oauth_session_failed' }, 403)
     return json(out)
+  }
+
+  // ── Login with OpenOS — passwordless identity provider ──
+  if (route === '/login/register' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required: { name, redirect_uris: string[] }' }, 400) }
+    const name = String(body.name || '').trim().slice(0, 80)
+    const uris = Array.isArray(body.redirect_uris) ? body.redirect_uris.map((u: any) => String(u)).slice(0, 10) : []
+    if (!name) return json({ error: 'name required' }, 400)
+    if (!uris.length || !uris.every(validRedirectUri)) return json({ error: 'redirect_uris must be https URLs (http only for localhost)', code: 'invalid_redirect' }, 400)
+    const clientId = loginId('ocl')
+    const secret = 'ocs_' + hex(24)
+    const { error } = await db().from('openos_clients').insert({ client_id: clientId, client_secret_hash: await sha384Hex(secret), name, redirect_uris: uris })
+    if (error) return json({ error: 'registration failed — try again' }, 500)
+    return json({ client_id: clientId, client_secret: secret, name, note: 'client_secret is shown exactly once — store it server-side, never in browser code' })
+  }
+
+  if (route === '/login/begin' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required: { client_id, redirect_uri, scope?, state? }' }, 400) }
+    const svc = db()
+    const { data: client } = await svc.from('openos_clients').select('client_id, name, redirect_uris').eq('client_id', String(body.client_id || '')).maybeSingle()
+    if (!client) return json({ error: 'unknown client_id', code: 'invalid_client' }, 400)
+    const redirectUri = String(body.redirect_uri || '')
+    if (!client.redirect_uris.includes(redirectUri)) return json({ error: 'redirect_uri not registered for this client', code: 'invalid_redirect' }, 400)
+    const id = loginId('oar')
+    const scope = String(body.scope || 'profile').slice(0, 100)
+    const state = String(body.state || '').slice(0, 200)
+    const { error } = await svc.from('openos_auth_requests').insert({ id, client_id: client.client_id, redirect_uri: redirectUri, scope, state: state || null })
+    if (error) return json({ error: 'could not start login — try again' }, 500)
+    return json({ request_id: id, client_name: client.name, scope, expires_in: 600 })
+  }
+
+  if (route === '/login/request' && req.method === 'GET') {
+    const svc = db()
+    const { data: r } = await svc.from('openos_auth_requests').select('id, client_id, scope, redirect_uri, expires_at, code').eq('id', url.searchParams.get('id') || '').maybeSingle()
+    if (!r) return json({ error: 'unknown login request', code: 'invalid_request' }, 404)
+    if (r.code || new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'login request expired or already answered — start again from the app', code: 'request_expired' }, 410)
+    const { data: c } = await svc.from('openos_clients').select('name').eq('client_id', r.client_id).maybeSingle()
+    let host = ''
+    try { host = new URL(r.redirect_uri).host } catch { /* validated at register */ }
+    return json({ client_name: c?.name || 'An app', scope: r.scope, redirect_host: host, expires_at: r.expires_at })
+  }
+
+  if (route === '/login/approve' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required: { request_id, key }' }, 400) }
+    const key = String(body.key || '').trim()
+    if (!/^edna2_[0-9a-f]{32}$/.test(key)) return json({ error: 'a valid EDNA account key is required (edna2_…) — no password, just your key', code: 'account_key_required' }, 401)
+    const st = await accountLogin(key)
+    if ('err' in st) return json({ error: st.err, code: st.code || 'login_failed' }, 403)
+    const accountId = await accountIdFromKey(key)
+    const svc = db()
+    const { data: r } = await svc.from('openos_auth_requests').select('id, redirect_uri, state, expires_at, code').eq('id', String(body.request_id || '')).maybeSingle()
+    if (!r) return json({ error: 'unknown login request', code: 'invalid_request' }, 404)
+    if (r.code || new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'login request expired or already answered — start again from the app', code: 'request_expired' }, 410)
+    const code = 'oac_' + hex(24)
+    const { error } = await svc.from('openos_auth_requests').update({ account_id: accountId, code }).eq('id', r.id).is('code', null)
+    if (error) return json({ error: 'approval failed — try again' }, 500)
+    const u = new URL(r.redirect_uri)
+    u.searchParams.set('code', code)
+    if (r.state) u.searchParams.set('state', r.state)
+    return json({ redirect: u.toString() })
+  }
+
+  if (route === '/login/token' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required: { grant_type, code, client_id, client_secret }' }, 400) }
+    if (body.grant_type !== 'authorization_code') return json({ error: 'unsupported_grant_type' }, 400)
+    const svc = db()
+    const { data: client } = await svc.from('openos_clients').select('client_id, client_secret_hash').eq('client_id', String(body.client_id || '')).maybeSingle()
+    if (!client || client.client_secret_hash !== await sha384Hex(String(body.client_secret || ''))) return json({ error: 'invalid_client' }, 401)
+    const { data: r } = await svc.from('openos_auth_requests').select('id, account_id, scope, expires_at, code_used').eq('code', String(body.code || '')).eq('client_id', client.client_id).maybeSingle()
+    if (!r || !r.account_id || r.code_used || new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'invalid_grant' }, 400)
+    const { data: marked } = await svc.from('openos_auth_requests').update({ code_used: true }).eq('id', r.id).eq('code_used', false).select('id')
+    if (!marked?.length) return json({ error: 'invalid_grant' }, 400) // code was raced — single use enforced
+    const accessToken = 'oat_' + hex(24)
+    const expiresIn = 30 * 24 * 3600
+    const { error: tokErr } = await svc.from('openos_access_tokens').insert({
+      token_hash: await sha384Hex(accessToken), account_id: r.account_id, client_id: client.client_id,
+      scope: r.scope, expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
+    })
+    if (tokErr) return json({ error: 'token issuance failed — try again' }, 500)
+    const keyRow = await loginSigningKey(svc)
+    const signingKey = await importJWK(keyRow.jwk, 'ES256')
+    const now = Math.floor(Date.now() / 1000)
+    const idToken = await new SignJWT({ scope: r.scope })
+      .setProtectedHeader({ alg: 'ES256', kid: keyRow.kid, typ: 'JWT' })
+      .setIssuer(LOGIN_ISSUER)
+      .setAudience(client.client_id)
+      .setSubject(r.account_id)
+      .setIssuedAt(now)
+      .setExpirationTime(now + 3600)
+      .sign(signingKey)
+    return json({ access_token: accessToken, token_type: 'Bearer', expires_in: expiresIn, id_token: idToken })
+  }
+
+  if (route === '/login/userinfo' && req.method === 'GET') {
+    const m = (req.headers.get('Authorization') || '').match(/^Bearer\s+(oat_[0-9a-f]{48})$/)
+    if (!m) return json({ error: 'Bearer access token required', code: 'invalid_token' }, 401)
+    const { data: t } = await db().from('openos_access_tokens').select('account_id, client_id, scope, expires_at').eq('token_hash', await sha384Hex(m[1])).maybeSingle()
+    if (!t || new Date(t.expires_at).getTime() < Date.now()) return json({ error: 'invalid or expired token', code: 'invalid_token' }, 401)
+    return json({ sub: t.account_id, client_id: t.client_id, scope: t.scope, iss: LOGIN_ISSUER })
+  }
+
+  if (route === '/login/jwks' && req.method === 'GET') {
+    const keyRow = await loginSigningKey(db())
+    const { d: _d, ...pub } = keyRow.jwk as any
+    return json({ keys: [pub] })
   }
 
   if (route === '/account/create' && req.method === 'POST') {

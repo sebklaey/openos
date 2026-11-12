@@ -78,6 +78,13 @@
       "when": 1794460539633,
       "tag": "0010_restrict_has_active_subscription",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794463791246,
+      "tag": "0011_openos_login",
+      "breakpoints": true
     }
   ]
 }
