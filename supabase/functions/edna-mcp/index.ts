@@ -666,6 +666,14 @@ async function loginSigningKey(svc: ReturnType<typeof db>) {
 // EDNA ID account login: resolve an account by its Genesis handle and load the
 // latest synced Chladni chain export (device pubkey + handle commitment + vault).
 async function accountIdByHandle(svc: ReturnType<typeof db>, norm: string) {
+  const own = await accountIdByHandleRaw(svc, norm)
+  if (!own) return null
+  // A device's own EDNA ID merged into a main account by sound pairing logs into the main account.
+  const { data: m } = await svc.from('edna_linked_devices').select('account_id').eq('merged_account_id', own).limit(1).maybeSingle()
+  return (m?.account_id as string) || own
+}
+
+async function accountIdByHandleRaw(svc: ReturnType<typeof db>, norm: string) {
   const esc = norm.replace(/[\\%_]/g, (c) => '\\' + c)
   // Several accounts may share a legacy handle: prefer the newest one that has a synced chain.
   const { data } = await svc.from('edna_mcp_accounts').select('account_id').ilike('handle', esc).order('created_at', { ascending: false }).limit(20)
@@ -995,9 +1003,25 @@ async function handleRequest(req: Request): Promise<Response> {
     let by: string | null = null
     for (const k of keys) if (await verifyP256(k.x, k.y, sig, msg)) { by = k.x; break }
     if (!by) return json({ error: 'endorsement not signed by a device of this EDNA ID', code: 'bad_signature' }, 401)
-    const { error } = await svc.from('edna_linked_devices').insert({ account_id: accountId, device_label: label, key_x: x, key_y: y, endorsed_by_x: by, endorsement_sig: sig, endorsed_at: new Date(ts * 1000).toISOString() })
+    // 1 device = 1 EDNA ID: the new device proves ownership of its own EDNA ID
+    // (its Genesis login key must equal the endorsed key and sign the merge).
+    let merged: string | null = null
+    const ownNorm = String(body.own_handle || '').trim().toLowerCase()
+    if (ownNorm) {
+      if (ownNorm === norm) return json({ error: 'use the EDNA ID of this device, not the main account', code: 'bad_request' }, 400)
+      const ownId = await accountIdByHandleRaw(svc, ownNorm)
+      if (!ownId) return json({ error: 'this device has no EDNA ID yet — do Genesis on it first', code: 'unknown_handle' }, 404)
+      if (ownId === accountId) return json({ linked: true, already: true })
+      const ownEx = await latestChainExport(svc, ownId)
+      if (ownEx?.loginPublicJwk?.x !== x || ownEx?.loginPublicJwk?.y !== y) return json({ error: 'device key does not belong to this device\'s EDNA ID', code: 'bad_signature' }, 401)
+      if (!(await verifyP256(x, y, String(body.merge_signature || ''), `openos-merge|${ownNorm}|${norm}|${ts}`))) return json({ error: 'merge not signed by this device', code: 'bad_signature' }, 401)
+      const { data: already } = await svc.from('edna_linked_devices').select('account_id').eq('merged_account_id', ownId).limit(1).maybeSingle()
+      if (already) return json({ error: 'this EDNA ID is already paired with an account', code: 'already_merged' }, 409)
+      merged = ownId
+    }
+    const { error } = await svc.from('edna_linked_devices').insert({ account_id: accountId, device_label: label, key_x: x, key_y: y, endorsed_by_x: by, endorsement_sig: sig, endorsed_at: new Date(ts * 1000).toISOString(), merged_account_id: merged })
     if (error) return json({ error: 'could not save device link — try again' }, 500)
-    return json({ linked: true })
+    return json({ linked: true, merged: !!merged })
   }
 
   if (route === '/login/verify' && req.method === 'POST') {

@@ -335,6 +335,7 @@ export type Database = {
           id: string
           key_x: string
           key_y: string
+          merged_account_id: string | null
         }
         Insert: {
           account_id: string
@@ -346,6 +347,7 @@ export type Database = {
           id?: string
           key_x: string
           key_y: string
+          merged_account_id?: string | null
         }
         Update: {
           account_id?: string
@@ -357,6 +359,7 @@ export type Database = {
           id?: string
           key_x?: string
           key_y?: string
+          merged_account_id?: string | null
         }
         Relationships: []
       }
