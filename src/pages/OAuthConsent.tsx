@@ -13,7 +13,7 @@ const oauth = () => (supabase.auth as unknown as { oauth: OAuthApi }).oauth
 export default function OAuthConsent() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  void navigate
+  void navigate; void next
   const id = params.get('authorization_id')
   const [details, setDetails] = useState<any>(null)
   const [error, setError] = useState('')
