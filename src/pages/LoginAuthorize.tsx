@@ -188,7 +188,7 @@ export default function LoginAuthorize() {
         'Move your mouse / finger slowly in big circles',
         'Now move fast and zig-zag across the screen',
         'Flick the blue ball around several times',
-        'Type a few words into the handle field (then restore it)',
+        'Tap / click quickly many times anywhere',
         'Scroll up and down on the page',
         'Move naturally, like you normally would',
       ]
