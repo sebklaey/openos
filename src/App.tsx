@@ -1,3 +1,4 @@
+import AccountDashboard from './pages/AccountDashboard'
 import { Navigate, Route, Routes } from 'react-router'
 import Home from './pages/Home'
 import ProductApp from './pages/ProductApp'
@@ -17,6 +18,7 @@ export default function App() {
       <Route path="/app" element={<ProductApp />} />
       <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
       <Route path="/auth/authorize" element={<LoginAuthorize />} />
+      <Route path="/account" element={<AccountDashboard />} />
       <Route path="/devices/link" element={<DeviceLink />} />
       <Route path="/developers/login" element={<DevelopersLogin />} />
       <Route path="/overview" element={<Navigate to="/" replace />} />
