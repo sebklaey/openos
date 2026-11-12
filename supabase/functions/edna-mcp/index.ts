@@ -234,6 +234,11 @@ async function accountOpOnce(accountId: string, op: (ledger: any, row: any) => P
 async function accountCreate(accountKey: string, handle: string) {
   const accountId = await accountIdFromKey(accountKey)
   const svc = db()
+  if (handle) {
+    const esc = handle.trim().toLowerCase().replace(/[\\%_]/g, (c) => '\\' + c)
+    const { data: taken } = await svc.from('edna_mcp_accounts').select('account_id').ilike('handle', esc).limit(1)
+    if (taken && taken.length) return { err: 'handle already taken — choose another EDNA ID handle' }
+  }
   const ledger = newLedger(accountId)
   if (PRICING.welcomeCredits > 0) {
     await ledger.append({ type: 'grant', amount: PRICING.welcomeCredits, detail: { reason: 'welcome', kind: 'signup' } })
@@ -662,8 +667,13 @@ async function loginSigningKey(svc: ReturnType<typeof db>) {
 // latest synced Chladni chain export (device pubkey + handle commitment + vault).
 async function accountIdByHandle(svc: ReturnType<typeof db>, norm: string) {
   const esc = norm.replace(/[\\%_]/g, (c) => '\\' + c)
-  const { data } = await svc.from('edna_mcp_accounts').select('account_id').ilike('handle', esc).limit(2)
-  if (!data || data.length !== 1) return null
+  // Several accounts may share a legacy handle: prefer the newest one that has a synced chain.
+  const { data } = await svc.from('edna_mcp_accounts').select('account_id').ilike('handle', esc).order('created_at', { ascending: false }).limit(20)
+  if (!data || !data.length) return null
+  for (const row of data) {
+    const { data: snap } = await svc.from('edna_chain_snapshots').select('id').eq('account_id', row.account_id).limit(1).maybeSingle()
+    if (snap) return row.account_id as string
+  }
   return data[0].account_id as string
 }
 
