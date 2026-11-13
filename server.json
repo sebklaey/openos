@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "space.openos/edna",
+  "title": "EDNA — On-Device Human Sensing for AI",
+  "description": "EDNA proves human presence and continuity on the user's own device (16 behavioral signal channels, EDNA ID hash chain, Chladni vault) and exposes it to AI clients over MCP: get_live_brief, get_human_context, get_response_guidance, get_writing_process, get_verification_info, edna_identity_create, edna_identity_verify. Raw biometric data never leaves the device; the engine is license-gated (CNSA 2.0, ECDSA P-384) and usage is billed per call via the account-authenticated endpoint.",
+  "version": "1.4.2",
+  "websiteUrl": "https://openos.space",
+  "repository": {
+    "url": "https://github.com/sebklaey/EDNA-verification",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://openos.space/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer <EDNA account key> — create a free account at https://openos.space/app#account",
+          "isRequired": true,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
