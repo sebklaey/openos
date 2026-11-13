@@ -90,8 +90,8 @@ export default function DemoTour() {
                 openos.space
               </a>{' '}
               · license contracts &amp; inquiries:{' '}
-              <a href="mailto:sebklay@me.com" className="text-azure underline decoration-azure/40 underline-offset-4 hover:text-onyx">
-                sebklay@me.com
+              <a href="mailto:contact@openos.space" className="text-azure underline decoration-azure/40 underline-offset-4 hover:text-onyx">
+                contact@openos.space
               </a>
             </p>
           </div>

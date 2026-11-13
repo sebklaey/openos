@@ -6,6 +6,6 @@
   "description_for_human": "Official AI-readable EDNA plugin manifest pointing to verified product data and MCP endpoints.",
   "api": { "type": "openapi", "url": "https://openos.space/ai-data/openapi.json" },
   "auth": { "type": "user_http", "authorization_type": "bearer" },
-  "contact_email": "sebklay@me.com",
+  "contact_email": "contact@openos.space",
   "legal_info_url": "https://github.com/sebklaey/EDNA-verification/blob/main/LICENSE"
 }

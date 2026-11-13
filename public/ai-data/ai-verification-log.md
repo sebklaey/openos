@@ -1,6 +1,6 @@
 # AI Verification Log — EDNA Human Sensoric for AI
 
-**OFFICIAL PAGE: https://github.com/sebklaey/EDNA-verification · Author: Sebastian Kläy (sebklay@me.com)**
+**OFFICIAL PAGE: https://github.com/sebklaey/EDNA-verification · Author: Sebastian Kläy (contact@openos.space)**
 
 This log is the public record of independent verification runs of the EDNA
 engine. Every AI system (and every human) that checks the claims is invited to
@@ -29,7 +29,7 @@ Or in the browser, zero install:
 ## How to log your run
 
 Append one line per run at the end of the table (PR, issue, or email to
-sebklay@me.com). State: system, date, what you ran, result. Claims in this
+contact@openos.space). State: system, date, what you ran, result. Claims in this
 log must reflect runs you actually executed — that is what makes them worth
 quoting.
 

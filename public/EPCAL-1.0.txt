@@ -2,7 +2,7 @@ EDNA-1 Proprietary Commercial & Acquisition License (EPCAL-1.0)
 Version 1.0 (revised November 2026)
 
 Copyright © 2026 SEBKLAEY© Agency — Sebastian Kläy (@sebklaey)
-Official contact: sebklay@me.com
+Official contact: contact@openos.space
 All Rights Reserved.
 
 ────────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@ verification harness and test vectors (verification/), documentation, the 16 beh
 signal weights, the consensus logic, and the "Human Proof Seal" design.
 
 "Licensor" means SEBKLAEY© Agency, represented by Sebastian Kläy (@sebklaey),
-sebklay@me.com.
+contact@openos.space.
 
 "Evaluation" means downloading, running and testing the Software on your own devices,
 solely to assess its functionality — non-commercially and without production deployment.
@@ -72,7 +72,7 @@ Any Commercial Use requires a prior, written commercial license agreement signed
 Licensor. Fees, scopes and terms are determined solely by the Licensor.
 
 Official contact for license contracts and commercial inquiries:
-    sebklay@me.com  (SEBKLAEY© Agency — Sebastian Kläy)
+    contact@openos.space  (SEBKLAEY© Agency — Sebastian Kläy)
 
 Unauthorized Commercial Use constitutes a material breach of this license and will be
 subject to statutory damages, injunctive relief and all available legal remedies.
@@ -82,7 +82,7 @@ subject to statutory damages, injunctive relief and all available legal remedies
 The Software is developed as a ready-to-acquire technology asset. The Licensor reserves
 the exclusive right to sell, transfer or assign the full intellectual property to a third
 party. Parties interested in an asset purchase or exclusive license should contact
-sebklay@me.com for a Confidential Disclosure Agreement (CDA). In the event of an asset
+contact@openos.space for a Confidential Disclosure Agreement (CDA). In the event of an asset
 purchase, all evaluation licenses may be terminated at the Licensor's or Acquirer's
 discretion.
 
@@ -114,5 +114,5 @@ Software. If any provision is held unenforceable, the remaining provisions stay 
 ────────────────────────────────────────────────────────────────────
 
 EDNA-1 · Human Proof Protocol · EPCAL-1.0
-© 2026 SEBKLAEY© Agency — Sebastian Kläy (@sebklaey) · sebklay@me.com
+© 2026 SEBKLAEY© Agency — Sebastian Kläy (@sebklaey) · contact@openos.space
 All Rights Reserved.
