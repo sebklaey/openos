@@ -161,6 +161,11 @@ const user = await verifyIdToken(tokens.id_token, { audience: 'ocl_…' })
           </table>
         </div>
 
+        <p className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50/60 px-5 py-4 text-sm leading-relaxed text-emerald-900">
+          EDNA is listed in the <strong>official MCP Registry</strong> as <code className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-xs">space.openos/edna</code> — domain-verified via DNS.
+          MCP clients and directories pull the entry from there: endpoint <code className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-xs">https://openos.space/mcp</code> (streamable HTTP).
+        </p>
+
         <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm leading-relaxed text-slate-600">
           <strong className="text-slate-800">Rules that protect your users:</strong> redirect URIs must exactly match the registered
           allowlist (https only, localhost exempt for development) · authorization codes are single-use and live 10 minutes ·
