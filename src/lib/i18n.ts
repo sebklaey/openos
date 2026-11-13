@@ -105,11 +105,18 @@ function run() {
 export function scheduleTranslate() {
   if (scheduled) return
   scheduled = true
-  requestAnimationFrame(run)
+  // setTimeout, not requestAnimationFrame: rAF never fires in background tabs,
+  // so the translation would silently never run there.
+  setTimeout(run, 50)
 }
 
 export function initI18n(dictionaries: Dictionaries): Lang {
   activeLang = detectLang()
+  ;(window as unknown as { __i18n?: object }).__i18n = {
+    lang: activeLang,
+    hasDict: activeLang !== 'en' && !!dictionaries[activeLang],
+    dictKeys: Object.keys(dictionaries),
+  }
   if (activeLang === 'en') return activeLang // source language — nothing to do
   activeDict = dictionaries[activeLang] ?? null
   if (!activeDict) return 'en'

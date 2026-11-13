@@ -24,6 +24,8 @@ export default function App() {
       <Route path="/overview" element={<Navigate to="/" replace />} />
       {/* Legacy GitHub Pages addresses (/EDNA/…) always land on the homepage. */}
       <Route path="/EDNA/*" element={<Navigate to="/" replace />} />
+      {/* Unknown routes fall back to the homepage instead of a blank page. */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <CookieConsent />
     </>

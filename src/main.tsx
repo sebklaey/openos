@@ -9,9 +9,12 @@ import { initI18n } from './lib/i18n.ts'
 import { ja } from './lib/i18n-ja.ts'
 import { zh } from './lib/i18n-zh.ts'
 import { hi } from './lib/i18n-hi.ts'
+import { ja2 } from './lib/i18n-ja2.ts'
+import { zh2 } from './lib/i18n-zh2.ts'
+import { hi2 } from './lib/i18n-hi2.ts'
 
 // Auto-translate the whole UI into the user's language (ja / zh / hi / de).
-initI18n({ ja, zh, hi })
+initI18n({ ja: { ...ja, ...ja2 }, zh: { ...zh, ...zh2 }, hi: { ...hi, ...hi2 } })
 
 // Derive the router basename from where this module is actually served
 // (e.g. /EDNA/ on GitHub Pages, / locally) so client-side routes match.
