@@ -1546,13 +1546,19 @@ async function handleRequest(req: Request): Promise<Response> {
   if (route !== '/mcp') return json({ error: `not found — MCP endpoint is ${base}/mcp, official site ${OFFICIAL_SITE}` }, 404)
 
   if (req.method === 'DELETE') return json({})
-  if (!(req.headers.get('Authorization') || req.headers.get('X-EDNA-Key'))) return oauthChallenge('Sign in with OpenOS (OAuth) to use EDNA tools')
 
   let msg: any = null
   if (req.method !== 'GET') {
     try { msg = await req.json() } catch { return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'invalid JSON body' } }, 400) }
   }
   if (!msg || !msg.method) return json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'invalid request' } }, 400)
+
+  // Public MCP handshake & tool discovery (health checks, directory crawlers like Glama/mcp.so).
+  // Only tools/call requires credentials — requireAccount inside the case enforces it.
+  const PUBLIC_METHODS = new Set(['initialize', 'notifications/initialized', 'notifications/cancelled', 'ping', 'tools/list'])
+  if (!(req.headers.get('Authorization') || req.headers.get('X-EDNA-Key')) && !PUBLIC_METHODS.has(msg.method)) {
+    return oauthChallenge('Sign in with OpenOS (OAuth) to use EDNA tools')
+  }
 
   switch (msg.method) {
     case 'initialize':
