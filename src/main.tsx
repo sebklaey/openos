@@ -5,6 +5,13 @@ import { HelmetProvider } from 'react-helmet-async'
 import './index.css'
 import App from './App.tsx'
 import { isLegacyEdnaPath } from './lib/legacy-redirect.ts'
+import { initI18n } from './lib/i18n.ts'
+import { ja } from './lib/i18n-ja.ts'
+import { zh } from './lib/i18n-zh.ts'
+import { hi } from './lib/i18n-hi.ts'
+
+// Auto-translate the whole UI into the user's language (ja / zh / hi / de).
+initI18n({ ja, zh, hi })
 
 // Derive the router basename from where this module is actually served
 // (e.g. /EDNA/ on GitHub Pages, / locally) so client-side routes match.
