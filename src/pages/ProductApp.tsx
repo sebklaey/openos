@@ -2,11 +2,11 @@ import { openCookieSettings } from '@/components/CookieConsent'
 import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
 import { EDNA_MCP_URL, LICENSE_TIERS, SUPABASE_URL, SUPABASE_ANON_KEY, formatEuro } from '@/lib/config'
-import { accountLedger, accountStatus, createAccount, createCheckout, mcpCall, oauthSession, paymentResult, serviceStatus } from '@/lib/ednaApi'
+import { accountLedger, accountStatus, createAccount, createCheckout, identitySession, mcpCall, oauthSession, paymentResult, serviceStatus } from '@/lib/ednaApi'
 import { supabase } from '@/integrations/supabase/client'
 import { oauthReturnPath } from '@/lib/oauth-return-path'
 import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
-import { createLoginKey } from '@/lib/deviceLoginKey'
+import { createLoginKey, signBytes } from '@/lib/deviceLoginKey'
 import { createPasskey, deviceIdentityHandle } from '@/lib/passkeyLogin'
 import { exportIdentityBackup, importIdentityBackup } from '@/lib/identityBackup'
 import MeshBackground from '@/components/MeshBackground'
@@ -42,6 +42,15 @@ export default function ProductApp() {
   const proof = useEdna(500)
   const engine = getEdna() as any
   const [accountKey, setAccountKey] = useState(() => localStorage.getItem('ednaAccountKey') || '')
+  // OpenOS identity session: oat_ access token obtained by signing a challenge
+  // with this device's non-extractable login key. The SAME account as accountKey.
+  const [idToken, setIdToken] = useState(() => localStorage.getItem('ednaOatToken') || '')
+  const activeAuth = () => idToken || accountKey
+  const saveIdToken = (token: string) => {
+    setIdToken(token)
+    if (token) localStorage.setItem('ednaOatToken', token)
+    else localStorage.removeItem('ednaOatToken')
+  }
   const [newKey, setNewKey] = useState('')
   const [handle, setHandle] = useState(localStorage.getItem('ednaHandle') || 'demo-user')
   const [status, setStatus] = useState<any | null>(null)
@@ -78,29 +87,34 @@ export default function ProductApp() {
     if (params.get('checkout') === 'cancelled') { setInfo('Checkout cancelled. No activation was requested.'); return }
     const session = params.get('session_id')
     if (params.get('checkout') !== 'success' || !session) return
-    if (!accountKey) { setInfo('Add the account key used for this purchase to check activation.'); return }
+    const auth = idToken || accountKey
+    if (!auth) { setInfo('Sign in with OpenOS (or add the account key used for this purchase) to check activation.'); return }
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let attempts = 0
     const check = async () => {
       try {
-        const result = await paymentResult(accountKey, session)
+        const result = await paymentResult(auth, session)
         if (cancelled) return
         setInfo(result.message)
-        if (result.status === 'activated') setStatus(await accountStatus(accountKey))
+        if (result.status === 'activated') setStatus(await accountStatus(auth))
         else if (result.status === 'pending' && ++attempts < 12) timer = setTimeout(check, 5000)
       } catch { if (!cancelled) setInfo('Payment verification is temporarily unavailable. Activation retries automatically; do not pay again.') }
     }
     void check()
     return () => { cancelled = true; if (timer) clearTimeout(timer) }
-  }, [accountKey])
+  }, [accountKey, idToken])
 
   useEffect(() => { localStorage.setItem('ednaSessionId', sessionId) }, [sessionId])
   useEffect(() => { localStorage.setItem('ednaHandle', handle) }, [handle])
   useEffect(() => {
-    if (!accountKey) return
-    accountStatus(accountKey).then(setStatus).catch(setError)
-  }, [accountKey])
+    const auth = idToken || accountKey
+    if (!auth) return
+    accountStatus(auth).then(setStatus).catch((e) => {
+      if (idToken) { saveIdToken(''); setInfo('Your OpenOS sign-in expired — press Login with OpenOS again.') }
+      else setError(e)
+    })
+  }, [accountKey, idToken])
 
   const saveAccountKey = (key: string) => {
     const clean = key.trim()
@@ -115,42 +129,61 @@ export default function ProductApp() {
   }
 
   const refreshStatus = () => run('refresh-account', async () => {
-    if (!accountKey) throw new Error('Add your account key first.')
-    setStatus(await accountStatus(accountKey))
+    const auth = activeAuth()
+    if (!auth) throw new Error('Sign in with OpenOS or add your account key first.')
+    setStatus(await accountStatus(auth))
   })
 
-  const create = () => run('create-account', async () => {
-    // 1 device = 1 EDNA ID: no second account on a device that already carries one.
-    const existing = await deviceIdentityHandle()
-    if (existing && existing !== handle.trim().toLowerCase()) throw new Error(`This device already carries the EDNA ID “${existing}” — one account per device.`)
-    const out = await createAccount(handle)
-    saveAccountKey(out.accountKey)
-    setNewKey(out.accountKey)
-    setStatus(await accountStatus(out.accountKey))
-    setInfo('Account created. Save the account key now — it is shown only once.')
+  // Sign in with OpenOS: this device's non-extractable login key signs a
+  // timestamped challenge; the server returns an access token for the SAME
+  // account as the customer account key — one account, two ways in.
+  const signInWithOpenos = () => run('openos-signin', async () => {
+    const h = handle.trim().toLowerCase()
+    if (!h) throw new Error('Enter your EDNA ID handle first.')
+    if (proof?.classification !== 'human_verified') throw new Error('Interact with the page until HUMAN reaches 100 % — then log in.')
+    const ts = Math.floor(Date.now() / 1000)
+    const sig = await signBytes(h, `openos-identity|${h}|${ts}`)
+    if (!sig) throw new Error('No device login key for this handle on this device — run Genesis first, or restore / pair this device.')
+    const signature = [...sig].map((b) => b.toString(16).padStart(2, '0')).join('')
+    const out = await identitySession(h, ts, signature, true)
+    saveIdToken(out.access_token)
+    setStatus(await accountStatus(out.access_token))
+    setInfo('Signed in with your OpenOS identity — device identity and customer account are one account.')
   })
+
+  const signOutOpenos = () => {
+    saveIdToken('')
+    setStatus(null); setLedger([])
+    setInfo('Signed out of the OpenOS identity.')
+  }
+
+  // Account creation lives in Genesis: the one account key is given there, once.
+  // The customer account never generates a new key.
 
   const loadLedger = () => run('load-ledger', async () => {
-    if (!accountKey) throw new Error('Add your account key first.')
-    const out = await accountLedger(accountKey)
+    const auth = activeAuth()
+    if (!auth) throw new Error('Sign in with OpenOS or add your account key first.')
+    const out = await accountLedger(auth)
     setLedger(out.entries)
     setInfo(`Ledger verified: ${out.chain?.ok === true ? 'ok' : 'not ok'} · head ${out.chain?.head || ''}`)
   })
 
   const buy = (payload: { kind: 'credits'; quantity: number } | { kind: 'license'; tier: string }) => run('checkout', async () => {
-    if (!accountKey) throw new Error('Add your account key first.')
-    const out = await createCheckout(accountKey, payload)
+    const auth = activeAuth()
+    if (!auth) throw new Error('Sign in with OpenOS or add your account key first.')
+    const out = await createCheckout(auth, payload)
     const destination = out.url ? new URL(out.url) : null
     if (!destination || destination.protocol !== 'https:' || !['checkout.stripe.com', 'checkout.openos.space'].includes(destination.hostname)) throw new Error('Checkout did not return a trusted Stripe URL.')
     window.location.href = out.url
   })
 
   const submitProof = () => run('submit-proof', async () => {
-    if (!accountKey) throw new Error('Add your account key first.')
+    const auth = activeAuth()
+    if (!auth) throw new Error('Sign in with OpenOS or add your account key first.')
     const current = engine.getHumanProof() as any
     const context = typeof engine.getHumanContext === 'function' ? (engine as any).getHumanContext() : undefined
     const process = typeof engine.getWritingProcess === 'function' ? (engine as any).getWritingProcess() : undefined
-    setMcpResult(await mcpCall(accountKey, sessionId, 'edna.submit_proof', {
+    setMcpResult(await mcpCall(auth, sessionId, 'edna.submit_proof', {
       confidence: current.confidence,
       classification: current.classification,
       signals: current.signals,
@@ -159,13 +192,14 @@ export default function ProductApp() {
       process,
       consent: { granted: true, scope: { mcp: true }, at: new Date().toISOString() },
     }))
-    setStatus(await accountStatus(accountKey))
+    setStatus(await accountStatus(auth))
   })
 
   const callTool = () => run('mcp-call', async () => {
-    if (!accountKey) throw new Error('Add your account key first.')
-    setMcpResult(await mcpCall(accountKey, sessionId, mcpTool, {}))
-    setStatus(await accountStatus(accountKey))
+    const auth = activeAuth()
+    if (!auth) throw new Error('Sign in with OpenOS or add your account key first.')
+    setMcpResult(await mcpCall(auth, sessionId, mcpTool, {}))
+    setStatus(await accountStatus(auth))
   })
 
   const CHAIN_KEY = 'ednaIdChainState'
@@ -230,8 +264,24 @@ export default function ProductApp() {
       const pk = await createPasskey(handle)
       if (pk) st.passkeys = [...(Array.isArray(st.passkeys) ? st.passkeys : []), pk]
       localStorage.setItem(CHAIN_KEY, JSON.stringify(st))
-      if (accountKey) await syncEdnaState(accountKey, { handle, chain_export: st, app_version: '1.4.2-main.1' })
+      // The one account: Genesis is the beginning — the account key is given
+      // exactly once here. The customer account never generates a new key.
+      let key = accountKey
+      if (key) {
+        try {
+          const st0 = await accountStatus(key)
+          if ((st0.handle || '').trim().toLowerCase() !== handle.trim().toLowerCase()) key = ''
+        } catch { key = '' }
+      }
+      if (!key) {
+        const acc = await createAccount(handle)
+        key = acc.accountKey
+        saveAccountKey(key)
+        setNewKey(key)
+      }
+      await syncEdnaState(key, { handle, chain_export: st, app_version: '1.4.2-main.1' })
       setInfo(pk ? 'EDNA ID created — device key + passkey (Touch ID / Face ID) secured.' : 'EDNA ID created — device key secured (passkey not available on this device).')
+      void signInWithOpenos()
     } catch { /* identity exists locally; sync can be repeated later */ }
   })
 
@@ -543,12 +593,14 @@ export default function ProductApp() {
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">EDNA ID · Device identity</p>
               <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">This device’s identity</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                One EDNA ID per device. Genesis seals your identity here; the passkey lives in the OS keychain
-                (Touch ID / Face ID / fingerprint) and survives cache clears and PWA deletion. A wiped or new
-                device restores from the encrypted server backup and re-enrolls its keys.
+                One EDNA ID per device — and it IS your customer account. Sign in with OpenOS (this device signs,
+                you stay human-verified) or use the account key: both open the same account. The passkey lives in
+                the OS keychain (Touch ID / Face ID / fingerprint) and survives cache clears and PWA deletion.
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
-                <button onClick={() => void genesis()} className={BTN_PRIMARY}>Genesis on this device</button>
+                <button onClick={() => void signInWithOpenos()} className={BTN_PRIMARY} disabled={!!idToken}>{idToken ? 'Signed in with OpenOS ✓' : 'Login with OpenOS'}</button>
+                {idToken && <button onClick={signOutOpenos} className={BTN_SECONDARY}>Sign out</button>}
+                <button onClick={() => void genesis()} className={idToken ? BTN_SECONDARY : BTN_PRIMARY}>Genesis on this device</button>
                 <button onClick={() => void restoreIdentity()} className={BTN_SECONDARY}>Restore from backup</button>
                 <button onClick={() => void enrollPasskey()} className={BTN_SECONDARY}>Activate passkey</button>
               </div>
@@ -596,17 +648,20 @@ export default function ProductApp() {
             <div className={`${CARD} border-t-4 border-t-blue-600`}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700">Account · Credits · Stripe</p>
               <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Customer account</h2>
-              <p className="mt-2 text-sm text-slate-600">The account key is your login. It is shown once and cannot be recovered.</p>
+              <p className="mt-2 text-sm text-slate-600">
+                This is the same account as your OpenOS identity. Sign in above with <b>Login with OpenOS</b> — or
+                use the account key that was given to you once at Genesis. No new key is ever generated here.
+              </p>
               <label className="mt-5 block" htmlFor="account-key">
-                <span className={LABEL}>Account key</span>
+                <span className={LABEL}>Account key (alternative login)</span>
                 <input id="account-key" value={accountKey} onChange={(e) => saveAccountKey(e.target.value)} className={INPUT} placeholder="edna2_…" />
               </label>
-              {newKey && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 font-mono text-xs text-amber-900"><span className="font-bold">SAVE NOW</span><br /><span className="break-all">{newKey}</span></div>}
+              {newKey && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 font-mono text-xs text-amber-900"><span className="font-bold">SAVE NOW — your one account key, shown once</span><br /><span className="break-all">{newKey}</span></div>}
               <div className="mt-5 grid grid-cols-2 gap-2">
-                <button onClick={() => void create()} className={BTN_PRIMARY}>Create</button>
-                <button onClick={() => void refreshStatus()} className={BTN_SECONDARY}>Login / refresh</button>
+                <button onClick={() => void refreshStatus()} className={BTN_PRIMARY}>Login / refresh</button>
                 <button onClick={() => void loadLedger()} className={BTN_SECONDARY}>Ledger</button>
-                <button onClick={() => { saveAccountKey(''); setStatus(null); setLedger([]); }} className={BTN_SECONDARY}>Clear</button>
+                <button onClick={() => { saveAccountKey(''); saveIdToken(''); setStatus(null); setLedger([]); }} className={BTN_SECONDARY}>Sign out</button>
+                <span className="flex items-center justify-end text-xs text-slate-400">{idToken ? 'OpenOS identity' : accountKey ? 'Account key' : 'Not signed in'}</span>
               </div>
               <div className="mt-6 grid grid-cols-2 gap-2 sm:gap-3">
                 <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 sm:p-4"><span className="text-xs font-medium text-slate-500">Balance</span><b className="mt-1 block text-xl font-bold tracking-tight sm:text-2xl">{status?.balance ?? '—'}</b></div>

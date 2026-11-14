@@ -89,3 +89,12 @@ export async function mcpCall(accountKey: string, session: string, tool: string,
 export function oauthSession(accountKey: string) {
   return api<{ tokenHash: string; accountId: string }>('/oauth/session', { accountKey, body: {} })
 }
+
+/**
+ * OpenOS identity sign-in: the device's non-extractable login key signs a
+ * timestamped challenge; the server returns an oat_ access token for the
+ * SAME account as the customer account key.
+ */
+export function identitySession(handle: string, ts: number, signature: string, human: boolean) {
+  return api<{ access_token: string; token_type: string; expires_in: number; account_id: string }>('/identity/session', { body: { handle, ts, signature, human } })
+}

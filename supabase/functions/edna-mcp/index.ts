@@ -1117,6 +1117,41 @@ async function handleRequest(req: Request): Promise<Response> {
     return json({ access_token: accessToken, token_type: 'Bearer', expires_in: expiresIn, scope: r.scope, id_token: idToken })
   }
 
+  // ── OpenOS identity sign-in for the app: the device's non-extractable login key
+  // signs a timestamped challenge; the server resolves the EDNA ID account and
+  // issues an oat_ access token. The SAME account as the customer account key —
+  // billing, ledger and licenses are shared, there is only one account.
+  if (route === '/identity/session' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required: { handle, ts, signature, human }' }, 400) }
+    const norm = String(body.handle || '').trim().toLowerCase()
+    const t = Number(body.ts) || 0
+    const sigHex = String(body.signature || '')
+    if (!norm || norm.length > 64) return json({ error: 'your EDNA ID handle is required', code: 'handle_required' }, 400)
+    if (!/^[0-9a-f]{128}$/.test(sigHex)) return json({ error: 'invalid signature', code: 'bad_signature' }, 400)
+    if (body.human !== true) return json({ error: 'live human verification required on this device first', code: 'not_human' }, 401)
+    if (Math.abs(Date.now() / 1000 - t) > 600) return json({ error: 'request expired — try again', code: 'bad_signature' }, 401)
+    const svc = db()
+    let accountId: string | null = null
+    outer: for (const cand of await accountCandidatesByHandle(svc, norm)) {
+      const ex = await latestChainExport(svc, cand)
+      for (const k of await accountDeviceKeys(svc, cand, ex)) {
+        if (await verifyP256(k.x, k.y, sigHex, `openos-identity|${norm}|${t}`)) { accountId = cand; break outer }
+      }
+    }
+    if (!accountId) return json({ error: 'device signature invalid — run Genesis on this device first, or pair it, or use your account key', code: 'bad_signature' }, 401)
+    // System client row so the access token satisfies the client FK.
+    await svc.from('openos_clients').upsert({ client_id: 'ocl_openosapp', client_secret_hash: await sha384Hex('openos-app-system'), name: 'OpenOS App', redirect_uris: [] }, { onConflict: 'client_id', ignoreDuplicates: true })
+    const accessToken = 'oat_' + hex(24)
+    const expiresIn = 30 * 24 * 3600
+    const { error: tokErr } = await svc.from('openos_access_tokens').insert({
+      token_hash: await sha384Hex(accessToken), account_id: accountId, client_id: 'ocl_openosapp',
+      scope: 'profile', expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
+    })
+    if (tokErr) return json({ error: 'token issuance failed — try again' }, 500)
+    return json({ access_token: accessToken, token_type: 'Bearer', expires_in: expiresIn, account_id: accountId })
+  }
+
   if (route === '/oauth/session' && req.method === 'POST') {
     const key = await keyFromRequest(req, url)
     if (!key || !/^edna2_[0-9a-f]{32}$/.test(key)) return json({ error: 'EDNA account key required', code: 'account_key_required' }, 401)
