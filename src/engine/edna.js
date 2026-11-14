@@ -76,6 +76,11 @@
     this.challenges = [];
     this._activeChallenge = null;
     this._challengeHandlers = null;
+    // Raw provenance samples (v1.5): touch geometry/pressure and wheel-delta
+    // shape — the channels that distinguish a finger/trackpad from a mouse
+    // or a scripted event stream.
+    this.touchRadii = [];
+    this.wheelSamples = [];
     // Optional hardware attestation hook (v1.3) — metadata only, set by the
     // host app after a real attestation; the engine never fakes verification.
     this.attestation = null;
@@ -95,8 +100,17 @@
     this.touchStartTime = now;
     if (this.lastEventTime) this.intervals.push(now - this.lastEventTime);
     this.lastEventTime = now;
-    if (t.radiusX)
+    if (t.radiusX) {
       this.touchAreas.push(t.radiusX * (t.radiusY || t.radiusX));
+      this.touchRadii.push({
+        rx: t.radiusX,
+        ry: t.radiusY || t.radiusX,
+        f: typeof t.force === "number" ? t.force : null,
+        t: now,
+      });
+    } else if (typeof t.force === "number") {
+      this.touchRadii.push({ rx: 0, ry: 0, f: t.force, t: now });
+    }
     if (t.clientX != null) {
       this.tapPositionsX.push(t.clientX / window.innerWidth);
       this.tapPositionsY.push(t.clientY / window.innerHeight);
@@ -120,6 +134,11 @@
       this.scrollDirectionChanges++;
     this.lastScrollDir = dir;
     this.scrollVelocities.push(Math.abs(e.deltaY));
+    this.wheelSamples.push({
+      d: Math.abs(e.deltaY),
+      mode: e.deltaMode,
+      t: now,
+    });
     if (this.lastScrollTime)
       this.scrollIntervals.push(now - this.lastScrollTime);
     this.lastScrollTime = now;
@@ -455,6 +474,142 @@
   //      of the channel, 0–0.999).
   // Plus getTemporalProfile()/getHumanContext(): how behavior DEVELOPS over
   // time, with cautious, explicitly-uncertain context indicators for AI.
+
+  // Chain coherence (v1.5): the session compared against itself, forward
+  // and backward. A human carries ONE motor signature through the whole
+  // session — timing entropy, curvature and drift stay statistically
+  // self-similar, channels interleave, and the cadence has no trend. A
+  // script either repeats exactly (cyclostationary), drifts inconsistently
+  // when re-randomized, or drives one channel at a time.
+  EDNAEngine.prototype._scoreChainCoherence = function () {
+    var gaps = this._allGaps();
+    var n = gaps.length;
+    if (n < 60 || this.eventTimes.length < 3) return null;
+
+    // (a) forward/backward self-similarity of the cadence
+    var half = Math.floor(n / 2);
+    var g1 = gaps.slice(0, half);
+    var g2 = gaps.slice(half);
+    var feat = function (g) {
+      if (g.length < 10) return null;
+      return [
+        this._mean(g) / 1000,
+        this._cv(g),
+        this._entropy(g, 24),
+        Math.abs(this._autocorrelation(g)),
+      ];
+    };
+    var f1 = feat.call(this, g1);
+    var f2 = feat.call(this, g2);
+    var sim = 0;
+    if (f1 && f2) {
+      var d = 0, base = 0;
+      for (var i = 0; i < f1.length; i++) {
+        d += Math.abs(f1[i] - f2[i]);
+        base += Math.abs(f1[i]) + Math.abs(f2[i]) + 1e-6;
+      }
+      sim = Math.max(0, Math.min(1, 1 - d / base));
+    }
+
+    // (b) trend stationarity: windowed cadence mean must not ramp. Humans
+    // oscillate; accelerando/decelerando scripts produce a slope.
+    var W = 20, means = [];
+    for (var w = 0; w + W <= n; w += W) {
+      means.push(this._mean(gaps.slice(w, w + W)));
+    }
+    var stat = 1;
+    if (means.length >= 4) {
+      var mMean = this._mean(means);
+      var num = 0, den = 0;
+      for (var k = 0; k < means.length; k++) { num += (k - means.length / 2) * (means[k] - mMean); den += (k - means.length / 2) * (k - means.length / 2); }
+      var slope = den ? num / den : 0;
+      var rel = mMean ? Math.abs(slope) * means.length / mMean : 0;
+      stat = rel < 0.35 ? 1 : rel < 0.7 ? 0.5 : 0;
+    }
+
+    // (c) cross-channel coupling: humans interleave typing, moving and
+    // scrolling in overlapping work rhythms; generators run one channel.
+    var coupling = null;
+    if (this.keyEventTimes.length >= 6 && this.moveEventTimes.length >= 6) {
+      var start = this.eventTimes[0], end = this.eventTimes[this.eventTimes.length - 1];
+      var span = Math.max(1, end - start);
+      var bins = 24, keyBins = {}, moveBins = {}, scrollBins = {};
+      var mark = function (arr, into) {
+        for (var j = 0; j < arr.length; j++) {
+          var b = Math.min(bins - 1, Math.floor(((arr[j] - start) / span) * bins));
+          into[b] = 1;
+        }
+      };
+      mark(this.keyEventTimes, keyBins);
+      mark(this.moveEventTimes, moveBins);
+      mark(this.scrollEventTimes, scrollBins);
+      var multi = 0, active = 0;
+      for (var b2 = 0; b2 < bins; b2++) {
+        var c = (keyBins[b2] ? 1 : 0) + (moveBins[b2] ? 1 : 0) + (scrollBins[b2] ? 1 : 0);
+        if (c > 0) active++;
+        if (c >= 2) multi++;
+      }
+      if (active >= 6) coupling = multi / active;
+    }
+
+    var score = sim * 0.45 + stat * 0.25 + (coupling === null ? 0.5 : coupling) * 0.3;
+    return Math.max(0, Math.min(1, score));
+  };
+
+  // Pointer provenance (v1.5): WHERE the input comes from. Two classes
+  // qualify: a real touchscreen finger (contact geometry varies: radius,
+  // pressure — a bot's emulated touch reports constant defaults) or a
+  // trackpad-class wheel (continuous sub-notch deltas with inertia; a mouse
+  // wheel emits coarse 100px steps). A plain mouse alone can never satisfy
+  // the human_verified gate — per product decision.
+  EDNAEngine.prototype._scorePointerProvenance = function () {
+    var best = 0, source = "mouse";
+    var i;
+
+    // (a) touchscreen authenticity
+    var tr = this.touchRadii;
+    if (tr.length >= 3) {
+      var radii = [], forces = [];
+      for (i = 0; i < tr.length; i++) {
+        if (tr[i].rx > 0) radii.push(tr[i].rx);
+        if (tr[i].f != null) forces.push(tr[i].f);
+      }
+      if (radii.length >= 3) {
+        var rStd = this._std(radii);
+        var rMean = this._mean(radii);
+        var inBand = rMean >= 2 && rMean <= 60;
+        var varies = rStd > 0.15 || (forces.length >= 3 && this._std(forces) > 0.02);
+        if (inBand && varies) { best = 1; source = "touchscreen"; }
+        else if (inBand && radii.length >= 10) { best = Math.max(best, 0.55); source = "touchscreen-weak"; }
+      }
+    }
+
+    // (b) trackpad-class wheel signature
+    var ws = this.wheelSamples;
+    if (ws.length >= 12 && best < 1) {
+      var fine = 0, deltas = [], lastT = null, cluster = 1, maxCluster = 1;
+      for (i = 0; i < ws.length; i++) {
+        if (ws[i].mode === 0 && ws[i].d <= 80) fine++;
+        deltas.push(ws[i].d);
+        if (lastT !== null) {
+          if (ws[i].t - lastT < 180) { cluster++; if (cluster > maxCluster) maxCluster = cluster; }
+          else cluster = 1;
+        }
+        lastT = ws[i].t;
+      }
+      var fineRatio = fine / ws.length;
+      var sorted = deltas.slice().sort(function (a, b) { return a - b; });
+      var median = sorted[Math.floor(sorted.length / 2)];
+      // trackpad: mostly fine deltas, small median, gestures in clusters
+      var tp = 0;
+      if (fineRatio > 0.9 && median <= 45 && maxCluster >= 8) tp = 1;
+      else if (fineRatio > 0.7 && median <= 90 && maxCluster >= 5) tp = 0.6;
+      if (tp > best) { best = tp; source = tp >= 1 ? "trackpad" : "trackpad-weak"; }
+    }
+
+    this._provenanceSource = source;
+    return best;
+  };
 
   EDNAEngine.prototype._median = function (a) {
     if (!a.length) return 0;
@@ -1258,6 +1413,8 @@
       ["corrections", this._scoreCorrections()],
       ["typingBursts", this._scoreBursts()],
       ["eventRate", this._scoreEventRate()],
+      ["chainCoherence", this._scoreChainCoherence()],
+      ["pointerProvenance", this._scorePointerProvenance()],
     ];
 
     var weights = {
@@ -1277,6 +1434,8 @@
       corrections: 1.5,
       typingBursts: 1,
       eventRate: 1.5,
+      chainCoherence: 2,
+      pointerProvenance: 2.5,
     };
 
     var signals = {};
@@ -1309,6 +1468,7 @@
           minElapsed: { ok: elapsed >= 120, requiredSec: 120, actualSec: Math.round(elapsed * 10) / 10 },
           cadence: { ok: true, anomalies: [] },
           challenges: { ok: false, completed: ct0.completed, passed: ct0.passed, trust: ct0.trust },
+          provenance: { ok: false, source: this._provenanceSource || "mouse" },
         },
       };
     }
@@ -1391,9 +1551,13 @@
         passed: ct.passed,
         trust: ct.trust,
       },
+      provenance: {
+        ok: this._provenanceSource === "touchscreen" || this._provenanceSource === "trackpad",
+        source: this._provenanceSource || "mouse",
+      },
     };
     var verifiedGatesOk =
-      gates.minElapsed.ok && gates.cadence.ok && gates.challenges.ok;
+      gates.minElapsed.ok && gates.cadence.ok && gates.challenges.ok && gates.provenance.ok;
 
     var smoothRate = raw > 0.95 ? 0.18 : 0.12;
     this.smoothedConfidence +=

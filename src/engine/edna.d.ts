@@ -32,6 +32,8 @@ declare namespace EDNA {
       minElapsed: { ok: boolean; requiredSec: number; actualSec: number }
       cadence: { ok: boolean; anomalies: string[] }
       challenges: { ok: boolean; completed: number; passed: number; trust: number | null }
+      /** Touchscreen or trackpad-class input is mandatory for human_verified. */
+      provenance: { ok: boolean; source: string }
     }
   }
 
