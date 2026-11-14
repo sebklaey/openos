@@ -516,7 +516,7 @@ export default function ProductApp() {
   })
 
   // Genesis + account-key login live here on /app; chain helpers kept for MCP sync.
-  void [revokeChain, loggingIn, genesisConsent, setGenesisConsent, loginConsent, setLoginConsent, identityLogin, setHandle, chainResult, enroll, verifyResult, genesis, feedChain, verifyResume, verifyIntegrity]
+  void [revokeChain, loggingIn, genesisConsent, setGenesisConsent, loginConsent, setLoginConsent, identityLogin, setHandle, chainResult, enroll, verifyResult, genesis, feedChain, verifyResume, verifyIntegrity, restoreIdentity, enrollPasskey, exportBackup, importBackup, backupPass, setBackupPass, backupFileRef, chainStatus, setChainStatus]
   const confidence = Math.round((proof?.confidence ?? 0) * 1000) / 10
   const signals = proof?.signals ?? {}
   const human = proof?.classification === 'human_verified'
@@ -640,7 +640,7 @@ export default function ProductApp() {
           </section>
 
           {/* ── Account · Billing · Device ─────────────────────────── */}
-          <section id="account" className={`mt-10 grid scroll-mt-24 grid-cols-1 gap-6 ${signedIn ? 'lg:grid-cols-3' : ''}`}>
+          <section id="account" className={`mt-10 grid scroll-mt-24 grid-cols-1 gap-6 ${signedIn ? 'lg:grid-cols-2' : ''}`}>
             {!signedIn && (
             <div className={`${CARD} scroll-mt-24 border-t-4 border-t-blue-600 lg:col-span-3`}>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700">Account</p>
@@ -703,46 +703,6 @@ export default function ProductApp() {
             </div>
             )}
 
-            {signedIn && (
-            <div className={`${CARD} border-t-4 border-t-violet-500`}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-700">EDNA ID · this device</p>
-              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Device identity</h2>
-              <div className="mt-4 grid grid-cols-2 gap-3 text-sm tabular-nums">
-                <div className="min-w-0 rounded-xl bg-slate-50/80 p-3 ring-1 ring-slate-200"><span className="text-xs font-medium text-slate-500">Handle</span><b className="mt-0.5 block truncate font-mono text-slate-700">{handle || '—'}</b></div>
-                <div className="min-w-0 rounded-xl bg-slate-50/80 p-3 ring-1 ring-slate-200"><span className="text-xs font-medium text-slate-500">Chain</span><b className="mt-0.5 block truncate font-mono text-slate-700">{chainStatus?.status || chainStatus?.ednaId || (chainStatus ? 'active' : 'not on this device')}</b></div>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                <button onClick={() => void genesis()} className="font-semibold text-violet-700 transition hover:text-violet-900">Genesis on this device</button>
-                <button onClick={() => void restoreIdentity()} className="font-semibold text-violet-700 transition hover:text-violet-900">Restore from backup</button>
-                <button onClick={() => void enrollPasskey()} className="font-semibold text-violet-700 transition hover:text-violet-900">Activate passkey</button>
-              </div>
-              <div className="mt-3">
-                <input
-                  type="password"
-                  value={backupPass}
-                  onChange={(e) => setBackupPass(e.target.value)}
-                  placeholder="Backup passphrase (min. 8 characters)"
-                  autoComplete="off"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-violet-500"
-                />
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                  <button onClick={() => void exportBackup()} className="font-semibold text-slate-500 transition hover:text-slate-800">Export backup file</button>
-                  <button onClick={() => void backupFileRef.current?.click()} className="font-semibold text-slate-500 transition hover:text-slate-800">Import backup file</button>
-                  <input
-                    ref={backupFileRef}
-                    type="file"
-                    accept=".json,.ednaid.json,application/json"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0]
-                      if (f) void importBackup(f)
-                      e.target.value = ''
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-            )}
 
             {signedIn && (
             <div id="billing" className={`${CARD} scroll-mt-24 border-t-4 border-t-sky-500`}>
