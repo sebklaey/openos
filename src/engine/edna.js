@@ -1393,6 +1393,12 @@
         signals: {},
         hasGyro: this.hasGyro,
         consentGranted: this._consent.granted,
+        gates: {
+          minElapsed: { ok: elapsed >= 120, requiredSec: 120, actualSec: Math.round(elapsed * 10) / 10 },
+          cadence: { ok: true, anomalies: [] },
+          challenges: { ok: false, completed: 0, passed: 0, trust: 0 },
+          provenance: { ok: false, source: this._provenanceSource || "mouse" },
+        },
       };
     }
 
