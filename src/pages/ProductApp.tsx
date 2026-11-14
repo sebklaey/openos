@@ -3,8 +3,14 @@ import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
 import { EDNA_MCP_URL, SUPABASE_URL, SUPABASE_ANON_KEY, formatEuro } from '@/lib/config'
 import { accountLedger, accountStatus, autoTopupCardCheckout, autoTopupGet, autoTopupPut, createAccount, createCheckout, mcpCall, oauthSession, paymentResult, serviceStatus } from '@/lib/ednaApi'
-// Official @openos/login SDK — the one login: EDNA ID handle + live motion, or account key.
-import { MARK_SVG, openLogin, renderButton, signIn } from '../../sdk/openos-login/index.js'
+// Official @openos/login SDK — the one login, via the official OpenOS sign-in
+// page (/auth/authorize): the button redirects there, the user signs in with
+// EDNA ID handle + live motion, and the redirect back to /app carries a code
+// that is exchanged for the session token.
+import { MARK_SVG, renderButton, signIn } from '../../sdk/openos-login/index.js'
+
+// The registered first-party OpenOS client (redirect allowlist includes /app).
+const OPENOS_CLIENT_ID = 'ocl_d430bb6ee1f563c5d1f00a67'
 import { supabase } from '@/integrations/supabase/client'
 import { oauthReturnPath } from '@/lib/oauth-return-path'
 import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
@@ -179,34 +185,60 @@ export default function ProductApp() {
   const signedIn = !!status
   const humanPct = Math.floor((proof?.confidence ?? 0) * 1000) / 10
   const humanOk = proof?.classification === 'human_verified'
-  // The official SDK sign-in overlay. After a successful login the page lands
-  // back on Billing — one product: sign in, top up, use the engine.
-  const openSignIn = () => openLogin({
-    getProof: () => proof as { classification?: string; confidence?: number } | null,
-    onLogin: async (input) => {
-      try {
-        await performLogin(input)
-        setInfo('Signed in — handle + motion and account key are one account.')
-        setTimeout(() => document.getElementById('billing')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150)
-      } catch (e) {
-        setError(e)
-        throw e
-      }
-    },
-  })
+
+  // ── Official Login with OpenOS: the existing sign-in page at /auth/authorize ──
+  // The button is the official SDK button in redirect mode. After the user signs
+  // in there (EDNA ID handle + live motion), OpenOS redirects back to /app?code=…
+  // and the code is exchanged for the oat_ session token (first-party, no secret).
+  const redirectUri = `${window.location.origin}/app`
   const sdkBtnRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     const box = sdkBtnRef.current
     if (!box || signedIn) return
     box.innerHTML = ''
     renderButton(box, {
+      clientId: OPENOS_CLIENT_ID,
+      redirectUri,
+      scope: 'profile',
+      state: 'app',
       theme: 'dark',
       label: 'Login with OpenOS',
-      busy: !!busy,
-      onClick: () => openSignIn(),
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, busy])
+  }, [signedIn])
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const code = params.get('code')
+    if (params.get('error')) {
+      setInfo(params.get('error') === 'access_denied' ? 'Login cancelled.' : `Login failed: ${params.get('error')}`)
+      window.history.replaceState(null, '', '/app')
+      return
+    }
+    if (!code) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await fetch(`${EDNA_MCP_URL}/login/token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ grant_type: 'authorization_code', code, client_id: OPENOS_CLIENT_ID }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) throw new Error((data as any).error || `token exchange failed (${res.status})`)
+        if (cancelled) return
+        saveIdToken((data as any).access_token)
+        setStatus(await accountStatus((data as any).access_token))
+        setInfo('Signed in with OpenOS — welcome back.')
+        window.history.replaceState(null, '', '/app')
+        setTimeout(() => document.getElementById('billing')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200)
+      } catch (e) {
+        if (!cancelled) setError(e)
+        window.history.replaceState(null, '', '/app')
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   // Account creation lives in Genesis: the one account key is given there, once.
   // The customer account never generates a new key.
@@ -223,7 +255,7 @@ export default function ProductApp() {
 
   const saveAutoTopup = () => run('save-auto-topup', async () => {
     const auth = activeAuth()
-    if (!auth) { setInfo('Sign in to enable auto top-up.'); openSignIn(); return }
+    if (!auth) { setInfo('Sign in with the official Login-with-OpenOS button to enable auto top-up.'); document.getElementById('account')?.scrollIntoView({ behavior: 'smooth' }); return }
     const cfg = await autoTopupPut(auth, { enabled: atEnabled, threshold: atThreshold, quantity: atQuantity })
     setAutoTopup(cfg)
     setInfo('Auto top-up saved.')
@@ -231,7 +263,7 @@ export default function ProductApp() {
 
   const saveTopupCard = () => run('save-topup-card', async () => {
     const auth = activeAuth()
-    if (!auth) { setInfo('Sign in to save a card for auto top-up.'); openSignIn(); return }
+    if (!auth) { setInfo('Sign in with the official Login-with-OpenOS button to save a card for auto top-up.'); document.getElementById('account')?.scrollIntoView({ behavior: 'smooth' }); return }
     const out = await autoTopupCardCheckout(auth, window.location.href)
     if (out.url) window.location.href = out.url
   })
@@ -246,7 +278,7 @@ export default function ProductApp() {
 
   const buy = (payload: { kind: 'credits'; quantity: number } | { kind: 'license'; tier: string }) => run('checkout', async () => {
     const auth = activeAuth()
-    if (!auth) { setInfo('Sign in to buy credits — one login, then you land right back here.'); openSignIn(); return }
+    if (!auth) { setInfo('Sign in with the official Login-with-OpenOS button to buy credits — after the login you land right back here.'); document.getElementById('account')?.scrollIntoView({ behavior: 'smooth' }); return }
     const out = await createCheckout(auth, payload)
     const destination = out.url ? new URL(out.url) : null
     if (!destination || destination.protocol !== 'https:' || !['checkout.stripe.com', 'checkout.openos.space'].includes(destination.hostname)) throw new Error('Checkout did not return a trusted Stripe URL.')

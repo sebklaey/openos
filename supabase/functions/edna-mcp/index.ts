@@ -1588,8 +1588,15 @@ async function handleRequest(req: Request): Promise<Response> {
     try { body = await req.json() } catch { return json({ error: 'JSON body required: { grant_type, code, client_id, client_secret }' }, 400) }
     if (body.grant_type !== 'authorization_code') return json({ error: 'unsupported_grant_type' }, 400)
     const svc = db()
-    const { data: client } = await svc.from('openos_clients').select('client_id, client_secret_hash').eq('client_id', String(body.client_id || '')).maybeSingle()
-    if (!client || client.client_secret_hash !== await sha384Hex(String(body.client_secret || ''))) return json({ error: 'invalid_client' }, 401)
+    const { data: client } = await svc.from('openos_clients').select('client_id, client_secret_hash, redirect_uris').eq('client_id', String(body.client_id || '')).maybeSingle()
+    if (!client) return json({ error: 'invalid_client' }, 401)
+    // First-party clients (redirect allowlist on openos.space itself) may exchange
+    // without a secret: authorization codes are single-use, live 10 minutes and are
+    // only ever delivered to the registered openos.space redirect URIs, so the code
+    // possession already proves the same-origin round trip. Third-party clients
+    // must present their client_secret.
+    const firstParty = Array.isArray(client.redirect_uris) && client.redirect_uris.some((u: any) => String(u).startsWith('https://openos.space') || String(u).startsWith('https://www.openos.space'))
+    if (!firstParty && client.client_secret_hash !== await sha384Hex(String(body.client_secret || ''))) return json({ error: 'invalid_client' }, 401)
     const { data: r } = await svc.from('openos_auth_requests').select('id, account_id, scope, expires_at, code_used').eq('code', String(body.code || '')).eq('client_id', client.client_id).maybeSingle()
     if (!r || !r.account_id || r.code_used || new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'invalid_grant' }, 400)
     const { data: marked } = await svc.from('openos_auth_requests').update({ code_used: true }).eq('id', r.id).eq('code_used', false).select('id')
