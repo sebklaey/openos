@@ -12,7 +12,7 @@ export type AccountStatus = {
 }
 
 type ApiOptions = {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PUT'
   body?: unknown
   accountKey?: string
 }
@@ -55,8 +55,27 @@ export function paymentResult(accountKey: string, sessionId: string) {
   return api<{ status: string; message: string }>('/billing/result', { accountKey, body: { sessionId } })
 }
 
-export function serviceStatus() {
-  return api<{ status: string; checkedAt: string | null }>('/status', { method: 'GET' })
+export type AutoTopupConfig = {
+  enabled: boolean
+  threshold: number
+  quantity: number
+  card: { brand: string; last4: string } | null
+  last_topup_at: string | null
+}
+
+export function autoTopupGet(accountKey: string) {
+  return api<AutoTopupConfig>('/billing/auto-topup', { method: 'GET', accountKey })
+}
+
+export function autoTopupPut(accountKey: string, cfg: { enabled: boolean; threshold: number; quantity: number }) {
+  return api<AutoTopupConfig>('/billing/auto-topup', { method: 'PUT', body: cfg, accountKey })
+}
+
+export function autoTopupCardCheckout(accountKey: string, returnUrl: string) {
+  return api<{ url: string }>('/billing/auto-topup/checkout', { body: { returnUrl }, accountKey })
+}
+
+export function serviceStatus() {  return api<{ status: string; checkedAt: string | null }>('/status', { method: 'GET' })
 }
 
 export async function mcpCall(accountKey: string, session: string, tool: string, args: Record<string, any> = {}) {

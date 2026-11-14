@@ -9,7 +9,10 @@ export async function recordEvent(db: any, event: any) {
   // Never persist customer details, payment instruments or the full Stripe payload.
   const metadata = { accountId: object.metadata?.accountId, kind: object.metadata?.kind, quantity: object.metadata?.quantity, tier: object.metadata?.tier }
   const payload = { id: object.id, metadata, payment_status: object.payment_status,
-    currency: object.currency, amount_total: object.amount_total, subscription: typeof object.subscription === 'string' ? object.subscription : object.subscription?.id,
+    currency: object.currency, amount_total: object.amount_total, mode: object.mode,
+    setup_intent: typeof object.setup_intent === 'string' ? object.setup_intent : object.setup_intent?.id,
+    customer: typeof object.customer === 'string' ? object.customer : object.customer?.id,
+    subscription: typeof object.subscription === 'string' ? object.subscription : object.subscription?.id,
     parent: object.parent ? { subscription_details: { subscription: object.parent.subscription_details?.subscription } } : undefined,
     billing_reason: object.billing_reason, status: object.status }
   const { error } = await db.from('edna_payment_events').upsert({ event_id: event.id, event_type: event.type,
@@ -25,6 +28,24 @@ export async function processEvent(db: any, eventId: string, grant: Grant) {
   const object = row.payload
   try {
     let purchase: any = null
+    if (row.event_type === 'checkout.session.completed' && object.mode === 'setup' && object.metadata?.accountId) {
+      // Auto top-up card setup: store the payment method reference (no charge).
+      const setupIntent: any = await createStripeClient('live').setupIntents.retrieve(object.setup_intent)
+      const pmId = setupIntent?.payment_method
+      if (!pmId) throw new Error('activation_retry')
+      const pm: any = await createStripeClient('live').paymentMethods.retrieve(pmId)
+      const { error: saveError } = await db.from('edna_auto_topups').upsert({
+        account_id: object.metadata.accountId,
+        stripe_customer_id: object.customer || null,
+        stripe_payment_method: pmId,
+        pm_brand: pm?.card?.brand || null,
+        pm_last4: pm?.card?.last4 || null,
+        updated_at: new Date().toISOString(),
+      })
+      if (saveError) throw new Error('event_store_unavailable')
+      await finish(db, row, 'processed')
+      return { processed: true }
+    }
     if (['checkout.session.completed', 'checkout.session.async_payment_succeeded'].includes(row.event_type)) {
       if (!object.metadata?.accountId) {
         await finish(db, row, 'ignored'); return { ignored: true }

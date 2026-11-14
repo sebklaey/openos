@@ -1,8 +1,11 @@
 import { openCookieSettings } from '@/components/CookieConsent'
 import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
-import { EDNA_MCP_URL, LICENSE_TIERS, SUPABASE_URL, SUPABASE_ANON_KEY, formatEuro } from '@/lib/config'
-import { accountLedger, accountStatus, createAccount, createCheckout, identitySession, mcpCall, oauthSession, paymentResult, serviceStatus } from '@/lib/ednaApi'
+import { EDNA_MCP_URL, SUPABASE_URL, SUPABASE_ANON_KEY, formatEuro } from '@/lib/config'
+import { accountLedger, accountStatus, autoTopupCardCheckout, autoTopupGet, autoTopupPut, createAccount, createCheckout, mcpCall, oauthSession, paymentResult, serviceStatus } from '@/lib/ednaApi'
+// Official @openos/login SDK — the one login: EDNA ID handle + live motion, or account key.
+import { MARK_SVG, renderButton, signIn } from '../../sdk/openos-login/index.js'
+import FlickBall from '@/components/FlickBall'
 import { supabase } from '@/integrations/supabase/client'
 import { oauthReturnPath } from '@/lib/oauth-return-path'
 import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
@@ -11,7 +14,6 @@ import { createPasskey, deviceIdentityHandle } from '@/lib/passkeyLogin'
 import { exportIdentityBackup, importIdentityBackup } from '@/lib/identityBackup'
 import MeshBackground from '@/components/MeshBackground'
 import AboutOpenOS from '@/components/AboutOpenOS'
-import EvalLicense from '@/components/EvalLicense'
 
 const SIGNAL_LABELS: Array<[string, string]> = [
   ['timingDistribution', 'Timing'], ['timingEntropy', 'Entropy'], ['autocorrelation', 'Autocorr'],
@@ -21,10 +23,6 @@ const SIGNAL_LABELS: Array<[string, string]> = [
   ['motionCharacter', 'Character'], ['corrections', 'Corrections'], ['typingBursts', 'Bursts'],
   ['eventRate', 'Event Rate'],
 ]
-
-const LICENSE_NAMES: Record<string, string> = {
-  pro: 'Professional', business: 'Business', resale: 'Enterprise Resale',
-}
 
 const CARD = 'min-w-0 rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)]'
 const LABEL = 'block text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500'
@@ -59,7 +57,11 @@ export default function ProductApp() {
   const [error, setError] = useState<unknown>(null)
   const [info, setInfo] = useState('')
   const [quantity, setQuantity] = useState(100)
-  const [tier, setTier] = useState('pro')
+  // Auto top-up: recharge credits automatically when the balance falls below a threshold.
+  const [autoTopup, setAutoTopup] = useState<any | null>(null)
+  const [atEnabled, setAtEnabled] = useState(false)
+  const [atThreshold, setAtThreshold] = useState(100)
+  const [atQuantity, setAtQuantity] = useState(1000)
   const [sessionId, setSessionId] = useState(() => localStorage.getItem('ednaSessionId') || crypto.randomUUID().replace(/-/g, '').slice(0, 12))
   const [mcpTool, setMcpTool] = useState('edna.get_live_brief')
   const [mcpResult, setMcpResult] = useState<any | null>(null)
@@ -132,33 +134,91 @@ export default function ProductApp() {
     const auth = activeAuth()
     if (!auth) throw new Error('Sign in with OpenOS or add your account key first.')
     setStatus(await accountStatus(auth))
+    void loadAutoTopup()
   })
 
-  // Sign in with OpenOS: this device's non-extractable login key signs a
-  // timestamped challenge; the server returns an access token for the SAME
-  // account as the customer account key — one account, two ways in.
-  const signInWithOpenos = () => run('openos-signin', async () => {
+  // ── THE OpenOS login (official @openos/login SDK) ──
+  // One product, one user, one login, one account: the EDNA ID handle + live
+  // motion, OR the customer account key — signIn() resolves both to the SAME
+  // account. No password.
+  const doLogin = () => run('openos-login', async () => {
+    const key = accountKey.trim()
     const h = handle.trim().toLowerCase()
-    if (!h) throw new Error('Enter your EDNA ID handle first.')
-    if (proof?.classification !== 'human_verified') throw new Error('Interact with the page until HUMAN reaches 100 % — then log in.')
-    const ts = Math.floor(Date.now() / 1000)
-    const sig = await signBytes(h, `openos-identity|${h}|${ts}`)
-    if (!sig) throw new Error('No device login key for this handle on this device — run Genesis first, or restore / pair this device.')
-    const signature = [...sig].map((b) => b.toString(16).padStart(2, '0')).join('')
-    const out = await identitySession(h, ts, signature, true)
-    saveIdToken(out.access_token)
-    setStatus(await accountStatus(out.access_token))
-    setInfo('Signed in with your OpenOS identity — device identity and customer account are one account.')
+    if (!key && !h) throw new Error('Enter your EDNA ID handle or your account key.')
+    if (!key && proof?.classification !== 'human_verified') throw new Error('Interact with the page until HUMAN reaches 100 % — then log in.')
+    const out = await signIn({
+      ...(key ? { accountKey: key } : { handle: h, proof: proof as { classification: string } }),
+      signChallenge: async (msg: string) => {
+        const sig = await signBytes(h, msg)
+        if (!sig) throw new Error('No device login key for this handle on this device — run Genesis first, or restore / pair this device.')
+        return [...sig].map((b) => b.toString(16).padStart(2, '0')).join('')
+      },
+    })
+    if (out.kind === 'edna_id') {
+      saveIdToken(out.session.access_token)
+      setStatus(await accountStatus(out.session.access_token))
+    } else {
+      saveAccountKey(key)
+      setStatus(out.status)
+    }
+    setLedger([])
+    setInfo('Signed in — handle + motion and account key are one account.')
   })
 
-  const signOutOpenos = () => {
+  const signOut = () => {
     saveIdToken('')
+    saveAccountKey('')
     setStatus(null); setLedger([])
-    setInfo('Signed out of the OpenOS identity.')
+    setInfo('Signed out.')
   }
+
+  // One login = handle+motion (human-verified) or a valid account key.
+  const signedIn = !!status
+  const humanPct = Math.floor((proof?.confidence ?? 0) * 1000) / 10
+  const humanOk = proof?.classification === 'human_verified'
+  const canLogin = !signedIn && ((handle.trim().length > 0 && humanOk) || /^edna2_[0-9a-f]{32}$/.test(accountKey.trim()))
+  const sdkBtnRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const box = sdkBtnRef.current
+    if (!box || signedIn) return
+    box.innerHTML = ''
+    renderButton(box, {
+      theme: 'dark',
+      label: 'Login with OpenOS — live',
+      disabled: !canLogin,
+      busy: !!busy,
+      onClick: () => void doLogin(),
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canLogin, busy, signedIn])
 
   // Account creation lives in Genesis: the one account key is given there, once.
   // The customer account never generates a new key.
+
+  const loadAutoTopup = () => run('load-auto-topup', async () => {
+    const auth = activeAuth()
+    if (!auth) return
+    const cfg = await autoTopupGet(auth)
+    setAutoTopup(cfg)
+    setAtEnabled(!!cfg.enabled)
+    setAtThreshold(cfg.threshold ?? 100)
+    setAtQuantity(cfg.quantity ?? 1000)
+  })
+
+  const saveAutoTopup = () => run('save-auto-topup', async () => {
+    const auth = activeAuth()
+    if (!auth) throw new Error('Sign in first.')
+    const cfg = await autoTopupPut(auth, { enabled: atEnabled, threshold: atThreshold, quantity: atQuantity })
+    setAutoTopup(cfg)
+    setInfo('Auto top-up saved.')
+  })
+
+  const saveTopupCard = () => run('save-topup-card', async () => {
+    const auth = activeAuth()
+    if (!auth) throw new Error('Sign in first.')
+    const out = await autoTopupCardCheckout(auth, window.location.href)
+    if (out.url) window.location.href = out.url
+  })
 
   const loadLedger = () => run('load-ledger', async () => {
     const auth = activeAuth()
@@ -281,7 +341,7 @@ export default function ProductApp() {
       }
       await syncEdnaState(key, { handle, chain_export: st, app_version: '1.4.2-main.1' })
       setInfo(pk ? 'EDNA ID created — device key + passkey (Touch ID / Face ID) secured.' : 'EDNA ID created — device key secured (passkey not available on this device).')
-      void signInWithOpenos()
+      void doLogin()
     } catch { /* identity exists locally; sync can be repeated later */ }
   })
 
@@ -469,7 +529,6 @@ export default function ProductApp() {
   // Genesis + account login now live in "Login with OpenOS" (/auth/authorize); chain helpers kept for MCP sync.
   void [revokeChain, loggingIn, genesisConsent, setGenesisConsent, loginConsent, setLoginConsent, identityLogin, setHandle, chainResult, enroll, verifyResult, genesis, feedChain, verifyResume, verifyIntegrity]
   const confidence = Math.round((proof?.confidence ?? 0) * 1000) / 10
-  const activeTier = status?.activeLicense?.tier as string | undefined
   const signals = proof?.signals ?? {}
   const human = proof?.classification === 'human_verified'
 
@@ -589,120 +648,163 @@ export default function ProductApp() {
               </div>
             </div>
 
-            <div className={CARD}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">EDNA ID · Device identity</p>
-              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">This device’s identity</h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                One EDNA ID per device — and it IS your customer account. Sign in with OpenOS (this device signs,
-                you stay human-verified) or use the account key: both open the same account. The passkey lives in
-                the OS keychain (Touch ID / Face ID / fingerprint) and survives cache clears and PWA deletion.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <button onClick={() => void signInWithOpenos()} className={BTN_PRIMARY} disabled={!!idToken}>{idToken ? 'Signed in with OpenOS ✓' : 'Login with OpenOS'}</button>
-                {idToken && <button onClick={signOutOpenos} className={BTN_SECONDARY}>Sign out</button>}
-                <button onClick={() => void genesis()} className={idToken ? BTN_SECONDARY : BTN_PRIMARY}>Genesis on this device</button>
-                <button onClick={() => void restoreIdentity()} className={BTN_SECONDARY}>Restore from backup</button>
-                <button onClick={() => void enrollPasskey()} className={BTN_SECONDARY}>Activate passkey</button>
-              </div>
-              <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-                <p className={LABEL}>Self-sovereign backup · no Apple, no Google</p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Export your EDNA ID as an encrypted file (AES-GCM-256, your passphrase) and keep it on a USB stick —
-                  it restores your identity on any device, even if every device is lost, broken or stolen.
-                  For login without Apple/Google you can also use your own hardware security key (YubiKey &amp; co.) as the passkey.
-                </p>
-                <input
-                  type="password"
-                  value={backupPass}
-                  onChange={(e) => setBackupPass(e.target.value)}
-                  placeholder="Backup passphrase (min. 8 characters)"
-                  autoComplete="off"
-                  className={INPUT}
-                />
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button onClick={() => void exportBackup()} className={BTN_SECONDARY}>Export backup file</button>
-                  <button onClick={() => backupFileRef.current?.click()} className={BTN_SECONDARY}>Import backup file</button>
-                  <input
-                    ref={backupFileRef}
-                    type="file"
-                    accept=".json,.ednaid.json,application/json"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0]
-                      if (f) void importBackup(f)
-                      e.target.value = ''
-                    }}
-                  />
-                </div>
-              </div>
-              <div className="mt-5 grid grid-cols-2 gap-3 text-sm tabular-nums">
-                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">Handle</span><b className="mt-0.5 block truncate font-mono">{handle || '—'}</b></div>
-                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80"><span className="text-xs font-medium text-slate-500">Chain</span><b className="mt-0.5 block truncate font-mono">{chainStatus?.status || chainStatus?.ednaId || (chainStatus ? 'active' : 'not on this device')}</b></div>
-              </div>
-            </div>
-
           </section>
 
           {/* ── Account · Billing · Backend ──────────────────────── */}
           <section id="account" className="mt-6 grid scroll-mt-24 grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className={`${CARD} border-t-4 border-t-blue-600`}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700">Account · Credits · Stripe</p>
-              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Customer account</h2>
-              <p className="mt-2 text-sm text-slate-600">
-                This is the same account as your OpenOS identity. Sign in above with <b>Login with OpenOS</b> — or
-                use the account key that was given to you once at Genesis. No new key is ever generated here.
-              </p>
-              <label className="mt-5 block" htmlFor="account-key">
-                <span className={LABEL}>Account key (alternative login)</span>
-                <input id="account-key" value={accountKey} onChange={(e) => saveAccountKey(e.target.value)} className={INPUT} placeholder="edna2_…" />
-              </label>
-              {newKey && <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 font-mono text-xs text-amber-900"><span className="font-bold">SAVE NOW — your one account key, shown once</span><br /><span className="break-all">{newKey}</span></div>}
-              <div className="mt-5 grid grid-cols-2 gap-2">
-                <button onClick={() => void refreshStatus()} className={BTN_PRIMARY}>Login / refresh</button>
-                <button onClick={() => void loadLedger()} className={BTN_SECONDARY}>Ledger</button>
-                <button onClick={() => { saveAccountKey(''); saveIdToken(''); setStatus(null); setLedger([]); }} className={BTN_SECONDARY}>Sign out</button>
-                <span className="flex items-center justify-end text-xs text-slate-400">{idToken ? 'OpenOS identity' : accountKey ? 'Account key' : 'Not signed in'}</span>
+            {/* ── THE OpenOS login — one product, one user, one login, one account ── */}
+            <div className="scroll-mt-24 rounded-3xl bg-[#0b0e17] p-6 text-slate-200 ring-1 ring-slate-700/60 shadow-[0_24px_70px_-24px_rgba(79,70,229,.4)] sm:p-7">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 ring-1 ring-slate-700/70" dangerouslySetInnerHTML={{ __html: MARK_SVG }} />
+                <div className="min-w-0">
+                  <p className="text-lg font-bold leading-tight tracking-tight text-white">OpenOS</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500">EDNA ID Identity Login</p>
+                </div>
+                <div className="ml-auto text-right">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Human</p>
+                  <p className={`text-sm font-bold tabular-nums ${humanOk ? 'text-emerald-400' : 'text-slate-300'}`}>{humanPct}%</p>
+                </div>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-2 sm:gap-3">
-                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 sm:p-4"><span className="text-xs font-medium text-slate-500">Balance</span><b className="mt-1 block text-xl font-bold tracking-tight sm:text-2xl">{status?.balance ?? '—'}</b></div>
-                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 sm:p-4"><span className="text-xs font-medium text-slate-500">Usage</span><b className="mt-1 block text-xl font-bold tracking-tight sm:text-2xl">{status?.usageCount ?? '—'}</b></div>
-                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 sm:p-4"><span className="text-xs font-medium text-slate-500">Ledger</span><b className="mt-1 block truncate font-mono text-sm">{status?.ledgerHead || '—'}</b></div>
-                <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 sm:p-4"><span className="text-xs font-medium text-slate-500">License</span><b className="mt-1 block text-base font-bold sm:text-lg">{activeTier ? LICENSE_NAMES[activeTier] : 'None'}</b></div>
-              </div>
-              <div className="mt-6">
-                <p className={LABEL}>Ledger head</p>
-                <pre className={PRE}>{ledger.length ? JSON.stringify(ledger.slice(-8), null, 2) : status ? JSON.stringify(status, null, 2) : 'Not logged in.'}</pre>
+
+              {signedIn ? (
+                <>
+                  <h2 className="mt-6 text-2xl font-bold tracking-tight text-white">Your OpenOS account</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                    Signed in as <b className="font-semibold text-slate-100">{status?.handle || handle || '—'}</b> — one
+                    login, one account. New accounts start with <b className="text-slate-100">100 credits</b>, free.
+                  </p>
+                  {newKey && <div className="mt-4 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 font-mono text-xs text-amber-200"><span className="font-bold">SAVE NOW — your one account key, shown once</span><br /><span className="break-all">{newKey}</span></div>}
+                  <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3">
+                    <div className="rounded-xl bg-slate-900/70 p-3 ring-1 ring-slate-700/60 sm:p-4"><span className="text-xs font-medium text-slate-500">Balance</span><b className="mt-1 block text-xl font-bold tracking-tight text-white sm:text-2xl">{status?.balance ?? '—'}</b></div>
+                    <div className="rounded-xl bg-slate-900/70 p-3 ring-1 ring-slate-700/60 sm:p-4"><span className="text-xs font-medium text-slate-500">Usage</span><b className="mt-1 block text-xl font-bold tracking-tight text-white sm:text-2xl">{status?.usageCount ?? '—'}</b></div>
+                    <div className="rounded-xl bg-slate-900/70 p-3 ring-1 ring-slate-700/60 sm:p-4"><span className="text-xs font-medium text-slate-500">Ledger</span><b className="mt-1 block truncate font-mono text-sm text-slate-300">{status?.ledgerHead || '—'}</b></div>
+                    <div className="rounded-xl bg-slate-900/70 p-3 ring-1 ring-slate-700/60 sm:p-4"><span className="text-xs font-medium text-slate-500">Status</span><b className="mt-1 block text-base font-bold text-emerald-400 sm:text-lg">Active</b></div>
+                  </div>
+                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                    <button onClick={() => void loadLedger()} className="rounded-xl border border-slate-600 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-slate-400 disabled:opacity-40" disabled={!activeAuth()}>Ledger</button>
+                    <button onClick={() => void refreshStatus()} className="rounded-xl border border-slate-600 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-slate-400 disabled:opacity-40" disabled={!activeAuth()}>Refresh</button>
+                    <button onClick={signOut} className="rounded-xl border border-slate-600 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:border-slate-400">Sign out</button>
+                    <span className="ml-auto text-xs text-slate-500">{idToken ? 'EDNA ID session' : 'Account key session'}</span>
+                  </div>
+                  {ledger.length > 0 && <pre className="mt-4 max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-900/70 p-4 font-mono text-xs leading-relaxed text-slate-300 ring-1 ring-slate-700/60">{JSON.stringify(ledger.slice(-8), null, 2)}</pre>}
+                </>
+              ) : (
+                <>
+                  <h2 className="mt-6 text-2xl font-bold tracking-tight text-white">Sign in to OpenOS</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                    Your EDNA ID handle and your live motion — or your account key. One login, one account.
+                    No password. New accounts start with 100 credits, free.
+                  </p>
+                  <label className="mt-5 block">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">EDNA ID handle</span>
+                    <input value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="your-handle" autoComplete="username" className="mt-2 w-full rounded-2xl border border-slate-700/80 bg-slate-900/60 px-4 py-3 text-[15px] tracking-wide text-cyan-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20" />
+                  </label>
+                  <div className="mt-3 rounded-2xl border border-slate-700/60 bg-slate-900/40 p-3">
+                    <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em]">
+                      <span className="text-slate-500">Motion login</span>
+                      <span className={humanOk ? 'text-emerald-400' : 'text-slate-400'}>{humanOk ? 'human verified ✓' : 'grab the ball — play'}</span>
+                    </div>
+                    <div className="mt-2 h-40 overflow-hidden rounded-xl">
+                      <FlickBall />
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
+                      <div className={`h-full rounded-full transition-all duration-500 ${humanOk ? 'bg-emerald-400' : 'bg-cyan-400/80'}`} style={{ width: `${Math.min(100, humanPct)}%` }} />
+                    </div>
+                  </div>
+                  <label className="mt-4 block">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Account key</span>
+                    <input value={accountKey} onChange={(e) => saveAccountKey(e.target.value)} placeholder="edna2_… — given once at Genesis" autoComplete="off" className="mt-2 w-full rounded-2xl border border-slate-700/80 bg-slate-900/60 px-4 py-3 font-mono text-sm text-cyan-100 placeholder:text-slate-600 outline-none transition focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20" />
+                  </label>
+                  <div className="mt-5" ref={sdkBtnRef} />
+                  <p className="mt-3 text-center text-xs leading-relaxed text-slate-500">One login — handle + motion, or account key. Same account, no password.</p>
+                </>
+              )}
+
+              {/* this device — secondary */}
+              <div className="mt-6 border-t border-slate-800 pt-4">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-600">This device</p>
+                <div className="mt-2 grid grid-cols-2 gap-3 text-sm tabular-nums">
+                  <div className="min-w-0 rounded-xl bg-slate-900/50 p-3 ring-1 ring-slate-800"><span className="text-xs font-medium text-slate-500">Handle</span><b className="mt-0.5 block truncate font-mono text-slate-300">{handle || '—'}</b></div>
+                  <div className="min-w-0 rounded-xl bg-slate-900/50 p-3 ring-1 ring-slate-800"><span className="text-xs font-medium text-slate-500">Chain</span><b className="mt-0.5 block truncate font-mono text-slate-300">{chainStatus?.status || chainStatus?.ednaId || (chainStatus ? 'active' : 'not on this device')}</b></div>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                  <button onClick={() => void genesis()} className="font-semibold text-cyan-300/90 transition hover:text-cyan-200">Genesis on this device</button>
+                  <button onClick={() => void restoreIdentity()} className="font-semibold text-cyan-300/90 transition hover:text-cyan-200">Restore from backup</button>
+                  <button onClick={() => void enrollPasskey()} className="font-semibold text-cyan-300/90 transition hover:text-cyan-200">Activate passkey</button>
+                </div>
+                <div className="mt-3">
+                  <input
+                    type="password"
+                    value={backupPass}
+                    onChange={(e) => setBackupPass(e.target.value)}
+                    placeholder="Backup passphrase (min. 8 characters)"
+                    autoComplete="off"
+                    className="w-full rounded-xl border border-slate-700/70 bg-slate-900/50 px-3 py-2 font-mono text-xs text-slate-200 placeholder:text-slate-600 outline-none focus:border-cyan-400/50"
+                  />
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                    <button onClick={() => void exportBackup()} className="font-semibold text-slate-400 transition hover:text-slate-200">Export backup file</button>
+                    <button onClick={() => void backupFileRef.current?.click()} className="font-semibold text-slate-400 transition hover:text-slate-200">Import backup file</button>
+                    <input
+                      ref={backupFileRef}
+                      type="file"
+                      accept=".json,.ednaid.json,application/json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0]
+                        if (f) void importBackup(f)
+                        e.target.value = ''
+                      }}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
             <div className={`${CARD} border-t-4 border-t-sky-500`}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">Stripe checkout</p>
-              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Credits &amp; annual licenses</h2>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-700">Stripe checkout · credits only</p>
+              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Credits</h2>
               <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-                <p className="text-sm text-slate-700">Usage credit: <b>{formatEuro(1)}</b> / MCP tool call · minimum pack 100</p>
+                <p className="text-sm text-slate-700">Usage credit: <b>{formatEuro(1)}</b> / MCP tool call · minimum pack 100 · up to 100,000,000,000 per purchase</p>
                 <div className="mt-4 flex gap-2">
-                  <input type="number" min={100} max={1000000} value={quantity} onChange={(e) => setQuantity(Math.max(100, Math.min(1000000, Number(e.target.value) || 100)))} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
+                  <input type="number" min={100} max={100000000000} value={quantity} onChange={(e) => setQuantity(Math.max(100, Math.min(100000000000, Number(e.target.value) || 100)))} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 font-mono text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
                   <button onClick={() => void buy({ kind: 'credits', quantity })} className={`${BTN_PRIMARY} whitespace-nowrap`}>Buy</button>
                 </div>
               </div>
-              <div className="mt-5 space-y-3">
-                {LICENSE_TIERS.map((l) => (
-                  <div key={l.tier} className={`rounded-xl border p-4 transition ${tier === l.tier ? 'border-violet-300 bg-violet-50/70' : 'border-slate-200 bg-slate-50/40'}`}>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1"><h3 className="font-bold tracking-tight">{l.name}</h3><p className="mt-1 text-xs leading-relaxed text-slate-600">{l.scope}</p></div>
-                      <b className="shrink-0 text-right text-slate-900">{formatEuro(l.priceCents)}<span className="block text-xs font-medium text-slate-500">/year</span></b>
-                    </div>
-                    <button onClick={() => { setTier(l.tier); void buy({ kind: 'license', tier: l.tier }) }} className="mt-4 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-700">Buy via Stripe</button>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-6 border-t border-slate-200 pt-5">
-                <p className={LABEL}>Evaluation license — self-service</p>
+
+              {/* Auto top-up: never run dry */}
+              <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="flex items-center justify-between">
+                  <p className={LABEL}>Auto top-up</p>
+                  <button
+                    role="switch"
+                    aria-checked={atEnabled}
+                    onClick={() => setAtEnabled(!atEnabled)}
+                    className={`relative h-6 w-11 rounded-full transition ${atEnabled ? 'bg-blue-600' : 'bg-slate-300'}`}
+                  >
+                    <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${atEnabled ? 'left-[22px]' : 'left-0.5'}`} />
+                  </button>
+                </div>
                 <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  Production engine builds are license-gated (CNSA 2.0, ECDSA P-384): they run only on licensed
-                  domains. Enter yours and get a 30-day evaluation token instantly — signed server-side, no signup.
+                  When your balance falls below the threshold, OpenOS automatically buys the pack and charges your
+                  saved card — off-session, no clicks.
                 </p>
-                <EvalLicense />
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <label className="block">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Below (credits)</span>
+                    <input type="number" min={0} value={atThreshold} onChange={(e) => setAtThreshold(Math.max(0, Number(e.target.value) || 0))} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-blue-500" />
+                  </label>
+                  <label className="block">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Buy (credits)</span>
+                    <input type="number" min={100} max={100000000000} value={atQuantity} onChange={(e) => setAtQuantity(Math.max(100, Math.min(100000000000, Number(e.target.value) || 100)))} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm outline-none focus:border-blue-500" />
+                  </label>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button onClick={() => void saveAutoTopup()} className={BTN_PRIMARY} disabled={!activeAuth()}>Save auto top-up</button>
+                  {autoTopup?.card
+                    ? <span className="text-xs font-semibold text-emerald-700">Card saved · {autoTopup.card.brand} ··{autoTopup.card.last4}</span>
+                    : <button onClick={() => void saveTopupCard()} className={BTN_SECONDARY} disabled={!activeAuth()}>Save card for auto top-up</button>}
+                </div>
+                {autoTopup?.last_topup_at && <p className="mt-2 text-xs text-slate-500">Last auto top-up: {new Date(autoTopup.last_topup_at).toLocaleString()}</p>}
               </div>
             </div>
 

@@ -54,7 +54,7 @@ const PRICING = {
     resale:   { name: 'Enterprise Resale', priceCents: 9900000, termDays: 365,
                 scope: 'Sublicense EDNA in your own products, unlimited end customers, resale rights, SLA, dedicated support' },
   },
-  welcomeCredits: 0,
+  welcomeCredits: 100,
 }
 
 const SIGNUP_DAILY_LIMIT = Number(Deno.env.get('SIGNUP_DAILY_LIMIT') || 25)
@@ -336,7 +336,11 @@ async function accountCharge(accountId: string, tool: string) {
       row = { ...row, ...fresh.data }
       continue
     }
-    if (res === 'ok') return { charged: 1, balance: hs.balance - 1, usageCount: Number(row.usage_count) + 1, ledgerHead: ledger.head }
+    if (res === 'ok') {
+      const newBalance = hs.balance - 1
+      if (newBalance < 5000) await maybeAutoTopup(accountId, newBalance)
+      return { charged: 1, balance: newBalance, usageCount: Number(row.usage_count) + 1, ledgerHead: ledger.head }
+    }
     if (res === 'insufficient') {
       return { err: 'out of credits — buy credits or an annual license: ' + OFFICIAL_SITE + '/', code: 'insufficient_credits', balance: hs.balance }
     }
@@ -349,12 +353,12 @@ async function accountGrantPurchase(accountId: string, arg: { kind: string; quan
   return accountOp(accountId, async (ledger: any, _row: any) => {
     if (arg.stripeSessionId) {
       const existing = await ledger.exportDecrypted()
-      if (existing.some((e: any) => e.record?.detail?.stripeSessionId === arg.stripeSessionId)) {
+      if (existing.some((e: any) => e.record?.detail?.stripeSessionId === arg.stripeSessionId || (arg.stripePaymentIntentId && e.record?.detail?.stripePaymentIntentId === arg.stripePaymentIntentId))) {
         return { ok: true, duplicate: true }
       }
     }
     if (arg.kind === 'credits') {
-      const quantity = Math.max(1, Math.min(1000000, Number(arg.quantity) || 0))
+      const quantity = Math.max(1, Math.min(100000000000, Number(arg.quantity) || 0))
       await ledger.append({ type: 'purchase', amount: quantity, detail: { kind: 'credits', stripeSessionId: arg.stripeSessionId } })
       return { ok: true }
     }
@@ -372,8 +376,45 @@ async function accountGrantPurchase(accountId: string, arg: { kind: string; quan
   }, eventId)
 }
 
-async function accountLedgerView(accountId: string) {
-  const svc = db()
+/** Auto top-up: when the balance drops below the customer's threshold, charge
+ *  the saved card off-session and append the purchase to the ledger. Failures
+ *  never break the metered call — they are logged and retried on the next
+ *  charge that crosses the threshold. Rate-limited to one attempt / 60 s. */
+async function maybeAutoTopup(accountId: string, balanceAfter: number) {
+  try {
+    const svc = db()
+    const { data: cfg } = await svc.from('edna_auto_topups')
+      .select('enabled, threshold, quantity, stripe_customer_id, stripe_payment_method, last_topup_at')
+      .eq('account_id', accountId).maybeSingle()
+    if (!cfg || !cfg.enabled || !cfg.stripe_customer_id || !cfg.stripe_payment_method) return
+    if (balanceAfter >= Number(cfg.threshold)) return
+    if (cfg.last_topup_at && Date.now() - Date.parse(cfg.last_topup_at) < 60000) return
+    const quantity = Math.max(100, Math.min(100000000000, Number(cfg.quantity) || 1000))
+    // Re-check the stored balance so concurrent charges cannot double-topup.
+    const { data: acc } = await svc.from('edna_mcp_accounts').select('balance').eq('account_id', accountId).maybeSingle()
+    if (!acc || Number(acc.balance) >= Number(cfg.threshold)) return
+    const stripe = createStripeClient('live')
+    const pi = await stripe.paymentIntents.create({
+      customer: cfg.stripe_customer_id,
+      payment_method: cfg.stripe_payment_method,
+      amount: quantity,                 // 1 credit = €0.01
+      currency: PRICING.currency.toLowerCase(),
+      confirm: true,
+      off_session: true,
+      description: `OpenOS auto top-up — ${quantity} credits`,
+      metadata: { accountId, kind: 'auto_topup', quantity: String(quantity) },
+    })
+    if (pi.status !== 'succeeded') return
+    const grant = await accountGrantPurchase(accountId, { kind: 'credits', quantity, stripePaymentIntentId: pi.id } as any)
+    if (!grant?.err) {
+      await svc.from('edna_auto_topups').update({ last_topup_at: new Date().toISOString() }).eq('account_id', accountId)
+    }
+  } catch (e: any) {
+    console.error('auto top-up failed:', e?.message || e)
+  }
+}
+
+async function accountLedgerView(accountId: string) {  const svc = db()
   const { data: row, error } = await svc.from('edna_mcp_accounts')
     .select('account_id, balance, ledger_head, ledger_count, ledger_state')
     .eq('account_id', accountId).maybeSingle()
@@ -1655,6 +1696,74 @@ async function handleRequest(req: Request): Promise<Response> {
     return json(await accountLedgerView(auth.accountId))
   }
 
+  if (route === '/billing/auto-topup' && req.method === 'GET') {
+    const auth = await requireAccount(req, url)
+    if (auth.error) return auth.error
+    if (!auth.accountId) return json({ error: 'account required' }, 401)
+    const { data } = await db().from('edna_auto_topups')
+      .select('enabled, threshold, quantity, pm_brand, pm_last4, stripe_payment_method, last_topup_at')
+      .eq('account_id', auth.accountId).maybeSingle()
+    return json({
+      enabled: !!data?.enabled,
+      threshold: Number(data?.threshold ?? 100),
+      quantity: Number(data?.quantity ?? 1000),
+      card: data?.stripe_payment_method ? { brand: data.pm_brand || 'card', last4: data.pm_last4 || '····' } : null,
+      last_topup_at: data?.last_topup_at || null,
+    })
+  }
+
+  if (route === '/billing/auto-topup' && req.method === 'PUT') {
+    const auth = await requireAccount(req, url)
+    if (auth.error) return auth.error
+    if (!auth.accountId) return json({ error: 'account required' }, 401)
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'JSON body required: { enabled, threshold, quantity }' }, 400) }
+    const enabled = !!body.enabled
+    const threshold = Number(body.threshold)
+    const quantity = Number(body.quantity)
+    if (!Number.isFinite(threshold) || threshold < 0 || threshold > 100000000000) return json({ error: 'threshold must be between 0 and 100000000000' }, 400)
+    if (!Number.isInteger(quantity) || quantity < 100 || quantity > 100000000000) return json({ error: 'quantity must be an integer between 100 and 100000000000' }, 400)
+    const { error } = await db().from('edna_auto_topups').upsert({
+      account_id: auth.accountId, enabled, threshold, quantity, updated_at: new Date().toISOString(),
+    })
+    if (error) return json({ error: 'Auto top-up unavailable' }, 503)
+    const { data } = await db().from('edna_auto_topups')
+      .select('enabled, threshold, quantity, pm_brand, pm_last4, stripe_payment_method, last_topup_at')
+      .eq('account_id', auth.accountId).maybeSingle()
+    return json({
+      enabled: !!data?.enabled,
+      threshold: Number(data?.threshold ?? threshold),
+      quantity: Number(data?.quantity ?? quantity),
+      card: data?.stripe_payment_method ? { brand: data.pm_brand || 'card', last4: data.pm_last4 || '····' } : null,
+      last_topup_at: data?.last_topup_at || null,
+    })
+  }
+
+  if (route === '/billing/auto-topup/checkout' && req.method === 'POST') {
+    const auth = await requireAccount(req, url)
+    if (auth.error) return auth.error
+    if (!auth.accountId) return json({ error: 'account required' }, 401)
+    let body: any = {}
+    try { body = await req.json() } catch { /* optional body */ }
+    const returnUrl = String(body.returnUrl || OFFICIAL_SITE + '/app').slice(0, 500)
+    try {
+      const { data: operation, error: controlError } = await db().from('edna_operations').select('status').eq('key', 'payments_control').maybeSingle()
+      if (controlError || operation?.status === 'paused') throw new Error('paused')
+      const stripe = createStripeClient('live')
+      const d = await stripe.checkout.sessions.create({
+        mode: 'setup',
+        ui_mode: 'hosted_page',
+        success_url: returnUrl,
+        cancel_url: returnUrl,
+        client_reference_id: auth.accountId,
+        metadata: { accountId: auth.accountId, kind: 'auto_topup_card' },
+      })
+      return json({ url: d.url })
+    } catch {
+      return json({ error: 'Checkout temporarily unavailable. No payment was created; try again later.' }, 503)
+    }
+  }
+
   if (route === '/billing/checkout' && req.method === 'POST') {
     const auth = await requireAccount(req, url)
     if (auth.error) return auth.error
@@ -1674,7 +1783,7 @@ async function handleRequest(req: Request): Promise<Response> {
       }
       if (body.kind !== 'credits') return json({ error: 'Choose credits or license' }, 400)
       const quantity = Number(body.quantity)
-      if (!Number.isInteger(quantity) || quantity < 100 || quantity > 1000000) return json({ error: 'Credit quantity must be an integer between 100 and 1000000' }, 400)
+      if (!Number.isInteger(quantity) || quantity < 100 || quantity > 100000000000) return json({ error: 'Credit quantity must be an integer between 100 and 100000000000' }, 400)
       return json(await stripeCreateCheckout({
         kind: 'credits', accountId: auth.accountId, quantity,
         unitAmountCents: PRICING.credit.priceCents,

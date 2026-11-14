@@ -9,7 +9,7 @@ export function purchaseFromSession(session: any) {
   if (session.currency !== 'eur') throw new Error('invalid_currency')
   if (meta.kind === 'credits') {
     const quantity = Number(meta.quantity)
-    if (!Number.isInteger(quantity) || quantity < 100 || quantity > 1000000 || session.amount_total !== quantity) throw new Error('invalid_credit_amount')
+    if (!Number.isInteger(quantity) || quantity < 100 || quantity > 100000000000 || session.amount_total !== quantity) throw new Error('invalid_credit_amount')
     return { accountId: meta.accountId, kind: 'credits', quantity, stripeSessionId: session.id }
   }
   if (meta.kind !== 'license' || !Object.hasOwn(LICENSE_PRICES, meta.tier) || session.amount_total !== LICENSE_PRICES[meta.tier]) throw new Error('invalid_license_amount')
