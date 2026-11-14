@@ -35,6 +35,11 @@ const OpenOSMark = ({ className = 'h-10 w-10' }: { className?: string }) => (
 
 export default function LoginAuthorize() {
   const [params] = useSearchParams()
+  // Standards-compliant OAuth flow (ChatGPT & co.): /oauth/authorize already
+  // created the auth request server-side (incl. PKCE) and redirects here with
+  // ?request_id=. The classic flow passes client_id/redirect_uri and begins
+  // the request in this page instead.
+  const requestId = params.get('request_id') || ''
   const clientId = params.get('client_id') || ''
   const redirectUri = params.get('redirect_uri') || ''
   const scope = params.get('scope') || 'profile'
@@ -54,6 +59,19 @@ export default function LoginAuthorize() {
   useEffect(() => { proofRef.current = proof }, [proof])
 
   useEffect(() => {
+    if (requestId) {
+      ;(async () => {
+        try {
+          const res = await fetch(`${EDNA_MCP_URL}/login/request?id=${encodeURIComponent(requestId)}`)
+          const data = await res.json()
+          if (!res.ok) throw new Error(data.error || 'Login request expired — start again from the app you came from.')
+          setInfo({ request_id: requestId, client_name: data.client_name || 'An app', scope: data.scope || 'profile' })
+        } catch (e: any) {
+          setFatal(e?.message || 'Login service temporarily unavailable.')
+        }
+      })()
+      return
+    }
     if (!clientId || !redirectUri) { setFatal('This login link is incomplete. Start again from the app you came from.'); return }
     ;(async () => {
       try {
@@ -69,7 +87,7 @@ export default function LoginAuthorize() {
         setFatal(e?.message || 'Login service temporarily unavailable.')
       }
     })()
-  }, [clientId, redirectUri, scope, state])
+  }, [requestId, clientId, redirectUri, scope, state])
 
   // EDNA ID identity login: handle + live Chladni chain. The user types their
   // handle and simply moves the mouse / touches the trackpad — the engine reads

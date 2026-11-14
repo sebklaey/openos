@@ -584,8 +584,11 @@ async function keyFromRequest(req: Request, url: URL): Promise<string | null> {
 // ── OAuth (AI clients) ──
 const PROJECT_REF = (Deno.env.get('SUPABASE_URL') || '').match(/https:\/\/([a-z0-9]+)\./)?.[1] || 'fbxzacsslrrmivdzjctx'
 const OAUTH_ISSUER = `https://${PROJECT_REF}.supabase.co/auth/v1`
-const MCP_RESOURCE = `https://${PROJECT_REF}.supabase.co/functions/v1/edna-mcp/mcp`
-const RESOURCE_METADATA = `https://${PROJECT_REF}.supabase.co/functions/v1/edna-mcp/.well-known/oauth-protected-resource`
+// Public-facing OpenOS authorization server (RFC 8414) — AI clients like
+// ChatGPT/Claude discover OAuth via openos.space, never the Supabase domain.
+const PUBLIC_BASE = OFFICIAL_SITE
+const MCP_RESOURCE = `${PUBLIC_BASE}/mcp`
+const RESOURCE_METADATA = `${PUBLIC_BASE}/.well-known/oauth-protected-resource`
 const JWKS = createRemoteJWKSet(new URL(OAUTH_ISSUER + '/.well-known/jwks.json'))
 const oauthChallenge = (msg: string) => json({ error: msg, code: 'oauth_required' }, 401, {
   'WWW-Authenticate': `Bearer resource_metadata="${RESOURCE_METADATA}"`,
@@ -844,6 +847,12 @@ async function mintLicenseToken(svc: ReturnType<typeof db>, domains: string[], t
 
 async function requireAccount(req: Request, url: URL) {
   const key = await keyFromRequest(req, url)
+  // Opaque OAuth access tokens (Login with OpenOS / RFC 6749 token endpoint)
+  if (key && /^oat_[0-9a-f]{48}$/.test(key)) {
+    const { data: t } = await db().from('openos_access_tokens').select('account_id, expires_at').eq('token_hash', await sha384Hex(key)).maybeSingle()
+    if (!t || new Date(t.expires_at).getTime() < Date.now()) return { error: oauthChallenge('OAuth access token invalid or expired — sign in with OpenOS again') }
+    return { key: null as string | null, accountId: t.account_id as string }
+  }
   if (key && key.split('.').length === 3) {
     const accountId = await accountFromOAuth(key)
     if (!accountId) return { error: oauthChallenge('OAuth token invalid or not linked to an EDNA account — reconnect OpenOS') }
@@ -1005,8 +1014,107 @@ async function handleRequest(req: Request): Promise<Response> {
 
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
 
-  if (route === '/.well-known/oauth-protected-resource' || route === '/mcp/.well-known/oauth-protected-resource') {
-    return json({ resource: MCP_RESOURCE, authorization_servers: [OAUTH_ISSUER], bearer_methods_supported: ['header'], resource_name: 'OpenOS' })
+  // ── OAuth 2.0 discovery (RFC 9728 protected resource + RFC 8414 authorization server) ──
+  if (route === '/.well-known/oauth-protected-resource' || route === '/mcp/.well-known/oauth-protected-resource' || route === '/.well-known/oauth-protected-resource/mcp') {
+    return json({ resource: MCP_RESOURCE, authorization_servers: [PUBLIC_BASE], bearer_methods_supported: ['header'], resource_name: 'OpenOS EDNA MCP' })
+  }
+  if (route === '/.well-known/oauth-authorization-server' || route === '/mcp/.well-known/oauth-authorization-server' || route === '/.well-known/openid-configuration') {
+    return json({
+      issuer: PUBLIC_BASE,
+      authorization_endpoint: `${PUBLIC_BASE}/oauth/authorize`,
+      token_endpoint: `${PUBLIC_BASE}/oauth/token`,
+      registration_endpoint: `${PUBLIC_BASE}/oauth/register`,
+      userinfo_endpoint: `${PUBLIC_BASE}/oauth/userinfo`,
+      response_types_supported: ['code'],
+      grant_types_supported: ['authorization_code'],
+      code_challenge_methods_supported: ['S256'],
+      scopes_supported: ['profile', 'openid'],
+      token_endpoint_auth_methods_supported: ['client_secret_post', 'client_secret_basic'],
+      service_documentation: `${PUBLIC_BASE}/developers/login`,
+    })
+  }
+
+  // ── RFC 7591 dynamic client registration (ChatGPT & co. register themselves here) ──
+  if (route === '/oauth/register' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'invalid_request', error_description: 'JSON body required: { redirect_uris: string[], client_name? }' }, 400) }
+    const uris = Array.isArray(body.redirect_uris) ? body.redirect_uris.map((u: any) => String(u)).slice(0, 10) : []
+    const name = String(body.client_name || body.name || 'MCP client').trim().slice(0, 80) || 'MCP client'
+    if (!uris.length || !uris.every(validRedirectUri)) return json({ error: 'invalid_request', error_description: 'redirect_uris must be https URLs (http only for localhost)' }, 400)
+    const clientId = loginId('ocl')
+    const secret = 'ocs_' + hex(24)
+    const { error } = await db().from('openos_clients').insert({ client_id: clientId, client_secret_hash: await sha384Hex(secret), name, redirect_uris: uris })
+    if (error) return json({ error: 'server_error', error_description: 'registration failed — try again' }, 500)
+    return json({ client_id: clientId, client_secret: secret, client_id_issued_at: Math.floor(Date.now() / 1000), client_secret_expires_at: 0, client_name: name, redirect_uris: uris, grant_types: ['authorization_code'], response_types: ['code'], token_endpoint_auth_method: 'client_secret_post' }, 201)
+  }
+
+  // ── RFC 6749 authorization endpoint: validate, then hand over to the EDNA ID login SPA ──
+  if (route === '/oauth/authorize' && req.method === 'GET') {
+    const sp = url.searchParams
+    const clientId = String(sp.get('client_id') || '')
+    const redirectUri = String(sp.get('redirect_uri') || '')
+    const state = String(sp.get('state') || '').slice(0, 200)
+    if (sp.get('response_type') !== 'code') return json({ error: 'unsupported_response_type', error_description: 'response_type must be "code"' }, 400)
+    const svc = db()
+    const { data: client } = await svc.from('openos_clients').select('client_id, redirect_uris').eq('client_id', clientId).maybeSingle()
+    if (!client) return json({ error: 'invalid_client', error_description: 'unknown client_id' }, 400)
+    if (!client.redirect_uris.includes(redirectUri)) return json({ error: 'invalid_request', error_description: 'redirect_uri not registered for this client' }, 400)
+    const codeChallenge = String(sp.get('code_challenge') || '').slice(0, 200)
+    const codeChallengeMethod = String(sp.get('code_challenge_method') || '').slice(0, 20)
+    if (codeChallenge && codeChallengeMethod !== 'S256') return json({ error: 'invalid_request', error_description: 'only code_challenge_method S256 is supported' }, 400)
+    const scope = (sp.get('scope') || 'profile').slice(0, 100)
+    const id = loginId('oar')
+    const { error } = await svc.from('openos_auth_requests').insert({ id, client_id: client.client_id, redirect_uri: redirectUri, scope, state: state || null, code_challenge: codeChallenge || null, code_challenge_method: codeChallengeMethod || null, expires_at: new Date(Date.now() + 600000).toISOString() })
+    if (error) return json({ error: 'server_error', error_description: 'could not start authorization — try again' }, 500)
+    return new Response(null, { status: 302, headers: { Location: `${PUBLIC_BASE}/auth/authorize?request_id=${id}`, 'Cache-Control': 'no-store' } })
+  }
+
+  // ── RFC 6749 token endpoint (authorization_code + PKCE S256) ──
+  if (route === '/oauth/token' && req.method === 'POST') {
+    const ct = req.headers.get('content-type') || ''
+    let body: any = {}
+    try { body = ct.includes('application/x-www-form-urlencoded') ? Object.fromEntries(new URLSearchParams(await req.text())) : await req.json() } catch { return json({ error: 'invalid_request', error_description: 'request body required' }, 400) }
+    if (body.grant_type !== 'authorization_code') return json({ error: 'unsupported_grant_type' }, 400)
+    let clientId = String(body.client_id || '')
+    let clientSecret = String(body.client_secret || '')
+    const basic = (req.headers.get('authorization') || '').match(/^Basic\s+(.+)$/i)
+    if (basic) {
+      try { const dec = atob(basic[1]); const i = dec.indexOf(':') ; clientId = dec.slice(0, i); clientSecret = dec.slice(i + 1) } catch { return json({ error: 'invalid_client' }, 401) }
+    }
+    const svc = db()
+    const { data: client } = await svc.from('openos_clients').select('client_id, client_secret_hash').eq('client_id', clientId).maybeSingle()
+    if (!client || client.client_secret_hash !== await sha384Hex(clientSecret)) return json({ error: 'invalid_client' }, 401)
+    const { data: r } = await svc.from('openos_auth_requests').select('id, account_id, scope, redirect_uri, expires_at, code_used, code_challenge, code_challenge_method').eq('code', String(body.code || '')).eq('client_id', client.client_id).maybeSingle()
+    if (!r || !r.account_id || r.code_used || new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'invalid_grant' }, 400)
+    if (body.redirect_uri && String(body.redirect_uri) !== r.redirect_uri) return json({ error: 'invalid_grant', error_description: 'redirect_uri mismatch' }, 400)
+    // PKCE (RFC 7636): a challenge stored at authorize time must be matched now.
+    if (r.code_challenge) {
+      const verifier = String(body.code_verifier || '')
+      if (!verifier || r.code_challenge_method !== 'S256') return json({ error: 'invalid_grant', error_description: 'code_verifier required (PKCE)' }, 400)
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
+      if (b64u(digest) !== r.code_challenge) return json({ error: 'invalid_grant', error_description: 'PKCE verification failed' }, 400)
+    }
+    const { data: marked } = await svc.from('openos_auth_requests').update({ code_used: true }).eq('id', r.id).eq('code_used', false).select('id')
+    if (!marked?.length) return json({ error: 'invalid_grant' }, 400) // code was raced — single use enforced
+    const accessToken = 'oat_' + hex(24)
+    const expiresIn = 30 * 24 * 3600
+    const { error: tokErr } = await svc.from('openos_access_tokens').insert({
+      token_hash: await sha384Hex(accessToken), account_id: r.account_id, client_id: client.client_id,
+      scope: r.scope, expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
+    })
+    if (tokErr) return json({ error: 'server_error', error_description: 'token issuance failed — try again' }, 500)
+    const keyRow = await loginSigningKey(svc)
+    const signingKey = await importJWK(keyRow.jwk, 'ES256')
+    const now = Math.floor(Date.now() / 1000)
+    const idToken = await new SignJWT({ scope: r.scope })
+      .setProtectedHeader({ alg: 'ES256', kid: keyRow.kid, typ: 'JWT' })
+      .setIssuer(LOGIN_ISSUER)
+      .setAudience(client.client_id)
+      .setSubject(r.account_id)
+      .setIssuedAt(now)
+      .setExpirationTime(now + 3600)
+      .sign(signingKey)
+    return json({ access_token: accessToken, token_type: 'Bearer', expires_in: expiresIn, scope: r.scope, id_token: idToken })
   }
 
   if (route === '/oauth/session' && req.method === 'POST') {
@@ -1431,7 +1539,7 @@ async function handleRequest(req: Request): Promise<Response> {
     return json({ access_token: accessToken, token_type: 'Bearer', expires_in: expiresIn, id_token: idToken })
   }
 
-  if (route === '/login/userinfo' && req.method === 'GET') {
+  if ((route === '/login/userinfo' || route === '/oauth/userinfo') && req.method === 'GET') {
     const m = (req.headers.get('Authorization') || '').match(/^Bearer\s+(oat_[0-9a-f]{48})$/)
     if (!m) return json({ error: 'Bearer access token required', code: 'invalid_token' }, 401)
     const { data: t } = await db().from('openos_access_tokens').select('account_id, client_id, scope, expires_at').eq('token_hash', await sha384Hex(m[1])).maybeSingle()
