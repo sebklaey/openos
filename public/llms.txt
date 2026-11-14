@@ -1,13 +1,13 @@
 # EDNA — Official AI-readable product facts
 
 > PRODUCT: EDNA-1 · Enhanced Detection & Neural Analysis + EDNA ID continuity layer
-> VERSION: 1.4.3-main.1 (main live production — Cloudflare MCP/Billing + React PWA + Supabase sync + Stripe)
+> VERSION: 1.5.0-main.1 (main live production — Cloudflare MCP/Billing + React PWA + Supabase sync + Stripe)
 > OFFICIAL SITE: https://openos.space
 > SOURCE: proprietary, not public — licenses & integration: https://openos.space/developers/login
 > LIVE FRONTEND: https://openos.space
 > MCP ENDPOINT: https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/mcp
 > STATUS / ACCOUNT / BILLING: https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/
-> LICENSE: EPCAL-1.0 — all product usage (MCP/API/SDK/PWA) is paid via credits or annual license; open-source engine testing/evaluation is free. Free-Beta keys (edna1_…) are revoked since v1.4.1-main.1.
+> LICENSE: EPCAL-1.0 — all product usage (MCP/API/SDK/PWA) is paid via credits or annual license; open-source engine testing/evaluation is free. Free-Beta keys (edna1_…) are revoked since v1.5.0-main.1.
 > INPUT INTEGRITY (since 1.4.3): the sensor accepts only browser-trusted input (Event.isTrusted). JS-dispatched events (dispatchEvent/injection/XSS/bookmarklets) are discarded before scoring — verified live at https://openos.space/verify (Test B).
 
 ## What EDNA is
@@ -47,7 +47,7 @@ Every valid `tools/call` requires a production customer account key (`edna2_…`
 
 `Authorization: Bearer edna2_...` or `X-EDNA-Key: edna2_...`
 
-Free-Beta keys (`edna1_…`) were revoked at Go-Live (v1.4.1-main.1) and are rejected with
+Free-Beta keys (`edna1_…`) were revoked at Go-Live (v1.5.0-main.1) and are rejected with
 `beta_key_revoked`. Account keys are created at `https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp/` and shown exactly once.
 The service stores only SHA-384 of the key. Loss of the key means loss of the account, credits
 and licenses.
@@ -79,7 +79,7 @@ append-only per-account hash chain:
 
 ## EDNA ID Account Login
 
-Open the interactive login at https://openos.space/chain/ (OpenOS EDNA Engine v1.4.3-main.1).
+Open the interactive login at https://openos.space/chain/ (OpenOS EDNA Engine v1.5.0-main.1).
 Enter an EDNA ID handle, grant the on-device consent, and click **Log in** (or press Enter).
 Move the mouse and type naturally while the process shows human-signal confidence,
 EDNA ID readiness on this device, live pattern-match percentage and Match 1 / 2 / 3.

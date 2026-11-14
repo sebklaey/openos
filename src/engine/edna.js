@@ -1414,7 +1414,6 @@
       ["typingBursts", this._scoreBursts()],
       ["eventRate", this._scoreEventRate()],
       ["chainCoherence", this._scoreChainCoherence()],
-      ["pointerProvenance", this._scorePointerProvenance()],
     ];
 
     var weights = {
@@ -1435,7 +1434,6 @@
       typingBursts: 1,
       eventRate: 1.5,
       chainCoherence: 2,
-      pointerProvenance: 2.5,
     };
 
     var signals = {};
@@ -1538,6 +1536,7 @@
     // anomalies), and passed interactive challenges — the independent
     // channel a mimicry bot cannot script its way through.
     var ct = this.getChallengeTrust();
+    this._scorePointerProvenance(); // sets this._provenanceSource for the gate
     var gates = {
       minElapsed: {
         ok: elapsed >= 120,
@@ -1921,7 +1920,7 @@
     }, 1000);
   };
 
-  EDNA.VERSION = "1.4.3-main.1";
+  EDNA.VERSION = "1.5.0-main.1";
 
   return EDNA;
 });
