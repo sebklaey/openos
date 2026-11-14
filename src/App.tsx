@@ -5,6 +5,7 @@ import OAuthConsent from './pages/OAuthConsent'
 import DeviceLink from './pages/DeviceLink'
 import PageMetadata from './components/PageMetadata'
 import CookieConsent from './components/CookieConsent'
+import HumanChallenge from './components/HumanChallenge'
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <CookieConsent />
+    <HumanChallenge />
     </>
   )
 }

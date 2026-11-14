@@ -1297,6 +1297,7 @@
     var sigCount = signalKeys.length;
 
     if (sigCount === 0) {
+      var ct0 = this.getChallengeTrust();
       return {
         confidence: 0,
         classification: "gathering_data",
@@ -1304,6 +1305,11 @@
         elapsed: elapsed,
         signals: signals,
         hasGyro: this.hasGyro,
+        gates: {
+          minElapsed: { ok: elapsed >= 120, requiredSec: 120, actualSec: Math.round(elapsed * 10) / 10 },
+          cadence: { ok: true, anomalies: [] },
+          challenges: { ok: false, completed: ct0.completed, passed: ct0.passed, trust: ct0.trust },
+        },
       };
     }
 
@@ -1364,6 +1370,31 @@
     if (anomalies.length) raw *= 0.45;
 
     raw = Math.max(0, Math.min(0.999, raw));
+
+    // ── Hard gates for the human_verified trust label (v1.5) ──
+    // Statistical confidence alone never grants the top label. Verified
+    // additionally requires: sustained presence over a real observation
+    // window (burst sessions cannot verify), clean cadence (no synthetic
+    // anomalies), and passed interactive challenges — the independent
+    // channel a mimicry bot cannot script its way through.
+    var ct = this.getChallengeTrust();
+    var gates = {
+      minElapsed: {
+        ok: elapsed >= 120,
+        requiredSec: 120,
+        actualSec: Math.round(elapsed * 10) / 10,
+      },
+      cadence: { ok: anomalies.length === 0, anomalies: anomalies.slice() },
+      challenges: {
+        ok: ct.completed >= 2 && ct.trust !== null && ct.trust >= 0.6,
+        completed: ct.completed,
+        passed: ct.passed,
+        trust: ct.trust,
+      },
+    };
+    var verifiedGatesOk =
+      gates.minElapsed.ok && gates.cadence.ok && gates.challenges.ok;
+
     var smoothRate = raw > 0.95 ? 0.18 : 0.12;
     this.smoothedConfidence +=
       (raw - this.smoothedConfidence) * smoothRate;
@@ -1373,7 +1404,7 @@
     );
 
     var classification = "bot";
-    if (confidence >= 0.99) classification = "human_verified";
+    if (confidence >= 0.99 && verifiedGatesOk) classification = "human_verified";
     else if (confidence >= 0.8) classification = "likely_human";
     else if (confidence >= 0.5) classification = "uncertain";
     else if (confidence >= 0.3) classification = "likely_bot";
@@ -1388,6 +1419,7 @@
       signalCount: sigCount,
       hasGyro: this.hasGyro,
       consentGranted: this._consent.granted,
+      gates: gates,
     };
   };
 

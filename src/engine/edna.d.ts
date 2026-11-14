@@ -27,6 +27,12 @@ declare namespace EDNA {
     signalCount?: number
     hasGyro: boolean
     consentGranted?: boolean
+    /** Hard gates behind the human_verified label (v1.5). */
+    gates?: {
+      minElapsed: { ok: boolean; requiredSec: number; actualSec: number }
+      cadence: { ok: boolean; anomalies: string[] }
+      challenges: { ok: boolean; completed: number; passed: number; trust: number | null }
+    }
   }
 
   /** Descriptive observed measurements — NOT humanness scores. */

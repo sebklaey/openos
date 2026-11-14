@@ -98,7 +98,7 @@ for (const t of TOOLS) {
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS',
+  'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
   'Access-Control-Expose-Headers': 'WWW-Authenticate',
   'Access-Control-Allow-Headers': 'Content-Type,Authorization,MCP-Protocol-Version,MCP-Session-Id,Accept,X-EDNA-Session,X-EDNA-Key,stripe-signature,apikey',
 }

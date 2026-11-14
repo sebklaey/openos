@@ -50,6 +50,7 @@ export default function ProductApp() {
     else localStorage.removeItem('ednaOatToken')
   }
   const [newKey, setNewKey] = useState('')
+  const [newHandle, setNewHandle] = useState('')
   const [handle, setHandle] = useState(localStorage.getItem('ednaHandle') || 'demo-user')
   const [status, setStatus] = useState<any | null>(null)
   const [ledger, setLedger] = useState<Array<any>>([])
@@ -164,6 +165,17 @@ export default function ProductApp() {
     }
     setLedger([])
   }
+
+  // New account: the backend creates the account, grants the 100 welcome
+  // credits and returns the one account user key — shown once, then the
+  // session starts immediately with that key.
+  const createNewAccount = () => run('account-create', async () => {
+    const acc = await createAccount(newHandle.trim() || 'user')
+    saveAccountKey(acc.accountKey)
+    setNewKey(acc.accountKey)
+    await performLogin({ accountKey: acc.accountKey })
+    setInfo('Account created — your account user key is shown ONCE. Save it now.')
+  })
 
   const doLogin = (input?: { handle?: string; accountKey?: string }) => run('openos-login', async () => {
     await performLogin(input)
@@ -662,6 +674,29 @@ export default function ProductApp() {
               </div>
               <div className="mt-4">
                 <button onClick={() => void doLogin()} className={BTN_PRIMARY} disabled={!/^edna2_[0-9a-f]{32}$/.test(accountKey.trim())}>Sign in</button>
+              </div>
+
+              <div className="mt-7 border-t border-slate-200 pt-6">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">New here?</p>
+                <h3 className="mt-2 text-lg font-bold tracking-tight">Create your account</h3>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                  Pick any display name and your account is ready — <b className="text-slate-900">100 free credits</b> included.
+                  Your account user key is shown <b className="text-slate-900">once</b>: save it, it is your only login.
+                </p>
+                <div className="mt-4">
+                  <label className={LABEL} htmlFor="new-handle">Your name</label>
+                  <input
+                    id="new-handle"
+                    value={newHandle}
+                    onChange={e => setNewHandle(e.target.value)}
+                    placeholder="e.g. satoshi"
+                    autoComplete="off"
+                    className={INPUT}
+                  />
+                </div>
+                <div className="mt-4">
+                  <button onClick={() => void createNewAccount()} className={BTN_PRIMARY} disabled={busy === 'account-create'}>Create account</button>
+                </div>
               </div>
             </div>
             )}
