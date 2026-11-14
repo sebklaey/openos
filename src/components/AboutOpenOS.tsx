@@ -105,7 +105,7 @@ export default function AboutOpenOS({ open, onClose }: { open: boolean; onClose:
             <Row label="Stufe" value={license ? (TIER_NAMES[license.tier] || license.tier) : 'Evaluation'} />
             <Row label="Domains" value={license?.domains.join(', ') || '—'} mono />
             <Row label="Ausgestellt" value={license?.issued || '—'} />
-            <Row label="Gültig bis" value={license ? `${license.expires} (${license.daysLeft} Tage)` : '—'} />
+            <Row label="Gültig bis" value={license ? <>{license.expires} ({license.daysLeft} <span>Tage</span>)</> : '—'} />
           </Section>
 
           {/* Identität */}
