@@ -731,7 +731,7 @@ export default function ProductApp() {
                   </p>
                   <a
                     href={officialLoginUrl}
-                    className="mt-6 inline-flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#0b0e17] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-px"
+                    className="mt-6 inline-flex items-center gap-2.5 rounded-2xl bg-[#0b0e17] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-px"
                   >
                     <span className="inline-flex h-5 w-5 items-center justify-center" dangerouslySetInnerHTML={{ __html: MARK_SVG }} />
                     Login with OpenOS
