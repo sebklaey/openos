@@ -1,6 +1,9 @@
 const env = import.meta.env as Record<string, string | undefined>
 
-export const EDNA_MCP_URL = (env.VITE_EDNA_MCP_URL || 'https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp').replace(/\/$/, '')
+// Same-origin API gateway (openos.space/v1 → edna-mcp). No CORS preflight
+// can ever block a method, and the Supabase URL stays server-side.
+const defaultMcpUrl = typeof window !== 'undefined' ? `${window.location.origin}/v1` : 'https://openos.space/v1'
+export const EDNA_MCP_URL = (env.VITE_EDNA_MCP_URL || defaultMcpUrl).replace(/\/$/, '')
 // Self-hosted Supabase project (EU) is the production backend.
 // The defaults below keep local dev and static builds pointed at the same project.
 export const SUPABASE_URL = (env.VITE_SUPABASE_URL || 'https://bxpbagugwqxzoovicqyq.supabase.co').replace(/\/$/, '')
