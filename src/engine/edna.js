@@ -992,10 +992,12 @@
   EDNAEngine.prototype._bindChallengeCapture = function () {
     if (this._challengeHandlers || typeof document === "undefined") return;
     var self = this;
+    // Only browser-trusted input counts: JS-dispatched events (isTrusted=false,
+    // e.g. injected via evaluate/XSS) must never feed the challenge response.
     this._challengeHandlers = {
-      down: function (e) { self.feedChallengeEvent("down", e); },
-      up: function (e) { self.feedChallengeEvent("up", e); },
-      move: function (e) { self.feedChallengeEvent("move", e); },
+      down: function (e) { if (e.isTrusted === false) return; self.feedChallengeEvent("down", e); },
+      up: function (e) { if (e.isTrusted === false) return; self.feedChallengeEvent("up", e); },
+      move: function (e) { if (e.isTrusted === false) return; self.feedChallengeEvent("move", e); },
     };
     document.addEventListener("pointerdown", this._challengeHandlers.down, true);
     document.addEventListener("pointerup", this._challengeHandlers.up, true);
@@ -1401,14 +1403,14 @@
     var self = this;
 
     this._handlers = {
-      mousedown: function (e) { self.recordTouchStart(e); },
-      touchstart: function (e) { self.recordTouchStart(e); },
-      mouseup: function (e) { self.recordTouchEnd(e); },
-      touchend: function (e) { self.recordTouchEnd(e); },
-      mousemove: function (e) { self.recordMove(e); },
-      touchmove: function (e) { self.recordMove(e); },
-      wheel: function (e) { self.recordScroll(e); },
-      keydown: function (e) { self.recordKey(e); },
+      mousedown: function (e) { if (e.isTrusted === false) return; self.recordTouchStart(e); },
+      touchstart: function (e) { if (e.isTrusted === false) return; self.recordTouchStart(e); },
+      mouseup: function (e) { if (e.isTrusted === false) return; self.recordTouchEnd(e); },
+      touchend: function (e) { if (e.isTrusted === false) return; self.recordTouchEnd(e); },
+      mousemove: function (e) { if (e.isTrusted === false) return; self.recordMove(e); },
+      touchmove: function (e) { if (e.isTrusted === false) return; self.recordMove(e); },
+      wheel: function (e) { if (e.isTrusted === false) return; self.recordScroll(e); },
+      keydown: function (e) { if (e.isTrusted === false) return; self.recordKey(e); },
     };
 
     var passiveEvents = ["touchstart", "touchmove", "wheel"];
@@ -1723,7 +1725,7 @@
     }, 1000);
   };
 
-  EDNA.VERSION = "1.4.1-main.1";
+  EDNA.VERSION = "1.4.3-main.1";
 
   return EDNA;
 });

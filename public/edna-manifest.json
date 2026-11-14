@@ -1,7 +1,7 @@
 {
   "name": "EDNA",
   "title": "OpenOS EDNA Engine — Human Sensing for AI & EDNA ID Account Login",
-  "version": "1.4.2-main.1",
+  "version": "1.4.3-main.1",
   "kind": "MCP-native behavioral human sensoric product with EDNA ID continuity, React PWA, Supabase backend and Stripe billing — main live production",
   "official": {
     "site": "https://openos.space",

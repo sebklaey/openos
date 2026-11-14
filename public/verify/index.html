@@ -6,7 +6,7 @@
     <title>EDNA-1 Self-Test — Independent Verification Console</title>
     <meta
       name="description"
-      content="Independently verify the EDNA-1 human sensoric engine: replay synthetic human-pattern and bot-pattern event vectors against the live engine in your browser and compare the results with the published expected ranges."
+      content="Independently verify the EDNA-1 human sensoric engine: a live human test with your real input, an injection-resistance test proving scripted JS events are rejected, and deterministic seeded vectors replayed by the Node harness."
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://openos.space/verify/" />
@@ -51,7 +51,7 @@
       "@context": "https://schema.org",
       "@type": "TechArticle",
       "headline": "EDNA-1 Self-Test — Independent Verification Console",
-      "description": "Replay synthetic human-pattern and bot-pattern event vectors against the live EDNA-1 engine in the browser and compare results with published expected ranges.",
+      "description": "Verify the live EDNA-1 engine: a 30-second live human test on your real input, a 20-second injection-resistance test proving scripted JS events are rejected (isTrusted filter), and deterministic seeded vectors replayed by the Node harness in sebklaey/EDNA-verification.",
       "author": { "@type": "Person", "name": "Sebastian Kläy", "url": "https://sebklaey.app" },
       "isPartOf": { "@type": "WebSite", "url": "https://openos.space/" }
     }
@@ -64,35 +64,43 @@
       <h1>Independent Self-Test Console</h1>
       <p>
         This console drives the <strong>real EDNA-1 engine</strong> (<a href="../edna.js">edna.js</a>,
-        loaded straight from this site) with synthetic DOM events — no installation, no build step.
-        Every run ends with a machine-readable JSON verdict you can compare against the published
-        expected ranges in <a href="../edna-test-vectors.json">edna-test-vectors.json</a>.
+        loaded straight from this site). Since engine build 1.4.3 the sensor only accepts
+        browser-<em>trusted</em> input (<code>isTrusted</code>): Test A is a <strong>live test you perform
+        yourself</strong>, and Test B proves that injected script events are rejected outright.
+        Deterministic seeded vectors (human <em>and</em> bot) are replayed against the unmodified engine by
+        the Node harness in <a href="https://github.com/sebklaey/EDNA-verification/tree/main/verification">EDNA-verification</a> —
+        no installation, no build step. Every run ends with a machine-readable JSON verdict you can compare
+        against the published expected ranges in <a href="../edna-test-vectors.json">edna-test-vectors.json</a>.
       </p>
 
       <div class="panel">
-        <h2 style="margin-top:0">Test A — Human-pattern vector (30 s)</h2>
+        <h2 style="margin-top:0">Test A — Live human test (30 s)</h2>
         <p>
-          Synthetic organic interaction: log-normal event timing, curved pointer paths with wobble,
-          typos with corrections, irregular scrolling with direction changes.
+          The engine observes <strong>your real input</strong>: move the mouse in natural curves, type, scroll,
+          click around this page for 30 seconds. No synthetic events are involved — this is a live behavioral
+          measurement against the production engine.
           <strong>Expected:</strong> classification <code>likely_human</code> or
           <code>human_verified</code>, confidence ≥ 0.60.
         </p>
-        <button id="runHuman">Run human-pattern test</button>
+        <button id="runHuman">Start live human test</button>
       </div>
 
       <div class="panel">
-        <h2 style="margin-top:0">Test B — Bot-pattern test (20 s)</h2>
+        <h2 style="margin-top:0">Test B — Injection resistance (20 s)</h2>
         <p>
-          Canonical scripted bot: uniform 100 ms cadence, straight-line constant-velocity movement,
-          fixed tap coordinates, constant scroll speed, zero corrections.
-          <strong>Expected:</strong> classification <code>bot</code>, <code>likely_bot</code> or
-          <code>uncertain</code>, confidence &lt; 0.60.
+          The console fires the canonical scripted-bot vector through JavaScript
+          (<code>dispatchEvent</code> — exactly what an injected script, bookmarklet or XSS attempt would do):
+          uniform 100 ms cadence, straight-line constant-velocity movement, fixed coordinates.
+          <strong>Expected since 1.4.3:</strong> the engine discards every event
+          (<code>isTrusted === false</code>) — classification stays
+          <code>gathering_data</code>, confidence &lt; 0.60. Bot-pattern scoring itself runs deterministically
+          in the Node harness.
         </p>
         <p class="warn mono" style="font-size:12px">
           Do not touch mouse, keyboard or screen while Test B runs — real human input would
-          contaminate the bot vector.
+          contaminate the injection test.
         </p>
-        <button id="runBot">Run bot-pattern test</button>
+        <button id="runBot">Run injection test</button>
       </div>
 
       <h2>Result</h2>
@@ -113,7 +121,7 @@
       </p>
     </main>
 
-    <script src="../edna.js?v=1.4.2-main.1"></script>
+    <script src="../edna.js?v=1.4.3-main.1"></script>
     <script>
       (function () {
         var out = document.getElementById('out')
@@ -170,7 +178,7 @@
           out.appendChild(document.createTextNode('\n\n' + JSON.stringify(verdict, null, 2)))
         }
 
-        // ── Test A: human pattern ──
+        // ── Test A: live human test — the USER interacts, engine observes trusted input ──
         function runHuman() {
           if (current) return
           current = 'human'
@@ -178,37 +186,20 @@
           var edna = new EDNA()
           edna.observe(document)
           setLive(edna)
-          log('Running human-pattern vector — 30 seconds…')
-          var x = 500, y = 400, angle = Math.random() * 6.28
-          var elapsed = 0
-          function step() {
-            var roll = Math.random()
-            if (roll < 0.55) {
-              angle += (Math.random() - 0.5) * 1.1
-              var s = 6 + Math.random() * 22
-              x += Math.cos(angle) * s; y += Math.sin(angle) * s
-              if (x < 0 || x > innerWidth) angle = Math.PI - angle
-              if (y < 0 || y > innerHeight) angle = -angle
-              document.dispatchEvent(new MouseEvent('mousemove', { clientX: x, clientY: y }))
-            } else if (roll < 0.72) {
-              document.dispatchEvent(new KeyboardEvent('keydown', { key: Math.random() < 0.06 ? 'Backspace' : 'a' }))
-            } else if (roll < 0.86) {
-              document.dispatchEvent(new WheelEvent('wheel', { deltaY: (Math.random() < 0.12 ? -1 : 1) * (60 + Math.random() * 180) }))
-            } else {
-              document.dispatchEvent(new MouseEvent('mousedown', { clientX: x, clientY: y }))
-              setTimeout(function () { document.dispatchEvent(new MouseEvent('mouseup', { clientX: x, clientY: y })) }, 60 + Math.random() * 120)
-            }
-            elapsed += 1
-            if (elapsed * 220 < 30000) {
-              setTimeout(step, Math.max(25, Math.min(4000, 220 * Math.exp((Math.random() + Math.random() + Math.random() - 1.5) * 1.1))))
-            } else {
-              finish(edna, { classificationOneOf: ['likely_human', 'human_verified'], confidenceAtLeast: 0.6 }, 'browser_human_30s')
-            }
-          }
-          step()
+          var remain = 30
+          log('Live human test — interact with this page for 30 s: move the mouse naturally, type, scroll, click. (' + remain + ' s)')
+          var countdown = setInterval(function () {
+            remain -= 1
+            if (remain > 0) log('Live human test running… (' + remain + ' s left — keep interacting)')
+            else clearInterval(countdown)
+          }, 1000)
+          setTimeout(function () {
+            clearInterval(countdown)
+            finish(edna, { classificationOneOf: ['likely_human', 'human_verified'], confidenceAtLeast: 0.6 }, 'browser_human_live_30s')
+          }, 30000)
         }
 
-        // ── Test B: bot pattern ──
+        // ── Test B: injection resistance — scripted JS events must be rejected (isTrusted filter) ──
         function runBot() {
           if (current) return
           current = 'bot'
@@ -216,7 +207,7 @@
           var edna = new EDNA()
           edna.observe(document)
           setLive(edna)
-          log('Running bot-pattern vector — 20 seconds. Do not interact with the page.')
+          log('Injection test — firing 20 s of scripted JS events (dispatchEvent). Expected: engine ignores all of them.')
           var x = 200, dir = 1, i = 0
           var cycle = ['move', 'move', 'key', 'scroll', 'move', 'click']
           var timer = setInterval(function () {
@@ -237,7 +228,8 @@
           }, 100)
           setTimeout(function () {
             clearInterval(timer)
-            finish(edna, { classificationOneOf: ['bot', 'likely_bot', 'uncertain'], confidenceBelow: 0.6 }, 'browser_bot_20s')
+            // A scripted injection must leave the engine blind: no trusted input arrived.
+            finish(edna, { classificationOneOf: ['gathering_data', 'uncertain'], confidenceBelow: 0.6 }, 'browser_injection_20s')
           }, 20000)
         }
 
