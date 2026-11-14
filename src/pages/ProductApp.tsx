@@ -7,7 +7,7 @@ import { accountLedger, accountStatus, autoTopupCardCheckout, autoTopupGet, auto
 // page (/auth/authorize): the button redirects there, the user signs in with
 // EDNA ID handle + live motion, and the redirect back to /app carries a code
 // that is exchanged for the session token.
-import { MARK_SVG, renderButton, signIn } from '../../sdk/openos-login/index.js'
+import { MARK_SVG, signIn } from '../../sdk/openos-login/index.js'
 
 // The registered first-party OpenOS client (redirect allowlist includes /app).
 const OPENOS_CLIENT_ID = 'ocl_d430bb6ee1f563c5d1f00a67'
@@ -187,25 +187,11 @@ export default function ProductApp() {
   const humanOk = proof?.classification === 'human_verified'
 
   // ── Official Login with OpenOS: the existing sign-in page at /auth/authorize ──
-  // The button is the official SDK button in redirect mode. After the user signs
-  // in there (EDNA ID handle + live motion), OpenOS redirects back to /app?code=…
-  // and the code is exchanged for the oat_ session token (first-party, no secret).
+  // THE official button (same markup as the homepage / SDK docs) — one click goes
+  // to the official OpenOS sign-in; the redirect back to /app?code=… is exchanged
+  // for the oat_ session token below.
   const redirectUri = `${window.location.origin}/app`
-  const sdkBtnRef = useRef<HTMLDivElement | null>(null)
-  useEffect(() => {
-    const box = sdkBtnRef.current
-    if (!box || signedIn) return
-    box.innerHTML = ''
-    renderButton(box, {
-      clientId: OPENOS_CLIENT_ID,
-      redirectUri,
-      scope: 'profile',
-      state: 'app',
-      theme: 'dark',
-      label: 'Login with OpenOS',
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn])
+  const officialLoginUrl = `${window.location.origin}/auth/authorize?client_id=${OPENOS_CLIENT_ID}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=profile&state=app`
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -743,9 +729,15 @@ export default function ProductApp() {
                     One login — your EDNA ID handle and live motion, or your account key. No password.
                     New accounts start with 100 credits, free.
                   </p>
-                  <div className="mt-6" ref={sdkBtnRef} />
+                  <a
+                    href={officialLoginUrl}
+                    className="mt-6 inline-flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#0b0e17] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-px"
+                  >
+                    <span className="inline-flex h-5 w-5 items-center justify-center" dangerouslySetInnerHTML={{ __html: MARK_SVG }} />
+                    Login with OpenOS
+                  </a>
                   <p className="mt-4 text-center text-xs leading-relaxed text-slate-500">
-                    The official OpenOS sign-in window opens when you press the button.
+                    The official OpenOS sign-in — handle + live motion. No password.
                   </p>
                 </>
               )}
