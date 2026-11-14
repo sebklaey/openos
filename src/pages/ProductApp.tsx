@@ -685,9 +685,21 @@ export default function ProductApp() {
           </section>
 
           {/* ── Account · Billing · Device ─────────────────────────── */}
-          <section id="account" className="mt-10 grid scroll-mt-24 grid-cols-1 gap-6 lg:grid-cols-3">
+          <section id="account" className={`mt-10 grid scroll-mt-24 grid-cols-1 gap-6 ${signedIn ? 'lg:grid-cols-3' : ''}`}>
+            {!signedIn && (
+              <div className="flex justify-center py-4 lg:col-span-3">
+                <a
+                  href={officialLoginUrl}
+                  className="inline-flex items-center gap-2.5 rounded-2xl bg-[#0b0e17] px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-px"
+                >
+                  <span className="inline-flex h-5 w-5 items-center justify-center" dangerouslySetInnerHTML={{ __html: MARK_SVG }} />
+                  Login with OpenOS
+                </a>
+              </div>
+            )}
+            {signedIn && (
             {/* ── THE OpenOS login — one product, one user, one login, one account ── */}
-            <div className={`scroll-mt-24 rounded-3xl bg-[#0b0e17] p-6 text-slate-200 ring-1 ring-slate-700/60 shadow-[0_24px_70px_-24px_rgba(79,70,229,.4)] sm:p-7 ${signedIn ? '' : 'mx-auto w-full max-w-xl lg:col-span-3'}`}>
+            <div className="scroll-mt-24 rounded-3xl bg-[#0b0e17] p-6 text-slate-200 ring-1 ring-slate-700/60 shadow-[0_24px_70px_-24px_rgba(79,70,229,.4)] sm:p-7">
               <div className="flex items-center gap-3">
                 <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 ring-1 ring-slate-700/70" dangerouslySetInnerHTML={{ __html: MARK_SVG }} />
                 <div className="min-w-0">
@@ -700,7 +712,6 @@ export default function ProductApp() {
                 </div>
               </div>
 
-              {signedIn ? (
                 <>
                   <h2 className="mt-6 text-2xl font-bold tracking-tight text-white">Your OpenOS account</h2>
                   <p className="mt-2 text-sm leading-relaxed text-slate-400">
@@ -722,26 +733,8 @@ export default function ProductApp() {
                   </div>
                   {ledger.length > 0 && <pre className="mt-4 max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-900/70 p-4 font-mono text-xs leading-relaxed text-slate-300 ring-1 ring-slate-700/60">{JSON.stringify(ledger.slice(-8), null, 2)}</pre>}
                 </>
-              ) : (
-                <>
-                  <h2 className="mt-6 text-2xl font-bold tracking-tight text-white">Sign in to OpenOS</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                    One login — your EDNA ID handle and live motion, or your account key. No password.
-                    New accounts start with 100 credits, free.
-                  </p>
-                  <a
-                    href={officialLoginUrl}
-                    className="mt-6 inline-flex items-center gap-2.5 rounded-2xl bg-[#0b0e17] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-px"
-                  >
-                    <span className="inline-flex h-5 w-5 items-center justify-center" dangerouslySetInnerHTML={{ __html: MARK_SVG }} />
-                    Login with OpenOS
-                  </a>
-                  <p className="mt-4 text-center text-xs leading-relaxed text-slate-500">
-                    The official OpenOS sign-in — handle + live motion. No password.
-                  </p>
-                </>
-              )}
             </div>
+            )}
 
             {signedIn && (
             <div className={`${CARD} border-t-4 border-t-violet-500`}>
