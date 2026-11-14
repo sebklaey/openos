@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const MCP_BASE = 'https://bxpbagugwqxzoovicqyq.supabase.co/functions/v1/edna-mcp'
+const MCP_BASE = (typeof window !== 'undefined' ? window.location.origin : 'https://openos.space') + '/v1'
 
 const Code = ({ title, children }: { title: string; children: string }) => (
   <div className="overflow-hidden rounded-2xl border border-slate-200">
