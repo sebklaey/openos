@@ -1,5 +1,11 @@
-/* EDNA PWA service worker — cache-first for static assets, network-first for pages */
-const VERSION = 'edna-v4-product'
+/* EDNA PWA service worker.
+ * Pages: network-first with cached shell fallback (offline support).
+ * Static assets: edna.js is always network-first with cache fallback — security and
+ * engine updates must reach every client immediately; the cache is only an offline
+ * fallback and is refreshed in the background on every successful fetch.
+ * Bump VERSION on every release so stale caches are dropped on activate.
+ */
+const VERSION = 'edna-v5-product'
 const PRECACHE = [
   './',
   './index.html',
@@ -24,6 +30,9 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      // Refresh the precache so clients never keep an outdated engine after an update.
+      .then(() => caches.open(VERSION))
+      .then((cache) => Promise.allSettled(PRECACHE.map((url) => cache.add(url))))
       .then(() => self.clients.claim())
   )
 })
@@ -48,18 +57,35 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Static assets: cache-first, populate on miss
-  event.respondWith(
-    caches.match(request).then(
-      (cached) =>
-        cached ||
-        fetch(request).then((res) => {
+  // The engine bundle is security-critical: never serve a cached copy without
+  // revalidating against the network first. Cache is offline fallback only.
+  if (url.pathname === '/edna.js' || url.pathname.endsWith('/edna.js')) {
+    event.respondWith(
+      fetch(request, { cache: 'no-cache' })
+        .then((res) => {
           if (res.ok) {
             const copy = res.clone()
             caches.open(VERSION).then((c) => c.put(request, copy))
           }
           return res
         })
+        .catch(() => caches.match(request).then((r) => r || Response.error()))
     )
+    return
+  }
+
+  // Other static assets: stale-while-revalidate — serve cache immediately but
+  // always refresh it in the background so updates propagate within one visit.
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      const network = fetch(request).then((res) => {
+        if (res.ok) {
+          const copy = res.clone()
+          caches.open(VERSION).then((c) => c.put(request, copy))
+        }
+        return res
+      })
+      return cached || network
+    })
   )
 })
