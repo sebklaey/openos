@@ -12,7 +12,7 @@ export default function PageMetadata() {
   const isApp = pathname === '/app'
   const canonical = `https://openos.space${isApp ? '/app' : '/'}`
   const title = isApp
-    ? 'OpenOS EDNA Engine — Human Sensoric · EDNA ID · Billing'
+    ? 'OpenOS EDNA Engine — Human Sensoric · Billing'
     : 'OpenOS EDNA Engine — On-device Human Sensing for AI'
   const description = isApp
     ? 'Run human sensing on-device and manage your account, usage credits and auto top-up.'

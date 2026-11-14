@@ -97,7 +97,7 @@ export default function Licensing() {
               href="/app"
               className="mt-8 rounded-md border border-azure bg-white px-6 py-3.5 text-center font-mono text-xs font-bold uppercase tracking-[0.12em] text-azure transition-colors hover:bg-azure/5"
             >
-              Human Sensoric · EDNA ID · Billing →
+              Human Sensoric · Billing →
             </a>
           </div>
         </div>

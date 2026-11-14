@@ -562,7 +562,7 @@ export default function ProductApp() {
           <section className="border-b border-slate-200/80 pb-10 pt-12">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-blue-700">EDNA Product Console</p>
             <h1 className="mt-3 max-w-3xl font-display text-3xl font-bold leading-[1.08] tracking-tight text-slate-900 sm:text-4xl md:text-5xl">
-              Human Sensoric · EDNA ID · Billing
+              Human Sensoric · Billing
             </h1>
             <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-slate-600">
               EDNA runs locally in your browser. Accounts, payment confirmation and encrypted state are managed by OpenOS Cloud (EU-hosted).

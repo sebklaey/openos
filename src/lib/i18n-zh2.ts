@@ -137,7 +137,6 @@ export const zh2: Dict = {
   'Open a login request (consent page)': '打开登录请求(同意页)',
   'Open menu': '打开菜单',
   'Open the bridge': '打开桥接器',
-  'OpenOS EDNA Engine — Human Sensoric · EDNA ID · Billing': 'OpenOS EDNA 引擎 — 人类感知 · EDNA ID · 计费',
   'OpenOS EDNA Engine — On-device Human Sensing for AI': 'OpenOS EDNA 引擎 — 面向 AI 的设备端人类感知',
   'OpenOS EDNA Engine: on-device human sensing for AI, EDNA ID Account Login with a handle and three consecutive 100% pattern matches, plus MCP/API/SDK integration.': 'OpenOS EDNA 引擎:面向 AI 的设备端人类感知,通过句柄和连续三次100%模式匹配实现 EDNA ID 账户登录,并支持 MCP/API/SDK 集成。',
   'OpenOS page view': 'OpenOS 页面浏览',
