@@ -37,8 +37,7 @@ export function login(opts) {
  * @param {HTMLElement} container
  * @param {{ clientId?: string, redirectUri?: string, scope?: string, state?: string, theme?: 'dark'|'light', lang?: 'en'|'de', label?: string, disabled?: boolean, busy?: boolean, onClick?: (ev: Event) => void, authorize?: string }} opts
  */
-export function renderButton(container, opts) {
-  const { theme = 'dark', lang = 'en', label, disabled = false, busy = false, onClick } = opts || {}
+export function renderButton(container, opts) {  const { theme = 'dark', lang = 'en', label, disabled = false, busy = false, onClick } = opts || {}
   const dark = theme !== 'light'
   const styles = {
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
@@ -71,6 +70,178 @@ export function renderButton(container, opts) {
   el.onmouseleave = () => { el.style.transform = 'translateY(0)' }
   container.appendChild(el)
   return el
+}
+
+// ── Official OpenOS login overlay ──
+// The SDK owns the complete sign-in UI: handle + live motion (human proof) or
+// account key. The host page renders ONLY the official button; clicking it
+// opens this overlay. onLogin resolves → overlay closes; throws → error shows.
+
+let __openOverlay = null
+
+const I18N = {
+  en: {
+    title: 'Sign in with OpenOS',
+    subtitle: 'Your EDNA ID handle and your live motion — or your account key. One login, one account. No password.',
+    handle: 'EDNA ID handle',
+    handlePh: 'your-handle',
+    motion: 'Motion login',
+    motionHint: 'Move your mouse or touch the trackpad until HUMAN reaches 100 %',
+    verified: 'human verified ✓',
+    key: 'Account key',
+    keyPh: 'edna2_… — given once at Genesis',
+    signIn: 'Sign in',
+    cancel: 'Cancel',
+  },
+  de: {
+    title: 'Anmelden mit OpenOS',
+    subtitle: 'Dein EDNA-ID-Handle und deine live Bewegung — oder dein Account-Key. Ein Login, ein Account. Kein Passwort.',
+    handle: 'EDNA-ID-Handle',
+    handlePh: 'dein-handle',
+    motion: 'Motion-Login',
+    motionHint: 'Maus bewegen oder Touchpad berühren, bis HUMAN 100 % erreicht',
+    verified: 'Mensch bestätigt ✓',
+    key: 'Account-Key',
+    keyPh: 'edna2_… — einmalig bei Genesis vergeben',
+    signIn: 'Anmelden',
+    cancel: 'Abbrechen',
+  },
+}
+
+/**
+ * Open the official Login-with-OpenOS overlay (the SDK's own sign-in UI).
+ * @param {{ lang?: 'en'|'de', getProof?: () => { classification?: string, confidence?: number } | null,
+ *           onLogin: (input: { handle: string, accountKey: string }) => Promise<void>,
+ *           onClose?: () => void }} opts
+ * @returns {{ close: () => void }}
+ */
+export function openLogin(opts = {}) {
+  if (__openOverlay) __openOverlay.close()
+  const t = I18N[opts.lang === 'de' ? 'de' : 'en']
+  const doc = document
+  const el = (tag, style, parent) => {
+    const n = doc.createElement(tag)
+    Object.assign(n.style, style)
+    if (parent) parent.appendChild(n)
+    return n
+  }
+  const inputStyle = {
+    width: '100%', boxSizing: 'border-box', marginTop: '8px', borderRadius: '14px',
+    border: '1px solid rgba(71,85,105,.7)', background: 'rgba(2,6,23,.6)', color: '#a5f3fc',
+    padding: '12px 14px', fontSize: '15px', outline: 'none', fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+  }
+  const labelStyle = { display: 'block', fontSize: '11px', fontWeight: '700', letterSpacing: '.14em', textTransform: 'uppercase', color: '#64748b' }
+
+  const backdrop = el('div', {
+    position: 'fixed', inset: '0', zIndex: '99999', background: 'rgba(2,6,23,.72)', backdropFilter: 'blur(6px)',
+    display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+  }, doc.body)
+  const card = el('div', {
+    width: '100%', maxWidth: '430px', maxHeight: '92vh', overflowY: 'auto', borderRadius: '22px', padding: '28px 26px 22px',
+    background: 'linear-gradient(160deg, #0c1428 0%, #070b16 100%)', border: '1px solid rgba(148,163,184,.22)',
+    boxShadow: '0 32px 90px -20px rgba(0,0,0,.75)', color: '#e2e8f0', position: 'relative',
+  }, backdrop)
+
+  const head = el('div', { display: 'flex', alignItems: 'center', gap: '12px' }, card)
+  head.innerHTML = MARK_SVG
+  const headTxt = el('div', { flex: '1' }, head)
+  headTxt.innerHTML = `<div style="font-size:18px;font-weight:800;letter-spacing:-.01em;color:#f8fafc">${t.title}</div>
+    <div style="font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#22d3ee;margin-top:2px">EDNA ID · passwordless</div>`
+  const x = el('button', { border: 'none', background: 'transparent', color: '#64748b', fontSize: '22px', cursor: 'pointer', lineHeight: '1', padding: '4px' }, head)
+  x.setAttribute('aria-label', 'Close')
+  x.innerHTML = '×'
+
+  el('p', { margin: '14px 0 0', fontSize: '13.5px', lineHeight: '1.55', color: '#94a3b8' }, card).textContent = t.subtitle
+
+  const handleLabel = el('label', { display: 'block', marginTop: '20px' }, card)
+  handleLabel.innerHTML = `<span style="${css(labelStyle)}">${t.handle}</span>`
+  const handleInput = el('input', inputStyle, handleLabel)
+  handleInput.placeholder = t.handlePh
+  handleInput.setAttribute('autocomplete', 'username')
+
+  const motion = el('div', { marginTop: '14px', borderRadius: '16px', border: '1px solid rgba(71,85,105,.5)', background: 'rgba(2,6,23,.4)', padding: '12px 14px' }, card)
+  const motionRow = el('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, motion)
+  motionRow.innerHTML = `<span style="${css(labelStyle)};margin:0">${t.motion}</span>`
+  const motionState = el('span', { fontSize: '11px', fontWeight: '700', letterSpacing: '.1em', textTransform: 'uppercase', color: '#94a3b8' }, motionRow)
+  const motionHint = el('p', { margin: '8px 0 0', fontSize: '12px', color: '#64748b' }, motion)
+  motionHint.textContent = t.motionHint
+  const barWrap = el('div', { marginTop: '10px', height: '6px', borderRadius: '999px', background: '#1e293b', overflow: 'hidden' }, motion)
+  const bar = el('div', { height: '100%', borderRadius: '999px', width: '0%', transition: 'width .4s ease, background .4s ease', background: '#22d3ee' }, barWrap)
+
+  const keyLabel = el('label', { display: 'block', marginTop: '16px' }, card)
+  keyLabel.innerHTML = `<span style="${css(labelStyle)}">${t.key}</span>`
+  const keyInput = el('input', { ...inputStyle, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: '13px' }, keyLabel)
+  keyInput.placeholder = t.keyPh
+  keyInput.setAttribute('autocomplete', 'off')
+
+  const errBox = el('p', { margin: '12px 0 0', fontSize: '13px', fontWeight: '600', color: '#f87171', display: 'none' }, card)
+
+  const btnBox = el('div', { marginTop: '18px' }, card)
+  const signBtn = renderButton(btnBox, { theme: 'dark', label: t.signIn, onClick: () => {} })
+  const cancel = el('button', {
+    display: 'block', margin: '12px auto 0', border: 'none', background: 'transparent', cursor: 'pointer',
+    color: '#64748b', fontSize: '13px', fontWeight: '600', fontFamily: 'inherit',
+  }, card)
+  cancel.textContent = t.cancel
+
+  const state = { humanOk: false, pct: 0 }
+  const refresh = () => {
+    const p = typeof opts.getProof === 'function' ? opts.getProof() : null
+    state.humanOk = p?.classification === 'human_verified'
+    state.pct = Math.floor((p?.confidence ?? 0) * 1000) / 10
+    motionState.textContent = state.humanOk ? t.verified : `HUMAN ${state.pct} %`
+    motionState.style.color = state.humanOk ? '#34d399' : '#94a3b8'
+    bar.style.width = `${Math.min(100, state.pct)}%`
+    bar.style.background = state.humanOk ? '#34d399' : '#22d3ee'
+  }
+  const poll = setInterval(refresh, 250)
+  refresh()
+
+  let closed = false
+  const close = () => {
+    if (closed) return
+    closed = true
+    clearInterval(poll)
+    doc.removeEventListener('keydown', onKey)
+    backdrop.remove()
+    __openOverlay = null
+    opts.onClose?.()
+  }
+  const onKey = (e) => { if (e.key === 'Escape') close() }
+  doc.addEventListener('keydown', onKey)
+  x.addEventListener('click', close)
+  cancel.addEventListener('click', close)
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close() })
+
+  signBtn.addEventListener('click', async () => {
+    const handle = handleInput.value.trim()
+    const accountKey = keyInput.value.trim()
+    errBox.style.display = 'none'
+    if (!accountKey && !state.humanOk) {
+      errBox.textContent = t.motionHint
+      errBox.style.display = 'block'
+      return
+    }
+    signBtn.style.opacity = '.55'
+    signBtn.style.pointerEvents = 'none'
+    try {
+      await opts.onLogin({ handle, accountKey })
+      close()
+    } catch (e) {
+      errBox.textContent = e?.message || String(e)
+      errBox.style.display = 'block'
+    } finally {
+      signBtn.style.opacity = '1'
+      signBtn.style.pointerEvents = 'auto'
+    }
+  })
+
+  __openOverlay = { close }
+  return { close }
+}
+
+function css(obj) {
+  return Object.entries(obj).map(([k, v]) => `${k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())}:${v}`).join(';')
 }
 
 /**

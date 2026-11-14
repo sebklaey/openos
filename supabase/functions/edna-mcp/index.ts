@@ -1753,13 +1753,15 @@ async function handleRequest(req: Request): Promise<Response> {
       const d = await stripe.checkout.sessions.create({
         mode: 'setup',
         ui_mode: 'hosted_page',
+        currency: PRICING.currency.toLowerCase(),
         success_url: returnUrl,
         cancel_url: returnUrl,
         client_reference_id: auth.accountId,
         metadata: { accountId: auth.accountId, kind: 'auto_topup_card' },
       })
       return json({ url: d.url })
-    } catch {
+    } catch (e: any) {
+      console.error('auto-topup checkout error:', e?.message || String(e))
       return json({ error: 'Checkout temporarily unavailable. No payment was created; try again later.' }, 503)
     }
   }

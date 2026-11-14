@@ -94,6 +94,18 @@ export declare function accountKeyLogin(
 export declare function authorizeUrl(opts: LoginOptions): string
 export declare function login(opts: LoginOptions): void
 export declare function renderButton(container: HTMLElement, opts: ButtonOptions): HTMLAnchorElement | HTMLButtonElement
+
+export interface LoginOverlayOptions {
+  lang?: 'en' | 'de'
+  /** Live human proof from the host engine (classification + confidence). */
+  getProof?: () => { classification?: string; confidence?: number } | null
+  /** Called with the entered handle/account key; resolve → overlay closes, throw → error shows. */
+  onLogin: (input: { handle: string; accountKey: string }) => Promise<void>
+  onClose?: () => void
+}
+
+/** Open the official Login-with-OpenOS overlay — the SDK's own sign-in UI. Returns a handle with close(). */
+export declare function openLogin(opts: LoginOverlayOptions): { close: () => void }
 export declare function parseCallback(url?: string): { code: string; state: string } | { error: string } | null
 export declare function exchangeCode(opts: {
   code: string
