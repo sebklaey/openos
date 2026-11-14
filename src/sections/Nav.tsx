@@ -7,7 +7,6 @@ const LINKS = [
   { href: '#audience', label: 'Why EDNA' },
   { href: '#privacy', label: 'Privacy' },
   { href: '#integrate', label: 'Integrate' },
-  { href: '#login', label: 'Login' },
   { href: '#verify', label: 'Verify' },
   { href: '#licensing', label: 'Licensing' },
 ]

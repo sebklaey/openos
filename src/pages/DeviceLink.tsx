@@ -133,7 +133,7 @@ export function DeviceLinkPanel({ embedded = false }: { embedded?: boolean }) {
           </ul>
         )}
       </div>
-      {!embedded && <p className="mt-8 text-center text-[11px] text-slate-600"><Link to="/developers/login" className="underline">Back to login</Link></p>}
+      {!embedded && <p className="mt-8 text-center text-[11px] text-slate-600"><Link to="/app" className="underline">Back to the app</Link></p>}
     </div>
   )
 }

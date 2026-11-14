@@ -136,7 +136,6 @@ export default function AboutOpenOS({ open, onClose }: { open: boolean; onClose:
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-semibold">
               <a className="text-blue-700 underline underline-offset-2" href="https://openos.space" target="_blank" rel="noopener noreferrer">openos.space</a>
               <a className="text-blue-700 underline underline-offset-2" href="/operations.md" target="_blank" rel="noopener noreferrer">Support &amp; Sicherheit</a>
-              <a className="text-blue-700 underline underline-offset-2" href="/developers/login">Login with OpenOS SDK</a>
             </div>
           </div>
         </div>

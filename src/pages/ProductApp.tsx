@@ -3,14 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { getEdna, useEdna } from '@/hooks/useEdna'
 import { EDNA_MCP_URL, SUPABASE_URL, SUPABASE_ANON_KEY, formatEuro } from '@/lib/config'
 import { accountLedger, accountStatus, autoTopupCardCheckout, autoTopupGet, autoTopupPut, createAccount, createCheckout, mcpCall, oauthSession, paymentResult, serviceStatus } from '@/lib/ednaApi'
-// Official @openos/login SDK — the one login, via the official OpenOS sign-in
-// page (/auth/authorize): the button redirects there, the user signs in with
-// EDNA ID handle + live motion, and the redirect back to /app carries a code
-// that is exchanged for the session token.
+// Official @openos/login SDK: the account key signs in against the EDNA ID
+// session endpoint — one product, one user, one account, no separate login page.
 import { MARK_SVG, signIn } from '../../sdk/openos-login/index.js'
-
-// The registered first-party OpenOS client (redirect allowlist includes /app).
-const OPENOS_CLIENT_ID = 'ocl_d430bb6ee1f563c5d1f00a67'
 import { supabase } from '@/integrations/supabase/client'
 import { oauthReturnPath } from '@/lib/oauth-return-path'
 import { isSupabaseConfigured, syncEdnaState } from '@/lib/supabase'
@@ -95,7 +90,7 @@ export default function ProductApp() {
     const session = params.get('session_id')
     if (params.get('checkout') !== 'success' || !session) return
     const auth = idToken || accountKey
-    if (!auth) { setInfo('Sign in with OpenOS (or add the account key used for this purchase) to check activation.'); return }
+    if (!auth) { setInfo('Add the account key used for this purchase to check activation.'); return }
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let attempts = 0
@@ -118,7 +113,7 @@ export default function ProductApp() {
     const auth = idToken || accountKey
     if (!auth) return
     accountStatus(auth).then(setStatus).catch((e) => {
-      if (idToken) { saveIdToken(''); setInfo('Your OpenOS sign-in expired — press Login with OpenOS again.') }
+      if (idToken) { saveIdToken(''); setInfo('Your session expired — sign in with your account key again.') }
       else setError(e)
     })
   }, [accountKey, idToken])
@@ -137,7 +132,7 @@ export default function ProductApp() {
 
   const refreshStatus = () => run('refresh-account', async () => {
     const auth = activeAuth()
-    if (!auth) throw new Error('Sign in with OpenOS or add your account key first.')
+    if (!auth) throw new Error('Add your account key first.')
     setStatus(await accountStatus(auth))
     void loadAutoTopup()
   })
@@ -186,46 +181,6 @@ export default function ProductApp() {
   const humanPct = Math.floor((proof?.confidence ?? 0) * 1000) / 10
   const humanOk = proof?.classification === 'human_verified'
 
-  // ── Official Login with OpenOS: the existing sign-in page at /auth/authorize ──
-  // THE official button (same markup as the homepage / SDK docs) — one click goes
-  // to the official OpenOS sign-in; the redirect back to /app?code=… is exchanged
-  // for the oat_ session token below.
-  const redirectUri = `${window.location.origin}/app`
-  const officialLoginUrl = `${window.location.origin}/auth/authorize?client_id=${OPENOS_CLIENT_ID}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=profile&state=app`
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const code = params.get('code')
-    if (params.get('error')) {
-      setInfo(params.get('error') === 'access_denied' ? 'Login cancelled.' : `Login failed: ${params.get('error')}`)
-      window.history.replaceState(null, '', '/app')
-      return
-    }
-    if (!code) return
-    let cancelled = false
-    ;(async () => {
-      try {
-        const res = await fetch(`${EDNA_MCP_URL}/login/token`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ grant_type: 'authorization_code', code, client_id: OPENOS_CLIENT_ID }),
-        })
-        const data = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error((data as any).error || `token exchange failed (${res.status})`)
-        if (cancelled) return
-        saveIdToken((data as any).access_token)
-        setStatus(await accountStatus((data as any).access_token))
-        setInfo('Signed in with OpenOS — welcome back.')
-        window.history.replaceState(null, '', '/app')
-        setTimeout(() => document.getElementById('billing')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200)
-      } catch (e) {
-        if (!cancelled) setError(e)
-        window.history.replaceState(null, '', '/app')
-      }
-    })()
-    return () => { cancelled = true }
-  }, [])
-
   // Account creation lives in Genesis: the one account key is given there, once.
   // The customer account never generates a new key.
 
@@ -241,7 +196,7 @@ export default function ProductApp() {
 
   const saveAutoTopup = () => run('save-auto-topup', async () => {
     const auth = activeAuth()
-    if (!auth) { setInfo('Sign in with the official Login-with-OpenOS button to enable auto top-up.'); document.getElementById('account')?.scrollIntoView({ behavior: 'smooth' }); return }
+    if (!auth) { setInfo('Add your account key first to enable auto top-up.'); document.getElementById('account')?.scrollIntoView({ behavior: 'smooth' }); return }
     const cfg = await autoTopupPut(auth, { enabled: atEnabled, threshold: atThreshold, quantity: atQuantity })
     setAutoTopup(cfg)
     setInfo('Auto top-up saved.')
@@ -249,14 +204,14 @@ export default function ProductApp() {
 
   const saveTopupCard = () => run('save-topup-card', async () => {
     const auth = activeAuth()
-    if (!auth) { setInfo('Sign in with the official Login-with-OpenOS button to save a card for auto top-up.'); document.getElementById('account')?.scrollIntoView({ behavior: 'smooth' }); return }
+    if (!auth) { setInfo('Add your account key to save a card for auto top-up.'); document.getElementById('account')?.scrollIntoView({ behavior: 'smooth' }); return }
     const out = await autoTopupCardCheckout(auth, window.location.href)
     if (out.url) window.location.href = out.url
   })
 
   const loadLedger = () => run('load-ledger', async () => {
     const auth = activeAuth()
-    if (!auth) throw new Error('Sign in with OpenOS or add your account key first.')
+    if (!auth) throw new Error('Add your account key first.')
     const out = await accountLedger(auth)
     setLedger(out.entries)
     setInfo(`Ledger verified: ${out.chain?.ok === true ? 'ok' : 'not ok'} · head ${out.chain?.head || ''}`)
@@ -264,7 +219,7 @@ export default function ProductApp() {
 
   const buy = (payload: { kind: 'credits'; quantity: number } | { kind: 'license'; tier: string }) => run('checkout', async () => {
     const auth = activeAuth()
-    if (!auth) { setInfo('Sign in with the official Login-with-OpenOS button to buy credits — after the login you land right back here.'); document.getElementById('account')?.scrollIntoView({ behavior: 'smooth' }); return }
+    if (!auth) { setInfo('Add your account key first to buy credits.'); document.getElementById('account')?.scrollIntoView({ behavior: 'smooth' }); return }
     const out = await createCheckout(auth, payload)
     const destination = out.url ? new URL(out.url) : null
     if (!destination || destination.protocol !== 'https:' || !['checkout.stripe.com', 'checkout.openos.space'].includes(destination.hostname)) throw new Error('Checkout did not return a trusted Stripe URL.')
@@ -273,7 +228,7 @@ export default function ProductApp() {
 
   const submitProof = () => run('submit-proof', async () => {
     const auth = activeAuth()
-    if (!auth) throw new Error('Sign in with OpenOS or add your account key first.')
+    if (!auth) throw new Error('Add your account key first.')
     const current = engine.getHumanProof() as any
     const context = typeof engine.getHumanContext === 'function' ? (engine as any).getHumanContext() : undefined
     const process = typeof engine.getWritingProcess === 'function' ? (engine as any).getWritingProcess() : undefined
@@ -291,7 +246,7 @@ export default function ProductApp() {
 
   const callTool = () => run('mcp-call', async () => {
     const auth = activeAuth()
-    if (!auth) throw new Error('Sign in with OpenOS or add your account key first.')
+    if (!auth) throw new Error('Add your account key first.')
     setMcpResult(await mcpCall(auth, sessionId, mcpTool, {}))
     setStatus(await accountStatus(auth))
   })
@@ -560,7 +515,7 @@ export default function ProductApp() {
     setInfo(`Supabase sync stored for account ${String(out.account_id || '').slice(0, 16)}… at ${out.synced_at || ''}`)
   })
 
-  // Genesis + account login now live in "Login with OpenOS" (/auth/authorize); chain helpers kept for MCP sync.
+  // Genesis + account-key login live here on /app; chain helpers kept for MCP sync.
   void [revokeChain, loggingIn, genesisConsent, setGenesisConsent, loginConsent, setLoginConsent, identityLogin, setHandle, chainResult, enroll, verifyResult, genesis, feedChain, verifyResume, verifyIntegrity]
   const confidence = Math.round((proof?.confidence ?? 0) * 1000) / 10
   const signals = proof?.signals ?? {}
@@ -687,15 +642,28 @@ export default function ProductApp() {
           {/* ── Account · Billing · Device ─────────────────────────── */}
           <section id="account" className={`mt-10 grid scroll-mt-24 grid-cols-1 gap-6 ${signedIn ? 'lg:grid-cols-3' : ''}`}>
             {!signedIn && (
-              <div className="flex justify-center py-4 lg:col-span-3">
-                <a
-                  href={officialLoginUrl}
-                  className="inline-flex items-center gap-2.5 rounded-2xl bg-[#0b0e17] px-5 py-3 text-sm font-semibold text-white transition hover:-translate-y-px"
-                >
-                  <span className="inline-flex h-5 w-5 items-center justify-center" dangerouslySetInnerHTML={{ __html: MARK_SVG }} />
-                  Login with OpenOS
-                </a>
+            <div className={`${CARD} scroll-mt-24 border-t-4 border-t-blue-600 lg:col-span-3`}>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700">Account</p>
+              <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Sign in with your account user key</h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                Your EDNA account user key is the one credential — given once at account creation. New accounts start
+                with <b className="text-slate-900">100 credits</b>, free.
+              </p>
+              <div className="mt-4">
+                <label className={LABEL} htmlFor="account-key">Account user key</label>
+                <input
+                  id="account-key"
+                  value={accountKey}
+                  onChange={e => saveAccountKey(e.target.value)}
+                  placeholder="edna2_… — given once at account creation"
+                  autoComplete="off"
+                  className={INPUT}
+                />
               </div>
+              <div className="mt-4">
+                <button onClick={() => void doLogin()} className={BTN_PRIMARY} disabled={!/^edna2_[0-9a-f]{32}$/.test(accountKey.trim())}>Sign in</button>
+              </div>
+            </div>
             )}
             {signedIn && (
             <div className="scroll-mt-24 rounded-3xl bg-[#0b0e17] p-6 text-slate-200 ring-1 ring-slate-700/60 shadow-[0_24px_70px_-24px_rgba(79,70,229,.4)] sm:p-7">
@@ -703,7 +671,7 @@ export default function ProductApp() {
                 <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-900 ring-1 ring-slate-700/70" dangerouslySetInnerHTML={{ __html: MARK_SVG }} />
                 <div className="min-w-0">
                   <p className="text-lg font-bold leading-tight tracking-tight text-white">OpenOS</p>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500">EDNA ID Identity Login</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-500">Your EDNA ID Account</p>
                 </div>
                 <div className="ml-auto text-right">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Human</p>
