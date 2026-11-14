@@ -8,7 +8,7 @@ const LINKS = [
   { href: '#privacy', label: 'Privacy' },
   { href: '#integrate', label: 'Integrate' },
   { href: '#verify', label: 'Verify' },
-  { href: '#licensing', label: 'Licensing' },
+  { href: './app#account', label: 'Account & Billing' },
 ]
 
 export function Logo({ size = 30 }: { size?: number }) {
