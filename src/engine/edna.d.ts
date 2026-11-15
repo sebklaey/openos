@@ -11,11 +11,11 @@ declare namespace EDNA {
     | 'bot'
     | 'likely_bot'
     | 'uncertain'
-    | 'likely_human'
     | 'human_verified'
 
   interface HumanProof {
-    /** 0.0 – 0.999 */
+    /** 0.0 – 1.0 (statistical scale reaches a true 1.0 since v1.5.1; the
+     * human_verified trust label additionally requires all five gates) */
     confidence: number
     classification: Classification
     /** total behavioral events recorded */
@@ -27,13 +27,17 @@ declare namespace EDNA {
     signalCount?: number
     hasGyro: boolean
     consentGranted?: boolean
-    /** Hard gates behind the human_verified label (v1.5). */
+    /** Hard gates behind the human_verified label (v1.5, fifth gate v1.5.1). */
     gates?: {
       minElapsed: { ok: boolean; requiredSec: number; actualSec: number }
       cadence: { ok: boolean; anomalies: string[] }
       challenges: { ok: boolean; completed: number; passed: number; trust: number | null }
       /** Touchscreen or trackpad-class input is mandatory for human_verified. */
       provenance: { ok: boolean; source: string }
+      /** Platform WebAuthn assertion with user verification (Touch ID / Face ID /
+       * Android biometrics / hardware security key). Since v1.5.1 no session is
+       * labelled human_verified without it. */
+      webauthn: { ok: boolean; hardware: boolean; at: number | null; required: string }
     }
   }
 
@@ -296,6 +300,23 @@ declare class EDNA {
 
   /** Aggregated challenge trust — independent of getHumanProof scoring. */
   getChallengeTrust(): EDNA.ChallengeTrust
+
+  /**
+   * WebAuthn hardware gate (v1.5.1, fifth verification gate) — register the
+   * platform credential (public key as base64url SPKI `spki` or JWK
+   * `publicKeyJwk`) created at Genesis. Returns true when accepted.
+   */
+  setWebAuthnCredential(credential: { credentialId: string; spki?: string; publicKeyJwk?: object }): boolean
+
+  /** Current state of the WebAuthn hardware gate. */
+  getWebAuthnGate(): { ok: boolean; at: number | null }
+
+  /**
+   * Unlock the WebAuthn hardware gate — platform authenticator user
+   * verification (Touch ID / Face ID / Android biometrics / security key),
+   * verified locally on-device. Required for human_verified.
+   */
+  unlockWebAuthnGate(): Promise<{ ok: boolean; at: number | null; error?: string }>
 
   /** Store metadata of a REAL host-performed attestation (WebAuthn, device integrity). */
   setAttestation(a: { origin?: string; method?: string; at?: number } | null): EDNA.Attestation | null

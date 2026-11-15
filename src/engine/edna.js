@@ -18,7 +18,7 @@
   } else {
     root.EDNA = factory();
   }
-})(typeof self !== "undefined" ? self : this, function () {
+})(typeof self !== "undefined" ? self : typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
   // ═══════════════════════════════════════════
@@ -89,6 +89,12 @@
     // Consent layer: nothing may be exported until the user explicitly opted
     // in. A visible Human Proof Seal is attribution, NOT consent.
     this._consent = { granted: false, scope: {}, at: null };
+    // WebAuthn hardware gate (v1.5.1): the fifth verification gate. The
+    // host app registers the device's passkey credential and calls
+    // unlockWebAuthnGate() (user touches Touch ID / Face ID / fingerprint).
+    // The engine verifies the assertion locally with WebCrypto; a scripted
+    // pipeline cannot produce a valid platform signature.
+    this._webauthn = { credential: null, assertion: null };
   }
 
   // ── Event Recorders ──
@@ -1398,6 +1404,7 @@
           cadence: { ok: true, anomalies: [] },
           challenges: { ok: false, completed: 0, passed: 0, trust: 0 },
           provenance: { ok: false, source: this._provenanceSource || "mouse" },
+          webauthn: { ok: false, hardware: true, at: null, required: "platform assertion with user verification" },
         },
       };
     }
@@ -1450,9 +1457,13 @@
       var key = scorers[i][0];
       var val = scorers[i][1];
       if (val === null) continue;
+      // v1.5.1 — sensor sharpening: every channel score is squared before
+      // aggregation, so "plausibly human" mid-range scores (0.7–0.9, the
+      // band scripted generators reach) collapse toward 0.5–0.8 while
+      // genuinely strong channels (0.95+) stay in the top band.
       signals[key] = val;
       var w = weights[key] || 1;
-      wSum += Math.max(0.3, val) * w;
+      wSum += Math.max(0.3, val * val) * w;
       wTotal += w;
     }
 
@@ -1473,6 +1484,7 @@
           cadence: { ok: true, anomalies: [] },
           challenges: { ok: false, completed: ct0.completed, passed: ct0.passed, trust: ct0.trust },
           provenance: { ok: false, source: this._provenanceSource || "mouse" },
+          webauthn: { ok: false, hardware: true, at: null, required: "platform assertion with user verification" },
         },
       };
     }
@@ -1508,16 +1520,40 @@
     var strongCount = 0;
     for (var i = 0; i < signalKeys.length; i++) {
       if (signals[signalKeys[i]] < 0.15) botCount++;
-      if (signals[signalKeys[i]] > 0.6) strongCount++;
+      // v1.5.1: scores are squared before aggregation, so the "strong"
+      // bar sits at 0.5 (≈0.71 raw channel score) and the bot bar at
+      // 0.15 (≈0.39 raw).
+      if (signals[signalKeys[i]] > 0.5) strongCount++;
     }
     if (botCount >= 3) raw *= 0.4;
     else if (botCount >= 2) raw *= 0.6;
 
-    // Human consensus
+    // v1.5.1 — sensor coverage (×10 relevance), three tiers:
+    //   14+/17 channels: full-sensor device, no penalty — the verify band.
+    //   12–13 channels: standard desktop (mouse + keyboard + scroll),
+    //     human-plausible, mild handicap — lands in uncertain, never
+    //     human_verified (that requires the full band + all gates).
+    //   ≤11 channels: sensor-starved scripted streams collapse quartically
+    //     into the single-digit band no matter how organic the synthesised
+    //     channels look.
+    var TOTAL_CHANNELS = scorers.length; // 17 sensor channels
+    var FULL_COVERAGE = 14 / TOTAL_CHANNELS; // verify-band starts at 14 of 17 channels
+    var coverage = sigCount / TOTAL_CHANNELS;
+    if (coverage < FULL_COVERAGE) {
+      if (sigCount >= 12) raw *= 0.82;
+      else raw *= Math.pow(coverage, 4);
+    }
+
+    // Human consensus — v1.5.1: the old pin to 0.999 is gone, and so are the
+    // "floor lift" branches: below the full-coverage band nothing raises the
+    // score, so a scripted stream can never be lifted out of its collapse.
+    // The top of the scale (a true 1.0) is reachable only with verify-band
+    // sensor coverage AND a strong consensus across every channel — and the
+    // human_verified trust label is gated independently below, so even a
+    // true 1.0 without hardware proof stays uncertain.
     var strongRatio = strongCount / sigCount;
     if (botCount === 0 && sigCount >= 6) {
-      if (strongRatio >= 0.75) raw = 0.999;
-      else if (strongRatio >= 0.5) raw = raw * 0.3 + 0.999 * 0.7;
+      if (strongRatio >= 0.75 && coverage >= FULL_COVERAGE) raw = 1;
     }
 
     // Signal & time & volume scaling
@@ -1533,14 +1569,16 @@
     // organic the individual channel scores look.
     if (anomalies.length) raw *= 0.45;
 
-    raw = Math.max(0, Math.min(0.999, raw));
+    raw = Math.max(0, Math.min(1, raw));
 
     // ── Hard gates for the human_verified trust label (v1.5) ──
     // Statistical confidence alone never grants the top label. Verified
     // additionally requires: sustained presence over a real observation
     // window (burst sessions cannot verify), clean cadence (no synthetic
-    // anomalies), and passed interactive challenges — the independent
-    // channel a mimicry bot cannot script its way through.
+    // anomalies), passed interactive challenges, genuine pointer
+    // provenance — and, since v1.5.1, a hardware-bound WebAuthn assertion
+    // (platform authenticator with user verification) that no scripted
+    // input pipeline can produce.
     var ct = this.getChallengeTrust();
     this._scorePointerProvenance(); // sets this._provenanceSource for the gate
     var gates = {
@@ -1560,21 +1598,36 @@
         ok: this._provenanceSource === "touchscreen" || this._provenanceSource === "trackpad",
         source: this._provenanceSource || "mouse",
       },
+      webauthn: {
+        ok: !!(this._webauthn && this._webauthn.assertion && this._webauthn.assertion.ok),
+        hardware: true,
+        at: this._webauthn && this._webauthn.assertion ? this._webauthn.assertion.at : null,
+        required: "platform assertion with user verification (Touch ID / Face ID / Android biometrics / hardware security key)",
+      },
     };
     var verifiedGatesOk =
-      gates.minElapsed.ok && gates.cadence.ok && gates.challenges.ok && gates.provenance.ok;
+      gates.minElapsed.ok && gates.cadence.ok && gates.challenges.ok && gates.provenance.ok && gates.webauthn.ok;
 
+    // v1.5.1 — the statistical scale runs to a true 1.0 and snaps there
+    // only for full-consensus sessions; the trust label itself is still
+    // gated independently below, so a perfect score without hardware
+    // proof stays uncertain.
+    if (raw >= 1) {
+      this.smoothedConfidence = Math.max(this.smoothedConfidence, 0.99995);
+    }
     var smoothRate = raw > 0.95 ? 0.18 : 0.12;
     this.smoothedConfidence +=
       (raw - this.smoothedConfidence) * smoothRate;
     var confidence = Math.max(
       0,
-      Math.min(0.999, this.smoothedConfidence)
+      Math.min(1, this.smoothedConfidence)
     );
 
+    // v1.5.1 — three-state verdict only: bot / uncertain / human_verified.
+    // "likely_human" is gone: anything below 99.99% stays uncertain, and
+    // the verified label requires the full 100% band plus every hard gate.
     var classification = "bot";
-    if (confidence >= 0.99 && verifiedGatesOk) classification = "human_verified";
-    else if (confidence >= 0.8) classification = "likely_human";
+    if (confidence >= 0.9999 && verifiedGatesOk) classification = "human_verified";
     else if (confidence >= 0.5) classification = "uncertain";
     else if (confidence >= 0.3) classification = "likely_bot";
 
@@ -1591,6 +1644,187 @@
       gates: gates,
     };
   };
+
+  // ── WebAuthn hardware gate (v1.5.1) ──
+  // Fifth verification gate: a platform-authenticator assertion with user
+  // verification (Touch ID / Face ID / Android biometrics / hardware key).
+  // The assertion is verified locally with WebCrypto against the public key
+  // registered at passkey creation — no server round-trip, and no scripted
+  // input pipeline can forge a platform signature.
+
+  function _b64uToBytes(s) {
+    var b = String(s).replace(/-/g, "+").replace(/_/g, "/");
+    b += "=".repeat((4 - (b.length % 4)) % 4);
+    var bin = atob(b);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  // SPKI DER (P-256) → { x, y } JWK coordinates. P-256 SPKI prefix:
+  // 3059301306072a8648ce3d020106082a8648ce3d03010703420004
+  var _P256_SPKI_PREFIX = "3059301306072a8648ce3d020106082a8648ce3d030107034200";
+  function _spkiToP256Jwk(spkiB64u) {
+    var hex = Array.prototype.map
+      .call(_b64uToBytes(spkiB64u), function (b) {
+        return b.toString(16).padStart(2, "0");
+      })
+      .join("");
+    if (!hex.startsWith(_P256_SPKI_PREFIX) || hex.length !== _P256_SPKI_PREFIX.length + 130)
+      return null;
+    var xy = hex.slice(_P256_SPKI_PREFIX.length);
+    if (!xy.startsWith("04")) return null;
+    return { x: xy.slice(2, 66), y: xy.slice(66, 130) }; // hex coordinates
+  }
+
+  // bytes → base64url, no padding
+  function _bytesToB64u(bytes) {
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  // bytes → hex
+  function _bytesToHex(bytes) {
+    var out = "";
+    for (var i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, "0");
+    return out;
+  }
+
+  // hex → base64url
+  function _hexToB64u(hex) {
+    var bin = "";
+    for (var i = 0; i < hex.length; i += 2) bin += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  /**
+   * Register the device passkey credential for the WebAuthn gate.
+   * Accepts either a base64url SPKI public key (as stored by the OpenOS
+   * app at passkey creation) or a ready JWK.
+   * @param {{ credentialId: string, spki?: string, publicKeyJwk?: object }} credential
+   */
+  EDNAEngine.prototype.setWebAuthnCredential = function (credential) {
+    this._webauthn = this._webauthn || { credential: null, assertion: null };
+    if (!credential || !credential.credentialId) {
+      this._webauthn.credential = null;
+      this._webauthn.assertion = null;
+      return false;
+    }
+    var jwk = credential.publicKeyJwk || null;
+    if (!jwk && credential.spki) {
+      var parsed = _spkiToP256Jwk(credential.spki);
+      if (parsed) {
+        jwk = {
+          kty: "EC",
+          crv: "P-256",
+          x: _hexToB64u(parsed.x),
+          y: _hexToB64u(parsed.y),
+        };
+      }
+    }
+    if (!jwk || jwk.kty !== "EC" || jwk.crv !== "P-256" || !jwk.x || !jwk.y) {
+      this._webauthn.credential = null;
+      this._webauthn.assertion = null;
+      return false;
+    }
+    this._webauthn.credential = { credentialId: credential.credentialId, publicKeyJwk: jwk };
+    this._webauthn.assertion = null;
+    return true;
+  };
+
+  /**
+   * Current state of the WebAuthn hardware gate.
+   * @returns {{ ok: boolean, hardware: boolean, at: string|null }}
+   */
+  EDNAEngine.prototype.getWebAuthnGate = function () {
+    var a = this._webauthn && this._webauthn.assertion;
+    return { ok: !!(a && a.ok), hardware: true, at: a ? a.at : null };
+  };
+
+  /**
+   * Ask the platform authenticator for a user-verified assertion and verify
+   * it locally. Resolves to { ok, at, reason? }. The gate stays latched
+   * until the next successful unlock or setWebAuthnCredential.
+   */
+  EDNAEngine.prototype.unlockWebAuthnGate = function () {
+    var self = this;
+    this._webauthn = this._webauthn || { credential: null, assertion: null };
+    var cred = this._webauthn.credential;
+    if (!cred) return Promise.resolve({ ok: false, hardware: true, at: null, reason: "no_credential_registered" });
+    if (typeof navigator === "undefined" || !navigator.credentials || !navigator.credentials.get) {
+      return Promise.resolve({ ok: false, hardware: true, at: null, reason: "webauthn_unavailable" });
+    }
+    var challenge = new Uint8Array(32);
+    (typeof crypto !== "undefined" ? crypto : self.crypto).getRandomValues(challenge);
+    return navigator.credentials
+      .get({
+        publicKey: {
+          challenge: challenge,
+          allowCredentials: [{ type: "public-key", id: _b64uToBytes(cred.credentialId) }],
+          userVerification: "required",
+          timeout: 60000,
+        },
+      })
+      .then(function (assertion) {
+        return _verifyWebAuthnAssertion(assertion, cred, challenge).then(function (v) {
+          self._webauthn.assertion = {
+            ok: v.ok,
+            hardware: true,
+            at: new Date().toISOString(),
+            reason: v.ok ? null : v.reason || "assertion_invalid",
+          };
+          return self._webauthn.assertion;
+        });
+      })
+      .catch(function (e) {
+        self._webauthn.assertion = {
+          ok: false,
+          hardware: true,
+          at: new Date().toISOString(),
+          reason: String((e && e.message) || e || "webauthn_failed"),
+        };
+        return self._webauthn.assertion;
+      });
+  };
+
+  function _verifyWebAuthnAssertion(assertion, cred, challenge) {
+    try {
+      if (!assertion || !assertion.response) return Promise.resolve({ ok: false, reason: "no_assertion" });
+      var clientDataJSON = new Uint8Array(assertion.response.clientDataJSON);
+      var clientData = JSON.parse(new TextDecoder().decode(clientDataJSON));
+      if (clientData.type !== "webauthn.get") return Promise.resolve({ ok: false, reason: "wrong_type" });
+      if (String(clientData.challenge || "") !== _bytesToB64u(challenge))
+        return Promise.resolve({ ok: false, reason: "challenge_mismatch" });
+      var origin = String(clientData.origin || "");
+      if (!/^https:\/\/([a-z0-9-]+\.)?openos\.space$/.test(origin) && origin !== "https://www.openos.space")
+        return Promise.resolve({ ok: false, reason: "origin_mismatch" });
+      var authData = new Uint8Array(assertion.response.authenticatorData);
+      if (authData.length < 37) return Promise.resolve({ ok: false, reason: "bad_authdata" });
+      var flags = authData[32];
+      if (!(flags & 0x01) || !(flags & 0x04))
+        return Promise.resolve({ ok: false, reason: "user_presence_or_verification_missing" });
+      // signature base = authenticatorData ‖ SHA-256(clientDataJSON)
+      return crypto.subtle.digest("SHA-256", clientDataJSON).then(function (cdHash) {
+        var sigBase = new Uint8Array(authData.length + 32);
+        sigBase.set(authData, 0);
+        sigBase.set(new Uint8Array(cdHash), authData.length);
+        var sig = _b64uToBytes(
+          _bytesToB64u(new Uint8Array(assertion.response.signature))
+        );
+        return crypto.subtle
+          .importKey("jwk", cred.publicKeyJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"])
+          .then(function (key) {
+            return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, sig, sigBase);
+          })
+          .then(function (ok) {
+            return ok ? { ok: true } : { ok: false, reason: "signature_invalid" };
+          });
+      });
+    } catch (e) {
+      return Promise.resolve({ ok: false, reason: "parse_error" });
+    }
+  }
 
   // ── Public API ──
 
@@ -1865,6 +2099,32 @@
   };
 
   /**
+   * WebAuthn hardware gate (v1.5.1, fifth verification gate) — register the
+   * platform credential created at Genesis so unlockWebAuthnGate() can
+   * verify assertions against it. Accepts the credential public key as
+   * SPKI (base64url, `spki`) or as a JWK (`publicKeyJwk`).
+   * @returns {boolean} true when the credential was accepted
+   */
+  EDNA.prototype.setWebAuthnCredential = function (credential) {
+    return this._engine.setWebAuthnCredential(credential);
+  };
+
+  /** Current state of the WebAuthn hardware gate. */
+  EDNA.prototype.getWebAuthnGate = function () {
+    return this._engine.getWebAuthnGate();
+  };
+
+  /**
+   * Unlock the WebAuthn hardware gate — asks the platform authenticator
+   * (Touch ID / Face ID / Android biometrics / hardware security key) for a
+   * user-verified assertion and verifies it locally. No server involved.
+   * @returns {Promise<{ok: boolean, at: number|null, error?: string}>}
+   */
+  EDNA.prototype.unlockWebAuthnGate = function () {
+    return this._engine.unlockWebAuthnGate();
+  };
+
+  /**
    * Finalize the active challenge early — e.g. when the move target has been
    * reached and waiting out the full window adds nothing. No-op when no
    * challenge is pending. The completion callback fires exactly once.
@@ -1926,7 +2186,7 @@
     }, 1000);
   };
 
-  EDNA.VERSION = "1.5.0-main.1";
+  EDNA.VERSION = "1.5.1-main.1";
 
   return EDNA;
 });

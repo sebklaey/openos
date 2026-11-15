@@ -306,7 +306,11 @@ export default function ProductApp() {
     if (existing && existing !== handle.trim().toLowerCase()) throw new Error(`This device already carries the EDNA ID “${existing}” — one account per device.`)
     const chainCtor = (window as any).EDNAIDChain
     if (!chainCtor) throw new Error('EDNA ID chain script is not loaded.')
-    const full = (x: any) => x?.classification === 'human_verified' && (x.confidence == null || x.confidence >= 0.999 - 1e-9)
+    // v1.5.1: Genesis accepts the statistical verify-band (confidence ≥ 0.9999).
+    // The human_verified label additionally requires the WebAuthn hardware
+    // gate — which can only unlock AFTER the passkey is enrolled below, so
+    // requiring the label here would deadlock Genesis.
+    const full = (x: any) => (x?.confidence ?? 0) >= 0.9999 - 1e-9
     const started = Date.now()
     while (!full(proofRef.current) && Date.now() - started < 60000) await new Promise((r) => setTimeout(r, 250))
     const p = proofRef.current
@@ -325,6 +329,15 @@ export default function ProductApp() {
       const pk = await createPasskey(handle)
       if (pk) st.passkeys = [...(Array.isArray(st.passkeys) ? st.passkeys : []), pk]
       localStorage.setItem(CHAIN_KEY, JSON.stringify(st))
+      // Register the fresh passkey as the engine's fifth verification gate
+      // (WebAuthn hardware) and unlock it right away — Touch ID / Face ID
+      // confirms the human behind this device once, locally, no server.
+      if (pk) {
+        try {
+          ;(engine as any)?.setWebAuthnCredential?.({ credentialId: pk.credentialId, spki: pk.spki })
+          await (engine as any)?.unlockWebAuthnGate?.()
+        } catch { /* gate unlock is retried from the EDNA ID card */ }
+      }
       // The one account: Genesis is the beginning — the account key is given
       // exactly once here. The customer account never generates a new key.
       let key = accountKey
@@ -358,6 +371,15 @@ export default function ProductApp() {
     const data = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error((data as any).error || 'No identity backup found for this account.')
     localStorage.setItem(CHAIN_KEY, JSON.stringify(data.chain_export))
+    // Re-register the restored passkey with the engine's WebAuthn gate so a
+    // restored device can reach human_verified again after re-enrollment.
+    try {
+      const restored = (data.chain_export as any)?.passkeys
+      const latest = Array.isArray(restored) ? restored[restored.length - 1] : null
+      if (latest?.credentialId && latest?.spki) {
+        ;(engine as any)?.setWebAuthnCredential?.({ credentialId: latest.credentialId, spki: latest.spki })
+      }
+    } catch { /* engine not ready */ }
     const ctor = (window as any).EDNAIDChain
     const chain = ctor.createChain({})
     await chain.importState(data.chain_export)
@@ -377,8 +399,28 @@ export default function ProductApp() {
     const st = JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}')
     st.passkeys = [...(Array.isArray(st.passkeys) ? st.passkeys : []).filter((p: any) => p?.credentialId !== pk.credentialId), pk]
     localStorage.setItem(CHAIN_KEY, JSON.stringify(st))
+    try {
+      ;(engine as any)?.setWebAuthnCredential?.({ credentialId: pk.credentialId, spki: pk.spki })
+    } catch { /* engine not ready */ }
     await syncEdnaState(accountKey, { handle: h, chain_export: st, app_version: '1.4.2-main.1' })
     setInfo('Passkey active — this device logs in with Touch ID / Face ID / fingerprint, even after cache clears.')
+  })
+
+  // Unlock the engine's fifth verification gate (v1.5.1): a platform
+  // WebAuthn assertion with user verification — Touch ID / Face ID /
+  // fingerprint / hardware key. Without it, no session is ever labelled
+  // human_verified, regardless of statistical confidence.
+  const unlockGate = () => run('webauthn-unlock', async () => {
+    const eng: any = engine
+    if (!eng?.unlockWebAuthnGate) throw new Error('Engine is not ready yet — interact with the page first.')
+    const st = JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}')
+    const pks = Array.isArray(st.passkeys) ? st.passkeys : []
+    const latest = pks[pks.length - 1]
+    if (!latest?.credentialId || !latest?.spki) throw new Error('No passkey on this device yet — run Genesis once (or enroll a passkey) so Touch ID / Face ID can verify you.')
+    eng.setWebAuthnCredential?.({ credentialId: latest.credentialId, spki: latest.spki })
+    const res = await eng.unlockWebAuthnGate()
+    if (res?.ok) setInfo('Hardware gate unlocked — HUMAN VERIFIED becomes possible once every gate passes (session length, cadence, challenges, touch/trackpad provenance).')
+    else throw new Error(res?.error || 'Hardware verification cancelled.')
   })
 
   // Self-sovereign identity backup: encrypted file (AES-GCM-256 + owner
@@ -528,10 +570,17 @@ export default function ProductApp() {
   })
 
   // Genesis + account-key login live here on /app; chain helpers kept for MCP sync.
-  void [revokeChain, loggingIn, genesisConsent, setGenesisConsent, loginConsent, setLoginConsent, identityLogin, setHandle, chainResult, enroll, verifyResult, genesis, feedChain, verifyResume, verifyIntegrity, restoreIdentity, enrollPasskey, exportBackup, importBackup, backupPass, setBackupPass, backupFileRef, chainStatus, setChainStatus]
+  void [revokeChain, loggingIn, genesisConsent, setGenesisConsent, loginConsent, setLoginConsent, identityLogin, setHandle, chainResult, enroll, verifyResult, genesis, feedChain, verifyResume, verifyIntegrity, restoreIdentity, enrollPasskey, unlockGate, exportBackup, importBackup, backupPass, setBackupPass, backupFileRef, chainStatus, setChainStatus]
   const confidence = Math.round((proof?.confidence ?? 0) * 1000) / 10
   const signals = proof?.signals ?? {}
   const human = proof?.classification === 'human_verified'
+  // A passkey enrolled on this device enables the WebAuthn hardware gate.
+  const hasPasskey = (() => {
+    try {
+      const st = JSON.parse(localStorage.getItem(CHAIN_KEY) || '{}')
+      return Array.isArray(st.passkeys) && st.passkeys.length > 0
+    } catch { return false }
+  })()
 
   return (
     <main className="min-h-dvh bg-[#f7f9fc] text-slate-900 antialiased">
@@ -563,6 +612,11 @@ export default function ProductApp() {
                 HUMAN <span className="inline-block w-[5ch] text-right">{confidence}%</span>
               </span>
               <button onClick={() => setAboutOpen(true)} className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Über OpenOS</button>
+              {!human && hasPasskey && (
+                <button onClick={() => void unlockGate()} className="shrink-0 whitespace-nowrap rounded-lg border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100">
+                  Verify hardware
+                </button>
+              )}
               <a href="/" className="shrink-0 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Overview</a>
             </div>
           </div>
@@ -603,7 +657,7 @@ export default function ProductApp() {
                   <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">EDNA-1 · Enhanced Detection &amp; Neural Analysis</p>
                   <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Behavioral sensor stream</h2>
                   <p className="mt-1 text-sm text-slate-600">
-                    16 local signal channels · session <span className="font-mono text-blue-700">{sessionId}</span>
+                    17 local signal channels · session <span className="font-mono text-blue-700">{sessionId}</span>
                   </p>
                 </div>
                 <label className="w-full md:w-64">

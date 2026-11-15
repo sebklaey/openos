@@ -110,6 +110,18 @@ export function oauthSession(accountKey: string) {
 }
 
 /**
+ * Approve (or deny) an AI client's OAuth connection request with the
+ * already-logged-in EDNA account. `session` carries the app's live MCP
+ * session id so the connected AI lands directly in the user's session.
+ * Returns the client redirect to continue the OAuth handshake.
+ */
+export function oauthComplete(requestId: string, accountKey: string | null, session: string | null, approve = true) {
+  return api<{ redirect_to: string; account_id?: string }>('/oauth/complete', {
+    body: { request_id: requestId, key: accountKey, session, approve },
+  })
+}
+
+/**
  * OpenOS identity sign-in: the device's non-extractable login key signs a
  * timestamped challenge; the server returns an oat_ access token for the
  * SAME account as the customer account key.

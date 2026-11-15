@@ -73,7 +73,7 @@ const VERIFICATION_INFO = {
 }
 
 const TOOLS: Array<{ name: string; description: string; inputSchema: { type: string; properties: Record<string, unknown>; required?: string[] } }> = [
-  { name: 'edna.submit_proof', description: 'Submit the current human proof (score, classification, quantized signals, hash pattern, optional context/reading/process). Consent REQUIRED: scope.mcp === true. Never raw biometrics.', inputSchema: { type: 'object', properties: { confidence: { type: 'number' }, classification: { type: 'string', enum: ['gathering_data', 'bot', 'likely_bot', 'uncertain', 'likely_human', 'human_verified'] }, signals: { type: 'object' }, hashPattern: { type: 'string' }, context: { type: 'object' }, reading: { type: 'object' }, process: { type: 'object' }, consent: { type: 'object' }, timestamp: { type: 'string' } }, required: ['confidence', 'classification', 'consent'] } },
+  { name: 'edna.submit_proof', description: 'Submit the current human proof (score, classification, quantized signals, hash pattern, optional context/reading/process). Consent REQUIRED: scope.mcp === true. Never raw biometrics.', inputSchema: { type: 'object', properties: { confidence: { type: 'number' }, classification: { type: 'string', enum: ['gathering_data', 'bot', 'likely_bot', 'uncertain', 'human_verified'] }, signals: { type: 'object' }, hashPattern: { type: 'string' }, context: { type: 'object' }, reading: { type: 'object' }, process: { type: 'object' }, consent: { type: 'object' }, timestamp: { type: 'string' } }, required: ['confidence', 'classification', 'consent'] } },
   { name: 'edna.get_human_proof', description: 'Current human proof { confidence, classification } for this session.', inputSchema: { type: 'object', properties: {} } },
   { name: 'edna.get_signal_vector', description: 'Quantized 16-channel behavioral signal vector of this session.', inputSchema: { type: 'object', properties: {} } },
   { name: 'edna.get_human_context', description: 'Time-aware human context: dynamics, tempo trend, pauses, cautious indicators with limits.', inputSchema: { type: 'object', properties: {} } },
@@ -890,9 +890,9 @@ async function requireAccount(req: Request, url: URL) {
   const key = await keyFromRequest(req, url)
   // Opaque OAuth access tokens (Login with OpenOS / RFC 6749 token endpoint)
   if (key && /^oat_[0-9a-f]{48}$/.test(key)) {
-    const { data: t } = await db().from('openos_access_tokens').select('account_id, expires_at').eq('token_hash', await sha384Hex(key)).maybeSingle()
+    const { data: t } = await db().from('openos_access_tokens').select('account_id, expires_at, mcp_session_id').eq('token_hash', await sha384Hex(key)).maybeSingle()
     if (!t || new Date(t.expires_at).getTime() < Date.now()) return { error: oauthChallenge('OAuth access token invalid or expired — sign in with OpenOS again') }
-    return { key: null as string | null, accountId: t.account_id as string }
+    return { key: null as string | null, accountId: t.account_id as string, linkedSession: (t.mcp_session_id as string) || null }
   }
   if (key && key.split('.').length === 3) {
     const accountId = await accountFromOAuth(key)
@@ -1071,7 +1071,7 @@ async function handleRequest(req: Request): Promise<Response> {
       code_challenge_methods_supported: ['S256'],
       scopes_supported: ['profile', 'openid'],
       token_endpoint_auth_methods_supported: ['client_secret_post', 'client_secret_basic'],
-      service_documentation: `${PUBLIC_BASE}/developers/login`,
+      service_documentation: `${PUBLIC_BASE}/app`,
     })
   }
 
@@ -1110,6 +1110,45 @@ async function handleRequest(req: Request): Promise<Response> {
     return new Response(null, { status: 302, headers: { Location: `${PUBLIC_BASE}/auth/authorize?request_id=${id}`, 'Cache-Control': 'no-store' } })
   }
 
+  // ── Account-bound approval: the user is already signed in on openos.space
+  // (account-key session). One click binds the auth request to that account,
+  // mints the authorization code and carries the app's live MCP session id
+  // over to the access token, so the connected AI starts in the user's session.
+  if (route === '/oauth/complete' && req.method === 'POST') {
+    let body: any = {}
+    try { body = await req.json() } catch { return json({ error: 'invalid_request', error_description: 'JSON body required: { request_id, key }' }, 400) }
+    const requestId = String(body.request_id || '').slice(0, 64)
+    const key = String(body.key || '')
+    const denied = body.approve === false
+    if (!requestId) return json({ error: 'invalid_request', error_description: 'request_id required' }, 400)
+    if (!denied) {
+      if (!/^edna2_[0-9a-f]{32}$/.test(key)) return json({ error: 'account key required', code: 'account_key_required' }, 401)
+      const st = await accountLogin(key)
+      if ('err' in st) return json({ error: st.err, code: st.code || 'login_failed' }, 403)
+    }
+    const accountId = denied ? null : await accountIdFromKey(key)
+    const sess = String(body.session || '')
+    const linkedSession = /^[a-zA-Z0-9_-]{1,64}$/.test(sess) ? sess : null
+    const svc = db()
+    const { data: r } = await svc.from('openos_auth_requests').select('id, redirect_uri, state, expires_at, code_used, account_id').eq('id', requestId).maybeSingle()
+    if (!r) return json({ error: 'invalid_request', error_description: 'unknown or expired connection request — start again from your AI app' }, 400)
+    if (r.code_used || r.account_id) return json({ error: 'invalid_request', error_description: 'connection request already used' }, 400)
+    if (new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'invalid_request', error_description: 'connection request expired — start again from your AI app' }, 400)
+    const code = 'oac_' + hex(24)
+    const { data: upd } = await svc.from('openos_auth_requests')
+      .update(denied
+        ? { code, code_used: true } // single-use: a denied request can never be completed later
+        : { account_id: accountId, code, mcp_session_id: linkedSession })
+      .eq('id', r.id).is('account_id', null).select('id')
+    if (!upd?.length) return json({ error: 'invalid_request', error_description: 'connection request already used' }, 400)
+    const sep = r.redirect_uri.includes('?') ? '&' : '?'
+    const statePart = r.state ? `&state=${encodeURIComponent(r.state)}` : ''
+    const redirectTo = denied
+      ? `${r.redirect_uri}${sep}error=access_denied${statePart}`
+      : `${r.redirect_uri}${sep}code=${code}${statePart}`
+    return json({ redirect_to: redirectTo, account_id: denied ? undefined : accountId })
+  }
+
   // ── RFC 6749 token endpoint (authorization_code + PKCE S256) ──
   if (route === '/oauth/token' && req.method === 'POST') {
     const ct = req.headers.get('content-type') || ''
@@ -1125,7 +1164,7 @@ async function handleRequest(req: Request): Promise<Response> {
     const svc = db()
     const { data: client } = await svc.from('openos_clients').select('client_id, client_secret_hash').eq('client_id', clientId).maybeSingle()
     if (!client || client.client_secret_hash !== await sha384Hex(clientSecret)) return json({ error: 'invalid_client' }, 401)
-    const { data: r } = await svc.from('openos_auth_requests').select('id, account_id, scope, redirect_uri, expires_at, code_used, code_challenge, code_challenge_method').eq('code', String(body.code || '')).eq('client_id', client.client_id).maybeSingle()
+    const { data: r } = await svc.from('openos_auth_requests').select('id, account_id, scope, redirect_uri, expires_at, code_used, code_challenge, code_challenge_method, mcp_session_id').eq('code', String(body.code || '')).eq('client_id', client.client_id).maybeSingle()
     if (!r || !r.account_id || r.code_used || new Date(r.expires_at).getTime() < Date.now()) return json({ error: 'invalid_grant' }, 400)
     if (body.redirect_uri && String(body.redirect_uri) !== r.redirect_uri) return json({ error: 'invalid_grant', error_description: 'redirect_uri mismatch' }, 400)
     // PKCE (RFC 7636): a challenge stored at authorize time must be matched now.
@@ -1141,7 +1180,7 @@ async function handleRequest(req: Request): Promise<Response> {
     const expiresIn = 30 * 24 * 3600
     const { error: tokErr } = await svc.from('openos_access_tokens').insert({
       token_hash: await sha384Hex(accessToken), account_id: r.account_id, client_id: client.client_id,
-      scope: r.scope, expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
+      scope: r.scope, mcp_session_id: r.mcp_session_id || null, expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
     })
     if (tokErr) return json({ error: 'server_error', error_description: 'token issuance failed — try again' }, 500)
     const keyRow = await loginSigningKey(svc)
@@ -1605,7 +1644,7 @@ async function handleRequest(req: Request): Promise<Response> {
     const expiresIn = 30 * 24 * 3600
     const { error: tokErr } = await svc.from('openos_access_tokens').insert({
       token_hash: await sha384Hex(accessToken), account_id: r.account_id, client_id: client.client_id,
-      scope: r.scope, expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
+      scope: r.scope, mcp_session_id: r.mcp_session_id || null, expires_at: new Date(Date.now() + expiresIn * 1000).toISOString(),
     })
     if (tokErr) return json({ error: 'token issuance failed — try again' }, 500)
     const keyRow = await loginSigningKey(svc)
@@ -1834,7 +1873,8 @@ async function handleRequest(req: Request): Promise<Response> {
       return json({ jsonrpc: '2.0', id: msg.id, result: { tools: TOOLS } })
     case 'tools/call': {
       const args = (msg.params && msg.params.arguments) || {}
-      const session = resolveSession(args, req.headers.get('X-EDNA-Session'))
+      const headerSession = req.headers.get('X-EDNA-Session')
+      let session = resolveSession(args, headerSession)
       if (session === null) {
         return json({ jsonrpc: '2.0', id: msg.id, error: { code: -32602,
           message: 'invalid session id — allowed: [a-zA-Z0-9_-]{1,64}. Copy the id from the sensor bridge exactly (no quotes, spaces or unicode characters).' } })
@@ -1846,6 +1886,11 @@ async function handleRequest(req: Request): Promise<Response> {
       const auth = await requireAccount(req, url)
       if (auth.error) return auth.error
       if (!auth.accountId) return json({ error: 'account required' }, 401)
+      // Session inheritance: OAuth tokens minted through the openos.space
+      // connect flow carry the user's live app session — an AI client that
+      // passes no session id lands directly in that session (proof, identity
+      // and context continuity) instead of starting from an empty 'default'.
+      if (!args.session && !headerSession && auth.linkedSession) session = auth.linkedSession
       const charge = await accountCharge(auth.accountId, toolName)
       if (charge.err) {
         return json({ jsonrpc: '2.0', id: msg.id, error: { code: -32042, message: charge.err, data: { balance: charge.balance, topUp: OFFICIAL_SITE + '/' } } })

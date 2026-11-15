@@ -26,7 +26,6 @@ const CLASS_LABEL: Record<string, string> = {
   bot: 'BOT',
   likely_bot: 'LIKELY BOT',
   uncertain: 'UNCERTAIN',
-  likely_human: 'LIKELY HUMAN',
   human_verified: 'HUMAN VERIFIED',
 }
 

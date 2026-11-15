@@ -5,13 +5,11 @@ const CLASS_LABEL: Record<string, string> = {
   bot: 'BOT',
   likely_bot: 'LIKELY BOT',
   uncertain: 'UNCERTAIN',
-  likely_human: 'LIKELY HUMAN',
   human_verified: 'HUMAN VERIFIED',
 }
 
 export function classColor(c: string): string {
   if (c === 'human_verified') return 'text-aqua'
-  if (c === 'likely_human') return 'text-aqua/80'
   if (c === 'uncertain') return 'text-violet'
   if (c === 'gathering_data') return 'text-muted-foreground'
   return 'text-ember'

@@ -42,8 +42,8 @@ const SDK_SCRIPT = `<script src="https://unpkg.com/edna-engine/src/edna.js"></sc
 
   // Read the live human sensoric state at any time:
   var proof = edna.getHumanProof();
-  console.log(proof.confidence);      // 0.0 – 0.999
-  console.log(proof.classification);  // "human_verified", "likely_human", …
+  console.log(proof.confidence);      // 0.0 – 1.0
+  console.log(proof.classification);  // "human_verified", "uncertain", "likely_bot", "bot"
 
   // REQUIRED (EPCAL-1.0): display the attribution seal
   edna.showSeal("#seal-container");
@@ -108,14 +108,16 @@ const API_SHAPE = `edna.getHumanProof() →
     timingDistribution: 0.98,
     scrollBehavior: 0.85,
     pathCurvature: 0.91,
-    // … up to 16 signals
+    // … up to 17 signals
   },
   signalCount: 12,
   hasGyro: false
 }
 
-// Classifications
-gathering_data → likely_bot → uncertain → likely_human → human_verified
+// Classifications (v1.5.1: "likely_human" is gone — below the verified band
+// everything stays uncertain; human_verified requires all five gates,
+// including the WebAuthn hardware assertion)
+gathering_data → likely_bot → uncertain → human_verified
 
 // Methods
 edna.observe(target)        // start recording on a DOM element
