@@ -1,21 +1,126 @@
-MIT License
+OpenOS Proprietary Commercial & Acquisition License (EPCAL-1.0)
+Version 1.0 (revised December 2026)
 
-Copyright (c) 2026 Sebastian Kläy / SEBKLAEY
+Copyright © 2026 SEBKLAEY© Agency — Sebastian Kläy (@sebklaey)
+Official contact: sebklay@me.com
+All Rights Reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Production use requires a commercial license. Free use is limited to
+Evaluation as defined in Section 3.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+────────────────────────────────────────────────────────────────────
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. DEFINITIONS
+
+"Software" means the OpenOS protocol and platform (openos.space), including but not
+limited to the OpenOS MCP server and endpoint (/mcp), the signed hash-chain format
+and chain rules, the kernel/API surface, the PWA and console source code, the
+"Login with OpenOS" SDK (sdk/openos-login/), documentation, and the "Human Proof Seal"
+design as displayed on the site.
+
+"Licensor" means SEBKLAEY© Agency, represented by Sebastian Kläy (@sebklaey),
+sebklay@me.com.
+
+"Evaluation" means downloading, running and testing the Software on your own devices,
+solely to assess its functionality — non-commercially and without production deployment.
+
+"Commercial Use" means any use of the Software or any part of it (i) in a production
+environment, (ii) in any product or service offered for consideration, (iii) within any
+revenue-generating business process, (iv) by any legal entity other than pure evaluation,
+or (v) as a component of AI-provider, platform or enterprise infrastructure — including
+embedding the OpenOS MCP in commercial products or operating nodes of the LMN GAC for
+commercial workloads.
+
+2. OWNERSHIP AND INTELLECTUAL PROPERTY
+
+The Software is the exclusive intellectual property of the Licensor and is protected by
+international copyright law, trade secret law and, where applicable, patent law. No title,
+ownership or intellectual-property rights are transferred by this license. All rights not
+expressly granted are reserved.
+
+3. FREE EVALUATION LICENSE
+
+The Licensor grants you a personal, non-exclusive, non-transferable, non-sublicensable and
+revocable license to:
+
+  a) download and view the Software;
+  b) execute the Software for Evaluation purposes only, including connecting to the public
+     endpoint (openos.space/mcp) for non-commercial testing;
+  c) share links to this repository.
+
+You may NOT, under any circumstances:
+
+  a) use the Software, or any part of it, for Commercial Use — production use requires
+     a commercial license;
+  b) copy, reproduce, mirror, redistribute, publish, rent, lease, lend, sell or
+     sub-license the Software — in source or compiled form — beyond the scope of Section 3;
+  c) incorporate the Software, or any part of it (including the OpenOS MCP endpoint and
+     chain format), into any commercial product or service;
+  d) modify, translate, adapt or create derivative works of the Software, except for the
+     explicit integration surfaces documented in the README;
+  e) remove, alter or obscure any copyright notice, license text or the "Human Proof Seal";
+  f) decompile, disassemble, reverse engineer, or attempt to bypass, replicate or
+     circumvent the protocol or detection logic;
+  g) use automated systems, crawlers or AI agents to reproduce, host or repackage the
+     Software outside this repository.
+
+4. THE HUMAN PROOF SEAL
+
+The "Human Proof Seal" is a protected design mark of the Licensor. Every deployment during
+Evaluation must display it visibly to end users, unmodified and linking to this repository.
+
+5. COMMERCIAL LICENSING
+
+Any Commercial Use requires a prior, written commercial license agreement signed by the
+Licensor. Fees, scopes and terms are determined solely by the Licensor. Agency and
+enterprise licensing (including MCP embedding and node operation) is available.
+
+Official contact for license contracts and commercial inquiries:
+    sebklay@me.com  (SEBKLAEY© Agency — Sebastian Kläy)
+
+Unauthorized Commercial Use constitutes a material breach of this license and will be
+subject to statutory damages, injunctive relief and all available legal remedies.
+
+6. ACQUISITION (ASSET PURCHASE)
+
+The Software is developed as a ready-to-acquire technology asset. The Licensor reserves
+the exclusive right to sell, transfer or assign the full intellectual property to a third
+party. Parties interested in an asset purchase or exclusive license should contact
+sebklay@me.com for a Confidential Disclosure Agreement (CDA). In the event of an asset
+purchase, all evaluation licenses may be terminated at the Licensor's or Acquirer's
+discretion.
+
+7. TRADE SECRETS
+
+The protocol internals, consensus parameters and signal weightings are trade secrets of
+the Licensor. Any attempt to discover, disclose or exploit them — including through the
+behavior of automated or AI systems acting on your behalf — is prohibited.
+
+8. TERMINATION
+
+This license is effective until terminated. Your rights terminate automatically and
+without notice upon any breach. Upon termination you must immediately cease all use of
+the Software and destroy all copies in your possession or control.
+
+9. DISCLAIMER OF WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE LICENSOR BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+10. ENTIRE AGREEMENT
+
+This license constitutes the entire agreement between you and the Licensor regarding the
+Software. If any provision is held unenforceable, the remaining provisions stay in effect.
+
+────────────────────────────────────────────────────────────────────
+
+Hinweis zur Lizenz-Historie: Vom 2026-12-01 (mittags) bis zu diesem Commit galt für dieses
+Repository die MIT-Lizenz. Für alle künftigen Stände ab diesem Commit gilt EPCAL-1.0.
+Unter MIT heruntergeladene Stände bleiben von dieser Änderung unberührt.
+
+OpenOS · openos.space · EPCAL-1.0
+© 2026 SEBKLAEY© Agency — Sebastian Kläy (@sebklaey) · sebklay@me.com
+All Rights Reserved.
